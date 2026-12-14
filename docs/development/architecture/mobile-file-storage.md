@@ -5,9 +5,15 @@ for paths users see. This page covers collection locations, iOS storage
 migration and native file sharing. For opening and saving documents through
 those locations, see [Document storage sessions](document-storage.md).
 
+Code names keep each sense of "location" apart: `services/documents/collection_drive.py`
+owns the collection drive, `services/documents/phone_storage_paths.py` the public phone
+folders and reference aliases, `services/location_data.py` the private data kept per
+Workspace location, and `mobile/documents/document_title_bar.py` a document's title and
+storage row. `app.show_workspaces` opens the Workspaces screen.
+
 ## Android collection drive selection
 
-`services/documents/locations.py` binds a selected volume to its `Logistics/.logistics-storage` marker. Copies, encrypted copies and ordinary Files move together; credentials and mappings stay private. An absent drive stalls access and intake. `mobile/settings/storage.py` opens system All files access for user approval. The migration checkpoints text, blocks active transfers/provider readers, stages and hashes files, rejects links and conflicting trees, then writes the pointer last. Original trees remain for recovery. Restart after success.
+`services/documents/collection_drive.py` binds a selected volume to its `Logistics/.logistics-storage` marker. Copies, encrypted copies and ordinary Files move together; credentials and mappings stay private. An absent drive stalls access and intake. `mobile/settings/storage.py` opens system All files access for user approval. The migration checkpoints text, blocks active transfers/provider readers, stages and hashes files, rejects links and conflicting trees, then writes the pointer last. Original trees remain for recovery. Restart after success.
 
 **Use these files** runs `recover_location`. It validates the retained root
 and existing collection folders, creates missing companion folders and activates

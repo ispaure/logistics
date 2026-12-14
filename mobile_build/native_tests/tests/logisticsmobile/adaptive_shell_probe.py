@@ -67,7 +67,7 @@ class ShellProbe(ToolbarProbe):
 
     async def sweep(self, phase):
         for name, show in (('home', self.show_home), ('documents', self.show_documents_hub),
-                           ('workspaces', self.show_locations), ('chat', self.show_chat),
+                           ('workspaces', self.show_workspaces), ('chat', self.show_chat),
                            ('settings', self.show_settings)):
             show()
             await self.record(phase + '-' + name)

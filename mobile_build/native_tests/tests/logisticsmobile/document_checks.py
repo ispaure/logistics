@@ -117,7 +117,7 @@ async def exercise_documents(app, passed):
     app.editor_view.edit_mode.value = 'Source'
     app.editor.value = 'B draft\n'
     assert app.editor is not a_editor
-    app.show_locations()
+    app.show_workspaces()
     app.show_settings()
     app.open_document(a)
     app.show_documents()

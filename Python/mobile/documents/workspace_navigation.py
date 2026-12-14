@@ -127,7 +127,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         close = getattr(view, '_reader_close_button', None)
         inline_close = close is not None and close in getattr(view, '_document_title_controls', ())
         if inline_close:
-            from .location import side_title_header
+            from .document_title_bar import side_title_header
             inline_close = side_title_header(view) is not None
         hidden = not (actions or getattr(item, 'prompt', None) or (nested and not inline_close))
         if bool(navigation.isNavigationBarHidden()) != hidden:

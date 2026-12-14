@@ -312,7 +312,7 @@ class ObsidianTests(unittest.TestCase):
         from unittest.mock import Mock
         app = self.app
         app.show_cloud(present=False)
-        app.show_locations()
+        app.show_workspaces()
         owner = self.run_async(open_vault(app, self.provider, 'Vault', 'files'))
         key = owner.session.id
         entered, released = Event(), Event()

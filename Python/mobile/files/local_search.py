@@ -51,7 +51,7 @@ class LocalSearch(IndexedLocalSearch):
             return super().prepare(provider, directory, cancelled=cancelled)
 
     def search(self, provider, directory, query, **kwargs):
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
 
         def visible(result):
             return replace(result, rows=list(visible_transfer_rows(provider, result.rows)))
@@ -77,7 +77,7 @@ class LocalSearch(IndexedLocalSearch):
         indexed = listing or getattr(provider, 'indexed_list', None)
         if indexed is not None:
             return search_resources(provider, directory, query, list_children=indexed, **kwargs)
-        from services.documents.locations import MobileLocalFiles
+        from services.documents.collection_drive import MobileLocalFiles
         from .device_name_cache import device_name_listing, supports_device_name_cache
         from .local_sources import PhoneFiles
         if ((self.shared_filenames or type(provider) is PhoneFiles) and supports_device_name_cache(provider)):
@@ -126,7 +126,7 @@ class LocalSearch(IndexedLocalSearch):
 
     @staticmethod
     def _search_names(provider, directory, query, *, cancelled=lambda: False, progress=None, excluded=()):
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
 
         def names(folder, *, cancelled):
             if folder in excluded:
@@ -142,7 +142,7 @@ class LocalSearch(IndexedLocalSearch):
         # Explicit adapters only: encrypted LocalFiles subclasses map names and
         # must never be enumerated through a physical filesystem index.
         from commonUtils.runtime.resources.local import LocalFiles
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         from .local_sources import SharedFiles
         return (type(provider) in (LocalFiles, CollectionFiles, SharedFiles)
                 and not provider.private and not getattr(provider, 'session_only', False)

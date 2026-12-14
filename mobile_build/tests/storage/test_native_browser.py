@@ -493,7 +493,7 @@ class NativeBrowserTests(unittest.TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_native_search_callback_recurses_without_running_loop_context(self):
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

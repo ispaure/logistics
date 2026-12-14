@@ -16,22 +16,22 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 import toga
-from mobile.documents.location import install_document_location, mount_apple_title
+from mobile.documents.document_title_bar import install_document_location, mount_apple_title
 from mobile.reading.reader_controls import ReadingFrame
 
 
 class DocumentLocationTests(unittest.TestCase):
     def test_notebook_title_follows_duo_posture_and_native_bar(self):
-        from mobile.documents.location import side_title_reader
+        from mobile.documents.document_title_bar import side_title_reader
         view = toga.Box()
         view._canvas_document_title = True
-        with patch('mobile.documents.location.storage_identity', return_value=('On-device', False, False)):
+        with patch('mobile.documents.document_title_bar.storage_identity', return_value=('On-device', False, False)):
             install_document_location(view)
         row = view._document_location_row
         size = NS(width=951, height=669)
         controller = NS(view=NS(bounds=NS(size=size)), navigationItem=NS(titleView=None))
         placeholder = object()
-        with patch('mobile.documents.location.empty_bar_title', return_value=placeholder), \
+        with patch('mobile.documents.document_title_bar.empty_bar_title', return_value=placeholder), \
                 patch('mobile.ui.fold_layout.is_iphone_duo') as duo, \
                 patch('mobile.platform.ios.toolbar.vertical_edge') as edge, \
                 patch('mobile.files.folder_title.storage_title', return_value=object()) as native_title:
@@ -57,7 +57,7 @@ class DocumentLocationTests(unittest.TestCase):
     def test_a_title_taken_from_the_native_bar_is_a_fresh_copy(self):
         # UIKit removes the view its bar held on its next layout, even after
         # the view has moved, so the reader's own header must not reuse it.
-        from mobile.documents.location import release_bar_title
+        from mobile.documents.document_title_bar import release_bar_title
         held, fresh = object(), object()
         view = NS(_document_title_view=held,
                   _document_title_build=('Book', 'On-device', (), 240, False, False, 17))
@@ -76,12 +76,12 @@ class DocumentLocationTests(unittest.TestCase):
         self.assertIsNot(placeholder, fresh)
 
     def test_android_hold_resolves_current_path_each_time(self):
-        from mobile.documents.location import bind_android_hold
+        from mobile.documents.document_title_bar import bind_android_hold
         view = Mock()
         label = Mock()
         modules = {'android.view': NS(View=NS(OnLongClickListener=object)),
                    'java': NS(dynamic_proxy=lambda interface: interface)}
-        with patch.dict('sys.modules', modules), patch('mobile.documents.location.prompt_message', new=Mock()) as prompt:
+        with patch.dict('sys.modules', modules), patch('mobile.documents.document_title_bar.prompt_message', new=Mock()) as prompt:
             bind_android_hold(view, label)
             listener = label.setOnLongClickListener.call_args.args[0]
             for path in ('Vault/First note.md', 'Vault/Nested/Second note.md'):
@@ -94,7 +94,7 @@ class DocumentLocationTests(unittest.TestCase):
             self.assertEqual(prompt.call_count, 2)
 
     def test_apple_hold_shows_location_once_in_the_reader_window(self):
-        from mobile.documents.location import bind_apple_hold
+        from mobile.documents.document_title_bar import bind_apple_hold
         class Target:
             @classmethod
             def alloc(cls):
@@ -108,8 +108,8 @@ class DocumentLocationTests(unittest.TestCase):
                   SEL=lambda selector: selector, objc_method=lambda method: method)
         view, native = Mock(), Mock()
         with patch.dict('sys.modules', {'rubicon.objc': objc}), \
-                patch('mobile.documents.location._apple_hold_target', None), \
-                patch('mobile.documents.location.prompt_message', new=Mock()) as prompt:
+                patch('mobile.documents.document_title_bar._apple_hold_target', None), \
+                patch('mobile.documents.document_title_bar.prompt_message', new=Mock()) as prompt:
             bind_apple_hold(view, native)
             native.addGestureRecognizer.assert_called_once()
             view._document_path.return_value = 'Vault/Projects/Report.md'
@@ -122,7 +122,7 @@ class DocumentLocationTests(unittest.TestCase):
             self.assertEqual(prompt.call_count, 1)
 
     def test_side_header_reserves_title_height_after_bar_compression(self):
-        from mobile.documents.location import place_title_in_header
+        from mobile.documents.document_title_bar import place_title_in_header
         host = Mock()
         header = NS(style=NS(height=0), _impl=NS(native=host))
         title = Mock()
@@ -142,14 +142,14 @@ class DocumentLocationTests(unittest.TestCase):
         frame = ReadingFrame(toga.Box(), [toga.Box(), toga.Box()], margin=0)
         view = frame.widget
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
-        with patch('mobile.documents.location.storage_identity', return_value=('On-device', False, False)):
+        with patch('mobile.documents.document_title_bar.storage_identity', return_value=('On-device', False, False)):
             install_document_location(view)
         row = view._document_location_row
         self.assertEqual(frame.top_controls, 2)
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
-                patch('mobile.documents.location.empty_bar_title', return_value=object()), \
-                patch('mobile.documents.location.place_title_in_header') as place:
+                patch('mobile.documents.document_title_bar.empty_bar_title', return_value=object()), \
+                patch('mobile.documents.document_title_bar.place_title_in_header') as place:
             mount_apple_title(view, controller, 'Comic.cbz')
             self.assertIsNone(row.parent)
             header = view._document_title_header
@@ -184,9 +184,9 @@ class DocumentLocationTests(unittest.TestCase):
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
         with patch('mobile.files.folder_title.storage_title', return_value=object()), \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
-                patch('mobile.documents.location.bind_apple_hold') as bind, \
-                patch('mobile.documents.location.empty_bar_title', return_value=object()), \
-                patch('mobile.documents.location.place_title_in_header'):
+                patch('mobile.documents.document_title_bar.bind_apple_hold') as bind, \
+                patch('mobile.documents.document_title_bar.empty_bar_title', return_value=object()), \
+                patch('mobile.documents.document_title_bar.place_title_in_header'):
             mount_apple_title(view, controller, 'Notes.md')
             header = view._document_title_header
             self.assertIs(view.children[0], header)
@@ -210,9 +210,9 @@ class DocumentLocationTests(unittest.TestCase):
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
-                patch('mobile.documents.location.bind_apple_hold'), \
-                patch('mobile.documents.location.empty_bar_title', return_value=object()), \
-                patch('mobile.documents.location.place_title_in_header') as place:
+                patch('mobile.documents.document_title_bar.bind_apple_hold'), \
+                patch('mobile.documents.document_title_bar.empty_bar_title', return_value=object()), \
+                patch('mobile.documents.document_title_bar.place_title_in_header') as place:
             for orientation in (2, 0, 2):
                 edge.return_value = orientation
                 mount_apple_title(view, controller, 'A long library name')
@@ -237,8 +237,8 @@ class DocumentLocationTests(unittest.TestCase):
 
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0) as edge, \
-                patch('mobile.documents.location.empty_bar_title', return_value=object()), \
-                patch('mobile.documents.location.place_title_in_header'):
+                patch('mobile.documents.document_title_bar.empty_bar_title', return_value=object()), \
+                patch('mobile.documents.document_title_bar.place_title_in_header'):
             mount_apple_title(view, controller, 'Notes.md')
             header = view._document_title_header
             self.assertIs(pane.children[0], header)

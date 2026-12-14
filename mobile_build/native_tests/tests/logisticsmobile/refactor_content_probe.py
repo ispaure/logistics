@@ -32,7 +32,7 @@ class Probe(LogisticsMobile):
 
     async def folders(self):
         (self.private_root / 'LocalFiles' / 'Synthetic').mkdir(parents=True, exist_ok=True)
-        self.show_locations()
+        self.show_workspaces()
         await asyncio.sleep(.5)
         assert 'Synthetic' in self.folder_buttons, list(self.folder_buttons)
         self.change_folder_source('rclone')

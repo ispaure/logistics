@@ -26,7 +26,7 @@ import time
 
 from commonUtils.persistence import atomic_write_json
 from commonUtils.persistence.publication import rename_exclusive
-from services.documents.locations import _unlinked
+from services.documents.collection_drive import _unlinked
 
 MAX_FILE = 1024 * 1024 * 1024
 MAX_FILES = 100
@@ -53,7 +53,7 @@ RECEIVED_FILES = 'Received Files'
 
 def inbox_path(private_root):
     private_root = Path(private_root)
-    from services.documents.mobile_locations import enabled, phone_path
+    from services.documents.phone_storage_paths import enabled, phone_path
     if enabled(private_root):
         path = phone_path(private_root)
         path.mkdir(parents=True, exist_ok=True)
@@ -149,7 +149,7 @@ def _publish(delivery, inbox, *, reserved=lambda name: False):
                 from commonUtils.runtime.platform import get_os, OS
                 if get_os() is not OS.ANDROID or error.errno not in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP):
                     raise
-                from services.documents.locations import MobileLocalFiles
+                from services.documents.collection_drive import MobileLocalFiles
                 MobileLocalFiles(inbox).rename(temporary.name, destination.name)
         finally:
             temporary.unlink(missing_ok=True)
@@ -242,7 +242,7 @@ def start_receiving(app):
         return live_host() and not getattr(app, '_storage_changing', False)
 
     def receive_ready():
-        from services.documents.mobile_locations import enabled, reserved_phone_name
+        from services.documents.phone_storage_paths import enabled, reserved_phone_name
         with mutation_lock:
             if not can_receive():
                 return None, 0, 0
@@ -265,7 +265,7 @@ def start_receiving(app):
                 if not live_host():
                     break
                 if (saved or failed) and can_receive():
-                    from services.documents.mobile_locations import enabled
+                    from services.documents.phone_storage_paths import enabled
                     from ..files.local_sources import device_files_label
                     location = device_files_label(app) if enabled(app.private_root) else RECEIVED_FILES
                     app.incoming_status = (f'{saved} file(s) saved to {location}.' if saved else '')

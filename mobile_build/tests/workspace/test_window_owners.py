@@ -562,7 +562,7 @@ class WindowOwnerTests(unittest.TestCase):
         from features.notes_library.mobile.library_sessions import open_vault_note
         from mobile_build.tests.support.app import mobile_app
         from features.notebooks.mobile.documents import open_notebook
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         with mobile_app(retire_documents=True) as app:
             manager = app.scene_manager
             manager.window_class = toga.Window

@@ -37,8 +37,8 @@ class FolderListings(Store):
 
     @staticmethod
     def _copies(cache):
-        from services.documents.locations import collection_path
-        from services.documents.mobile_locations import enabled
+        from services.documents.collection_drive import collection_path
+        from services.documents.phone_storage_paths import enabled
         try:
             if enabled(cache.history_root):
                 base = collection_path(cache.history_root)
@@ -55,7 +55,7 @@ class FolderListings(Store):
         cannot use, so its position in the path is enough; the collection
         paths in ``copies`` cover layouts that put copies elsewhere.
         """
-        from services.documents.mobile_locations import COPIES
+        from services.documents.phone_storage_paths import COPIES
         folder = path[len('phone:'):] if path.startswith('phone:') else path
         for base in copies:
             try:

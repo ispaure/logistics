@@ -424,7 +424,7 @@ class CredentialWorkflow:
             return
         cloud.show_cloud(present=False)
         destination = cloud.app.native_host.state.destination
-        resume = {'home': cloud.app.show_home, 'files': cloud.app.show_locations,
+        resume = {'home': cloud.app.show_home, 'files': cloud.app.show_workspaces,
                   'documents': cloud.app.show_documents_hub}.get(destination, cloud.app.show_home)
         choices = cloud.home_unlock_candidates()
         if choices:

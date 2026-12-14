@@ -16,8 +16,8 @@ import asyncio
 from io import BytesIO
 import toga
 from commonUtils.runtime.platform import OS, get_os
-from services.documents.locations import collection_path, CollectionFiles
-from services.documents.mobile_locations import COPIES, enabled as mobile_locations_enabled
+from services.documents.collection_drive import collection_path, CollectionFiles
+from services.documents.phone_storage_paths import COPIES, enabled as mobile_locations_enabled
 from .fixtures import capture_window
 from .notes_tree_helpers import row_paths
 

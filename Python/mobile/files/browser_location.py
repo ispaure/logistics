@@ -88,11 +88,11 @@ class FolderLocationHeader(toga.Box):
         super().__init__(children=[parent_button, self.caption, *actions],
                          style=Pack(direction=ROW, align_items=CENTER, margin_top=0))
         if type(self._impl).__module__.startswith('toga_android.'):
-            from ..documents.location import bind_android_hold
+            from ..documents.document_title_bar import bind_android_hold
             self.use_android_title()
             bind_android_hold(self, self.folder_name._impl.native, type(self).show_location)
         elif type(self._impl).__module__.startswith('toga_iOS.'):
-            from ..documents.location import bind_apple_hold
+            from ..documents.document_title_bar import bind_apple_hold
             bind_apple_hold(self, self.folder_name._impl.native, type(self).show_location)
         self.update('')
 
@@ -191,7 +191,7 @@ class FolderLocationHeader(toga.Box):
             self._folder_title_view = self._folder_title_state = None
 
     def show_location(self, *, name=None):
-        from ..documents.location import show_location
+        from ..documents.document_title_bar import show_location
         if self.folder_location:
             show_location(self, 'Folder location', f'{name or self.folder_name.value}\n\n{self.folder_location}')
 

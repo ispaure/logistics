@@ -32,7 +32,7 @@ def reserved_phone_name(name):
 
 
 def phone_path(private_root):
-    from .locations import collection_base, shared_documents_path, _unlinked
+    from .collection_drive import collection_base, shared_documents_path, _unlinked
     documents = shared_documents_path(private_root)
     if documents is not None:
         return _unlinked(documents)
@@ -59,7 +59,7 @@ def split_alias(value):
 
 def storage_reference(private_root, path):
     """Canonicalize an admitted path, leaving external references absolute."""
-    from .locations import collection_path, _unlinked
+    from .collection_drive import collection_path, _unlinked
     physical = _unlinked(Path(path).absolute()).resolve()
     if enabled(private_root):
         try:
@@ -77,7 +77,7 @@ def storage_reference(private_root, path):
 
 
 def alias_path(private_root, alias):
-    from .locations import collection_path, _unlinked
+    from .collection_drive import collection_path, _unlinked
     prefix, relative = alias
     if prefix == FILES_ALIAS and relative.parts and reserved_phone_name(relative.parts[0]):
         raise ValueError('This folder is managed by Logisticks.')

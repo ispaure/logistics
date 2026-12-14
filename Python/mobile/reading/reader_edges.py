@@ -254,7 +254,7 @@ def compact_apple_reader(container, *, notebook=None):
     app = container.content.interface.app
     if app is None:
         return False
-    from ..documents.location import side_title_reader
+    from ..documents.document_title_bar import side_title_reader
     # Title mounting can precede route_changed, while app.body still points at
     # the previous page. Measure this container's content, never that stale route.
     root = container.content.interface

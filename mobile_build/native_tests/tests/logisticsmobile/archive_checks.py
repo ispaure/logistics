@@ -17,7 +17,7 @@ from zipfile import ZipFile
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.testing.waiting import wait_until
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 
 TEST_STAGE = TestStage.REGRESSION
 

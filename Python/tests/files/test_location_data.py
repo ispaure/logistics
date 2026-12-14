@@ -55,7 +55,7 @@ class LocationDataTests(unittest.TestCase):
         return data.Location(kind, folder / library, 'Vault', cipher=cipher or FakeCipher(), connection=folder)
 
     def test_rclone_copies_are_locations_of_their_own(self):
-        from services.documents.mobile_locations import COPIES_ALIAS
+        from services.documents.phone_storage_paths import COPIES_ALIAS
         kind, folder, label = data.history_location(('local', COPIES_ALIAS, 'Calibre/Books/a.epub'), None, self.root)
         self.assertEqual((kind, label), (data.LOCAL, 'Calibre'))
         self.assertNotEqual(folder.name, data.DEVICE)
@@ -72,7 +72,7 @@ class LocationDataTests(unittest.TestCase):
 
     def test_launch_sorts_device_history_saved_for_copies_once(self):
         from hashlib import sha256
-        from services.documents.mobile_locations import COPIES_ALIAS
+        from services.documents.phone_storage_paths import COPIES_ALIAS
         from services.documents.progress_store import encode
         history, copies = self.base / 'history', self.base / 'Rclone Copies'
         (copies / 'Calibre' / 'Murakami').mkdir(parents=True)

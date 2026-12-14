@@ -67,7 +67,7 @@ class FileDrawer(ScopedFileActions):
                                                        enabled=False, style=Pack(height=TOUCH_TARGET)))
         header = self.browser.attach_location_header(self.status, self.parent_button)
         self.breadcrumb = header.folder_name
-        self.workspaces_button = toga.Button('Workspaces', on_press=self.app.show_locations, style=Pack(height=TOUCH_TARGET))
+        self.workspaces_button = toga.Button('Workspaces', on_press=self.app.show_workspaces, style=Pack(height=TOUCH_TARGET))
         self.widget = toga.Box(children=[self.storage, header,
             self.browser.scroll_container(), self.workspaces_button],
             style=Pack(direction=COLUMN, flex=1))
@@ -80,7 +80,7 @@ class FileDrawer(ScopedFileActions):
 
     async def show_main_browser(self, storage, *, folder='', extensions=None, title='Browse files',
                                 provider=None, library_key=None):
-        from services.documents.mobile_locations import COPIES_ALIAS, enabled, storage_reference
+        from services.documents.phone_storage_paths import COPIES_ALIAS, enabled, storage_reference
         from .local_sources import device_files_label
         library = library_key is not None
         if not self.app.checkpoint():
@@ -374,7 +374,7 @@ class FileDrawer(ScopedFileActions):
         return roots
 
     def ordinary_roots(self):
-        from services.documents.mobile_locations import enabled
+        from services.documents.phone_storage_paths import enabled
         from .local_sources import device_files_label
         if enabled(self.app.private_root):
             roots = self.app.ordinary_file_roots(include_collections=False)

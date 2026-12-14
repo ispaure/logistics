@@ -43,7 +43,7 @@ class NotesFullscreenProbe(LogisticsMobile):
             (root / 'Welcome.md').write_text('# Welcome\n\nThe library owns this screen. [[Projects/Projects]]\n')
             (root / 'Projects').mkdir(exist_ok=True)
             (root / 'Projects/Projects.md').write_text('# Projects\n\nFolder landing note.\n')
-            self.show_locations()
+            self.show_workspaces()
             await asyncio.sleep(.5)
             owner = await open_vault(self, LocalFiles(root), '', 'files')
             assert owner.sidebar.side == 'files'
@@ -160,7 +160,7 @@ class NotesFullscreenProbe(LogisticsMobile):
                 columns.layout()
                 assert not columns.sidebar.controller.view.hidden
             report['returned_to_workspaces'] = True
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             vault = collection_path(self.private_root) / 'Repeat Notes'
             (vault / '.obsidian').mkdir(parents=True, exist_ok=True)
             (vault / 'Welcome.md').write_text('# Repeat visit\n')

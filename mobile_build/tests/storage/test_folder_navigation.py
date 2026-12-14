@@ -315,7 +315,7 @@ class ShowInFolderTests(TestCase):
 
     def test_parent_preview_uses_current_mode_before_pop_while_refresh_is_blocked(self):
         from mobile.files.browser_view import LocalFileBrowser
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         app = self.app
         host = NativeNavigationHost(DESTINATION_ITEMS)
         owner = SimpleNamespace(loop=app.loop, native_host=host, active_host=True,
@@ -668,7 +668,7 @@ class ShowInFolderTests(TestCase):
                                  'Local files', 'Folder that was removed', 'browser')
             preview = FolderPreview(app, entry)
             try:
-                with patch('mobile.documents.location.show_location') as show:
+                with patch('mobile.documents.document_title_bar.show_location') as show:
                     preview.browser.location_bar.show_location()
                     await preview.task
                     preview.browser.location_bar.show_location()

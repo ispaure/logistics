@@ -54,7 +54,7 @@ class Probe(LogisticsMobile):
                 refresh_appearance(self)
                 for name, show in (('home', self.show_home), ('documents', self.show_documents_hub),
                                    ('chat', self.show_chat), ('settings', self.show_settings),
-                                   ('folders', self.show_locations)):
+                                   ('folders', self.show_workspaces)):
                     show()
                     await asyncio.sleep(.4)
                     await capture_window(self, output / f'{name}-{mode}.png')

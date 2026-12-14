@@ -499,7 +499,7 @@
       "sources": [
         "Python/mobile/documents/providers/private_sessions.py",
         "Python/mobile/libraries/imported_books.py",
-        "Python/services/documents/locations.py",
+        "Python/services/documents/collection_drive.py",
         "Python/services/documents/provider_documents.py"
       ],
       "guide": "docs/development/architecture/mobile-runtime.md",

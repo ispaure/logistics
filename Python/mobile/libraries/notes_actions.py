@@ -57,7 +57,7 @@ class RemoteNotes:
 
 
 def resolve_source(app, entry):
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     from commonUtils.runtime.resources.local import LocalFiles
     from features.rclone.localcrypt.mobile.resources import encrypted_storage
     from features.rclone.localcrypt.mobile.locations import LocalCryptLocation

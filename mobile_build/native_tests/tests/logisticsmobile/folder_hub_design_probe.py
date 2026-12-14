@@ -93,7 +93,7 @@ class FolderHubDesignProbe(LogisticsMobile):
             owner.loaded_remote_names = lambda: sorted(loaded)
             self.cloud_crypt_remotes = set(names)
             self.remember_credential_association('Fixture.zip', names, session_only=True)
-            self.show_locations()
+            self.show_workspaces()
             self.change_folder_source('rclone')
             assert [button.text for button in self.folder_source_buttons.values()] == ['Local', 'Cloud', 'Server']
             for name in names:

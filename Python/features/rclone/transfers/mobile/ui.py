@@ -12,7 +12,7 @@ __status__ = "Production"
 from services.mobile_prompts import Action, ChoicePrompt, Role
 from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
 
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 from services.transfer_notices import finish_transfer_notice, start_transfer_notice
 from services.folders.labels import encrypted_copy_label
 import asyncio
@@ -316,7 +316,7 @@ class MirrorUI(TransferReviewUI):
             def choose(widget=None, selected=job['id'], **kwargs):
                 (self.start_mirror_review if push else self.start_mirror_pull)(selected)
             box.add(toga.Button(label, on_press=choose, style=Pack(height=48)))
-        box.add(toga.Button('Choose another workspace', on_press=self.show_locations, style=Pack(height=44)))
+        box.add(toga.Button('Choose another workspace', on_press=self.show_workspaces, style=Pack(height=44)))
         self.show_view(box, destination='files', route='transfer-copy', title='Choose local copy')
 
     async def delete_mirror_copy(self, key):

@@ -82,7 +82,7 @@ class Probe(LogisticsMobile):
         try:
             await check('restored-draft', restored_draft)
             for name, action in (
-                ('home', self.show_home), ('workspaces', self.show_locations),
+                ('home', self.show_home), ('workspaces', self.show_workspaces),
                 ('documents', self.show_documents_hub), ('settings', self.show_settings),
                 ('rclone-connections', self.show_cloud_connections),
                 ('credential-import', self.show_cloud_import), ('smb-shares', self.show_smb_connection),
@@ -92,7 +92,7 @@ class Probe(LogisticsMobile):
                 await check(name, action)
             from mobile.settings.documentation import show_documentation
             await check('documentation', lambda: show_documentation(self))
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             local = collection_path(self.private_root)
             local.mkdir(exist_ok=True)
             epub, comic = make_books(local)

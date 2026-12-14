@@ -76,7 +76,7 @@ class AndroidBackTests(unittest.TestCase):
                         with self.subTest(width=width, kind=kind, toolbar=toolbar), \
                                 patch.object(app.adaptive, 'width', return_value=width), \
                                 patch.object(app.main_window, 'dialog', new_callable=AsyncMock, return_value='cancel') as dialog:
-                            app.show_locations()
+                            app.show_workspaces()
                             overview = app.body
                             entry = dict(source='Local' if kind == 'local' else 'LocalCrypt',
                                          kind=kind, value=path if kind == 'local' else label, name='Notes')
@@ -146,7 +146,7 @@ class AndroidBackTests(unittest.TestCase):
         (app.private_root / 'LocalFiles' / 'navigation').mkdir(parents=True)
         self.assertTrue(app.loop.run_until_complete(app.show_files()))
         app.show_view(toga.Label('Earlier reader'), destination='files', route='earlier-reader')
-        app.show_locations()
+        app.show_workspaces()
         self.assertTrue(app.loop.run_until_complete(app.show_files(location=('Local files', ''))))
         browser = app.file_browser
         browser.history.clear()
@@ -204,7 +204,7 @@ class AndroidBackTests(unittest.TestCase):
     def test_workspace_entry_back_returns_to_overview_after_child_history(self):
         app = self.app
         (app.private_root / 'LocalFiles' / 'Projects' / 'Child').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.browse_hub_folder('Projects'))
         app.loop.run_until_complete(app.browser_file_folder(
             next(row for row in app.file_rows.values() if row['name'] == 'Child')))

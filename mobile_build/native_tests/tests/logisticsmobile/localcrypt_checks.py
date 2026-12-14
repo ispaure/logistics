@@ -453,7 +453,7 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     provider = CryptFiles(app.private_root / 'LocalCryptFolders', app.cloud_client, remote)
     provider.mkdir('fixture-seed')
     await app.show_files()
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     local = collection_path(app.private_root)
     (local / 'source').mkdir()
     (local / 'source/empty').mkdir()
@@ -694,7 +694,7 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     # The generic history button is detached from this browser's presentation.
     # Earlier reader cases leave routes underneath the browser; enter from
     # Workspaces explicitly before asserting that root Back returns there.
-    app.show_locations()
+    app.show_workspaces()
     assert await app.show_files(location=(crypt_label, '')), app.file_status.value
     browser = app.file_browser
     browser.history.clear()

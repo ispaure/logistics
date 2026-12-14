@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 from commonUtils.filesystem.snapshots import verified_file_snapshot
 from commonUtils.persistence import atomic_write_json
 from commonUtils.persistence.publication import rename_exclusive, serialize_mutation
-from ..mobile_locations import COPIES, ENCRYPTED_COPIES, FILES, RECEIVED, _enabled, _parts, enabled, reserved_phone_name
+from ..phone_storage_paths import COPIES, ENCRYPTED_COPIES, FILES, RECEIVED, _enabled, _parts, enabled, reserved_phone_name
 
 _journals = {}
 _android_ready = {}
@@ -32,7 +32,7 @@ def legacy_encrypted_name(private_root, base):
 
 
 def _journal_path(private_root, base, ios, token):
-    from ..locations import _unlinked
+    from ..collection_drive import _unlinked
     if ios or base == Path(private_root):
         scope = 'ios' if ios else 'internal'
     else:
@@ -43,7 +43,7 @@ def _journal_path(private_root, base, ios, token):
 
 
 def _current_journal(private_root):
-    from ..locations import collection_base, selection, shared_documents_path
+    from ..collection_drive import collection_base, selection, shared_documents_path
     docs = shared_documents_path(private_root)
     base = docs if docs is not None else collection_base(private_root)
     chosen = selection(private_root) if docs is None else None
@@ -58,7 +58,7 @@ def ios_upgrade_pending(private_root, documents):
 def remapped_path(private_root, original, *, ios_relative=None):
     if not enabled(private_root):
         return None
-    from ..locations import _unlinked
+    from ..collection_drive import _unlinked
     try:
         base, (moves, _) = _current_journal(private_root)
     except OSError:
@@ -80,7 +80,7 @@ def remapped_path(private_root, original, *, ios_relative=None):
 
 
 def legacy_copy_path(private_root, key):
-    from ..locations import collection_path
+    from ..collection_drive import collection_path
     base, _ = _current_journal(private_root)
     original = base / legacy_collection_name(private_root, base) / key
     return remapped_path(private_root, original) or collection_path(private_root) / key
@@ -88,7 +88,7 @@ def legacy_copy_path(private_root, key):
 
 def legacy_reference(private_root, physical):
     """Get the old checkpoint key and any verified change in file revision."""
-    from ..locations import selection, shared_documents_path
+    from ..collection_drive import selection, shared_documents_path
     base, (_, reverse) = _current_journal(private_root)
     relative = physical.relative_to(base.resolve())
     for parent in (relative, *relative.parents):
@@ -117,7 +117,7 @@ def _stat(path):
 
 
 def _plan(private_root, base, phone, *, old_copies):
-    from ..locations import _unlinked
+    from ..collection_drive import _unlinked
     from features.rclone.transfers.mobile.records import CopyRecords
     from features.notes_library.notes import LIBRARY_MARKER
     moves = {}
@@ -247,7 +247,7 @@ def _move_item(origin, target, item, move, save):
 
 
 def _rename_encrypted(private_root, base, journal, *, move, report):
-    from ..locations import _unlinked
+    from ..collection_drive import _unlinked
     receipt = _unlinked(journal.with_name(journal.stem + '-encrypted.json'))
     source = _unlinked(base / legacy_encrypted_name(private_root, base))
     destination = _unlinked(base / ENCRYPTED_COPIES)
@@ -284,7 +284,7 @@ def _rename_encrypted(private_root, base, journal, *, move, report):
 def prepare_layout(private_root, base, *, ios=False, token=None, move=rename_exclusive,
                    report=lambda label, done, total: None):
     """Publish a single resumable, no-overwrite upgrade for a storage volume."""
-    from ..locations import _unlinked
+    from ..collection_drive import _unlinked
     private_root, base = _unlinked(private_root), _unlinked(base)
     path = _journal_path(private_root, base, ios, token)
     _rename_encrypted(private_root, private_root if ios else base, path, move=move, report=report)
@@ -332,7 +332,7 @@ def ensure_android_layout(private_root, base):
 
 @serialize_mutation
 def prepare_android(private_root, *, base=None, report=lambda label, done, total: None):
-    from ..locations import collection_base, selection
+    from ..collection_drive import collection_base, selection
     from .legacy_inbox import legacy_inbox_path
     private_root = Path(private_root)
     chosen = selection(private_root)

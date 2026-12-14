@@ -124,7 +124,7 @@ class WorkspaceUITests(unittest.TestCase):
             self.assertEqual(len(app.workspace.sessions), 2)
             app.open_document(a)
             self.assertIs(app.editor_view, a_view)
-            app.show_locations()
+            app.show_workspaces()
             app.show_settings()
             app.open_document(b)
             app.save_workspace()

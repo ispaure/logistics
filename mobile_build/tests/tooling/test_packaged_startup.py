@@ -105,7 +105,7 @@ for saved_document in (False, True):
     assert creator.control_icon == 'compose' and creator.accessible_name == 'New document'
     assert creator.parent is app.body.children[0]._destination_actions[0]
     print('PACKAGED_PHASE: locations', flush=True)
-    app.show_locations()
+    app.show_workspaces()
     assert app.loop.run_until_complete(app.refresh_folder_hub())
     discovery = app.folder_controller().discovery
     assert 'All files' in discovery.cached_choices()

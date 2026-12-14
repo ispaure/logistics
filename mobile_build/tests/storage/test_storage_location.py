@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from services.documents.locations import (
+from services.documents.collection_drive import (
     CONFIG, MARKER, CollectionFiles, collection_path, switch_location,
     recover_location, wipe_destination, start_empty_location, describe_location, inspect_storage_usage,
 )
@@ -42,7 +42,7 @@ class CollectionStorageTests(unittest.TestCase):
             expected = sum(path.lstat().st_blocks * 512 for path in (root, folder, file, root / 'symbolic'))
             before = SimpleNamespace(total=expected + 4096, used=expected + 512, free=3584)
             after = SimpleNamespace(total=before.total, used=expected + 1024, free=3072)
-            with patch('services.documents.locations.shutil.disk_usage', side_effect=[before, after]):
+            with patch('services.documents.collection_drive.shutil.disk_usage', side_effect=[before, after]):
                 result = inspect_storage_usage(root)
         self.assertEqual(result.visible_allocation, expected)
         self.assertEqual(result.reported_used - result.visible_allocation, 1024)
@@ -78,8 +78,8 @@ class CollectionStorageTests(unittest.TestCase):
                                 FailingEntry('comic.cbz', errno.EIO)))
 
             usage = SimpleNamespace(total=8192, used=4096, free=4096)
-            with patch('services.documents.locations.os.scandir', side_effect=scan), \
-                    patch('services.documents.locations.shutil.disk_usage', return_value=usage):
+            with patch('services.documents.collection_drive.os.scandir', side_effect=scan), \
+                    patch('services.documents.collection_drive.shutil.disk_usage', return_value=usage):
                 result = inspect_storage_usage(root)
         self.assertEqual((result.access_denied, result.disappeared, result.io_errors, result.other_skipped), (1, 1, 1, 0))
         self.assertEqual(result.io_examples, ('comic.cbz',))
@@ -170,7 +170,7 @@ class CollectionStorageTests(unittest.TestCase):
             if event['phase'] == 'Complete':
                 self.assertEqual(collection_path(self.private), self.volume / 'Logistics/Local')
         import itertools
-        with patch('services.documents.locations.time.monotonic', side_effect=itertools.count()):
+        with patch('services.documents.collection_drive.time.monotonic', side_effect=itertools.count()):
             switch_location(self.private, self.volume, progress=record)
         copy = [event for event in events if event['phase'] == 'Copying Local']
         self.assertTrue(any(0 < event['bytes'] < event['total'] for event in copy))
@@ -186,7 +186,7 @@ class CollectionStorageTests(unittest.TestCase):
         for index in range(200):
             (source / str(index)).write_bytes(b'x')
         events = []
-        with patch('services.documents.locations.time.monotonic', return_value=0):
+        with patch('services.documents.collection_drive.time.monotonic', return_value=0):
             switch_location(self.private, self.volume, progress=events.append)
         copy = [event for event in events if event['phase'] == 'Copying Local']
         self.assertEqual(len(copy), 2)  # initial and final; no per-file queue flood
@@ -197,7 +197,7 @@ class CollectionStorageTests(unittest.TestCase):
     def test_progress_failure_never_reports_complete_or_changes_location(self):
         self.seed()
         events = []
-        with patch('services.documents.locations._sync', side_effect=OSError('Card removed')):
+        with patch('services.documents.collection_drive._sync', side_effect=OSError('Card removed')):
             with self.assertRaisesRegex(OSError, 'Card removed'):
                 switch_location(self.private, self.volume, progress=events.append)
         self.assertNotIn('Complete', [event['phase'] for event in events])
@@ -214,7 +214,7 @@ class CollectionStorageTests(unittest.TestCase):
         self.volume.mkdir()
 
     def test_public_upgrade_and_drive_switch_keep_stable_document_aliases(self):
-        from services.documents.mobile_locations import _enabled, storage_reference
+        from services.documents.phone_storage_paths import _enabled, storage_reference
         from services.documents.migrations.mobile_layout import prepare_android
         from services.documents.progress_identity import local_document_path
         from mobile.system.incoming_files import inbox_path
@@ -251,10 +251,10 @@ class CollectionStorageTests(unittest.TestCase):
         from commonUtils.filesystem.snapshots import file_revision
         from commonUtils.runtime.platform import OS
         from commonUtils.runtime.resources.local import LocalFiles
-        from services.documents.mobile_locations import _enabled
+        from services.documents.phone_storage_paths import _enabled
         from services.documents.migrations.mobile_layout import prepare_layout
         from services.documents.progress import open_progress
-        from services.documents.locations import selection
+        from services.documents.collection_drive import selection
 
         self.addCleanup(_enabled.discard, self.private)
         self.seed()
@@ -335,7 +335,7 @@ class CollectionStorageTests(unittest.TestCase):
 
     def test_copy_failure_and_changed_source_do_not_commit(self):
         self.seed()
-        with patch('services.documents.locations.shutil.copytree', side_effect=OSError('disk removed')):
+        with patch('services.documents.collection_drive.shutil.copytree', side_effect=OSError('disk removed')):
             with self.assertRaises(OSError):
                 switch_location(self.private, self.volume)
         self.assertFalse((self.private / CONFIG).exists())
@@ -456,8 +456,8 @@ class CollectionStorageTests(unittest.TestCase):
             return original_open(path, *args, **kwargs)
         events = []
         with patch.object(Path, 'open', unreadable), \
-                patch('services.documents.locations.os.walk', side_effect=AssertionError('Must not scan')), \
-                patch('services.documents.locations._inventory', side_effect=AssertionError('Must not hash')):
+                patch('services.documents.collection_drive.os.walk', side_effect=AssertionError('Must not scan')), \
+                patch('services.documents.collection_drive._inventory', side_effect=AssertionError('Must not hash')):
             self.assertTrue(recover_location(self.private, self.volume, progress=events.append))
         self.assertEqual(collection_path(self.private, True), target.parent)
         self.assertTrue(collection_path(self.private).is_dir())
@@ -474,19 +474,19 @@ class CollectionStorageTests(unittest.TestCase):
 
     def test_android_filesystem_without_fsync_still_verifies_bytes(self):
         store, client, local, crypt = self.seed()
-        from services.documents.locations import _sync
+        from services.documents.collection_drive import _sync
 
         def unsupported_sync(stream):
-            with patch('services.documents.locations.os.fsync', side_effect=OSError(errno.EINVAL, 'unsupported')):
+            with patch('services.documents.collection_drive.os.fsync', side_effect=OSError(errno.EINVAL, 'unsupported')):
                 _sync(stream)
 
-        with patch('services.documents.locations._sync', side_effect=unsupported_sync):
+        with patch('services.documents.collection_drive._sync', side_effect=unsupported_sync):
             switch_location(self.private, self.volume)
         self.assertEqual((store.target(local) / 'note.txt').read_bytes(), b'first')
 
     def test_real_sync_failure_never_commits(self):
         self.seed()
-        with patch('services.documents.locations.os.fsync', side_effect=OSError(errno.EIO, 'I/O error')):
+        with patch('services.documents.collection_drive.os.fsync', side_effect=OSError(errno.EIO, 'I/O error')):
             with self.assertRaises(OSError):
                 switch_location(self.private, self.volume)
         self.assertFalse((self.private / CONFIG).exists())
@@ -503,10 +503,10 @@ class CollectionStorageTests(unittest.TestCase):
                 raise OSError('Card disconnected')
             return original_copy(source, target, *args, **kwargs)
 
-        with patch('services.documents.locations.shutil.copytree', side_effect=fail_crypt):
+        with patch('services.documents.collection_drive.shutil.copytree', side_effect=fail_crypt):
             with self.assertRaisesRegex(OSError, 'disconnected'):
                 switch_location(self.private, self.volume)
         self.assertFalse((self.private / CONFIG).exists())
-        with patch('services.documents.locations.shutil.disk_usage', return_value=SimpleNamespace(free=2 * 1024 * 1024)):
+        with patch('services.documents.collection_drive.shutil.disk_usage', return_value=SimpleNamespace(free=2 * 1024 * 1024)):
             self.assertTrue(switch_location(self.private, self.volume))
         self.assertEqual((collection_path(self.private) / 'large.bin').stat().st_size, 2 * 1024 * 1024)

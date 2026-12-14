@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from mobile.app.application import LogisticsMobile
-from services.documents.locations import use_shared_local, _shared_local_roots
+from services.documents.collection_drive import use_shared_local, _shared_local_roots
 
 
 class FolderSourceTabTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_workspace_display_labels_preserve_filter_keys(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(app.folder_local_buttons['Rclone'].text, 'Rclone Copies')
         self.assertEqual(app.folder_local_buttons['Others'].text, 'On My Phone')
         app.change_folder_source('rclone')
@@ -73,7 +73,7 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_native_review_uses_dedicated_managed_folder_route(self):
         from mobile_build.tests.support.app import mobile_app
         from mobile_build.native_tests.tests.logisticsmobile.ui_review import open_review_folder_from_shared_files
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         from unittest.mock import patch
 
         for shared in (False, True):
@@ -88,7 +88,7 @@ class FolderSourceTabTests(unittest.TestCase):
                 folder.mkdir(parents=True)
                 (folder / 'Meeting notes.md').write_text('# Meeting notes')
                 app.show_cloud(present=False)
-                app.show_locations()
+                app.show_workspaces()
                 app.folder_source_buttons['Local'].on_press()
                 app.folder_local_buttons['Others'].on_press()
                 app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
@@ -101,14 +101,14 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_open_workspace_retains_selection_until_return_to_overview(self):
         app = self.app
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.folder_buttons['Received Files'].on_press())
         self.assertEqual(app.incoming_notice.text, '')
         self.assertEqual(app.incoming_notice.style.display, 'none')
         selected = app.folder_buttons['Received Files']
         self.assertTrue(selected._workspace_selected)
         self.assertEqual(selected.style.font_weight, 'bold')
-        app.show_locations()
+        app.show_workspaces()
         self.assertIs(app.folder_buttons['Received Files'], selected)
         self.assertFalse(selected._workspace_selected)
         app.change_folder_source('rclone')
@@ -121,7 +121,7 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_workspace_selection_updates_child_contrast_and_resets_on_route_back(self):
         app = self.app
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.folder_buttons['Received Files'].on_press())
         tab = next(tab for tab in app.folder_tab_views.values() if tab.selected_name == 'Received Files')
         row = next(row for row in tab.nodes.values() if row.name == 'Received Files')
@@ -138,7 +138,7 @@ class FolderSourceTabTests(unittest.TestCase):
         from unittest.mock import AsyncMock, patch
         app = self.app
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.folder_buttons['Received Files'].on_press())
         with patch.object(app.folder_controller(), '_open_picker_folder', new=AsyncMock(return_value=False)):
             app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
@@ -157,7 +157,7 @@ class FolderSourceTabTests(unittest.TestCase):
         app.remember_credential_association('Work.zip', ['Work drive'], session_only=True)
         app.remember_credential_association('Session network shares', ['Home Mac'], session_only=True)
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(app.folder_source, 'Local')
         self.assertEqual(set(app.folder_buttons), {'All files', 'Received Files'})
         app.change_folder_source('rclone')
@@ -173,7 +173,7 @@ class FolderSourceTabTests(unittest.TestCase):
         app.folder_source_buttons['Network shares'].on_press()
         self.assertEqual(set(app.folder_buttons), {'Home Mac'})
         self.assertFalse(app.folder_picker_header.children)
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(app.folder_source, 'Network shares')
         app.folder_source_buttons['rclone'].on_press()
         self.assertEqual(app.folder_credential.value, 'All')
@@ -182,7 +182,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_source_actions_follow_tab_without_leaving_empty_toolbar_or_duplicate_share(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(list(app.folder_source_actions.children), [])
         app.change_folder_source('rclone')
         self.assertEqual(list(app.folder_source_actions.children), [app.folder_add_remote_button])
@@ -203,7 +203,7 @@ class FolderSourceTabTests(unittest.TestCase):
         self.assertFalse(app.folder_picker_header.children)
         self.assertFalse(any(getattr(child, 'text', '') == 'Add share…'
                              for child in app.folder_list.children))
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(list(app.folder_source_actions.children), [app.folder_add_share_button])
         app.change_folder_source('rclone')
         self.assertEqual(list(app.folder_source_actions.children), [app.folder_add_remote_button])
@@ -212,7 +212,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_workspaces_transfers_opens_native_overview_and_explains_locked_downloads(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         for source in ('Local', 'rclone', 'Network shares'):
             with self.subTest(source=source):
                 app.change_folder_source(source)
@@ -244,7 +244,7 @@ class FolderSourceTabTests(unittest.TestCase):
             'Local-Server-Music': dict(source='Local', kind='job', remote='Local-Server-Music', value='music'),
         }
         with patch.object(app.folder_controller(), 'folder_choices', return_value=choices):
-            app.show_locations()
+            app.show_workspaces()
             app.change_folder_source('rclone')
             self.assertEqual(app.folder_buttons['Example-Server-Lib'].text, 'Lib')
             app.folder_view_toggle.on_press()
@@ -270,7 +270,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_local_subtabs_isolate_managed_copies_and_preserve_ordinary_names(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         ordinary = dict(source='Local', kind='local', name='Notes-2026-10', value='Notes-2026-10')
         managed = dict(source='Local', kind='job', name='Server-Books', remote='Server-Books', value='job')
         encrypted = dict(source='LocalCrypt', kind='crypt', name='Private', remote='Private', value='Private - Encrypted Copy')
@@ -307,7 +307,7 @@ class FolderSourceTabTests(unittest.TestCase):
         app.cloud_client = SimpleNamespace(generation=0, cancel=lambda: None, package_records=[
             dict(package_name='Personal.zip', remotes=['Drive']),
             dict(package_name='Work.zip', remotes=['Vault'])])
-        app.show_locations()
+        app.show_workspaces()
         personal = dict(source='Local', kind='job', remote='Drive', value='personal')
         work = dict(source='LocalCrypt', kind='crypt', remote='Vault', value='work')
         ordinary = dict(source='Local', kind='local', value='Notes')
@@ -347,7 +347,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_setup_actions_disappear_for_configured_connections_and_return_when_removed(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         app.remember_credential_association('Personal.zip', ['Drive'], session_only=True)
         app.remember_credential_association('Session network shares', ['Mac'], session_only=True)
         app.change_folder_source('Network shares')
@@ -377,7 +377,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_empty_cloud_add_remote_opens_connection_settings(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         app.change_folder_source('rclone')
         app.folder_add_remote_button.on_press()
         self.assertEqual(app.native_host.state.destination, 'settings')
@@ -416,7 +416,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_source_controls_keep_full_targets_and_consistent_native_text_size(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         for control in [*app.folder_source_buttons.values(), app.folder_credential,
                         app.folder_transfers_button, app.folder_add_share_button,
                         app.folder_add_remote_button]:
@@ -431,7 +431,7 @@ class FolderSourceTabTests(unittest.TestCase):
         use_shared_local(app.private_root, documents)
         for system_back in (False, True):
             with self.subTest(system_back=system_back):
-                app.show_locations()
+                app.show_workspaces()
                 overview = app.body
                 app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
                 browser = app.body
@@ -459,7 +459,7 @@ class FolderSourceTabTests(unittest.TestCase):
         (documents / 'note.md').write_text('# Shared root')
         (documents / 'Notes' / 'nested.txt').write_text('Nested file')
         use_shared_local(app.private_root, documents)
-        app.show_locations()
+        app.show_workspaces()
         app.change_folder_source('Local')
         self.assertEqual(set(app.folder_buttons), {'All files', 'Received Files'})
         self.assertEqual(list(app.folder_buttons)[-1], 'All files')
@@ -499,12 +499,12 @@ class FolderSourceTabTests(unittest.TestCase):
         self.assertEqual(result.rows, [])
         app.file_browser.show_tiles()
         self.assertNotIn('Local', [button.text for button in app.file_browser.buttons.values()])
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
         app.loop.run_until_complete(app.browser_file_location(('Local files', 'Managed')))
         self.assertEqual(app.file_provider.root, documents / 'Local')
         self.assertEqual(app.file_path, 'Managed')
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
         app.loop.run_until_complete(app.browser_file_location(('Shared files', 'Notes')))
         self.assertEqual(app.file_path, 'Notes')
@@ -574,7 +574,7 @@ class FolderSourceTabTests(unittest.TestCase):
         (documents / 'Local' / 'Imported').mkdir(parents=True)
         use_shared_local(app.private_root, documents)
         job, _ = app.mirror_store().create(MirrorClient(), 'Drive', 'folder', storage='Local')
-        app.show_locations()
+        app.show_workspaces()
         self.assertNotIn('Imported', app.folder_buttons)
         self.assertNotIn(job['target'], app.folder_buttons)
         app.folder_local_buttons['Rclone'].on_press()
@@ -584,7 +584,7 @@ class FolderSourceTabTests(unittest.TestCase):
         app.loop.run_until_complete(app.folder_buttons[job['target']].on_press())
         self.assertEqual(app.file_provider.root, documents / 'Local')
         self.assertEqual(app.file_path, job['target'])
-        app.show_locations()
+        app.show_workspaces()
         app.folder_local_buttons['Others'].on_press()
         app.loop.run_until_complete(app.folder_buttons['All files'].on_press())
         app.loop.run_until_complete(app.browser_file_location(('Local files', 'Imported')))
@@ -592,14 +592,14 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_local_shortcut_lists_only_requested_folder_on_cold_and_reused_browser(self):
         from unittest.mock import patch
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         app = self.app
         documents = Path(self.directory.name) / 'Documents'
         folder = documents / 'Local' / 'Server-Lib-Calibre'
         folder.mkdir(parents=True)
         (folder / 'book.epub').write_text('fixture')
         use_shared_local(app.private_root, documents)
-        app.show_locations()
+        app.show_workspaces()
         original = CollectionFiles.list
         listed = []
         def listing(provider, path='', **kwargs):
@@ -613,7 +613,7 @@ class FolderSourceTabTests(unittest.TestCase):
             self.assertEqual(app.file_storage.value, 'Local files')
             self.assertEqual(app.file_path, 'Server-Lib-Calibre')
             self.assertEqual({row['name'] for row in app.file_rows.values()}, {'book.epub'})
-            app.show_locations()
+            app.show_workspaces()
             listed.clear()
 
     def test_recycled_browser_keeps_folder_navigation_scroll_contract(self):
@@ -644,7 +644,7 @@ class FolderSourceTabTests(unittest.TestCase):
         app = self.app
         folder = app.private_root / 'LocalFiles' / 'Projects'
         (folder / 'Child').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         app.loop.run_until_complete(app.browse_hub_folder('Projects'))
         app.loop.run_until_complete(app.browser_file_folder(
             next(row for row in app.file_rows.values() if row['name'] == 'Child')))
@@ -675,7 +675,7 @@ class FolderSourceTabTests(unittest.TestCase):
         crypt, _ = store.create(app.cloud_client, 'Secret', 'folder', storage='LocalCrypt')
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
         app.cloud_crypt_remotes = {'Secret'}
-        app.show_locations()
+        app.show_workspaces()
         self.assertNotIn('Online', app.folder_buttons)
 
         def icons(name):
@@ -693,7 +693,7 @@ class FolderSourceTabTests(unittest.TestCase):
         self.assertEqual(icons(local['target']), ['folder'])
         self.assertEqual(icons(crypt['target']), ['folder_unlocked'])
         store.target(crypt).rename(store.target(crypt).with_name('unmapped'))
-        app.show_locations()
+        app.show_workspaces()
         self.assertEqual(icons('Secret'), ['folder_unlocked'])
         app.change_folder_source('Local')
         self.assertNotIn('Secret', app.folder_buttons)
@@ -729,7 +729,7 @@ class FolderSourceTabTests(unittest.TestCase):
         store = app.mirror_store()
         jobs = [store.create(app.cloud_client, remote, 'folder', storage=storage)[0]
                 for remote, storage in [('Remote', 'Local'), ('Secret', 'LocalCrypt')]]
-        app.show_locations()
+        app.show_workspaces()
         for job in jobs:
             menus = []
             for tab, expected in [('Local', 'job'), ('rclone', 'job-remote')]:

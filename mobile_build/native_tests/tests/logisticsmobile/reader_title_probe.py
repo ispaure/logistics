@@ -64,7 +64,7 @@ class ReaderTitleProbe(ViewerLayoutProbe):
                         row['errors'] = [error for error in row['errors'] if 'title' in error.lower()]
                         if sys.platform == 'ios':
                             from commonUtils.ui.native.keyboard import native_value
-                            from mobile.documents.location import side_title_reader
+                            from mobile.documents.document_title_bar import side_title_reader
                             controller = self.native_host.adapter.content_controller(self.native_host.state.destination)
                             reader = side_title_reader(self.body.children[0])
                             title = reader._document_title_view if reader is not None else controller.navigationItem.titleView

@@ -84,7 +84,7 @@ def compact_private_view(self, view):
         _mount_reader(self, view, controls, comic, neighbors)
     else:
         _mount_editor(self, view, controls)
-    from ..location import install_document_location
+    from ..document_title_bar import install_document_location
     install_document_location(view.crypt_view, copies=view._crypt_reader_store, reader=view.crypt_reader)
     bind_provider_title(view)
     image = bool(getattr(view.crypt_reader, 'image_document', False))

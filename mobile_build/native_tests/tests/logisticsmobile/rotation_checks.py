@@ -187,7 +187,7 @@ def safe_geometry(app):
     minimum_window_top = float(safe.top)
     from mobile.reading.reader_edges import page_footer
     from mobile.platform.ios.toolbar import vertical_edge
-    from mobile.documents.location import side_title_reader
+    from mobile.documents.document_title_bar import side_title_reader
     footer = page_footer(view)
     reader = side_title_reader(view)
     controller = (app.native_host.adapter.content_controller(app.native_host.state.destination)
@@ -196,7 +196,7 @@ def safe_geometry(app):
              controller.navigationItem.titleView if controller is not None else None)
     if (title is not None and vertical_edge(controller)
             and title.superview is not None and not controller.navigationItem.prompt):
-        from mobile.documents.location import side_title_header
+        from mobile.documents.document_title_bar import side_title_header
         notes_header = (side_title_header(reader)
                         if getattr(reader, '_notes_title_controls', ()) else None)
         title_row = notes_header._impl.native if notes_header is not None else title

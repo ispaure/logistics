@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from uuid import uuid4
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 from features.rclone.transfers.scope import pull_name, push_scope
 from .models import CopyMapping, MAX_COPIES
 from features.rclone.mobile.bridge_protocol import mirror_info

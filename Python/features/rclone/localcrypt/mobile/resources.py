@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.folders.labels import encrypted_copy_label
-from services.documents.locations import collection_path, _modified_time
-from services.documents.mobile_locations import ENCRYPTED_ALIAS
+from services.documents.collection_drive import collection_path, _modified_time
+from services.documents.phone_storage_paths import ENCRYPTED_ALIAS
 from contextlib import contextmanager
 import base64
 import os

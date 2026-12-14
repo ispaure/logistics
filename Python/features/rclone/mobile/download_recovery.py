@@ -284,7 +284,7 @@ def matches_parent(target, job):
 def restored_destination(app, source, job):
     selection = job['selection']
     if selection['encrypted']:
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         from features.rclone.localcrypt.mobile.locations import LocalCryptLocation
         from .service import native_service
         destination = native_service(source.client).localcrypt.open(LocalCryptLocation(
@@ -292,7 +292,7 @@ def restored_destination(app, source, job):
             storage_root=app.private_root, create=False))
         providers = [destination]
     else:
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         locations = app.ordinary_file_roots()
         providers = [CollectionFiles(app.private_root), *(p for p in locations.values() if p is not None)]
     try:

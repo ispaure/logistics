@@ -19,7 +19,7 @@ from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN
 
-from services.documents.locations import (
+from services.documents.collection_drive import (
     collection_base, describe_location, inspect_storage_usage, recover_location,
     selection, start_empty_location, switch_location, wipe_destination,
 )

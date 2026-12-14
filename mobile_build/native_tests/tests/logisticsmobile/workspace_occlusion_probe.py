@@ -22,13 +22,13 @@ class WorkspaceOcclusionProbe(ShellProbe):
                 if not getattr(self, '_startup_in_progress', False):
                     break
                 await asyncio.sleep(.1)
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             root = collection_path(self.private_root)
             (root / 'Island fixture/Movies').mkdir(parents=True, exist_ok=True)
             for index in range(6):
                 (root / f'Island fixture/Movies/Fixture {index}.txt').write_text('Fixture')
             await rotate(self, 'landscape-right', settle=.6)
-            self.show_locations()
+            self.show_workspaces()
             await self.show_files(location=('Local files', 'Island fixture/Movies'))
             await self.record('folder-idle')
             browser = self.file_browser

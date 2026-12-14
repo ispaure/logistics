@@ -546,7 +546,7 @@ class CloudUI(LocalCryptUI):
 
     async def parent_cloud(self, widget=None, **kwargs):
         if not self.cloud_path:
-            self.show_locations()
+            self.show_workspaces()
             return
         if not self.cloud_busy:
             self.cloud_location.value = self.cloud_path.rpartition('/')[0]

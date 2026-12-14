@@ -443,7 +443,7 @@ class DestinationWorkflowTests(unittest.TestCase):
     def test_iphone_received_video_moves_to_shared_movies_without_reading_bytes(self):
         from commonUtils.runtime.platform import OS
         from mobile.files.local_sources import SharedFiles
-        from services.documents.locations import MobileLocalFiles
+        from services.documents.collection_drive import MobileLocalFiles
         self.picker.clear()
         self.run_async(self.app.show_files(location=('Local files', '')))
         shared = Path(self.temp.name) / 'Shared'

@@ -26,7 +26,7 @@ class WorkspaceCommandTests(TestCase):
     def test_opening_commands_keeps_workspace_route_and_dispatches_push(self):
         app = self.app
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         before = list(app.routes.screens['files'])
         with patch.object(app, 'show_local_push') as push:
             actions = dict(app.workspace_menu_actions('Notes'))
@@ -39,7 +39,7 @@ class WorkspaceCommandTests(TestCase):
     def test_stale_and_busy_commands_cannot_start_push(self):
         app = self.app
         (app.private_root / 'LocalFiles' / 'Notes').mkdir(parents=True)
-        app.show_locations()
+        app.show_workspaces()
         with patch.object(app, 'show_local_push') as push:
             actions = dict(app.workspace_menu_actions('Notes'))
             app.cloud_busy = True
@@ -97,7 +97,7 @@ class ColdWorkspaceTransferTests(TestCase):
                     app.cloud_client = MirrorClient()
                     app.cloud_client.cancel = Mock()
                     job, _ = app.mirror_store().create(app.cloud_client, 'Remote', 'folder')
-                    app.show_locations()
+                    app.show_workspaces()
                     self.assertFalse(hasattr(app, 'cloud_view'))
                     actions = dict(app.workspace_menu_actions('folder'))
                     async def exercise():

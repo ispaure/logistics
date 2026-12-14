@@ -106,7 +106,7 @@ class NotebookGeometryProbe(NotebookProbe):
     async def check(self, app):
         from features.notebooks.mobile.documents import open_notebook
         from features.notebooks.notebook import Notebook
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
 
         result = dict(success=False, cases=[])
         try:

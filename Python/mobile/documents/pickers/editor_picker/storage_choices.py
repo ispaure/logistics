@@ -30,7 +30,7 @@ class PickerStorageChoices:
             self.editor_storage_roots[TABLET_LOCATION] = None
         if not self.app.feature_enabled('rclone'):
             return
-        from services.documents.mobile_locations import enabled
+        from services.documents.phone_storage_paths import enabled
         if enabled(self.app.private_root):
             self.add_local_copy_destinations(roots)
         if not include_encrypted:
@@ -78,7 +78,7 @@ class PickerStorageChoices:
     def source_location(self, provider, folder):
         """Return the listed ``(label, folder)`` that contains a source folder."""
         from commonUtils.runtime.resources.local import LocalFiles
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
 
         from ....files.local_sources import DeviceFiles
 
@@ -196,7 +196,7 @@ class PickerStorageChoices:
 
     async def unlock_picker_storage(self, label):
         key, remote, identity, unlocked = self.editor_locked_roots[label]
-        from services.documents.mobile_locations import enabled
+        from services.documents.phone_storage_paths import enabled
 
         from ....files.local_sources import device_files_label
         label_on_device = device_files_label(self.app) if enabled(self.app.private_root) else 'Local'

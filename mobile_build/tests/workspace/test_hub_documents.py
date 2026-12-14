@@ -707,7 +707,7 @@ class HubDocumentTests(unittest.TestCase):
     def test_folder_hub_sync_shortcut_precedes_credential_without_transfer_headers(self):
         app = self.app
         app.transfer_busy = True
-        app.show_locations()
+        app.show_workspaces()
         app.change_folder_source('rclone')
         view = app.body.children[0]
         frame = view._workspace_frame
@@ -753,7 +753,7 @@ class HubDocumentTests(unittest.TestCase):
     def test_home_browse_refreshes_local_root_after_other_views_and_search(self):
         import toga
         app = self.app
-        from services.documents.locations import use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import use_shared_local, _shared_local_roots
         shared_directory = TemporaryDirectory()
         self.addCleanup(shared_directory.cleanup)
         shared = Path(shared_directory.name)

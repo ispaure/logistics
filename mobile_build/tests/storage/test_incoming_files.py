@@ -29,7 +29,7 @@ from uuid import uuid4
 from mobile.system import incoming_files
 from mobile.system.incoming_files import consume, inbox_path, start_receiving, valid_name
 from mobile_build.validation import incoming_contract as contract
-from services.documents.locations import use_shared_local, _shared_local_roots
+from services.documents.collection_drive import use_shared_local, _shared_local_roots
 
 
 class IncomingTests(unittest.TestCase):
@@ -86,7 +86,7 @@ class IncomingTests(unittest.TestCase):
 
     def test_enabled_layout_publishes_to_current_device_provider_without_overwrite(self):
         from mobile.files.local_sources import device_files, PhoneFiles
-        from services.documents.mobile_locations import _enabled, reserved_phone_name
+        from services.documents.phone_storage_paths import _enabled, reserved_phone_name
         from services.documents.migrations.mobile_layout import prepare_android, prepare_layout
 
         for platform in ('android', 'ios'):

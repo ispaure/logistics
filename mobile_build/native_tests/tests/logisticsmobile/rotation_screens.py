@@ -105,7 +105,7 @@ class _Fixtures:
 
     @cached_property
     def root(self):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         root = collection_path(self.app.private_root) / 'Rotation fixture'
         (root / 'Child').mkdir(parents=True, exist_ok=True)
         (root / 'Child' / 'Note.md').write_text('# Rotation fixture\n\nRetain this panel.')
@@ -120,7 +120,7 @@ class _Fixtures:
 
 
 async def _workspaces(app, fixtures, selected, check):
-    app.show_locations()
+    app.show_workspaces()
     if 'workspaces' in selected:
         await check('workspaces')
     for source in ('rclone', 'Network shares', 'Local'):

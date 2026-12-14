@@ -308,9 +308,9 @@ class FileOperationTests(unittest.TestCase):
         self.assertFalse((self.source.root / 'first.txt').exists())
 
     def test_collection_name_listing_avoids_metadata_formatting(self):
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         provider = CollectionFiles(self.root)
-        with patch('services.documents.locations._modified_time', side_effect=AssertionError('No timestamps')):
+        with patch('services.documents.collection_drive._modified_time', side_effect=AssertionError('No timestamps')):
             rows = provider.list_names()
         self.assertTrue({'first.txt', 'second.txt'} <= {row['name'] for row in rows})
         self.assertTrue(all(set(row) == {'name', 'path', 'directory', 'size'} for row in rows))
@@ -318,7 +318,7 @@ class FileOperationTests(unittest.TestCase):
     def test_collection_name_listing_rejects_folder_replacement(self):
         from contextlib import contextmanager
         import os
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         provider = CollectionFiles(self.root)
         folder = provider.root / 'Moving'
         folder.mkdir()
@@ -329,7 +329,7 @@ class FileOperationTests(unittest.TestCase):
                 yield entries
             folder.rename(provider.root / 'Previous')
             folder.mkdir()
-        with patch('services.documents.locations.os.scandir', side_effect=replaced):
+        with patch('services.documents.collection_drive.os.scandir', side_effect=replaced):
             with self.assertRaisesRegex(ValueError, 'changed during listing'):
                 provider.list_names('Moving')
 

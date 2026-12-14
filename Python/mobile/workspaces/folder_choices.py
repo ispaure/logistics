@@ -9,8 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from services.documents.locations import collection_path
-from services.documents.mobile_locations import enabled
+from services.documents.collection_drive import collection_path
+from services.documents.phone_storage_paths import enabled
 from pathlib import Path
 from dataclasses import dataclass
 from features.rclone.transfers.mobile.jobs import copy_target

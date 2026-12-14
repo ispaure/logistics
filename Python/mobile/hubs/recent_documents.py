@@ -239,7 +239,7 @@ class RecentDocuments:
                 or item['resource'] != RecentDocuments.reference_id(source, item['kind'])):
             raise ValueError('Invalid recent file source.')
         if source['type'] == 'local':
-            from services.documents.mobile_locations import split_alias
+            from services.documents.phone_storage_paths import split_alias
             if not Path(source['path']).is_absolute() and split_alias(source['path']) is None:
                 raise ValueError('Recent local files require a storage reference.')
         else:

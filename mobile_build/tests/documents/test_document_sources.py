@@ -156,7 +156,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
             app.open_crypt.assert_not_awaited()
 
     async def test_ios_top_level_text_reopens_after_container_relocation(self):
-        from services.documents.locations import use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import use_shared_local, _shared_local_roots
         with TemporaryDirectory() as directory:
             private = Path(directory) / 'private'
             documents = Path(directory) / 'Documents'
@@ -176,7 +176,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
             self.assertEqual(copies.open(path.name).text, 'Welcome')
 
     async def test_missing_unrelated_path_is_not_retargeted_to_ios_documents(self):
-        from services.documents.locations import use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import use_shared_local, _shared_local_roots
         from mobile.documents.sources import local_document_path
         with TemporaryDirectory() as directory:
             private = Path(directory) / 'private'

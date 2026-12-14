@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from services.documents.locations import collection_path, CollectionFiles
+from services.documents.collection_drive import collection_path, CollectionFiles
 from configparser import ConfigParser, Error as ConfigError
 from pathlib import Path
 from features.comics.library_config import library_names
@@ -21,7 +21,7 @@ def discover_book_libraries(app, *, cancelled):
     from services.folders.policy import visible_name
     from ..workspaces.folder_choices import exclusions
     from ..files.local_sources import DeviceFiles
-    from services.documents.mobile_locations import COPIES, enabled
+    from services.documents.phone_storage_paths import COPIES, enabled
 
     roots = app.ordinary_file_roots(include_collections=False)
     sources = {'Local files': COPIES if enabled(app.private_root) else 'Local',

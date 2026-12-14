@@ -261,7 +261,7 @@ class ScreenSwitching:
     def show_home(self, widget=None, **kwargs):
         self.show_view(self.hub_controller().build_home(), destination='home', root=True)
 
-    def show_locations(self, widget=None, **kwargs):
+    def show_workspaces(self, widget=None, **kwargs):
         self.folder_controller().show_folder_picker()
 
     async def show_local_location(self, widget=None, **kwargs):
@@ -270,7 +270,7 @@ class ScreenSwitching:
     async def show_home_files(self, widget=None, **kwargs):
         # A local shortcut must not wait for credentials or reuse a previous
         # remote/private location and its search filter.
-        self.show_locations()
+        self.show_workspaces()
 
     def show_documents_hub(self, widget=None, *, collection=None, library=None, **kwargs):
         if not self.checkpoint():

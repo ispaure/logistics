@@ -1,4 +1,4 @@
-"""Storage identity rows using the same icon and caption roles as file browsing."""
+"""Document titles in headers and bars, with storage identity rows using the file browser's icon and caption roles."""
 
 # AUTHORSHIP INFORMATION
 

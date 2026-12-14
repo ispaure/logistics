@@ -17,7 +17,7 @@ import os
 import time
 import unittest
 
-from services.documents.locations import _modified_time
+from services.documents.collection_drive import _modified_time
 
 
 class ListingTimeTests(unittest.TestCase):

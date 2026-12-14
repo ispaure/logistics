@@ -14,7 +14,7 @@ from pathlib import Path
 import shutil
 
 from commonUtils.persistence import atomic_write_json
-from services.documents.locations import _unlinked
+from services.documents.collection_drive import _unlinked
 
 RESET_MARKER = 'erase-app-data-on-launch.json'
 

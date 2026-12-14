@@ -20,7 +20,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from commonUtils.ui.native.forms import fit_text
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 
 from ..ui.appearance.controls import action_button
 from .folder_choices import folder_browse_copy
@@ -456,7 +456,7 @@ class FolderHubUI(WorkspacesScreen):
         if entry['kind'] == 'job':
             result = await self.delete_mirror_copy(entry['value'])
             if result:
-                self.show_locations()
+                self.show_workspaces()
             return result
         store = self.mirror_store()
         if not self.clear_private_reader():
@@ -481,7 +481,7 @@ class FolderHubUI(WorkspacesScreen):
                 await asyncio.to_thread(store.wipe_folder, target)
             finally:
                 self.set_cloud_busy(False)
-            self.show_locations()
+            self.show_workspaces()
             return True
         except (OSError, ValueError) as error:
             self.folder_picker_status.text = 'Deletion stopped: ' + str(error)[:200]

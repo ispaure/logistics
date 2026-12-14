@@ -19,7 +19,7 @@ from pathlib import Path
 import traceback
 
 from types import SimpleNamespace
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from .android_document_navigation_probe import AndroidDocumentNavigationProbe, BUNDLE
 
@@ -102,7 +102,7 @@ class AndroidPredictiveBackProbe(AndroidDocumentNavigationProbe):
         client.lock()
         self.set_loaded_remote_names([])
         assert not hasattr(self, 'cloud_view')
-        self.show_locations()
+        self.show_workspaces()
         await self.wait_until(lambda: remote in self.folder_buttons, 'Locked workspace did not appear')
         assert not await self.press_localcrypt_control('workspace', self.folder_buttons[remote])
         assert self.routes.screens['files'][-1][0] == 'unlock-credential'

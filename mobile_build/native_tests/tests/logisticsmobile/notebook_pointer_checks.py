@@ -284,7 +284,7 @@ async def exercise_document_actions(app):
     from services.documents.authoring.document_dialogs import DocumentDialog
     from .web_checks import wait_for_text
 
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     from uuid import uuid4
     source = collection_path(app.private_root) / ('menu-actions-' + uuid4().hex + '.rmdoc')
     source.parent.mkdir(parents=True, exist_ok=True)

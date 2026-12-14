@@ -21,7 +21,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from services.documents.locations import CollectionFiles
+from services.documents.collection_drive import CollectionFiles
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
@@ -48,7 +48,7 @@ class FolderNavigationTests(unittest.TestCase):
         app.set_loaded_remote_names(['Drive', 'Mac'])
         app.remember_credential_association('Personal.zip', ['Drive'], session_only=True)
         app.remember_credential_association('Session network shares', ['Mac'], session_only=True)
-        app.show_locations()
+        app.show_workspaces()
         local = app.folder_buttons['All files']
         app.change_folder_source('rclone')
         cloud = app.folder_buttons['Drive']
@@ -68,7 +68,7 @@ class FolderNavigationTests(unittest.TestCase):
         app = self.folder_app()
         app.cloud_remote.items = ['Secret']
         app.cloud_crypt_remotes = {'Secret'}
-        app.show_locations()
+        app.show_workspaces()
         app.change_folder_source('rclone')
         unlocked = app.folder_buttons['Secret']
         self.assertIn('unlocked', unlocked.accessible_name)
@@ -102,7 +102,7 @@ class FolderNavigationTests(unittest.TestCase):
         names = [f'Server-Library-{index}' for index in range(120)]
         app.cloud_remote.items = names
         app.cloud_crypt_remotes = set(names)
-        app.show_locations()
+        app.show_workspaces()
         choices = app.folder_picker_choices
         app.folder_source = 'rclone'
         with patch.object(app, 'loaded_remote_names', wraps=app.loaded_remote_names) as loaded, patch.object(
@@ -118,7 +118,7 @@ class FolderNavigationTests(unittest.TestCase):
         app = self.folder_app()
         for name in ('Team-Books', 'Team-Notes'):
             (app.private_root / 'LocalFiles' / name).mkdir(parents=True, exist_ok=True)
-        app.show_locations()
+        app.show_workspaces()
         rows = dict(app.folder_buttons)
         content = app.folder_list.children[0]
         previous = app.folder_picker_choices
@@ -138,7 +138,7 @@ class FolderNavigationTests(unittest.TestCase):
         base = app.private_root / 'LocalFiles'
         for name in ('Team-Books', 'Team-Notes'):
             (base / name).mkdir(parents=True, exist_ok=True)
-        app.show_locations()
+        app.show_workspaces()
         received, shared = app.folder_buttons['Received Files'], app.folder_buttons['All files']
         self.assertFalse(app.folder_tree_buttons)
         for add in (True, False):
@@ -157,14 +157,14 @@ class FolderNavigationTests(unittest.TestCase):
             for index in range(120):
                 (provider.root / f'{index}.txt').write_text(str(index))
             expected = LocalFiles.list(provider)
-            from services.documents import locations as storage_location
+            from services.documents import collection_drive as storage_location
             with patch.object(storage_location, 'collection_path', wraps=storage_location.collection_path) as locate:
                 self.assertEqual(provider.list(), expected)
                 self.assertLessEqual(locate.call_count, 3)
 
     def test_device_folder_snapshot_bounds_collection_reads_and_preserves_guards(self):
         from mobile.files.local_sources import DeviceFiles
-        from services.documents import locations as storage_location
+        from services.documents import collection_drive as storage_location
         with TemporaryDirectory() as root:
             provider = DeviceFiles(root)
             folder = provider.folders[0]

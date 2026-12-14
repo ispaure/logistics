@@ -83,7 +83,7 @@ class FolderHubTests(unittest.TestCase):
             with patch.object(app, 'show_cloud') as cloud:
                 app.select_destination('files')
                 app.native_host.activate('files')
-                app.show_locations()
+                app.show_workspaces()
                 self.assertFalse(hasattr(app, 'cloud_view'))
                 with patch.object(app, 'open_picker_folder', new_callable=AsyncMock,
                                   return_value=True) as opened:
@@ -198,7 +198,7 @@ class FolderHubTests(unittest.TestCase):
             with patch.object(app, 'existing_crypt_locations', side_effect=AssertionError('Bridge call')), \
                     patch.object(app, 'retained_credential_associations', return_value=[]), \
                     patch('socket.create_connection', side_effect=AssertionError('Network call')):
-                app.show_locations()
+                app.show_workspaces()
                 app.change_folder_source('rclone')
                 self.assertEqual(set(app.loaded_remote_names()), {'PersonalDrive', 'PersonalCrypt'})
                 self.assertEqual(app.folder_credentials['Personal'], {'PersonalDrive', 'PersonalCrypt'})
@@ -247,7 +247,7 @@ class FolderHubTests(unittest.TestCase):
             app.show_cloud(present=False)
             app.cloud_remote.items = ['Secret']
             job, _ = app.mirror_store().create(client, 'Secret', 'folder', storage='LocalCrypt')
-            app.show_locations()
+            app.show_workspaces()
             entry = next(copy for copy in app.folder_picker_choices[job['target']]['copies'] if copy['source'] == 'Remote')
             identity, request = client.connection_identity, client.request
             def checked_identity(remote):
@@ -295,7 +295,7 @@ class FolderHubTests(unittest.TestCase):
             app.show_home()
             with patch.object(app, 'existing_crypt_locations', side_effect=AssertionError('Native discovery in UI')) as existing, \
                     patch.object(app, 'linked_crypt_locations', side_effect=AssertionError('Native discovery in UI')) as linked:
-                app.show_locations()
+                app.show_workspaces()
                 self.assertIn('Browse Remote', dict(app.workspace_menu_actions('Second')))
                 existing.assert_not_called()
                 linked.assert_not_called()
@@ -308,7 +308,7 @@ class FolderHubTests(unittest.TestCase):
         ui_thread = get_ident()
         with mobile_app() as app:
             directory = app.storage_root
-            app.show_locations()
+            app.show_workspaces()
             def discover(**kwargs):
                 self.assertNotEqual(get_ident(), ui_thread)
                 started.set()
@@ -344,7 +344,7 @@ class FolderHubTests(unittest.TestCase):
             directory = app.storage_root
             app.show_cloud(present=False)
             app.cloud_remote.items = ['Server-Books']
-            app.show_locations()
+            app.show_workspaces()
             app.change_folder_source('Local')
             app.folder_collapsed.add(('Server',))
             listing = app.folder_list
@@ -353,7 +353,7 @@ class FolderHubTests(unittest.TestCase):
             app.cloud_busy = app.transfer_busy = True
             with patch.object(app, 'existing_crypt_locations', side_effect=AssertionError('Refresh entered bridge')), \
                     patch.object(app, 'refresh_hub_crypt_locations', new=AsyncMock(side_effect=AssertionError('Refresh rediscovered credentials'))), \
-                    patch.object(app, 'show_locations', side_effect=AssertionError('Refresh rebuilt page')):
+                    patch.object(app, 'show_workspaces', side_effect=AssertionError('Refresh rebuilt page')):
                 self.assertTrue(app.loop.run_until_complete(app.refresh_folder_hub()))
                 self.assertEqual(list(listing.children), rows)
                 local = app.private_root / 'LocalFiles' / 'New folder'
@@ -374,7 +374,7 @@ class FolderHubTests(unittest.TestCase):
         with mobile_app() as app:
             directory = app.storage_root
             app.show_cloud(present=False)
-            app.show_locations()
+            app.show_workspaces()
             app.hub_crypt_roots = {'Secret - Encrypted Copy': ('Secret', 'a' * 64)}
             path = app.private_root / 'LocalCryptFolders' / ('a' * 64)
             with patch.object(app, 'existing_crypt_locations', side_effect=AssertionError('Native discovery')):
@@ -399,7 +399,7 @@ class FolderHubTests(unittest.TestCase):
             app.cloud_remote.items = ['Online']
             app.remote_read_busy = True
             app.set_cloud_busy(True)
-            app.show_locations()
+            app.show_workspaces()
             with patch.object(app, 'require_remote_credentials', side_effect=AssertionError('Busy tap must not enter native code')):
                 self.assertFalse(app.loop.run_until_complete(app.browse_hub_folder('Online')))
             self.assertEqual(app.routes.screens['files'][-1][0], 'workspace-status')
@@ -421,7 +421,7 @@ class FolderHubTests(unittest.TestCase):
         with mobile_app() as app:
             app.show_cloud(present=False)
             app.cloud_remote.items = ['Online']
-            app.show_locations()
+            app.show_workspaces()
             overview = app.body
 
             async def exercise():
@@ -452,7 +452,7 @@ class FolderHubTests(unittest.TestCase):
             (Path(directory) / 'LocalFiles' / 'Notes').mkdir(parents=True)
             app.show_cloud(present=False)
             app.cloud_remote.items = ['Online']
-            app.show_locations()
+            app.show_workspaces()
             started, release = asyncio.Event(), asyncio.Event()
             original = app.open_picker_folder
             async def opening(entry):
@@ -484,7 +484,7 @@ class FolderHubTests(unittest.TestCase):
         from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
-            app.show_locations()
+            app.show_workspaces()
             with patch.object(app, 'folder_choices', side_effect=AssertionError('Menu must not rediscover folders')):
                 actions = dict(app.workspace_menu_actions('All files'))
             self.assertIn('Browse Local', actions)
@@ -501,7 +501,7 @@ class FolderHubTests(unittest.TestCase):
             lifetime.callback(app.loop.close)
             lifetime.callback(lambda: app.loop.run_until_complete(app.loop.shutdown_default_executor()))
             lifetime.callback(app.main_window.close)
-            app.show_locations()
+            app.show_workspaces()
             started, release = asyncio.Event(), asyncio.Event()
             self.assertFalse(app.folder_loading_box.children)
             unlock_view = toga.Box(children=[toga.Label('Unlock matching credentials')])
@@ -539,7 +539,7 @@ class FolderHubTests(unittest.TestCase):
                 app.cloud_rows = {'nested': dict(path='folder/inside', directory=True, size=0)}
                 local = app.private_root / 'LocalFiles' / 'Local-Comics'
                 (local / 'Actual subfolder').mkdir(parents=True)
-                app.show_locations()
+                app.show_workspaces()
                 app.change_folder_source('rclone')
                 self.assertIn('Server-Library-Comics', app.folder_buttons)
                 self.assertIn(('Server', 'Library'), app.folder_tree_buttons)
@@ -581,7 +581,7 @@ class FolderHubTests(unittest.TestCase):
         from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
-            app.show_locations()
+            app.show_workspaces()
             app.show_home()
             with patch.object(app, 'folder_choices', side_effect=ValueError('Credentials changed')):
                 self.assertTrue(app.select_destination('files'))
@@ -601,7 +601,7 @@ class FolderHubTests(unittest.TestCase):
         from unittest.mock import PropertyMock
         with mobile_app() as app:
             directory = app.storage_root
-            app.show_locations()
+            app.show_workspaces()
             with patch.object(type(app.folder_credential), 'value', new_callable=PropertyMock, side_effect=IndexError):
                 app.update_folder_list(app.folder_picker_choices)
             app.change_folder_source('Local')
@@ -632,7 +632,7 @@ class FolderHubTests(unittest.TestCase):
                 root = app.private_root / 'LocalFiles' / 'Comics'
                 root.mkdir(parents=True)
                 app.cloud_remote.items = ['Loaded drive']
-                app.show_locations()
+                app.show_workspaces()
                 view = app.body.children[0]._workspace_frame.main
                 self.assertEqual([button.text for button in app.folder_source_tabs.children], ['Local', 'Cloud', 'Server'])
                 self.assertEqual(app.folder_source, 'Local')
@@ -672,7 +672,7 @@ class FolderHubTests(unittest.TestCase):
                 # Returning to Workspaces discovers local changes automatically.
                 (root.parent / 'Added later').mkdir()
                 app.show_home()
-                app.show_locations()
+                app.show_workspaces()
                 self.assertNotIn('Added later', app.folder_buttons)
                 app.change_folder_source('Local')
                 self.assertNotIn('Added later', app.folder_buttons)
@@ -753,7 +753,7 @@ class FolderHubTests(unittest.TestCase):
                 local, _ = app.mirror_store().create(app.cloud_client, 'Remote', '')
                 crypt, _ = app.mirror_store().create(app.cloud_client, 'Secret', '')
                 app.cloud_remote.items = ['Remote', 'Secret']
-                app.show_locations()
+                app.show_workspaces()
                 before = app.folder_picker_choices
                 self.assertEqual(len(before['Remote']['copies']), 2)
                 self.assertEqual(len(before['Secret']['copies']), 2)
@@ -761,7 +761,7 @@ class FolderHubTests(unittest.TestCase):
                 self.assertEqual(before['Secret']['source'], 'LocalCrypt')
                 app.transfer_busy = True
                 app.set_cloud_busy(True)
-                app.show_locations()
+                app.show_workspaces()
                 self.assertEqual(set(before), set(app.folder_picker_choices))
                 actions = dict(app.workspace_menu_actions('Remote'))
                 self.assertNotIn('Push…', actions)
@@ -769,7 +769,7 @@ class FolderHubTests(unittest.TestCase):
                 app.loop.run_until_complete(actions['Browse Local']())
                 self.assertEqual(app.file_path, local['target'])
                 cancel = app.transfer_controller()._transfer_cancel
-                app.show_locations()
+                app.show_workspaces()
                 self.assertTrue(app.loop.run_until_complete(
                     dict(app.workspace_menu_actions('Secret'))['Browse LocalCrypt']()))
                 self.assertEqual(app.file_provider.remote, 'Secret')
@@ -810,7 +810,7 @@ class FolderHubTests(unittest.TestCase):
                 app.cloud_remote.items = ['Remote', 'Only online']
                 store = app.mirror_store()
                 job, _ = store.create(app.cloud_client, 'Remote', 'folder')
-                app.show_locations()
+                app.show_workspaces()
                 entry = app.folder_picker_choices[job['target']]
                 labels = list(dict(app.workspace_menu_actions(job['target'])))
                 self.assertEqual([text for text in labels if text.startswith('Browse ')],
@@ -823,7 +823,7 @@ class FolderHubTests(unittest.TestCase):
                 self.assertEqual([label for label, _ in app.workspace_menu_actions('Only online')
                                   if label.startswith('Browse ')], ['Browse Remote'])
                 store.target(job).rename(store.target(job).with_name('Unmapped local'))
-                app.show_locations()
+                app.show_workspaces()
                 self.assertNotIn(job['target'], app.folder_picker_choices)
                 self.assertEqual([label for label, _ in app.workspace_menu_actions('Unmapped local')
                                   if label.startswith('Browse ')], ['Browse Local'])
@@ -847,14 +847,14 @@ class FolderHubTests(unittest.TestCase):
             app.show_cloud(present=False)
             job, _ = app.mirror_store().create(app.cloud_client, 'Secret', 'folder', storage='LocalCrypt')
             app.set_loaded_remote_names([])
-            app.show_locations()
+            app.show_workspaces()
             labels = list(dict(app.workspace_menu_actions(job['target'])))
             self.assertIn('Browse LocalCrypt', labels)
             self.assertNotIn('Browse Remote', labels)
             self.assertFalse(source_choices(app.folder_choices(), 'rclone'))
             self.assertTrue(app.mirror_store().target(job).is_dir())
             app.set_loaded_remote_names(['Secret'])
-            app.show_locations()
+            app.show_workspaces()
             self.assertIn(job['target'], source_choices(app.folder_choices(), 'rclone'))
 
     def test_all_three_storage_buttons_and_missing_crypt_copy(self):
@@ -874,7 +874,7 @@ class FolderHubTests(unittest.TestCase):
                 store.create(app.cloud_client, 'Secret', '', storage='Local')
                 crypt, _ = store.create(app.cloud_client, 'Secret', '', storage='LocalCrypt')
                 def buttons():
-                    app.show_locations()
+                    app.show_workspaces()
                     return [label for label, _ in app.workspace_menu_actions('Secret') if label.startswith('Browse ')]
                 self.assertCountEqual(buttons(), ['Browse Local', 'Browse LocalCrypt', 'Browse Remote'])
                 store.target(crypt).rename(store.target(crypt).with_name('not-the-mapped-copy'))
@@ -919,7 +919,7 @@ class FolderHubTests(unittest.TestCase):
                 (folder / 'note.txt').write_text('keep until confirmed')
                 sibling = folder.parent / 'Other'
                 sibling.mkdir()
-                app.show_locations()
+                app.show_workspaces()
                 entry = app.folder_picker_choices['Comics']
                 async def exercise():
                     with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value=False)):

@@ -13,7 +13,7 @@ import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 
 
 @dataclass

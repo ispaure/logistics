@@ -307,7 +307,7 @@ class BrowserActions:
                 controller = controller.presentedViewController
             controller.presentViewController(self.native, animated=True, completion=None)
             if self.location:
-                from ..documents.location import bind_apple_hold
+                from ..documents.document_title_bar import bind_apple_hold
                 labels = _apple_subviews(self.native.view)
                 while labels:
                     label = labels.pop()

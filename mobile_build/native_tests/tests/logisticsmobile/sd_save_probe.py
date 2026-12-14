@@ -31,7 +31,7 @@ class SaveProbe(toga.App):
         self.loop.call_soon(self.check)
 
     def check(self):
-        from services.documents.locations import MobileLocalFiles
+        from services.documents.collection_drive import MobileLocalFiles
         from features.text_editor.resources import LocalTextCopies
         cache = Path(self.paths.cache)
         report = dict(success=False, cases=[])

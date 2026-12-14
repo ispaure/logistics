@@ -248,7 +248,7 @@ class SavedDataPageTests(unittest.TestCase):
 
     def test_copy_reading_history_is_listed_under_its_copy(self):
         from mobile.settings import saved_data
-        from services.documents.mobile_locations import COPIES_ALIAS
+        from services.documents.phone_storage_paths import COPIES_ALIAS
         positions = self.app.private_root / 'ReaderPositions' / 'Local' / ('d' * 64)
         positions.mkdir(parents=True)
         (positions / ('e' * 64 + '.json')).write_text('{}')

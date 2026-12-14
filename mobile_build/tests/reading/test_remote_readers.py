@@ -154,7 +154,7 @@ class RemoteReaderTests(unittest.TestCase):
                         if started.is_set():
                             break
                         await asyncio.sleep(.01)
-                    app.show_locations()
+                    app.show_workspaces()
                 finally:
                     release.set()
                 self.assertFalse(await task)

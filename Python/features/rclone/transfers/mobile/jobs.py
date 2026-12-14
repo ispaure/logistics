@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 import shutil
 from pathlib import Path
 from threading import RLock

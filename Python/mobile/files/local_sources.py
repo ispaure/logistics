@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.locations import MobileLocalFiles, local_folder_snapshot, shared_documents_path
-from services.documents.mobile_locations import enabled, phone_path, reserved_phone_name
+from services.documents.collection_drive import MobileLocalFiles, local_folder_snapshot, shared_documents_path
+from services.documents.phone_storage_paths import enabled, phone_path, reserved_phone_name
 
 
 def device_label(app):
@@ -78,7 +78,7 @@ def synced_local_folders(store, *, visible):
         except (OSError, ValueError):
             continue
     if enabled(store.root):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         try:
             base = collection_path(store.root)
             if base.is_dir():
@@ -143,7 +143,7 @@ class DeviceFiles(LocalFiles):
     visible through this provider, including direct paths and recursive search.
     """
     def __init__(self, private_root, *, include_collections=True):
-        from services.documents.locations import collection_base, collection_path
+        from services.documents.collection_drive import collection_base, collection_path
         from ..system.incoming_files import inbox_path
         self.private_root = private_root
         self.include_collections = include_collections
@@ -154,7 +154,7 @@ class DeviceFiles(LocalFiles):
         super().__init__(collection_base(private_root))
 
     def _guard(self, path):
-        from services.documents.locations import collection_base
+        from services.documents.collection_drive import collection_base
         if collection_base(self.private_root) != self.root:
             raise ValueError('Collection location changed. Restart Logistics.')
         parts = path.relative_to(self.root).parts
@@ -165,7 +165,7 @@ class DeviceFiles(LocalFiles):
     def list(self, path='', *, cancelled=lambda: False):
         from commonUtils.runtime.operations import check_cancelled
         if self.relative(path):
-            from services.documents.locations import local_folder_snapshot
+            from services.documents.collection_drive import local_folder_snapshot
             return local_folder_snapshot(self, path, cancelled=cancelled)
         rows = []
         if not self.include_collections:

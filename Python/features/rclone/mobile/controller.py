@@ -265,7 +265,7 @@ class CloudController(CloudUI):
     screen_privacy = HostAttribute("screen_privacy")
     set_file_items = HostAttribute("set_file_items")
     show_documents = HostService("show_documents")
-    show_locations = HostService("show_locations")
+    show_workspaces = HostService("show_workspaces")
     show_view = HostService("show_view")
     store = HostAttribute("store")
     transfer_busy = HostAttribute("transfer_busy")

@@ -75,7 +75,7 @@ class LocalDocumentSearchTests(TestCase):
         import toga
         from mobile.hubs.favourites import catalog
         from mobile_build.tests.workspace.test_hub_documents import widgets
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         app = self.app
         self.assertEqual(app.documents_view, 'Libraries')
         path = collection_path(app.private_root) / 'Pinned.md'
@@ -131,7 +131,7 @@ class LocalDocumentSearchTests(TestCase):
         import toga
         from mobile_build.tests.workspace.test_hub_documents import widgets
         app = self.app
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         root = collection_path(app.private_root)
         (root / 'Nested/Needle folder').mkdir(parents=True)
         (root / 'Nested/Needle.md').write_text('body')
@@ -209,7 +209,7 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_verified_cache_hits_publish_before_live_scan_and_deleted_names_are_refreshed(self):
         from mobile.files.local_sources import PhoneFiles
-        from services.documents.locations import MobileLocalFiles
+        from services.documents.collection_drive import MobileLocalFiles
         from mobile.files.document_search import _scan_locations
 
         app = self.app
@@ -337,14 +337,14 @@ class LocalDocumentSearchTests(TestCase):
         warm = browser.local_search.search(phone, 'Vault', 'needle')
         self.assertEqual([row['path'] for row in warm.rows], ['Vault/Needle.md'])
 
-        from services.documents import locations
-        listing = locations.local_folder_snapshot
+        from services.documents import collection_drive
+        listing = collection_drive.local_folder_snapshot
         def cold_only(provider, path, **kwargs):
             if provider.root / path == folder:
                 self.fail('The already indexed physical folder was scanned again')
             return listing(provider, path, **kwargs)
 
-        with (patch.object(locations, 'local_folder_snapshot', side_effect=cold_only),
+        with (patch.object(collection_drive, 'local_folder_snapshot', side_effect=cold_only),
               patch('mobile.files.device_name_cache.local_folder_snapshot', side_effect=cold_only),
               patch.object(app, 'storage_provider', side_effect=lambda label, roots: roots[label]),
               patch.object(app, 'feature_enabled', return_value=False)):
@@ -364,7 +364,7 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_search_replaces_views_opens_disk_file_and_clear_restores_collection(self):
         app = self.app
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         path = collection_path(app.private_root) / 'Deep/Unique filename.md'
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('# Opened from a file search')
@@ -655,9 +655,9 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_libraries_have_direct_lists_with_bounded_discovery(self):
         app = self.app
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         from services.documents.migrations.mobile_layout import prepare_android
-        from services.documents.mobile_locations import _enabled, phone_path
+        from services.documents.phone_storage_paths import _enabled, phone_path
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
         self.addCleanup(_enabled.discard, app.private_root)
         prepare_android(app.private_root)
@@ -704,7 +704,7 @@ class LocalDocumentSearchTests(TestCase):
         self.assertIn('Vault', libraries)
         self.assertNotIn('TooDeep', libraries)
         from features.notes_library.notes import NotesLibrary
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         library = NotesLibrary(CollectionFiles(app.private_root), 'One/Vault')
         self.addCleanup(library.close)
         self.assertEqual(library.read_text('One/Vault/Two/Three/Note.md'), '# Note')
@@ -785,7 +785,7 @@ class LocalDocumentSearchTests(TestCase):
         app.show_cloud(present=False)
         with (patch.object(app, 'home_unlock_candidates', return_value=[('fixture', dict(zip='Fixture.zip'))]),
               patch.object(app.cloud_controller(), 'show_retained_unlock') as unlock):
-            for destination, show in [('home', app.show_home), ('files', app.show_locations),
+            for destination, show in [('home', app.show_home), ('files', app.show_workspaces),
                                       ('documents', app.show_documents_hub)]:
                 show()
                 root = app.routes.roots[destination].children[0]

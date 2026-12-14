@@ -38,7 +38,7 @@ class Probe(LogisticsMobile):
     async def measure(self):
         from mobile.workspaces.folder_actions import FolderHubUI
         from mobile.hubs.screens import HubUI
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         output = Path(self.paths.cache) / 'performance-evidence'
         output.mkdir(exist_ok=True)
         report = dict(success=False, samples=[], fixture='4 locked LocalCrypt folders and matching retained remotes; no loaded credentials')

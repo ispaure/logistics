@@ -1952,7 +1952,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
         from commonUtils.runtime.platform import OS
         from features.video.mobile.ios import airplay_file
         from features.video.playback import VideoContent
-        from services.documents.locations import MobileLocalFiles
+        from services.documents.collection_drive import MobileLocalFiles
 
         with TemporaryDirectory() as directory, patch('commonUtils.runtime.platform.get_os', return_value=OS.IOS):
             root = Path(directory)

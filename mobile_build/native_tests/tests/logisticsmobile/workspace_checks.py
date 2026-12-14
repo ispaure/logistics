@@ -33,7 +33,7 @@ async def exercise_workspace(app):
         await capture_window(app, path)
         screenshots.append(str(path))
 
-    app.show_locations()
+    app.show_workspaces()
     app.folder_controller().show_workspace_status({'name': 'Remote'}, 'Waiting for online browsing')
     folder_frame = app.body.children[0]._workspace_frame
     await capture('folder-actions')

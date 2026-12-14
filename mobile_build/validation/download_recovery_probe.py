@@ -152,7 +152,7 @@ def worker(workspace, mode, stop):
         from features.rclone.mobile.remote_downloads import RemoteDownload
         from features.rclone.mobile.service import native_service
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         import base64
         saved = mode == 'native-saved'
         vault = None
@@ -182,7 +182,7 @@ def worker(workspace, mode, stop):
             with mobile_app(root=app.private_root) as host:
                 host.show_cloud(present=False)
                 host.cloud_client = client
-                host.show_locations()
+                host.show_workspaces()
                 host.show_transfers()
 
                 def controls_in(widget):
@@ -208,7 +208,7 @@ def worker(workspace, mode, stop):
             with mobile_app(root=app.private_root) as host:
                 host.show_cloud(present=False)
                 host.cloud_client = client
-                host.show_locations()
+                host.show_workspaces()
                 host.main_window._impl.dialog_responses['ConfirmDialog'] = [accept_restart]
                 with patch.object(toga, 'ConfirmDialog', wraps=toga.ConfirmDialog) as dialog:
                     result = host.loop.run_until_complete(RemoteDownload(source, NAME, False).complete(host, destination, NAME))

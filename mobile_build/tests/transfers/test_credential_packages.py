@@ -249,7 +249,7 @@ class CredentialPackageTests(unittest.TestCase):
                 app.show_cloud(present=False)
                 app.cloud_client = CacheClient()
                 app.loop.run_until_complete(app.restore_cloud())
-                app.show_locations()
+                app.show_workspaces()
                 self.assertIn('Personal', app.folder_credentials)
                 self.assertEqual(app.folder_credential.value, 'All')
                 vault = SimpleNamespace(root=app.private_root, unlock=lambda **kw: dict(key='fixture'))

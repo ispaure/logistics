@@ -399,7 +399,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
         self.assertEqual(dialog.await_count, 2)
 
     def test_browser_keeps_dotfiles_but_hides_checkpoint_subtrees(self):
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
         stage = '.logistics-' + 'a' * 32 + '.00000000.partial'
         rows = [dict(path=stage), dict(path='subfolder/' + stage + '/unpublished.txt'),
                 dict(path='.keep'), dict(path='.download-4b9b')]

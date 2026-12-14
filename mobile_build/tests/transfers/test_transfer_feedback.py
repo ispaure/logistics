@@ -124,7 +124,7 @@ class TransferFeedbackTests(TestCase):
         from threading import Event
         from mobile_build.tests.support.app import mobile_app
         from mobile_build.native_tests.tests.logisticsmobile.mirror_checks import browse_local_during_transfer
-        from services.documents.locations import collection_path, use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import collection_path, use_shared_local, _shared_local_roots
 
         for shared in (False, True):
             with self.subTest(shared_documents=shared), TemporaryDirectory() as root, \
@@ -153,7 +153,7 @@ class TransferFeedbackTests(TestCase):
         app = self.app
         async def exercise(outcome):
             started, release = Event(), Event()
-            app.show_locations()
+            app.show_workspaces()
             source = toga.Box()
             app.show_view(source, destination='files', route='remote-browser', title='Source')
             retained = app.routes.body('files')
@@ -194,7 +194,7 @@ class TransferFeedbackTests(TestCase):
             self.assertFalse(app.transfer_busy)
             self.assertFalse(app.cloud_busy)
             self.assertNotIn('text-destination', [s[0] for s in app.routes.screens['files']])
-            app.show_locations()
+            app.show_workspaces()
             self.assertTrue(all(button.enabled for button in app.folder_source_buttons.values()))
             self.assertTrue(await app.show_files(local_root=True))
         for outcome in ('complete', 'failed', 'cancelled'):
@@ -432,7 +432,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_workspaces_reuses_one_transfers_icon_without_mounting_on_other_tabs(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         button = app.folder_transfers_button
         self.assertEqual(button.accessible_name, 'Transfers')
         self.assertEqual(button._impl._surface_roles, ('transparent', 'text', False))
@@ -460,7 +460,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_same_progress_and_indeterminate_progress_do_not_repaint(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         app.transfer_busy = True
         app.transfer_percentage = 42
         app.refresh_transfer_status()
@@ -485,7 +485,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_eink_sync_indicator_distinguishes_activity_completion_and_stop(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         button = app.folder_transfers_button
         with patch('mobile.workspaces.transfer_status.eink_enabled', return_value=True):
             button.update(True, 42, False)

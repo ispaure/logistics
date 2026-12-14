@@ -63,7 +63,7 @@ class Probe(LogisticsMobile):
             for item in host.root.content:
                 item.icon = item.icon
             await snapshot('reapplied-icons')
-            for name, show in (('workspaces', self.show_locations),
+            for name, show in (('workspaces', self.show_workspaces),
                                ('documents', self.show_documents_hub),
                                ('settings', self.show_settings), ('home', self.show_home)):
                 show()

@@ -60,7 +60,7 @@
     "documents/pickers/destination_controls.py",
     "documents/chrome.py",
     "documents/pickers/destination_form.py",
-    "documents/location.py",
+    "documents/document_title_bar.py",
     "documents/mutations.py",
     "documents/completion.py",
     "documents/sources.py",

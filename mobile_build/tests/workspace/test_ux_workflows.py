@@ -43,7 +43,7 @@ class UXWorkflowTests(unittest.TestCase):
         self.directory.cleanup()
 
     def test_returning_to_the_app_refreshes_only_the_visible_file_browser(self):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
 
         app = self.app
         folder = collection_path(app.private_root) / 'Notes'
@@ -74,7 +74,7 @@ class UXWorkflowTests(unittest.TestCase):
             self.assertEqual([entry.label for entry in browser.entries], ['External.txt'])
             self.assertEqual(refresh_count, 1)
 
-            app.show_locations()
+            app.show_workspaces()
             app.screen_privacy.conceal()
             (folder / 'While Hidden.txt').touch()
             app.screen_privacy.reveal()
@@ -125,7 +125,7 @@ class UXWorkflowTests(unittest.TestCase):
 
     def test_folder_tap_skips_actions_and_parent_navigation_stays_separate(self):
         app = self.app
-        from services.documents.locations import collection_path, use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import collection_path, use_shared_local, _shared_local_roots
         shared_directory = TemporaryDirectory()
         self.addCleanup(shared_directory.cleanup)
         documents = Path(shared_directory.name)
@@ -137,7 +137,7 @@ class UXWorkflowTests(unittest.TestCase):
         root = collection_path(app.private_root) / 'Notes'
         root.mkdir(parents=True)
         (root / 'Draft.md').write_text('# File')
-        app.show_locations()
+        app.show_workspaces()
         app.folder_source_buttons['Local'].on_press()
         run = app.loop.run_until_complete
         app.folder_local_buttons['Others'].on_press()

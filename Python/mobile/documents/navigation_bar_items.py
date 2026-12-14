@@ -166,7 +166,7 @@ def _mount_reader_title(view, controller, inline_notice):
     # UIKit sizes the title inside the actual container, including vertical bars
     # and split panes; don't reserve horizontal gutters for now-vertical actions.
     controller.navigationItem.title = text
-    from .location import mount_apple_title
+    from .document_title_bar import mount_apple_title
     mount_apple_title(view, controller, text)
     if inline_notice is not None and inline_notice.parent is not view:
         from features.notebooks.mobile.native_tools import LANDSCAPE_INSET

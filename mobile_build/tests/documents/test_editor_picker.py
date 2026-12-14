@@ -59,7 +59,7 @@ class EditorPickerTests(unittest.TestCase):
 
     def test_notebook_save_picker_exposes_and_navigates_ordinary_storage_roots(self):
         from features.notebooks.notebook import Notebook
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         picker = self.app.editor_picker()
         owner = SimpleNamespace(session=None, privacy_gate=None, document=None,
             editor=SimpleNamespace(notebook=Notebook.new('Destination check')))

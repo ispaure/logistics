@@ -40,7 +40,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def select_missing_collection(self):
         import json
-        from services.documents.locations import CONFIG
+        from services.documents.collection_drive import CONFIG
         # These cases cover notebook storage with the drive absent. The Notes
         # hub otherwise launches an independent discovery against that drive.
         self.app.set_feature_enabled('notes_library', False, refresh=False)
@@ -363,9 +363,9 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_shared_ios_notebook_save_accepts_metadata_change_but_preserves_external_edits(self):
         import os
-        from services.documents.locations import _shared_local_roots
+        from services.documents.collection_drive import _shared_local_roots
         from services.documents.migrations.ios_storage import prepare_storage
-        from services.documents.mobile_locations import _enabled
+        from services.documents.phone_storage_paths import _enabled
 
         with TemporaryDirectory() as public:
             documents = Path(public)
@@ -453,9 +453,9 @@ class NotebookStorageTests(unittest.TestCase):
         from mobile.documents.sources import document_preview_source
         from mobile.hubs.recent_documents import RecentDocuments
         from mobile.documents.workspace import Session
-        from services.documents.locations import _shared_local_roots
+        from services.documents.collection_drive import _shared_local_roots
         from services.documents.migrations.ios_storage import prepare_storage
-        from services.documents.mobile_locations import _enabled
+        from services.documents.phone_storage_paths import _enabled
 
         documents = Path(self.enterContext(TemporaryDirectory()))
         prepare_storage(documents, self.root, exclude_backup=lambda path: None,

@@ -95,7 +95,7 @@ class ToolbarProbe(LogisticsMobile):
             from commonUtils.runtime.resources.documents import LocalDocuments
             from commonUtils.runtime.resources.local import LocalFiles
             from features.text_editor.resources import LocalTextCopies
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             from tests.logisticsmobile.fixtures import make_books, png_page
             from types import SimpleNamespace
             from services.documents.readers import PrivateReader
@@ -105,7 +105,7 @@ class ToolbarProbe(LogisticsMobile):
             await asyncio.sleep(1)
             for name, show, hidden in (
                     ('home', self.show_home, True),
-                    ('workspaces', self.show_locations, True),
+                    ('workspaces', self.show_workspaces, True),
                     ('documents', self.show_documents_hub, False),  # Keep Browse.
                     ('chat-root', self.show_chat, False),  # Keep conversation controls.
                     ('settings', self.show_settings, True)):

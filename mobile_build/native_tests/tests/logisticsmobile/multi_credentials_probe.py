@@ -64,7 +64,7 @@ class MultiCredentialProbe(LogisticsMobile):
             personal = self.cloud_client.package_remotes('Personal.zip')[0]
             legacy = self.cloud_client.package_remotes('Legacy.zip')[0]
             assert personal != legacy, 'Duplicate remote names overlap'
-            self.show_locations()
+            self.show_workspaces()
             assert {'Personal','Legacy'} <= set(self.folder_credentials), self.folder_credentials
             saved_associations = json.loads(self.preferences.values['remote_packages'])
             assert [item['zip'] for item in saved_associations] == ['Personal.zip'], saved_associations
@@ -80,7 +80,7 @@ class MultiCredentialProbe(LogisticsMobile):
             await self.restore_cloud()
             assert self.loaded_remote_names() == [personal], self.loaded_remote_names()
             assert not self.cloud_client.session_privacies
-            self.show_retained_unlock(key, destination='settings', resume=self.show_locations)
+            self.show_retained_unlock(key, destination='settings', resume=self.show_workspaces)
             self.credential_unlock_password.value = 'wrong-fixture-password'
             await self.credential_unlock_button.on_press()
             assert self.loaded_remote_names() == [personal]
@@ -96,11 +96,11 @@ class MultiCredentialProbe(LogisticsMobile):
             assert {item['package_name'] for item in self.cloud_client.package_records} == {'Personal.zip','Work.zip'}
             assert len(self.loaded_remote_names()) == 2
             report['cases'].append('multiple_saved_packages_restore_without_session_secrets')
-            self.show_retained_unlock(key, destination='settings', resume=self.show_locations)
+            self.show_retained_unlock(key, destination='settings', resume=self.show_workspaces)
             self.credential_unlock_password.value = PASSWORD
             await self.credential_unlock_button.on_press()
             assert len(self.loaded_remote_names()) == 3
-            self.show_locations()
+            self.show_workspaces()
             assert {'Personal','Legacy','Work'} <= set(self.folder_credentials)
             report['cases'].append('three_package_folder_hub')
             report['package_modes'] = {item['package_name']:item['saved'] for item in self.cloud_client.package_records}

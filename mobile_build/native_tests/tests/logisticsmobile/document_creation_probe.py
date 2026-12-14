@@ -184,7 +184,7 @@ class CreationProbe(LogisticsMobile):
         assert picker.editor_picker_location == ('Local', '') and picker.picker_primary.enabled
         assert 'Local' in picker.picker_destination.text
         await capture_window(self, Path(self.paths.cache) / f'creation-location-{pose}.png')
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         root = collection_path(self.private_root)
         for name, parent in (('Projects', ''), ('Notes', 'Projects'), ('Research', 'Projects')):
             await picker.browser_editor_location(('Local', parent))

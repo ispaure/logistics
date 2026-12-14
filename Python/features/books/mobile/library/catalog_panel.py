@@ -50,7 +50,7 @@ class LibraryCatalogPanel:
                 ),
                 toga.Button(
                     "Open Workspaces",
-                    on_press=self.library_host.show_locations,
+                    on_press=self.library_host.show_workspaces,
                     style=Pack(height=BUTTON_HEIGHT),
                 ),
             ],

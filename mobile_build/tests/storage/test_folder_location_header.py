@@ -30,7 +30,7 @@ class FolderLocationTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
 
         header = FolderLocationHeader(toga.Label(''), icon_button('back', 'Back'))
-        with patch('mobile.documents.location.show_location') as show:
+        with patch('mobile.documents.document_title_bar.show_location') as show:
             local = LocalFiles(self.root)
             for folder in ('Projects', 'Projects/Long folder name'):
                 header.update_provider(folder, local)
@@ -67,7 +67,7 @@ class FolderLocationTests(unittest.TestCase):
         provider = NS(remote='work', remote_storage=True, private=True)
         header.update_provider('Private/Old folder', provider)
         browser.stop()
-        with patch('mobile.documents.location.show_location') as show:
+        with patch('mobile.documents.document_title_bar.show_location') as show:
             header.show_location()
             show.assert_not_called()
             self.assertEqual(header.folder_name.value, '')
@@ -179,7 +179,7 @@ class FolderLocationTests(unittest.TestCase):
                           CGSize=lambda width, height: (width, height))
                 with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                         patch('mobile.files.folder_title.mount_actions'), \
-                        patch('mobile.documents.location.bind_apple_hold') as hold, \
+                        patch('mobile.documents.document_title_bar.bind_apple_hold') as hold, \
                         patch('mobile.ui.appearance.surfaces.apple_color'), \
                         patch('mobile.ui.bundled_icons.icon'):
                     mount(header, controller, 'Secret')
@@ -203,7 +203,7 @@ class FolderLocationTests(unittest.TestCase):
         self.run_async(self.app.show_files(local_root=True))
         self.app.file_path = self.app.cloud_path = ''
         self.app.cloud_busy = True
-        with patch.object(self.app, 'show_locations') as hub:
+        with patch.object(self.app, 'show_workspaces') as hub:
             self.run_async(self.app.parent_file_folder())
             self.run_async(self.app.parent_cloud())
             self.assertEqual(hub.call_count, 2)
@@ -286,7 +286,7 @@ class FolderLocationTests(unittest.TestCase):
         self.app.cloud_busy = False
         self.app.cloud_path = 'Books/Reference'
         with patch.object(self.app, 'browse_cloud', new=AsyncMock(return_value=True)) as browse, \
-                patch.object(self.app, 'show_locations') as hub:
+                patch.object(self.app, 'show_workspaces') as hub:
             self.run_async(self.app.parent_cloud())
             self.assertEqual(self.app.cloud_location.value, 'Books')
             browse.assert_awaited_once()

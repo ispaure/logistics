@@ -30,7 +30,7 @@ import zlib
 
 from mobile.app.application import LogisticsMobile
 from mobile.documents.sources import reopen_file
-from services.documents.locations import collection_path
+from services.documents.collection_drive import collection_path
 from services.documents.mobile_storage import open_provider_document
 from . import start_native_check
 from .epub_rotation_probe import MEASURE

@@ -98,7 +98,7 @@ def mobile_presentation(app):
     from mobile.reading.font_scaling import bind, font_size
     from mobile.documents.sources import folder_action
     from mobile.ui.fold_layout import reserved_divisions, division, is_iphone_duo
-    from mobile.documents.location import bind_apple_hold
+    from mobile.documents.document_title_bar import bind_apple_hold
     from mobile.reading.reader_edges import clear_notebook_rail, compact_apple_reader
     from mobile.reading.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
     from mobile.ui.layout_participants import participants
@@ -181,7 +181,7 @@ def library_host(app):
     return LibraryHost(
         presentation=app.presentation,
         folder_visible=lambda record: app.library_folder_visible(record),
-        show_locations=app.show_locations,
+        show_workspaces=app.show_workspaces,
         open_folder=open_folder,
         snapshot=lambda: (
             getattr(app, "cloud_client", None),

@@ -341,7 +341,7 @@ class MirrorUITests(unittest.TestCase):
                             self.assertEqual(app.routes.screens['files'][-1][0], 'transfer-detail')
                             app.routes.back()
                             self.assertNotIn('transfer-review', app.native_host.state.routes['files'])
-                            app.show_locations()
+                            app.show_workspaces()
                             app.show_transfers(detail=True)
                         self.assertIn(True, shown)
                         self.assertIn(False, shown)

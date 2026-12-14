@@ -106,7 +106,7 @@ class ResponsivenessTests(unittest.TestCase):
         self.assertEqual(set(app.folder_buttons), {'All files', 'Received Files'})
 
     def test_returning_to_retained_files_tab_refreshes_its_visible_folder(self):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         app = self.app
         root = collection_path(app.private_root)
         root.mkdir(exist_ok=True)

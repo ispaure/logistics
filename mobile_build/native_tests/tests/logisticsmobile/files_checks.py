@@ -53,7 +53,7 @@ def download_navigation_state(app, source, tokens):
 
 async def exercise_files(app, passed):
     from unittest.mock import AsyncMock, patch
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     # Use the real native bridge and selected-item download handoff. Back must
     # never uncover the picker after clear() emptied and disabled its controls.
     await app.browser_cloud_location(('Fixture', 'logistics-native-check'))
@@ -100,7 +100,7 @@ async def exercise_files(app, passed):
     app.routes.return_to('files')
     assert app.routes.body('files') is source
     assert 'text-destination' not in [screen[0] for screen in app.routes.screens['files']]
-    app.show_locations()
+    app.show_workspaces()
     assert all(button.enabled for button in app.folder_source_buttons.values())
     assert await app.show_files(local_root=True)
     await app.browser_cloud_location(('Fixture', ''))

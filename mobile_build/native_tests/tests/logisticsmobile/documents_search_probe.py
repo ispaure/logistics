@@ -27,7 +27,7 @@ class DocumentsSearchProbe(DocumentWorkspaceProbe):
     result_name = 'documents-search-result.json'
 
     async def run_checks(self, app, report):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         root = collection_path(self.private_root)
         (root / 'Railgun 8 folder').mkdir(parents=True, exist_ok=True)
         (root / 'Railgun 8.cbz').write_text('Filename-only search fixture')

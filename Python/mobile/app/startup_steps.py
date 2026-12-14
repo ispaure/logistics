@@ -106,8 +106,8 @@ class ApplicationStartup:
             )
             copies = None
             try:
-                from services.documents.locations import collection_path
-                from services.documents.mobile_locations import enabled
+                from services.documents.collection_drive import collection_path
+                from services.documents.phone_storage_paths import enabled
                 copies = collection_path(private) if enabled(private) else None
             except (OSError, ValueError, RuntimeError):
                 pass  # Unsorted history stays under This device until reopened.

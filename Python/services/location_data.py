@@ -444,7 +444,7 @@ COPY_ROLE = 'copy'
 
 def copy_segment_of(identity):
     """The rclone copy folder a mobile document identity lives in, or None."""
-    from services.documents.mobile_locations import COPIES_ALIAS
+    from services.documents.phone_storage_paths import COPIES_ALIAS
     from services.documents.synced_shares import SYNCED
     # A desktop synced share is a location of its own, like a mobile copy.
     if (isinstance(identity, (tuple, list)) and len(identity) > 2 and identity[0] == 'local'
@@ -753,7 +753,7 @@ def sort_copy_history(root, history_root, copies_root, *, limit=200000):
     Plain history files are named from the document's identity, so walking the
     copies is enough to recognise them. Returns how many moved.
     """
-    from services.documents.mobile_locations import COPIES_ALIAS
+    from services.documents.phone_storage_paths import COPIES_ALIAS
     from services.documents.progress_store import encode
     root, history_root, copies_root = Path(root), Path(history_root), Path(copies_root)
     device = root / LOCAL / DEVICE
@@ -1003,17 +1003,17 @@ class _CopySegments:
     """
 
     def __init__(self, history_root):
-        from services.documents.mobile_locations import enabled
+        from services.documents.phone_storage_paths import enabled
         self.base = None
         if enabled(history_root):
             try:
-                from services.documents.locations import collection_path
+                from services.documents.collection_drive import collection_path
                 self.base = collection_path(history_root).resolve()
             except (OSError, ValueError, RuntimeError):
                 self.base = None
 
     def __call__(self, path):
-        from services.documents.mobile_locations import COPIES_ALIAS
+        from services.documents.phone_storage_paths import COPIES_ALIAS
         if not isinstance(path, str) or not path:
             return None
         if path.startswith(COPIES_ALIAS):

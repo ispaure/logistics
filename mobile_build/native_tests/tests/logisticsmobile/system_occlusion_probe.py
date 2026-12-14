@@ -27,7 +27,7 @@ class SystemOcclusionProbe(ConventionsProbe):
         self.report = dict(success=False, screens=[], checks=[])
         try:
             await asyncio.sleep(1)
-            self.show_locations()
+            self.show_workspaces()
             self.change_folder_source('Local')
             self.folder_local_buttons['Others'].on_press()
             await self.folder_controller().discovery.request()

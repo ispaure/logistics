@@ -35,7 +35,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
     result_name = 'documents-hub-result.json'
 
     async def run_checks(self, app, report):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         from mobile.system.incoming_files import inbox_path
         from .sync_status_probe import control_frame
         root = collection_path(self.private_root)
@@ -88,7 +88,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
                 (Path(self.paths.cache) / 'creation-orientation').write_text(orientation)
             await rotate(self, orientation, settle=.5)
             positions = []
-            for destination, show in (('home', self.show_home), ('files', self.show_locations),
+            for destination, show in (('home', self.show_home), ('files', self.show_workspaces),
                                        ('documents', self.show_documents_hub)):
                 show()
                 await asyncio.sleep(.35)
@@ -212,7 +212,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         if self.routes.apple:
             await self.check_document_browser_search(report, root, control_frame)
             for group, scope in [('Others', 'device'), ('Rclone', 'copies')]:
-                self.show_locations()
+                self.show_workspaces()
                 owner = self.folder_controller()
                 owner.change_folder_source('Local')
                 owner.folder_local_group = group
@@ -428,7 +428,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
 
     async def check_workspace_folder_heading(self, report, frame):
         await rotate(self, 'landscape-left', settle=.6)
-        self.show_locations()
+        self.show_workspaces()
         await self.show_files(location=('Local files', 'Calibre collection/Author/Series'))
         await asyncio.sleep(.4)
         columns = getattr(self.adaptive, 'file_columns', None)
@@ -475,7 +475,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         path = 'Calibre collection/Author/Series'
         (root / path / 'Notebook.rmdoc').write_bytes(Notebook.new('Workspace notebook').to_bytes())
         await rotate(self, 'landscape-left', settle=.5)
-        self.show_locations()
+        self.show_workspaces()
         await self.show_files(location=('Local files', path))
         await asyncio.sleep(.35)
         columns = getattr(self.adaptive, 'file_columns', None)

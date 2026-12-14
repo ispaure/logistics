@@ -27,7 +27,7 @@ from commonUtils.testing.stages import TestStage
 from features.rclone import session
 from services.documents.credential_state import CredentialState, DesktopCredentialCipher
 from services.documents.history_controls import clear_saved_positions
-from services.documents.locations import use_shared_local
+from services.documents.collection_drive import use_shared_local
 from services.documents.progress import ProgressMode, ProgressStatus, document_identity, open_progress
 from services.documents.progress import prepare_local_progress_move
 from services.documents.state_migration import migrate

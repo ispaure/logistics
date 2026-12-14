@@ -21,7 +21,7 @@ import toga
 from unittest.mock import AsyncMock, Mock, patch
 
 from mobile.app.application import LogisticsMobile
-from services.documents.locations import collection_path, switch_location
+from services.documents.collection_drive import collection_path, switch_location
 
 
 def widgets(root):
@@ -196,7 +196,7 @@ class StorageUITests(unittest.TestCase):
         self.assertFalse((self.card / 'Logistics').exists())
 
     def test_diagnostics_scans_the_selected_volume_and_shows_the_difference(self):
-        from services.documents.locations import StorageUsage
+        from services.documents.collection_drive import StorageUsage
 
         page = self.app.collection_storage_page
         button(page, 'Other storage options +').on_press()

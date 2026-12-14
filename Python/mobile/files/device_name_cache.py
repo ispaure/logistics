@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.locations import (
+from services.documents.collection_drive import (
     CollectionFiles, MobileLocalFiles, local_folder_snapshot, visible_transfer_rows,
 )
 

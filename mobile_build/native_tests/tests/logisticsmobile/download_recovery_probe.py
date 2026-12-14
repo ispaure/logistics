@@ -86,8 +86,8 @@ class AndroidRecoveryProbe(LogisticsMobile):
 
     async def start_picker(self, remote, filename, output):
         from mobile.files.local_sources import device_files_label
-        from services.documents.locations import collection_path
-        from services.documents.mobile_locations import enabled, phone_path
+        from services.documents.collection_drive import collection_path
+        from services.documents.phone_storage_paths import enabled, phone_path
 
         self.routes.return_to('files')
         opened = await self.open_picker_folder(
@@ -228,7 +228,7 @@ class AndroidRecoveryProbe(LogisticsMobile):
             case['keystore'] = self.keystore()
 
     async def resume_case(self, mode, case):
-        self.show_locations()
+        self.show_workspaces()
         await self.tap(self.folder_transfers_button)
         row = await until(lambda: next(iter(self.interrupted_rows()), None), 'No restored row in Workspaces → Transfers')
         title, details, resume = row

@@ -208,7 +208,7 @@ async def exercise_ui_review(app):
     if restore is not None and not restore.done():
         await restore
     await app.show_files()
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     root = collection_path(app.private_root)
     folder = root / 'UI Review'
     folder.mkdir(parents=True, exist_ok=True)
@@ -223,7 +223,7 @@ async def exercise_ui_review(app):
         leave()
         app.show_home()
         assert_home_creator(app)
-        app.show_locations()
+        app.show_workspaces()
         assert app.native_host.state.destination == 'files'
         assert await app.refresh_folder_hub()
         assert 'All files' in app.folder_picker_choices
@@ -428,7 +428,7 @@ async def exercise_ui_review(app):
         assert app.home_continue is None
         assert_home_creator(app)
         await capture('home-' + mode)
-        app.show_locations()
+        app.show_workspaces()
         await capture('folder-picker-' + mode)
         await app.show_files()
         await app.browser_file_location(('Local files', 'UI Review'))

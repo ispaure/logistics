@@ -123,7 +123,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         if resource is not None:
             opening.callback(host.hold_document(resource.provider, resource.path, private=not resource.policy.persistent))
         if resource is not None and resource.policy.persistent:
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             source_path = resource.provider.root / resource.path
             collection_root = None
             if not source_path.resolve().is_relative_to(Path(app.private_root).resolve()):
@@ -150,7 +150,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
             # Existing recovery drafts may contain unsaved edits.
             if (key is None and (IS_ANDROID or sys.platform == 'ios')
                     and resource is not None and resource.policy.persistent):
-                from services.documents.locations import ordinary_index_provider
+                from services.documents.collection_drive import ordinary_index_provider
                 if ordinary_index_provider(resource.provider) and resource.check()['size'] > STREAMED_PDF_THRESHOLD:
                     try:
                         document = _read_large_local_notebook(resource, Path(app.paths.cache))

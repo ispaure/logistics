@@ -20,7 +20,7 @@ async def exercise_tablet(app):
     root.mkdir(exist_ok=True)
     report = {'passed': [], 'success': False}
     try:
-        app.show_locations()
+        app.show_workspaces()
         app.change_folder_source('Network shares')
         restore = getattr(app, 'cloud_restore_task', None)
         if restore is not None:

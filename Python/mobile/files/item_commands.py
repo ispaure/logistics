@@ -97,7 +97,7 @@ def _resolve_reference(app, source):
     from features.rclone.mobile.service import native_service
     from features.rclone.remote_access import NativeRemoteLocation
     from features.rclone.localcrypt.mobile.locations import LocalCryptLocation, OfflineCryptLocation
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
 
     client = getattr(app, 'cloud_client', None)
     if client is None:

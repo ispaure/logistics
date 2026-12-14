@@ -325,7 +325,7 @@ class AcceptanceProbe(DestinationProbe):
         from tests.logisticsmobile.web_checks import wait_for_text
         await wait_for_text(self.preview, 'Beta body')
         self.record('native-save-copy-find-replace-markdown-source-formatted-preview')
-        for show in (self.show_home, self.show_locations, self.show_documents_hub, self.show_chat, self.show_settings):
+        for show in (self.show_home, self.show_workspaces, self.show_documents_hub, self.show_chat, self.show_settings):
             show()
             await asyncio.sleep(.2)
         nav = self.settings_navigation

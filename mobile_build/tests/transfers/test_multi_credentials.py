@@ -45,7 +45,7 @@ class MultiCredentialUITests(unittest.TestCase):
         self.assertEqual(saved, [dict(zip='Personal.zip', remotes=['Main'], session_only=False)])
         self.assertEqual(app.session_credential_packages, [dict(zip='Legacy.zip', remotes=['Legacy-Books'], session_only=True)])
         app.set_loaded_remote_names(['Main', 'Legacy-Books'])
-        app.show_locations()
+        app.show_workspaces()
         for backend in ('toga_android.app', 'toga_iOS.app'):
             with self.subTest(backend=backend), patch.object(type(app._impl), '__module__', backend):
                 app.change_show_legacy(SimpleNamespace(value=True))
@@ -89,7 +89,7 @@ class MultiCredentialUITests(unittest.TestCase):
                     self.assertTrue(app.require_remote_credentials(remote, identity=identity))
                     self.assertTrue(app.loop.run_until_complete(
                         app.require_remote_credentials_async(remote, identity=identity)))
-            app.show_locations()
+            app.show_workspaces()
             entry = next(copy for folder in app.folder_choices().values()
                          for copy in folder.get('copies', ()) if copy.get('remote') == 'Main')
             async def browse(*, preserve_path):

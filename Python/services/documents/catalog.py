@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from threading import RLock
 from time import time_ns
 from commonUtils.persistence import atomic_write_bytes
-from .mobile_locations import split_alias
+from .phone_storage_paths import split_alias
 
 LIMIT = 128 * 1024
 _lock = RLock()

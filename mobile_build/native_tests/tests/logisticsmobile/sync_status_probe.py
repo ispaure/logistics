@@ -119,7 +119,7 @@ class SyncStatusProbe(LogisticsMobile):
             restore = getattr(self, 'cloud_restore_task', None)
             if restore is not None:
                 await restore
-            self.show_locations()
+            self.show_workspaces()
             self.transfer_busy = self.transfer_notification = True
             self.transfer_percentage = 42
             state = self.transfer_controller().state

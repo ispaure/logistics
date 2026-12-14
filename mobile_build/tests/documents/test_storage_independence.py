@@ -41,7 +41,7 @@ class BlockRclone(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, BlockRclone())
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from services.documents.locations import CollectionFiles
+from services.documents.collection_drive import CollectionFiles
 from services.documents.mobile_storage import document_source
 from mobile.files.local_sources import device_files
 from mobile.documents.resource_imports import ResourceImports

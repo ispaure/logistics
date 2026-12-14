@@ -253,7 +253,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
         elif source['type'] == 'crypt':
             from features.rclone.mobile.service import native_service
             from features.rclone.localcrypt.mobile.locations import LocalCryptLocation
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             provider = native_service(app.cloud_client).localcrypt.open(LocalCryptLocation(
                 collection_path(app.private_root, True), source['remote'], namespace=source['namespace'],
                 storage_root=app.private_root, create=False, cipher_identity=source['identity']))

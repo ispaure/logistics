@@ -15,7 +15,7 @@ from .resource_imports import ResourceImports
 
 
 def import_index(app):
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     try:
         collection = collection_path(app.private_root)
     except (OSError, ValueError):
@@ -71,7 +71,7 @@ def original_text_paths(app):
     found = {}
     roots = [imports.collection_root, imports.shared_root, imports.received_root,
              Path(app.private_root) / 'Downloads', Path(app.private_root) / 'LocalFiles']
-    from services.documents.mobile_locations import enabled, phone_path
+    from services.documents.phone_storage_paths import enabled, phone_path
     if enabled(app.private_root):
         try:
             roots.append(phone_path(app.private_root))

@@ -414,7 +414,7 @@ class GraphFeed:
             self._release()
 
     def chronology(self, catalog):
-        from services.documents.locations import ordinary_index_provider
+        from services.documents.collection_drive import ordinary_index_provider
 
         provider = self.library.provider
         ordinary = ordinary_index_provider(provider)

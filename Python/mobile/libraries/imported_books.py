@@ -105,7 +105,7 @@ class LibraryStore(LibraryEdits):
             raise ValueError('Invalid library record; it was preserved.')
         document_name(record['name'])
         source = record.get('source_path')
-        from services.documents.mobile_locations import split_alias
+        from services.documents.phone_storage_paths import split_alias
         if source is not None and (not isinstance(source, str) or not source or len(source) > 4096
                                    or not (Path(source).is_absolute() or split_alias(source) is not None)):
             raise ValueError('Invalid library source path.')
@@ -242,7 +242,7 @@ class LibraryStore(LibraryEdits):
             if type(provider) is LocalDocuments:
                 source = Path(reference).absolute()
                 if not source.resolve().is_relative_to(self.root):
-                    from services.documents.mobile_locations import storage_reference
+                    from services.documents.phone_storage_paths import storage_reference
                     record['source_path'] = storage_reference(self.root.parent, source)
             self.decode_record(key, json.dumps(record).encode())
             atomic_write_json(self.path(key, '.json'), record, max_bytes=MAX_RECORD, durable_directory=True)
@@ -259,7 +259,7 @@ class LibraryStore(LibraryEdits):
         path = Path(path).absolute()
         if path.resolve().is_relative_to(self.root):
             return
-        from services.documents.mobile_locations import storage_reference
+        from services.documents.phone_storage_paths import storage_reference
         reference = storage_reference(self.root.parent, path)
         from commonUtils.persistence.publication import mutation_lock
         with mutation_lock, self._record_io_lock:

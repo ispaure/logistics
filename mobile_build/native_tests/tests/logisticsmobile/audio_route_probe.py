@@ -62,7 +62,7 @@ class AudioRouteProbe(LogisticsMobile):
 
             self.show_home()
             await measure('home')
-            self.show_locations()
+            self.show_workspaces()
             await until(lambda: self.native_host.state.destination == 'files')
             await measure('workspaces')
 

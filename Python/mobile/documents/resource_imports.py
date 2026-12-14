@@ -31,7 +31,7 @@ class ResourceImports:
         if collection_root is not None and Path(collection_root).is_symlink():
             raise ValueError('Import storage cannot be linked.')
         self.collection_root = Path(collection_root).resolve() if collection_root is not None else None
-        from services.documents.locations import shared_documents_path
+        from services.documents.collection_drive import shared_documents_path
         shared_root = shared_documents_path(Path(root))
         self.shared_root = shared_root.resolve() if shared_root is not None else None
         # Android relocates both ordinary folders to the selected drive. Only
@@ -83,7 +83,7 @@ class ResourceImports:
     def identities(self, path):
         path = Path(path)
         resolved = path.resolve()
-        from services.documents.mobile_locations import split_alias, storage_reference
+        from services.documents.phone_storage_paths import split_alias, storage_reference
         from services.documents.migrations.mobile_layout import legacy_reference
         reference = storage_reference(self.private_root, path)
         alias = split_alias(reference)

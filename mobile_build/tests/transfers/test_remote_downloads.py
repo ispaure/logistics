@@ -104,7 +104,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
     def test_download_publication_refreshes_retained_parent_without_navigation(self):
         from features.rclone.transfers.mobile.models import TransferOutcome
         from mobile_build.tests.support.readers import RemoteClient
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
 
         app = create_app(self)
         app.show_cloud(present=False)
@@ -308,7 +308,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertFalse(shared.include_collections)
         self.assertNotIn('Local', [row['name'] for row in shared.list()])
         self.assertNotIn('Received Files', [row['name'] for row in shared.list()])
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         app.loop.run_until_complete(picker.browser_editor_location(('Shared Files', collection_path(app.private_root).name)))
         self.assertEqual(picker.save_as_storage.value,'Local')
         self.assertEqual(picker.picker_folder.value,'')

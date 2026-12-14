@@ -129,7 +129,7 @@ async def assert_remote_placeholders(app, sample):
 
 
 async def exercise_browser_thumbnails(app):
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     folder = collection_path(app.private_root) / 'p8-mixed-fixture'
     folder.mkdir()
     contents = mixed_content()

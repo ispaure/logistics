@@ -51,7 +51,7 @@ def mount_title(header, controller, title, *, in_pane=False):
     kinds = tuple(header._storage_kinds)
     state = (title, identity.text, kinds, width, header.folder_location, in_pane)
     if getattr(header, '_folder_title_state', None) != state:
-        from ..documents.location import bind_apple_hold
+        from ..documents.document_title_bar import bind_apple_hold
         header._folder_title_view = storage_title(title, identity.text, kinds, width)
         bind_apple_hold(header, header._folder_title_view, lambda owner: owner.show_location(name=title))
         header._folder_title_state = state
@@ -63,7 +63,7 @@ def mount_title(header, controller, title, *, in_pane=False):
     if in_pane:
         import toga
         from toga.style import Pack
-        from ..documents.location import place_title_in_header
+        from ..documents.document_title_bar import place_title_in_header
 
         if getattr(item, 'titleView', None) is not None:
             item.titleView = None

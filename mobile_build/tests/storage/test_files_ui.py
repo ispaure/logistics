@@ -24,7 +24,7 @@ TEST_STAGE = TestStage.REGRESSION
 class FileUITests(unittest.TestCase):
     def test_managed_collection_refresh_keeps_provider_and_retained_listing(self):
         from mobile_build.tests.support.app import mobile_app
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
 
         with mobile_app() as app:
             root = collection_path(app.private_root) / 'Retained folder'
@@ -135,7 +135,7 @@ class FileUITests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_credential_cleanup_during_cold_local_read_preserves_picker_and_listing(self):
-        from services.documents.locations import CollectionFiles
+        from services.documents.collection_drive import CollectionFiles
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory).resolve()
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

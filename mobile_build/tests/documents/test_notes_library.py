@@ -1358,7 +1358,7 @@ class NotesLibraryTests(unittest.TestCase):
                     self.assertIsNot(self.app.body, panel)
                     self.assertEqual(self.app.native_host.state.destination, 'documents')
 
-            self.app.show_locations()
+            self.app.show_workspaces()
             owner = await open_vault(self.app, LocalFiles(self.root), 'Vault', 'files')
             owner.close()
             self.assertEqual(self.app.native_host.state.destination, 'files')
@@ -1496,14 +1496,14 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_documents_discovers_local_library_without_workspace_prompt(self):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         folder = collection_path(self.app.private_root) / 'Notes'
         shutil.copytree(self.vault, folder)
         self.app.show_cloud(present=False)
         async def exercise():
             restore = getattr(self.app, 'cloud_restore_task', None)
             if restore is not None:await restore
-            self.app.show_locations()
+            self.app.show_workspaces()
             self.assertNotIn('Open as Notes Library', dict(self.app.workspace_menu_actions('Notes')))
             self.app.show_documents_hub()
             self.app.document_view_buttons['Libraries'].on_press()

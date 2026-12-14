@@ -145,7 +145,7 @@ async def _open_library(request, library, status):
 
 
 def _library_button(request, library, status, row_font):
-    from services.documents.mobile_locations import COPIES, enabled
+    from services.documents.phone_storage_paths import COPIES, enabled
     from ..files.local_sources import device_files_label
 
     async def open_library(widget=None, **kwargs):

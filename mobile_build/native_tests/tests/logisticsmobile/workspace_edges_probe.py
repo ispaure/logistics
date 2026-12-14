@@ -27,7 +27,7 @@ class WorkspaceEdgesProbe(DocumentWorkspaceProbe):
     result_name = 'workspace-edges-result.json'
 
     async def run_checks(self, app, report):
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         root = collection_path(self.private_root)
         for index in range(40):
             (root / f'Folder {index:02}').mkdir(parents=True, exist_ok=True)
@@ -41,7 +41,7 @@ class WorkspaceEdgesProbe(DocumentWorkspaceProbe):
             await rotate(self, orientation, settle=.5)
             if self.routes.apple:
                 await self.check_tab_edges(report, evidence, orientation)
-            self.show_locations()
+            self.show_workspaces()
             self.change_folder_source('rclone')
             await asyncio.sleep(.3)
             tabs = control_frame(self, self.folder_cloud_tabs)

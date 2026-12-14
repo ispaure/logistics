@@ -14,7 +14,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock, PropertyMock, patch
 from commonUtils.testing.stages import TestStage
 from mobile.reading import reader_top_band as band
-from mobile.documents.location import mount_apple_title as refresh_native_title, place_title_in_header as refresh_title_in_header
+from mobile.documents.document_title_bar import mount_apple_title as refresh_native_title, place_title_in_header as refresh_title_in_header
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -113,13 +113,13 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.edge = self.enterContext(patch('mobile.platform.ios.toolbar.vertical_edge',return_value=0))
         self.enterContext(patch('mobile.platform.ios.toolbar.system_occlusions',return_value=((535,0,134,82),)))
         def mount(view,controller,title):view._document_title_view=object()
-        self.mount = self.enterContext(patch('mobile.documents.location.mount_apple_title',side_effect=mount))
+        self.mount = self.enterContext(patch('mobile.documents.document_title_bar.mount_apple_title',side_effect=mount))
         self.clear = self.enterContext(patch('mobile.platform.ios.toolbar.clear_actions'))
         def leading(controller,buttons,**kwargs):
             for button in buttons:
                 button._ios_action_item=object()
         self.leading = self.enterContext(patch('mobile.platform.ios.toolbar.mount_leading',side_effect=leading))
-        self.place = self.enterContext(patch('mobile.documents.location.place_title_in_header'))
+        self.place = self.enterContext(patch('mobile.documents.document_title_bar.place_title_in_header'))
 
     def test_all_original_native_controls_title_and_commands_mount_once(self):
         self.assertTrue(band.project(self.app,self.view,'documents',self.controller))
@@ -277,7 +277,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.controller.navigationItem.titleView=object()  # Stale UIKit title ownership must clear.
         with patch.object(row._title_content._impl,'native',host,create=True), \
                 patch('mobile.files.folder_title.storage_title',return_value=title), \
-                patch('mobile.documents.location.place_title_in_header',wraps=refresh_title_in_header):
+                patch('mobile.documents.document_title_bar.place_title_in_header',wraps=refresh_title_in_header):
             refresh_native_title(self.view,self.controller,'Updated native title')
         self.assertIs(header.parent,self.view)
         self.assertIs(self.view._document_title_header,header)

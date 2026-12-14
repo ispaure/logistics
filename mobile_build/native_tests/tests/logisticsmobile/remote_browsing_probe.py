@@ -105,7 +105,7 @@ class RemoteProbe(LogisticsMobile):
                 await self.until(started.is_set, 'Listing never reached worker')
                 await asyncio.sleep(2.1)
                 assert ' · 2s' in self.cloud_status.value, self.cloud_status.value
-                self.show_locations()
+                self.show_workspaces()
                 await asyncio.sleep(.1)
                 other = 'Secret' if remote == 'Cloud' else 'Cloud'
                 assert 'Browse Remote' in dict(self.workspace_menu_actions(other))
@@ -259,7 +259,7 @@ class RemoteProbe(LogisticsMobile):
                             return original_request(action, **values)
                         self.cloud_client.request = trace_request
                         try:
-                            self.show_locations()
+                            self.show_workspaces()
                             other = 'Secret' if remote == 'Cloud' else 'Cloud'
                             assert 'Browse Remote' in dict(self.workspace_menu_actions(other))
                             assert not ui_requests, ui_requests

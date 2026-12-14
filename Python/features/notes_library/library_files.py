@@ -22,7 +22,7 @@ def focus(library, path=None):
     """Register only ordinary local scheduling hints; never persist private paths."""
     from commonUtils.filesystem.index.store import directory_index_path
     from services.directory_index import focus as hint
-    from services.documents.locations import ordinary_index_provider
+    from services.documents.collection_drive import ordinary_index_provider
     if library.filename_listing is None and ordinary_index_provider(library.provider):
         database = library.index_database or directory_index_path()
         path = library.root if path is None else library.contained(path)
@@ -41,7 +41,7 @@ def clear_focus(library):
 
 def directory_index(library):
     """Admit only known ordinary filesystem providers to the shared cache."""
-    from services.documents.locations import ordinary_index_provider
+    from services.documents.collection_drive import ordinary_index_provider
 
     provider = library.provider
     if not ordinary_index_provider(provider):

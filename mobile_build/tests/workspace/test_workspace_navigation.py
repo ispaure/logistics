@@ -81,7 +81,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import toga
         from unittest.mock import Mock
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         app.show_view(toga.Label('Review Pull'), destination='files', route='transfer-review')
         app._cancel_transfer_review = cancel = Mock()
         self.navigation.menu_open['files'] = True
@@ -158,7 +158,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
 
     def test_incoming_workspace_toolbar_uses_destination_before_tab_commit(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         app.select_destination('documents')
         app.native_host.activate('documents')
         self.assertEqual(app.native_host.state.destination, 'documents')
@@ -353,7 +353,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         for package in packages:
             app.remember_credential_association(package['zip'], package['remotes'], session_only=True)
         app.set_loaded_remote_names(['Main', 'Old', 'Old2', 'Other'])
-        app.show_locations()
+        app.show_workspaces()
         with patch.object(type(app._impl), '__module__', 'toga_iOS.app'), patch('mobile.system.external_display.sync'):
             app.change_show_legacy(SimpleNamespace(value=False))
             self.assertEqual(list(app.folder_credentials), ['All', 'Personal', 'MyLegacy'])
@@ -434,7 +434,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
 
     def test_main_page_action_projection_has_no_duplicate_heading(self):
         import toga
-        for destination, show in (('home', self.app.show_home), ('files', self.app.show_locations),
+        for destination, show in (('home', self.app.show_home), ('files', self.app.show_workspaces),
                                   ('documents', self.app.show_documents_hub)):
             with self.subTest(destination=destination):
                 show()
@@ -613,7 +613,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import toga
 
         app, routes = self.app, self.app.routes
-        app.show_locations()
+        app.show_workspaces()
         overview = routes.roots['files'].children[0]
         routes.show(toga.Box(), destination='files', route='folder:fixture')
         root = SimpleNamespace(view=Mock())
@@ -972,7 +972,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
 
     def test_workspace_status_pairs_tree_at_center_and_collapses_on_phone(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         with patch.object(self.navigation, 'width', return_value=669):
             app.folder_controller().show_workspace_status({'name': 'Remote'}, 'Waiting for online browsing')
             frame = app.body.children[0]._workspace_frame
@@ -990,7 +990,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_workspace_browser_keeps_the_actual_overview_through_rotation_and_back(self):
         app = self.app
         with patch.object(self.navigation, 'width', return_value=900):
-            app.show_locations()
+            app.show_workspaces()
             overview = app.body.children[0]._workspace_frame
             controls = app.folder_source_tabs
             self.assertEqual(list(overview.row.children), [overview.main, overview.folder_placeholder])
@@ -1016,7 +1016,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_workspace_search_keeps_its_pane_attached_when_keyboard_changes_height(self):
         app = self.app
         with patch.object(self.navigation, 'width', return_value=1100):
-            app.show_locations()
+            app.show_workspaces()
             app.loop.run_until_complete(app.show_files(local_root=True))
             frame = app.files_view._workspace_frame
             browser = app.file_browser
@@ -1038,7 +1038,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_workspace_hinge_reflows_without_a_window_resize(self):
         app = self.app
         with patch.object(self.navigation, 'width', return_value=900):
-            app.show_locations()
+            app.show_workspaces()
             app.loop.run_until_complete(app.show_files(local_root=True))
             frame = app.files_view._workspace_frame
             from mobile.ui.fold_layout import Division
@@ -1056,7 +1056,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_browser_priority_on_boox_and_flat_duo_keeps_retained_folder(self):
         app = self.app
         with patch.object(self.navigation, 'width', return_value=900):
-            app.show_locations()
+            app.show_workspaces()
             app.loop.run_until_complete(app.show_files(local_root=True))
             frame = app.files_view._workspace_frame
             browser = app.file_browser
@@ -1094,7 +1094,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         from mobile.ui.fold_layout import Division
         app = self.app
         with patch.object(self.navigation, 'width', return_value=1000):
-            app.show_locations()
+            app.show_workspaces()
             frame = app.body.children[0]._workspace_frame
             # Inactive regions can become available after the first layout,
             # with no change in active fold or window width.
@@ -1119,7 +1119,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
 
     def test_workspace_uses_allocated_width_after_the_tablet_rail(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         with patch.object(self.navigation, 'width', return_value=700), patch.object(
                 self.navigation, 'content_width', return_value=600):
             app.folder_controller().show_workspace_status({'name': 'Remote'}, 'Waiting for online browsing')
@@ -1130,7 +1130,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import toga
         from toga.style import Pack
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         overview = app.body.children[0]._workspace_frame
         controls = app.folder_source_tabs
         with patch.object(self.navigation, 'width', return_value=900):

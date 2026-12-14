@@ -18,8 +18,8 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.paths import resource_path
 
 from .credential_state import credential_authority, sources
-from .locations import collection_path, selection, shared_documents_path
-from .mobile_locations import alias_path, split_alias, storage_reference
+from .collection_drive import collection_path, selection, shared_documents_path
+from .phone_storage_paths import alias_path, split_alias, storage_reference
 from .migrations.mobile_layout import remapped_path
 
 
@@ -58,7 +58,7 @@ def local_document_path(private_root, path):
 def normalize_local_reference(private_root, source, opener=None):
     if source.get('type') != 'local':
         return source, opener
-    from .mobile_locations import enabled
+    from .phone_storage_paths import enabled
     def normalize(value):
         if split_alias(value) is not None:
             return value

@@ -45,7 +45,7 @@ class NavigationClearanceProbe(LogisticsMobile):
             for orientation, mask in (('portrait', 2), ('landscape', 8), ('portrait-return', 2)):
                 await rotate(self, 'landscape-left' if mask == 8 else 'portrait', settle=PROBE_ROTATION_SETTLE)
                 for name, show in (('home', self.show_home), ('documents', self.show_documents_hub),
-                                   ('settings', self.show_settings), ('files', self.show_locations),
+                                   ('settings', self.show_settings), ('files', self.show_workspaces),
                                    ('chat', self.show_chat)):
                     show()
                     await asyncio.sleep(.5)

@@ -244,7 +244,7 @@ class ReaderChrome:
             [self.reader_header, self.reader_footer], margin=0, restore=self.reader_restore,
             text_overlap=0 if comic else self.page_footer.text_overlap())
         self.library_view = self.reading_frame.widget
-        from ..documents.location import install_document_location
+        from ..documents.document_title_bar import install_document_location
         install_document_location(self.library_view)
         self.library_view._document_path = self.library_document_location
         self.library_view._native_reader_title = lambda: self.session.title

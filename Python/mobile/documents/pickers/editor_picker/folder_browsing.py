@@ -155,7 +155,7 @@ class PickerFolderBrowsing:
         if label == 'Shared Files':
             # Collection roots have their own providers, just as in Workspaces.
             # In particular, iOS protects the shared Local directory itself.
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
 
             from ....system.incoming_files import inbox_path
             for name, root in (('Local', collection_path(self.app.private_root)),

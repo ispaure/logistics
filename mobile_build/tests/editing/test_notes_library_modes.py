@@ -125,13 +125,13 @@ class NotesLibraryModeTests(unittest.TestCase):
 
     def test_workspaces_browse_notes_folders_without_prompt_on_every_visit(self):
         import shutil
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         from mobile.app.routes import contains
         shutil.copytree(self.vault, collection_path(self.app.private_root) / 'Notes')
         async def exercise():
             for cold in (True, False, False):
                 if cold:
-                    self.app.show_locations()
+                    self.app.show_workspaces()
                 else:
                     self.app.routes.back()
                 with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='notes')) as dialog:
@@ -145,7 +145,7 @@ class NotesLibraryModeTests(unittest.TestCase):
 
     def test_folder_choice_keeps_parent_contents_until_files_are_chosen(self):
         import shutil
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         shutil.copytree(self.vault, collection_path(self.app.private_root) / 'Notes')
 
         async def exercise():
@@ -224,7 +224,7 @@ class NotesLibraryModeTests(unittest.TestCase):
     def test_cancelled_same_folder_read_cannot_reset_a_newer_request(self):
         import shutil
         from threading import Event
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         shutil.copytree(self.vault, collection_path(self.app.private_root) / 'Notes')
 
         async def exercise():
@@ -275,7 +275,7 @@ class NotesLibraryModeTests(unittest.TestCase):
     def test_leaving_during_folder_read_does_not_show_a_late_choice(self):
         import shutil
         from threading import Event
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         shutil.copytree(self.vault, collection_path(self.app.private_root) / 'Notes')
 
         async def exercise():

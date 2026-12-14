@@ -48,7 +48,7 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
         )
 
         root = self.folder_tree.root
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
         entries = list(provider_entries(self.search_provider, visible_transfer_rows(self.search_provider, rows)))
         folder = BrowseTree(BrowseEntry(root, root.name, True), max_entries=len(entries) + 1)
         folder.set_children(root, entries)
@@ -227,7 +227,7 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
         self._index_cancel = Event()
         self._index_error = None
         self._index_started = False
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
         try:
             super().set_entries(provider, directory, visible_transfer_rows(provider, rows), location=location)
         except BaseException:

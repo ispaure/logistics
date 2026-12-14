@@ -830,7 +830,7 @@ class MobileRoutes(Routes):
                     and (app.file_storage.value, app.file_path)
                     == getattr(app.files_view, '_folder_entry_location', None)
                     and browser.history.current in (None, (app.file_storage.value, app.file_path))):
-                return self.invoke_back(app.show_locations)
+                return self.invoke_back(app.show_workspaces)
             action = browser.back_action()
             if action is not None:
                 return self.invoke_back(action)

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 def upgrade_local_references(root):
-    from services.documents.mobile_locations import enabled
+    from services.documents.phone_storage_paths import enabled
     if not enabled(root):
         return
     from services.documents.catalog import DocumentCatalog

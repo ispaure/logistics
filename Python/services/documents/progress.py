@@ -346,7 +346,7 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
     if canonical[0] == 'local':
         mode = ProgressMode.LOCAL
         stores = tuple(LocalCheckpoints(root, canonical, kind, bookmarks=marked) for marked in (False, True))
-        from .mobile_locations import alias_path, split_alias
+        from .phone_storage_paths import alias_path, split_alias
         from .migrations.mobile_layout import legacy_reference
         alias = split_alias(canonical[1] + canonical[2]) if canonical[1].endswith('://') else None
         if alias is not None:
@@ -377,7 +377,7 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
             _not_saved(protected, f'reading positions stay in memory ({error})')
         else:
             mode = ProgressMode.ENCRYPTED
-            from .mobile_locations import ENCRYPTED_ALIAS
+            from .phone_storage_paths import ENCRYPTED_ALIAS
             namespace = canonical[2]
             alias = (namespace[1] if isinstance(namespace, tuple) and namespace[1].startswith(ENCRYPTED_ALIAS)
                      else None)

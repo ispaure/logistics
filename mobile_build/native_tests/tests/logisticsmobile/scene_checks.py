@@ -75,7 +75,7 @@ async def exercise_scenes(app):
         if required:
             assert app.scene_geometry['side_by_side'], app.scene_geometry
     assert child.routes is not app.routes and child.editor is not app.editor
-    from services.documents.locations import collection_path
+    from services.documents.collection_drive import collection_path
     local = collection_path(app.private_root)
     local.mkdir(parents=True, exist_ok=True)
     path = local / 'Duo shared recent.txt'
@@ -85,7 +85,7 @@ async def exercise_scenes(app):
         app.recent_documents.remember_file(SimpleNamespace(kind='text', title=path.name), source)
         child.show_documents_hub(collection='Recent')
         assert any(item.title == path.name for item, _ in child.hub_controller().recent_items())
-        child.show_locations()
+        child.show_workspaces()
         folder = child.folder_controller()
         assert folder.folder_picker_view is not None and folder.folder_picker_view.window == child.main_window
         assert set(folder.folder_source_buttons) == {'Local'}

@@ -308,7 +308,7 @@ async def _reopen_file(app, source, *, kind=None):
         from features.rclone.localcrypt.mobile.resources import ManagedCopies
         from features.rclone.localcrypt.mobile.locations import LocalCryptLocation
         from features.rclone.mobile.service import native_service
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         provider = native_service(client).localcrypt.open(LocalCryptLocation(
             collection_path(app.private_root, True), remote,
             namespace=source['namespace'], storage_root=app.private_root, create=False))
@@ -459,7 +459,7 @@ def workspace_display_path(app, path):
         if location is not None:
             label, _, row = location
             folders = ['Workspaces', 'Local']
-            from services.documents.mobile_locations import COPIES, enabled
+            from services.documents.phone_storage_paths import COPIES, enabled
             from ..files.local_sources import device_files_label
             if enabled(app.private_root):
                 folders.append({'Local files': COPIES, 'Shared files': device_files_label(app)}.get(label, label))
@@ -490,7 +490,7 @@ async def show_folder_location(app, location, *, on_selected=None, document_orig
             return False
         return await _select_folder_entry(secondary().browser, key, on_selected)
     # Capture the source before presenting Workspaces suspends private pixels.
-    app.show_locations()
+    app.show_workspaces()
     remote = location.get('remote')
     # Back to the overview must retain the storage source of the revealed file.
     # LocalCrypt providers contain local ciphertext, even if bound to a remote.

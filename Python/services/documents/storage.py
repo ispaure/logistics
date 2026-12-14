@@ -273,7 +273,7 @@ class DocumentResource:
     Successful saves advance the baseline only after reopening exact bytes.
     """
     def __init__(self, provider, path, *, max_bytes, independent=True):
-        from .locations import with_local_save_policy
+        from .collection_drive import with_local_save_policy
         provider = with_local_save_policy(provider)
         self.provider = provider.reopen() if independent and hasattr(provider, 'reopen') else provider
         self.path = self.provider.relative(path)
@@ -304,7 +304,7 @@ class DocumentResource:
         return self.provider.entry(self.path)
 
     def read(self, *, cancelled=lambda: False, track_local_content=False):
-        from .locations import MobileLocalFiles, android_fat_storage
+        from .collection_drive import MobileLocalFiles, android_fat_storage
         operation = getattr(self.provider, 'operation', None)
         attempts = 2 if isinstance(self.provider, MobileLocalFiles) and android_fat_storage(self.provider.root) else 1
         for _ in range(attempts):
@@ -353,7 +353,7 @@ class DocumentResource:
     @staticmethod
     def publish(provider, path, data, *, max_bytes, expected_revision=None,
                 validate=lambda data: None, cancelled=lambda: False, alive=lambda: True, after_publish=None):
-        from .locations import with_local_save_policy
+        from .collection_drive import with_local_save_policy
         provider = with_local_save_policy(provider)
         policy = DocumentPolicy.for_provider(provider)
         if not document_writable(provider):
@@ -449,7 +449,7 @@ def stage_local_document_export(path, *, expected_revision=None, cancelled=lambd
     from commonUtils.filesystem.local_access import check_local_path
     from commonUtils.persistence.publication import rename_exclusive
     from commonUtils.runtime.resources.local import LocalFiles
-    from .locations import android_fat_storage, with_local_save_policy
+    from .collection_drive import android_fat_storage, with_local_save_policy
 
     target = Path(path).absolute()
     check_local_path(target)

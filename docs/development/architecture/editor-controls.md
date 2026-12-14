@@ -74,7 +74,7 @@ and mobile:
 
 On mobile the rows stack with no slack between them. The title row is 48pt and
 starts at the safe area. On iOS its header has no bottom margin when the
-library's Close sits in it (`_mount_content_title` in `mobile/documents/location.py`).
+library's Close sits in it (`_mount_content_title` in `mobile/documents/document_title_bar.py`).
 The navigation row's buttons are `COMPACT_BUTTON_HEIGHT` (44pt), the same
 height as its breadcrumb (`_fit_breadcrumb_row`). A board's tool row is 44px:
 its coarse-pointer buttons are 42px with 1px of padding above and below. The

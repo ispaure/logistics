@@ -345,8 +345,8 @@ class RcloneTransferProbe(LogisticsMobile):
         from commonUtils.runtime.operations import check_cancelled
         from commonUtils.runtime.resources.documents import LocalDocuments
         from features.rclone.mobile import remote_downloads
-        from services.documents.locations import collection_path
-        from services.documents.mobile_locations import enabled, phone_path
+        from services.documents.collection_drive import collection_path
+        from services.documents.phone_storage_paths import enabled, phone_path
         from mobile.files.local_sources import device_files_label
         from .web_checks import wait_for_transfer_surface
 
@@ -506,7 +506,7 @@ class RcloneTransferProbe(LogisticsMobile):
         if expect_wide:
             await rotate(self, 'landscape-left', timeout=30)
         self.change_folder_source('rclone')
-        self.show_locations()
+        self.show_workspaces()
         assert await self.refresh_folder_hub()
         if expect_wide:
             await until(lambda: self.adaptive.wide, 'Workspaces did not enter its wide layout')

@@ -46,11 +46,11 @@ def notebook_host(app):
         return LocalFiles(path)
 
     def install_document_location(view, *, copies):
-        from ...documents import location as document_location
+        from ...documents import document_title_bar as document_location
         document_location.install_document_location(view, copies=copies)
 
     def storage_identity(resource):
-        from ...documents import location as document_location
+        from ...documents import document_title_bar as document_location
         return document_location.storage_identity(resource)
 
     def icon_image(name):

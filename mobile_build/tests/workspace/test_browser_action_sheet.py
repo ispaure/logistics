@@ -87,7 +87,7 @@ class BrowserActionSheetTests(unittest.TestCase):
         controller.presentedViewController = None
         bridge = NS(ObjCClass=lambda name: {'UIAlertController': alert, 'UIAlertAction': actions, 'UILabel': object}[name],
                     Block=lambda callback, *args: callback, objc_id=object)
-        with patch.dict('sys.modules', {'rubicon.objc': bridge}), patch('mobile.documents.location.bind_apple_hold') as hold:
+        with patch.dict('sys.modules', {'rubicon.objc': bridge}), patch('mobile.documents.document_title_bar.bind_apple_hold') as hold:
             self.menu.show()
         owner, target, callback = hold.call_args.args
         self.assertIs(target, label)
@@ -116,7 +116,7 @@ class BrowserActionSheetTests(unittest.TestCase):
         self.browser._app.main_window._impl.native.rootViewController.presentedViewController = None
         bridge = NS(ObjCClass=lambda name: {'UIAlertController': alert, 'UIAlertAction': actions, 'UILabel': object}[name],
                     Block=lambda callback, *args: callback, objc_id=object)
-        with patch.dict('sys.modules', {'rubicon.objc': bridge}), patch('mobile.documents.location.bind_apple_hold') as hold:
+        with patch.dict('sys.modules', {'rubicon.objc': bridge}), patch('mobile.documents.document_title_bar.bind_apple_hold') as hold:
             self.menu.show()
         self.assertIs(hold.call_args.args[1], label)
         alert.alertControllerWithTitle.return_value.view.subviews.assert_called_once_with()

@@ -20,7 +20,7 @@ import traceback
 import toga
 
 from commonUtils.testing.stages import TestStage
-from services.documents.locations import CollectionFiles
+from services.documents.collection_drive import CollectionFiles
 from services.directory_index import acquire
 
 TEST_STAGE = TestStage.REGRESSION

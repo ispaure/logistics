@@ -166,7 +166,7 @@ def inspect_storage_usage(path):
 
 
 def collection_path(private_root, crypt=False):
-    from .mobile_locations import COPIES, ENCRYPTED_COPIES, enabled
+    from .phone_storage_paths import COPIES, ENCRYPTED_COPIES, enabled
     from .migrations.mobile_layout import ensure_android_layout
     if not crypt and Path(private_root) in _shared_local_roots:
         local = _shared_local_roots[Path(private_root)]
@@ -471,7 +471,7 @@ def _destination(private_root, volume):
     if volume is not None and (base.is_relative_to(private_root) or private_root.is_relative_to(base)):
         raise ValueError('Collection locations cannot contain each other.')
     names = ('Local', 'LocalCrypt', 'Received Files') if volume is not None else ('LocalFiles', 'LocalCryptFolders', 'Received Files')
-    from .mobile_locations import COPIES, ENCRYPTED_COPIES, FILES, enabled
+    from .phone_storage_paths import COPIES, ENCRYPTED_COPIES, FILES, enabled
     if enabled(private_root):
         names = (COPIES, ENCRYPTED_COPIES, FILES)
     return base, [_unlinked(base / name) for name in names]
@@ -687,7 +687,7 @@ def switch_location(private_root, volume, *, progress=None):
     return True
 
 def _legacy_mobile_trees(private_root, base):
-    from .mobile_locations import RECEIVED, enabled
+    from .phone_storage_paths import RECEIVED, enabled
     from .migrations.mobile_layout import legacy_collection_name, legacy_encrypted_name
     return ([_unlinked(base / name) for name in (legacy_collection_name(private_root, base),
                                                  legacy_encrypted_name(private_root, base), RECEIVED)]

@@ -120,6 +120,6 @@ class TransferController(MirrorUI):
     show_cloud = HostAttribute('show_cloud')
     show_files = HostAttribute('show_files')
     show_local_location = HostAttribute('show_local_location')
-    show_locations = HostAttribute('show_locations')
+    show_workspaces = HostAttribute('show_workspaces')
     show_view = HostAttribute('show_view')
     update_file_locations = HostAttribute('update_file_locations')

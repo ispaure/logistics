@@ -7,7 +7,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.locations import CollectionFiles, collection_path
+from services.documents.collection_drive import CollectionFiles, collection_path
 from services.mobile_prompts import message as prompt_message
 
 from ...ui.control_icons import icon_button
@@ -19,7 +19,7 @@ class FileBrowsing:
 
     @staticmethod
     def file_browser_rows(rows, provider=None):
-        from services.documents.locations import visible_transfer_rows
+        from services.documents.collection_drive import visible_transfer_rows
         return {f'{i + 1}. {"Folder" if row["directory"] else "File"}: {row["name"]}': row
                 for i, row in enumerate(visible_transfer_rows(provider, rows))}
 
@@ -258,7 +258,7 @@ class FileBrowsing:
             ('Cancel operation', self.cancel_cloud), ('Back to remote files', self.files_back))]
         self.file_commands = buttons
         self.file_operation_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=[
-            toga.Button('Workspaces', on_press=self.show_locations, style=Pack(height=48)),
+            toga.Button('Workspaces', on_press=self.show_workspaces, style=Pack(height=48)),
             toga.Label('Local files and folders'), self.file_storage, self.file_location, buttons[0],
             icon_button('up', 'Parent folder', on_press=self.parent_file_folder),
             self.file_browser.widget, buttons[1], buttons[2], self.file_name, *buttons[3:6],
@@ -343,12 +343,12 @@ class FileBrowsing:
             return True
         if ((self.file_storage.value, self.file_path) == getattr(self.files_view, '_folder_entry_location', None)
                 and not (self.file_path and getattr(self.file_browser, 'document_reveal_return', None) is not None)):
-            self.show_locations()
+            self.show_workspaces()
             return
         if not self.file_path and self.file_storage.value == 'Local files' and self.local_browser_root() == 'Shared files':
             return await self.browser_file_location(('Shared files', ''))
         if not self.file_path:
-            self.show_locations()
+            self.show_workspaces()
             return
         if not self.cloud_busy or self.can_browse_local(self.file_storage.value):
             self.file_location.value = self.file_path.rpartition('/')[0]
@@ -379,7 +379,7 @@ class FileBrowsing:
             self.app.routes.folders.capture()
         label, path = location
         local_name = collection_path(self.private_root).name
-        from services.documents.mobile_locations import enabled
+        from services.documents.phone_storage_paths import enabled
         if (not enabled(self.private_root) and label == 'Shared files'
                 and (path == local_name or path.startswith(local_name + '/'))):
             location = ('Local files', path.removeprefix(local_name).lstrip('/'))
@@ -412,8 +412,8 @@ class FileBrowsing:
         return 'Shared files' if 'Shared files' in self.ordinary_file_roots() else 'Local files'
 
     def ordinary_file_roots(self, *, include_collections=True):
-        from services.documents.locations import MobileLocalFiles
-        from services.documents.mobile_locations import enabled
+        from services.documents.collection_drive import MobileLocalFiles
+        from services.documents.phone_storage_paths import enabled
 
         from ...system.incoming_files import inbox_path
         from ..local_sources import device_files
@@ -467,7 +467,7 @@ class FileBrowsing:
         managed_root = label == 'Local files' and self.local_browser_root() == 'Shared files'
         name = ('Local' if managed_root else 'On this device'
                 if label in ('Local files', 'Shared files') else label)
-        from services.documents.mobile_locations import COPIES, enabled
+        from services.documents.phone_storage_paths import COPIES, enabled
 
         from ..local_sources import device_files_label
         root_title = ''

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from services.documents.locations import collection_path, CollectionFiles, _shared_local_roots
+from services.documents.collection_drive import collection_path, CollectionFiles, _shared_local_roots
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from services.documents.migrations.ios_storage import MIGRATION, prepare_storage, prepare_for_app
 from mobile.documents.private_text import DocumentStore
@@ -53,7 +53,7 @@ class IOSStorageTests(unittest.TestCase):
     def test_public_upgrade_resumes_and_keeps_reading_state_with_the_right_collision(self):
         from commonUtils.filesystem.snapshots import file_revision
         from commonUtils.runtime.resources.local import LocalFiles
-        from services.documents.mobile_locations import _enabled
+        from services.documents.phone_storage_paths import _enabled
         from services.documents.progress import open_progress, ProgressStatus
         from services.documents.progress_identity import local_document_path
         from mobile.hubs.favourites import catalog

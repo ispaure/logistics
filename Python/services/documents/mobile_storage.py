@@ -134,7 +134,7 @@ def notebook_source_binding(recovery, key):
         return None, None
     source_root = value['root']
     relative = Path(value['path'])
-    from .mobile_locations import split_alias
+    from .phone_storage_paths import split_alias
     from .progress_identity import local_document_path
     private_root = Path(recovery.root).parent
     if split_alias(source_root) is not None:
@@ -143,7 +143,7 @@ def notebook_source_binding(recovery, key):
     relocated = local_document_path(private_root, original)
     if relocated == original:
         return Path(source_root), value
-    from .mobile_locations import enabled, storage_reference
+    from .phone_storage_paths import enabled, storage_reference
     from .migrations.mobile_layout import legacy_reference
     if enabled(private_root) and split_alias(storage_reference(private_root, relocated)) is not None:
         from commonUtils.filesystem.snapshots import file_revision
@@ -173,7 +173,7 @@ def remember_notebook_resource(document):
     """Publish ordinary references and return a rollback for this exact write."""
     from pathlib import Path
     from features.notebooks.source_binding import remember_source
-    from .mobile_locations import storage_reference
+    from .phone_storage_paths import storage_reference
     return remember_source(document, lambda root: storage_reference(Path(document.recovery.root).parent, root))
 
 

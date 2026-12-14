@@ -26,7 +26,7 @@ def layout_search_viewport(view, height):
 class SearchPanelTests(TestCase):
     def setUp(self):
         self.app = create_app(self)
-        from services.documents.locations import collection_path
+        from services.documents.collection_drive import collection_path
         self.root = collection_path(self.app.private_root) / 'search-panel-fixture'
         (self.root / 'Needle folder/Child').mkdir(parents=True)
         (self.root / 'Needle.txt').write_text('Search file')
@@ -502,7 +502,7 @@ class SearchPanelTests(TestCase):
 
     def test_workspaces_search_uses_the_selected_local_subtab_without_a_folder(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         owner = app.folder_controller()
         owner.folder_source = 'Local'
         for group, scope in [('Others', 'device'), ('Rclone', 'copies')]:
@@ -519,7 +519,7 @@ class SearchPanelTests(TestCase):
 
     def test_documents_overview_back_leaves_the_retained_workspaces_search_open(self):
         app = self.app
-        app.show_locations()
+        app.show_workspaces()
         owner = app.folder_controller()
         owner.folder_source = 'Local'
         owner.folder_local_group = 'Others'

@@ -23,7 +23,7 @@ from .catalog_panel import LibraryCatalogPanel
 class LibraryHost:
     presentation: object
     folder_visible: Callable
-    show_locations: Callable
+    show_workspaces: Callable
     open_folder: Callable
     snapshot: Callable
     discover: Callable

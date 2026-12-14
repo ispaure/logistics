@@ -21,7 +21,7 @@ TEST_STAGE = TestStage.REGRESSION
 async def browse_local_during_transfer(app, folder):
     """Reach an ordinary folder through the actual Local / Others workspace."""
     cancel = app.transfer_controller()._transfer_cancel
-    app.show_locations()
+    app.show_workspaces()
     app.folder_source_buttons['Local'].on_press()
     app.folder_local_buttons['Others'].on_press()
     assert folder not in app.folder_buttons
@@ -45,7 +45,7 @@ async def verify_workspaces_during_pull(app):
     from commonUtils.ui.native.draw_ready import wait_for_draw
 
     cancel = app.transfer_controller()._transfer_cancel
-    app.show_locations()
+    app.show_workspaces()
     app.show_transfers()
     app.show_transfers(detail=True)
     assert app.routes.back()
@@ -58,7 +58,7 @@ async def verify_workspaces_during_pull(app):
     folder = app.folder_controller()
     previous = getattr(app.adaptive, 'file_columns', None)
     root = folder.build_folder_picker(choices=folder.folder_all_choices)
-    app.show_locations()
+    app.show_workspaces()
     button = folder.folder_source_buttons['Local']
     await wait_for_draw(button)
     assert root in app.routes.roots['files'].children
@@ -107,12 +107,12 @@ async def exercise_mirrors(app, comic_key):
             assert started.is_set() and app.transfer_busy
             # Local directory browsing must not consume the cloud busy state or
             # overwrite the live transfer's cancellation handle.
-            from services.documents.locations import collection_path
+            from services.documents.collection_drive import collection_path
             local = collection_path(app.private_root) / 'Browse during pull'
             local.mkdir(parents=True, exist_ok=True)
             (local / 'Local note.txt').write_text('Unrelated local file')
             cancel = app.transfer_controller()._transfer_cancel
-            app.show_locations()
+            app.show_workspaces()
             assert await app.refresh_folder_hub()
             assert 'Browse during pull' in app.folder_picker_choices
             assert 'Fixture' in app.folder_picker_choices
@@ -271,7 +271,7 @@ async def exercise_crypt_mirror(app, fixture):
     provider._locate(payload).unlink()
     assert app.clear_private_reader(discard=True)
     async def files_route():
-        app.show_locations()
+        app.show_workspaces()
         assert await app.refresh_folder_hub()
         entry = next(entry for entry in app.folder_picker_choices.values()
                      if entry['source'] == 'LocalCrypt' and entry.get('remote') == remote)

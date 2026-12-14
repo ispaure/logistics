@@ -164,7 +164,7 @@ class ReaderNavigationTests(unittest.TestCase):
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
             try:
                 app.show_cloud(present=False)
-                from services.documents.locations import collection_path
+                from services.documents.collection_drive import collection_path
                 fixtures = collection_path(app.private_root) / 'fixtures'
                 fixtures.mkdir(parents=True)
                 epub, comic = make_books(fixtures)

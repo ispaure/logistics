@@ -332,7 +332,7 @@ class ConventionsProbe(ToolbarProbe):
         from types import SimpleNamespace
         from unittest.mock import patch
         self.prepare_cloud()
-        self.show_locations()
+        self.show_workspaces()
         cache = SimpleNamespace(items={'toolbar-qa': {'zip': 'Synthetic.zip'}})
         with patch.object(self, 'retained_packages', return_value=cache):
             self.show_retained_unlock('toolbar-qa')

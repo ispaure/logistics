@@ -43,7 +43,7 @@ class Locations:
                     keys.add(item['id'])
                     identities.add(identity)
                 self.items = value['items']
-                from services.documents.mobile_locations import enabled, split_alias, storage_reference
+                from services.documents.phone_storage_paths import enabled, split_alias, storage_reference
                 from services.documents.migrations.mobile_layout import legacy_copy_path
                 if enabled(root):
                     normalized = {}
@@ -74,7 +74,7 @@ class Locations:
 
     @staticmethod
     def validate(item):
-        from services.documents.mobile_locations import split_alias
+        from services.documents.phone_storage_paths import split_alias
         if (not isinstance(item, dict) or set(item) != {'id', 'kind', 'connection', 'path'}
                 or not isinstance(item['id'], str) or re.fullmatch('[0-9a-f]{32}', item['id']) is None
                 or item['kind'] not in ('local', 'remote') or not isinstance(item['path'], str)

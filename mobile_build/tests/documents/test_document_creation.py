@@ -473,7 +473,7 @@ class DocumentCreationTests(unittest.TestCase):
             self.assertEqual(picker.editor_picker_location, ('Shared Files', ''))
 
     def test_ios_shared_root_and_collection_destinations_publish_documents(self):
-        from services.documents.locations import use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import use_shared_local, _shared_local_roots
         from mobile.system.incoming_files import inbox_path
         shared_directory = TemporaryDirectory()
         self.addCleanup(shared_directory.cleanup)
@@ -498,7 +498,7 @@ class DocumentCreationTests(unittest.TestCase):
         from features.notes_library.notes import LIBRARY_MARKER, vault_root
         from features.rclone.localcrypt.mobile.resources import CryptFiles
         from mobile.system.incoming_files import inbox_path
-        from services.documents.locations import collection_path, use_shared_local, _shared_local_roots
+        from services.documents.collection_drive import collection_path, use_shared_local, _shared_local_roots
 
         app = self.app
         shared_directory = TemporaryDirectory()
@@ -553,7 +553,7 @@ class DocumentCreationTests(unittest.TestCase):
     def test_tablet_notes_picker_and_local_tab_use_individual_folders(self):
         import toga
         from features.notes_library.notes import LIBRARY_MARKER
-        from services.documents.mobile_locations import _enabled
+        from services.documents.phone_storage_paths import _enabled
         from services.documents.migrations.mobile_layout import prepare_android
 
         app = self.app
@@ -579,7 +579,7 @@ class DocumentCreationTests(unittest.TestCase):
             self.assertTrue((self.root / 'Files/Journal' / LIBRARY_MARKER).is_file())
             self.assertEqual(app.vault_browser.root, 'Journal')
             app.vault_browser.dispose()
-            app.show_locations()
+            app.show_workspaces()
             overview = app.body
             app.folder_local_buttons['Others'].on_press()
             await asyncio.sleep(0)
@@ -595,7 +595,7 @@ class DocumentCreationTests(unittest.TestCase):
             await root.button.on_press()
             self.assertEqual(app.file_loaded_location, ('Shared files', ''))
             self.assertEqual(app.files_view._folder_screen.title, 'On My Tablet')
-            app.show_locations()
+            app.show_workspaces()
             await app.folder_buttons['Projects'].on_press()
             self.assertEqual(app.file_loaded_location, ('Shared files', 'Projects'))
             self.assertEqual(app.files_view._folder_screen.root_title, 'On My Tablet')
@@ -608,7 +608,7 @@ class DocumentCreationTests(unittest.TestCase):
             self.assertEqual(picker.editor_picker_location, ('Reference - Local Copy', 'Reference'))
             self.assertFalse(picker.picker_parent.enabled)
             picker.cancel_text_destination()
-            app.show_locations()
+            app.show_workspaces()
             app.folder_local_buttons['Rclone'].on_press()
             self.assertNotIn('Rclone Copies', app.folder_buttons)
             self.assertIn('Reference', app.folder_buttons)
