@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.code_editor import CodeEdit
 from ui_toolkit.qt.code_editors.code_font import code_font
-from features.text_editor.preferences import Preferences
+from features.text_editor.config.settings import Preferences
 
 
 class CodeFontTests(QtTestCase):

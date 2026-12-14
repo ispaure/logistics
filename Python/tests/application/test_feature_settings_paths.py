@@ -29,7 +29,7 @@ DEFAULTS = (
     ('rclone/config.ini', 'features/rclone/config.ini'),
     ('smart_home/config/config.ini', 'features/smart_home/config.ini'),
     ('system_tools/config/config.ini', 'features/system_tools/config.ini'),
-    ('text_editor/config.ini', 'features/text_editor/config.ini'),
+    ('text_editor/config/config.ini', 'features/text_editor/config.ini'),
 )
 
 

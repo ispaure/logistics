@@ -533,7 +533,7 @@ class TextEditorTests(QtTestCase):
         self.window.toggle_option("wrap")
         doc.editor.set_font_size(16)
         self.window._save_preferences()
-        from features.text_editor.preferences import Preferences
+        from features.text_editor.config.settings import Preferences
 
         loaded = Preferences(self.root / "preferences.ini").load()
         self.assertEqual(loaded["font_size_int"], 16)

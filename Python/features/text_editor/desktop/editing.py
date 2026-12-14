@@ -257,7 +257,7 @@ class EditingCommands:
 
     def zoom(self, direction):
         if self.current:
-            from features.text_editor.preferences import DEFAULTS
+            from features.text_editor.config.settings import DEFAULTS
             self.current.editor.set_font_size(
                 DEFAULTS["font_size_int"] if direction == 0
                 else setting_size(self.current.editor.font()) + direction

@@ -19,7 +19,6 @@
     "mobile/chat_screen.py",
     "screenshots.py",
     "session.py",
-    "streaming.py",
-    "config/__init__.py"
+    "streaming.py"
   ]
 }

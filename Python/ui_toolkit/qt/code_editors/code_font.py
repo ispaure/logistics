@@ -15,7 +15,7 @@ from configparser import Error as ConfigError
 from weakref import WeakSet, ref
 
 from shiboken6 import isValid
-from features.text_editor.preferences import Preferences
+from features.text_editor.config.settings import Preferences
 
 
 class CodeFont:

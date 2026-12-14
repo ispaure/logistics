@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from configparser import Error as ConfigError
 from commonUtils.ui.code_editor.widget import monospace_font
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter
-from features.text_editor.preferences import Preferences
+from features.text_editor.config.settings import Preferences
 from commonUtils.formats.code_language import language_choices
 from commonUtils.runtime.choices import ChoiceOption, ChoiceSet
 

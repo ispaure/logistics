@@ -33,14 +33,14 @@ class ConfigurationMigrationTests(unittest.TestCase):
         return register_settings(path, self.root / ('personal-' + name))
 
     def test_editor_legacy_fonts_and_options_migrate_to_separate_personal_inis(self):
-        from features.text_editor.preferences import Preferences
+        from features.text_editor.config.settings import Preferences
         legacy = self.root / 'TextEditor' / 'preferences.ini'
         legacy.parent.mkdir()
         legacy.write_text('[Editor]\nfont_size_int = 17\nfont_family_str = Courier New\nword_wrap_bool = true\n')
         original = legacy.read_bytes()
         editor = self.store('editor.ini', '[Editor]\nword_wrap_bool = false\n')
         style = self.store('style.ini', '[Styling]\ncode_font_size_int = 11\n')
-        with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
+        with patch('features.text_editor.config.settings.cache_directory', return_value=self.root), \
                 patch('feature_registry.settings.settings_store', return_value=editor), \
                 patch('commonUtils.configuration.layered.shared_settings', return_value=style):
             preferences = Preferences()
@@ -55,12 +55,12 @@ class ConfigurationMigrationTests(unittest.TestCase):
         self.assertEqual(legacy.read_bytes(), original)
 
     def test_malformed_legacy_editor_is_preserved_and_does_not_prevent_opening(self):
-        from features.text_editor.preferences import Preferences
+        from features.text_editor.config.settings import Preferences
         legacy = self.root / 'TextEditor' / 'preferences.ini'
         legacy.parent.mkdir()
         legacy.write_bytes(b'not an INI\n')
         editor = self.store('editor.ini', '[Editor]\nword_wrap_bool = false\n')
-        with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
+        with patch('features.text_editor.config.settings.cache_directory', return_value=self.root), \
                 patch('feature_registry.settings.settings_store', return_value=editor), self.assertLogs(level='WARNING'):
             Preferences()
         self.assertEqual(legacy.read_bytes(), b'not an INI\n')

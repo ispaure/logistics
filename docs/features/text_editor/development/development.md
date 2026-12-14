@@ -30,6 +30,7 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_e
 | Checkpoints and shortcuts | `desktop/session.py`, `desktop/commands.py` |
 | Menus | `desktop/window.py:action` keeps each keyed `QAction` (and its configurable shortcut) and adopts it into the shared `CommandMenus`; pass a menu name, or `"View/Code Folding"` for a submenu |
 | Mobile managed widgets | `mobile/editor_view.py` |
+| Editor defaults and preferences | `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/text_editor/config.ini`) and `config/settings.py:Preferences` (reading, saving and the one-time move of older preferences) |
 
 Explicit Open in Text Editor preserves ordinary specialized-reader activation. Disable withdraws entry points while open panes remain. [Notes Library provider documents](../../notes_library/development/development.md#notes-document-ownership)
 

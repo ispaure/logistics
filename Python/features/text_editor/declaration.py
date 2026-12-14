@@ -75,7 +75,7 @@ def declare():
             SettingsContribution(
                 "Editor defaults",
                 "text_editor",
-                config_files=(Path(__file__).with_name("config.ini"),),
+                config_files=(Path(__file__).with_name("config") / "config.ini",),
             )
         ],
     )

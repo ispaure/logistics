@@ -151,16 +151,16 @@ class PersonalSettingsResetTests(unittest.TestCase):
 
     def test_reset_does_not_reimport_legacy_editor_preferences(self):
         legacy = self.write('legacy-editor.ini', '[Editor]\nindent_width_int=12\n')
-        from features.text_editor.preferences import Preferences
+        from features.text_editor.config.settings import Preferences
         from feature_registry.settings import settings_store
         with reset_personal_configuration():
             pass
-        with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
+        with patch('features.text_editor.config.settings.cache_directory', return_value=self.root), \
                 patch('feature_registry.settings.preferences_path', return_value=self.root / 'preferences.ini'):
             self.write('TextEditor/preferences.ini', legacy.read_text())
             preferences = Preferences()
             self.assertNotEqual(preferences.load()['indent_width_int'], 12)
-            self.assertEqual(settings_store(Path('Python/features/text_editor/config.ini')).overrides(), {})
+            self.assertEqual(settings_store(Path('Python/features/text_editor/config/config.ini')).overrides(), {})
 
     def test_reset_does_not_reimport_legacy_git_options_or_remove_accounts(self):
         legacy = self.write('git.json', json.dumps({'options': {'fetch_minutes': 3,
