@@ -2,7 +2,6 @@
   "schema": 1,
   "backend_neutral_modules": [
     "services.protection",
-    "services.local_storage",
     "services.documents.protection",
     "services.documents.video_authorization",
     "services.documents.ui.private_views",

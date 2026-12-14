@@ -32,6 +32,9 @@ def local_records(local_root):
 
 
 def install_local_storage_policy(root=None):
-    """Compose the host filesystem guard with this backend's ciphertext root."""
-    from services.local_storage import install_local_storage_policy as install
-    return install(crypt_root() if root is None else root)
+    """Guard this backend's ciphertext root against ordinary filesystem operations."""
+    from commonUtils.filesystem.local_access import protect_local_root
+    root = crypt_root() if root is None else root
+    return protect_local_root(('logistics-localcrypt', str(root.absolute())), root,
+        'Open LocalCrypt in its unlocked file browser. Use its Move or Save As actions; '
+        'ordinary filesystem operations cannot access encrypted storage directly.')

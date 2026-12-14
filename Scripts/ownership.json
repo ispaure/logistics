@@ -435,8 +435,7 @@
         "Python/services/documents",
         "Python/services/protection.py",
         "Python/services/session_auth.py",
-        "Python/services/access_policy.py",
-        "Python/services/local_storage.py"
+        "Python/services/access_policy.py"
       ],
       "guide": "docs/development/architecture/services.md",
       "tests": {
