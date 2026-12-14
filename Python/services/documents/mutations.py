@@ -9,14 +9,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import posixpath
 from contextlib import nullcontext
-from hashlib import sha256
 from pathlib import Path
-from uuid import uuid4
 from commonUtils.runtime.operations import check_cancelled
-from commonUtils.runtime.resources.mutations import inventory, delete_resource
-from commonUtils.runtime.streams import iter_chunks
+from commonUtils.runtime.resources.mutations import copy_resource, delete_resource, inventory
 from commonUtils.persistence.publication import mutation_lock
 from .storage import document_operation, document_writable
 
@@ -75,15 +71,6 @@ def copy_document_tree(provider, source, target, *, destination=None, expected_r
             provider.storage_namespace == destination.storage_namespace and
             (source == target or target.startswith(source + '/'))):
         raise ValueError('Choose a new path outside the selected folder.')
-    temporary = posixpath.join(posixpath.dirname(target), '.notes-copy-' + uuid4().hex)
-
-    def digest(storage, path):
-        value = sha256()
-        with storage.open(path) as stream:
-            for chunk in iter_chunks(stream, cancelled=cancelled):
-                value.update(chunk)
-        return value.digest()
-
     target_operation = nullcontext() if destination is provider else document_operation(destination, cancelled)
     with document_operation(provider, cancelled), target_operation, mutation_lock:
         rows = inventory(provider, source, cancelled=cancelled)
@@ -98,25 +85,6 @@ def copy_document_tree(provider, source, target, *, destination=None, expected_r
             from pathlib import PurePosixPath
             if PurePosixPath(source).suffix.lower() != PurePosixPath(target).suffix.lower():
                 raise ValueError('Keep the document filename extension.')
-        created = False
-        try:
-            for relative, row in rows.items():
-                check_cancelled(cancelled)
-                output = posixpath.join(temporary, relative) if relative else temporary
-                if row['directory']:
-                    destination.mkdir(output)
-                else:
-                    with provider.open(row['path']) as stream:
-                        destination.create_file(output, stream, cancelled=cancelled)
-                created = True
-                if not row['directory'] and digest(provider, row['path']) != digest(destination, output):
-                    raise ValueError('Copy verification failed; original files are preserved.')
-            if rows != inventory(provider, source, cancelled=cancelled):
-                raise ValueError('Source changed while copying; try again.')
-            check_cancelled(cancelled)
-            destination.rename(temporary, target)  # Providers refuse existing destinations.
-            created = False
-        finally:
-            if created:
-                delete_resource(destination, temporary)
+        copy_resource(provider, source, destination, target, rows=rows, cancelled=cancelled,
+                      staging_prefix='.notes-copy-')
     return target

@@ -60,9 +60,9 @@ file-manager reads. Copy preparation uses non-resumable rclone downloads and
 the existing credential checks. A forced credential revocation can block
 provider cleanup and leave an encrypted temporary item in the provider.
 
-On import, a copy builds a `.drag-…` tree and a cross-provider move builds a
-`.transfer-…` tree. LocalCrypt also prepares each new file under a
-`.create-…` name. Process exit before the final rename can leave a verified
+On import, a copy builds a `.drag-…` tree (commonUtils `copy_resource`) and a
+cross-provider move builds a `.transfer-…` tree. LocalCrypt also prepares each
+new file under a `.create-…` name. Process exit before the final rename can leave a verified
 stage. Exit after a move publishes but before source removal can leave both
 complete copies. A retry must respect the destination collision.
 
