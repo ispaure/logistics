@@ -40,7 +40,7 @@ class Probe(LogisticsMobile):
     async def probe(self):
         from mobile.ui.appearance import hierarchy_row_style
         from mobile.ui.control_icons import icon_button
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         from features.books.mobile.navigation import ChapterList
         from features.pdf.mobile.contents import PDFContents
         from pypdf import PdfWriter

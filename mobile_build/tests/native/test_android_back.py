@@ -381,7 +381,7 @@ class AndroidBackTests(unittest.TestCase):
             self.assertEqual(app.chat_prompt.value, 'Unsent question')
 
     def test_help_drawer_then_page_history_then_settings(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.directory.name).resolve() / 'docs'
         root.mkdir()
         first, second = root / 'docs.md', root / 'next.md'

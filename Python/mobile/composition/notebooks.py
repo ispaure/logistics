@@ -126,7 +126,7 @@ def tablet_panel_host(app):
 
 
 def _credential_store(app):
-    from ..remarkable_credentials import TabletCredentialStore
+    from ..settings.remarkable_credentials import TabletCredentialStore
     return TabletCredentialStore.for_app(app)
 
 

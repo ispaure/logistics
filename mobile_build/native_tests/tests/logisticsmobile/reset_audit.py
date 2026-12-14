@@ -159,7 +159,7 @@ class Audit(LogisticsMobile):
 
     async def storage_audit(self, output):
         from services.documents.locations import collection_path, selection
-        from mobile import storage_ui
+        from mobile.settings import storage as storage_ui
         card = Path('/storage/emulated/0/LogisticsResetQA')
         card.mkdir(exist_ok=True)
         old = collection_path(self.private_root)

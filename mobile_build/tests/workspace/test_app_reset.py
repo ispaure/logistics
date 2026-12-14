@@ -130,7 +130,7 @@ class AppResetUITests(unittest.TestCase):
     def test_requires_phrase_and_cancel_preserves_data(self):
         self.assertIn('Reset', self.app.settings_navigation.sections)
         self.assertFalse(self.app.reset_button.enabled)
-        with patch('mobile.reset_ui.reset_android') as erase:
+        with patch('mobile.settings.reset.reset_android') as erase:
             self.run_reset()
             erase.assert_not_called()
             self.app.reset_phrase.value = 'ERASE'
@@ -142,7 +142,7 @@ class AppResetUITests(unittest.TestCase):
 
     def test_busy_or_second_window_blocks_reset_and_rechecks_after_confirmation(self):
         self.app.reset_phrase.value = 'ERASE'
-        with patch('mobile.reset_ui.reset_android') as erase:
+        with patch('mobile.settings.reset.reset_android') as erase:
             self.app.transfer_busy = True
             self.run_reset()
             self.assertIn('Wait', self.app.reset_status.text)
@@ -163,7 +163,7 @@ class AppResetUITests(unittest.TestCase):
         text = ' '.join(str(getattr(child, 'text', '')) for child in self.app.reset_page.children)
         self.assertIn('app-owned storage folders on SD cards', ' '.join(text.split()))
         self.assertEqual(self.app.reset_button._impl._surface_roles[1], 'destructive')
-        with patch('mobile.reset_ui.reset_android') as erase, \
+        with patch('mobile.settings.reset.reset_android') as erase, \
                 patch.object(self.app.main_window, 'dialog', AsyncMock(return_value=True)):
             self.run_reset()
         erase.assert_called_once_with(self.app)
@@ -182,13 +182,13 @@ class AppResetUITests(unittest.TestCase):
                     self.app.reset_phrase.value = 'ERASE'
                 return 'approve'
             with patch.object(self.app.main_window, 'dialog', side_effect=change_before_approval), \
-                    patch('mobile.reset_ui.reset_android') as erase:
+                    patch('mobile.settings.reset.reset_android') as erase:
                 self.run_reset()
                 erase.assert_not_called()
 
     def test_ios_schedules_durable_reset_locks_ui_and_does_not_save_on_exit(self):
         self.app.reset_phrase.value = 'ERASE'
-        with patch('mobile.reset_ui.is_ios', return_value=True), \
+        with patch('mobile.settings.reset.is_ios', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', AsyncMock(return_value=True)):
             self.run_reset()
         self.assertEqual(json.loads((self.app.private_root / RESET_MARKER).read_text()), {'schema': 1})
@@ -201,7 +201,7 @@ class AppResetUITests(unittest.TestCase):
         notice = ' '.join(notice.split())
         self.assertIn('not been erased yet', notice)
         self.assertIn('Home Screen is not enough', notice)
-        with patch('mobile.reset_ui.schedule_reset') as schedule:
+        with patch('mobile.settings.reset.schedule_reset') as schedule:
             self.run_reset()
         schedule.assert_not_called()
         with patch.object(self.app.store, 'checkpoint') as checkpoint:

@@ -4,10 +4,10 @@
 name: Documentation contracts
 on:
   pull_request:
-    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/documentation_ui.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
+    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/settings/documentation.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
   push:
     branches: [main, alpha]
-    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/documentation_ui.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
+    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/settings/documentation.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
   workflow_dispatch:
 permissions:
   contents: read

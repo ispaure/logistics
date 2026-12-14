@@ -53,10 +53,10 @@ class StorageUITests(unittest.TestCase):
         self.app = LogisticsMobile('Logistics Mobile', 'io.github.ispaure.logisticsmobile')
         self.addCleanup(close_loop, self.app.loop)
         self.addCleanup(self.app.main_window.close)
-        sdk = patch('mobile.storage_ui.android_sdk', return_value=30)
+        sdk = patch('mobile.settings.storage.android_sdk', return_value=30)
         sdk.start()
         self.addCleanup(sdk.stop)
-        with patch('mobile.storage_ui.android_drives', return_value={'App internal storage': None, 'SD card': self.card}):
+        with patch('mobile.settings.storage.android_drives', return_value={'App internal storage': None, 'SD card': self.card}):
             self.app.show_collection_storage()
         self.app.collection_drive.value = 'SD card'
 
@@ -64,8 +64,8 @@ class StorageUITests(unittest.TestCase):
         source = collection_path(self.app.private_root)
         source.mkdir(exist_ok=True)
         (source / 'book.txt').write_bytes(b'keep this')
-        with patch('mobile.storage_ui.android_sdk', return_value=28), \
-                patch('mobile.storage_ui.android_drives', return_value={'App internal storage': None, 'SD card': self.card}), \
+        with patch('mobile.settings.storage.android_sdk', return_value=28), \
+                patch('mobile.settings.storage.android_drives', return_value={'App internal storage': None, 'SD card': self.card}), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=True)), \
                 patch.object(self.app, 'exit') as exit_app:
             self.app.show_collection_storage()
@@ -83,19 +83,19 @@ class StorageUITests(unittest.TestCase):
         exit_app.assert_called_once()
 
     def test_android9_permission_action_refreshes_without_opening_settings(self):
-        with patch('mobile.storage_ui.android_sdk', return_value=28), \
+        with patch('mobile.settings.storage.android_sdk', return_value=28), \
                 patch.object(self.app, 'show_collection_storage') as refresh:
             self.app.allow_collection_storage()
         refresh.assert_called_once_with()
 
     def test_permission_is_required_without_writing_files(self):
-        with patch('mobile.storage_ui.all_files_allowed', return_value=False):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=False):
             self.app.loop.run_until_complete(self.app.change_collection_storage())
         self.assertIn('enable permission', ' '.join(self.app.collection_storage_status.text.split()))
         self.assertFalse((self.card / 'Logistics').exists())
 
     def test_confirmation_cancel_does_not_switch(self):
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=False)):
             self.app.loop.run_until_complete(self.app.change_collection_storage())
         self.assertFalse((self.card / 'Logistics').exists())
@@ -114,10 +114,10 @@ class StorageUITests(unittest.TestCase):
                             checkpoint.return_value = False
                         return True
 
-                    with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+                    with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                             patch.object(self.app, 'checkpoint', return_value=True) as checkpoint, \
                             patch.object(self.app.main_window, 'dialog', new=AsyncMock(side_effect=confirm)), \
-                            patch('mobile.storage_ui.' + {'copy': 'switch_location', 'recover': 'recover_location',
+                            patch('mobile.settings.storage.' + {'copy': 'switch_location', 'recover': 'recover_location',
                                   'empty': 'start_empty_location', 'wipe': 'wipe_destination'}[action]) as worker:
                         operation = {'copy': self.app.change_collection_storage,
                                      'recover': self.app.recover_collection_storage,
@@ -136,7 +136,7 @@ class StorageUITests(unittest.TestCase):
         source = collection_path(self.app.private_root)
         source.mkdir(exist_ok=True)
         (source / 'book.txt').write_bytes(b'keep this')
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=True)), \
                 patch.object(self.app, 'exit') as exit_app:
             self.app.loop.run_until_complete(self.app.change_collection_storage())
@@ -151,9 +151,9 @@ class StorageUITests(unittest.TestCase):
             self.assertNotEqual(threading.get_ident(), ui_thread)
             progress(dict(phase='Copying Local', path='Local/book.epub', bytes=1024, total=2048, files=0))
             raise OSError('Card disconnected')
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=True)), \
-                patch('mobile.storage_ui.switch_location', side_effect=fail):
+                patch('mobile.settings.storage.switch_location', side_effect=fail):
             self.app.loop.run_until_complete(self.app.change_collection_storage())
         page = self.app.collection_storage_page
         text = ' '.join(str(getattr(child, 'text', '')) for child in page.children)
@@ -207,8 +207,8 @@ class StorageUITests(unittest.TestCase):
         async def check():
             await button(page, 'Check usage').on_press()
             return ' '.join(' '.join(str(getattr(widget, 'text', '')).split()) for widget in widgets(page))
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
-                patch('mobile.storage_ui.inspect_storage_usage',
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
+                patch('mobile.settings.storage.inspect_storage_usage',
                       side_effect=[StorageUsage(4096, 8192, 3072, False),
                                    StorageUsage(4096, 8192, 3072, True, access_denied=2, disappeared=1,
                                                 io_errors=1, io_examples=('Comics/Fixture.cbz',))]) as scan:
@@ -237,7 +237,7 @@ class StorageUITests(unittest.TestCase):
 
     def test_delete_location_uses_red_bottom_button_and_never_continue(self):
         from mobile.ui.palette import LIGHT, DARK, EINK
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True):
             self.app.storage_controller()._show_storage_target('wipe')
             page = self.app.collection_storage_page
             footer = self.app.storage_controller()._collection_delete_footer
@@ -257,7 +257,7 @@ class StorageUITests(unittest.TestCase):
             self.assertIs(footer.children[-1], self.app.collection_erase)
 
     def test_choosing_and_reviewing_location_does_not_copy_or_switch(self):
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True):
             button(self.app.collection_storage_page, 'Change location').on_press()
             button(self.app.collection_storage_page, 'Continue').on_press()
         self.assertIsNotNone(button(self.app.collection_storage_page, 'Copy and switch'))
@@ -272,7 +272,7 @@ class StorageUITests(unittest.TestCase):
 
     def test_delete_content_and_footer_both_refit_on_resize(self):
         from mobile.ui.layout_participants import participants, LayoutFrame
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True):
             self.app.storage_controller()._show_storage_target('wipe')
         sizes = []
         for width in (280, 1000):
@@ -284,11 +284,11 @@ class StorageUITests(unittest.TestCase):
         self.assertEqual(self.app.collection_erase.style.height, 48)
 
     def test_modern_permission_is_contextual_and_rechecked_on_return(self):
-        with patch('mobile.storage_ui.all_files_allowed', return_value=False):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=False):
             self.app.storage_controller()._show_storage_review('copy')
         self.assertNotIn(self.app.collection_copy, list(widgets(self.app.collection_storage_page)))
         self.assertIsNotNone(button(self.app.collection_storage_page, 'Open Android settings'))
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True):
             button(self.app.collection_storage_page, 'Check access').on_press()
         self.assertIn(self.app.collection_copy, list(widgets(self.app.collection_storage_page)))
         self.assertFalse((self.card / 'Logistics').exists())
@@ -297,7 +297,7 @@ class StorageUITests(unittest.TestCase):
         target = self.card / 'Logistics/Local/keep.txt'
         target.parent.mkdir(parents=True)
         target.write_text('keep')
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True):
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True):
             self.app.storage_controller()._show_storage_review('empty')
             self.assertFalse(self.app.collection_empty.enabled)
             button(self.app.collection_storage_page, 'Use existing files instead').on_press()
@@ -307,7 +307,7 @@ class StorageUITests(unittest.TestCase):
     def test_refresh_preserves_target_and_hides_raw_paths_in_picker(self):
         drives = {'App internal storage': None, 'SD card · /storage/test': self.card,
                   'SD card · /storage/other': self.card.parent / 'second-card'}
-        with patch('mobile.storage_ui.android_drives', return_value=drives):
+        with patch('mobile.settings.storage.android_drives', return_value=drives):
             self.app.show_collection_storage()
             self.app.collection_drive.value = 'SD card'
             self.app.storage_controller()._show_storage_target('copy')
@@ -320,7 +320,7 @@ class StorageUITests(unittest.TestCase):
         old = collection_path(self.app.private_root)
         old.mkdir(exist_ok=True)
         (old / 'keep.txt').write_text('old')
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=True)), \
                 patch.object(self.app, 'exit') as exit_app:
             self.app.loop.run_until_complete(self.app.start_empty_collection())
@@ -346,12 +346,12 @@ class StorageUITests(unittest.TestCase):
         target = self.card / 'Logistics/Local/old.txt'
         target.parent.mkdir(parents=True)
         target.write_bytes(b'old')
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=False)):
             self.app.loop.run_until_complete(self.app.wipe_collection_storage())
         self.assertTrue(target.exists())
         self.assertFalse(self.app._storage_changing)
-        with patch('mobile.storage_ui.all_files_allowed', return_value=True), \
+        with patch('mobile.settings.storage.all_files_allowed', return_value=True), \
                 patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=True)), \
                 patch.object(self.app, 'exit') as exit_app:
             self.app.loop.run_until_complete(self.app.wipe_collection_storage())

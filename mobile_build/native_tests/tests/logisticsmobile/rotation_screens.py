@@ -272,7 +272,7 @@ async def _notes(app, fixtures, selected, check):
 
 
 async def _documentation(app, fixtures, selected, check):
-    from mobile.documentation_ui import show_documentation
+    from mobile.settings.documentation import show_documentation
     from .web_checks import wait_for_text
     app.show_settings()
     wiki = fixtures.root / 'Wiki'

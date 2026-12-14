@@ -16,8 +16,8 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
-from .settings.forms import SettingsLabel, fit_section
-from .app_reset import schedule_reset, reset_android
+from .forms import SettingsLabel, fit_section
+from ..app_reset import schedule_reset, reset_android
 
 
 def is_ios(app):
@@ -26,9 +26,9 @@ def is_ios(app):
 
 class ResetUI:
     def show_app_reset(self, widget=None, **kwargs):
-        from .settings.forms import (ConnectionSettingsPage, connection_field, connection_group,
+        from .forms import (ConnectionSettingsPage, connection_field, connection_group,
                                      connection_heading, connection_note)
-        from .ui.appearance import surface
+        from ..ui.appearance import surface
         app = self.app
         ios = is_ios(app)
         self.reset_phrase = toga.TextInput(placeholder='ERASE', on_change=self.reset_phrase_changed, style=Pack(height=BUTTON_HEIGHT))

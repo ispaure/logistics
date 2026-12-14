@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from mobile.storage_ui import android_drives, all_files_allowed
+from mobile.settings.storage import android_drives, all_files_allowed
 
 
 class Directory:

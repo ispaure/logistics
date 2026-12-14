@@ -176,7 +176,7 @@ class NotesFullscreenProbe(LogisticsMobile):
                 await asyncio.sleep(.2)
                 assert not self.routes.screens['files']
             report['repeat_folder_choices'] = 4
-            from mobile.documentation_ui import show_documentation
+            from mobile.settings.documentation import show_documentation
             docs = show_documentation(self, root, root / 'Welcome.md')
             await docs.load_task
             assert docs.speech.button.enabled

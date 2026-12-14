@@ -40,7 +40,7 @@ def remarkable(app):
 
 
 def _store(app):
-    from mobile.remarkable_credentials import TabletCredentialStore
+    from mobile.settings.remarkable_credentials import TabletCredentialStore
     return TabletCredentialStore.for_app(app)
 
 

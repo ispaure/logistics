@@ -90,7 +90,7 @@ class Probe(LogisticsMobile):
                 ('chat', self.show_chat), ('chat-settings', self.show_chat_configuration),
             ):
                 await check(name, action)
-            from mobile.documentation_ui import show_documentation
+            from mobile.settings.documentation import show_documentation
             await check('documentation', lambda: show_documentation(self))
             from services.documents.locations import collection_path
             local = collection_path(self.private_root)

@@ -47,7 +47,7 @@ def notes_drawer_host(app):
 def notes_host(app):
     from commonUtils.ui.native.markdown_preview import MarkdownPreviewLimits
     from features.notes_library.mobile.notes_library import NotesHost
-    from ..documentation_ui import open_external_source
+    from ..settings.documentation import open_external_source
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from features.notes_library.mobile.notebook_editor import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess

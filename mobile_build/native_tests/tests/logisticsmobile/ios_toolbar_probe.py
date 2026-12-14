@@ -239,7 +239,7 @@ class ToolbarProbe(LogisticsMobile):
             assert sample['pinned'] == ['Save settings'], sample
             self.show_settings()
             await self.record('settings')
-            from mobile.documentation_ui import show_documentation
+            from mobile.settings.documentation import show_documentation
             show_documentation(self)
             await self.record('documentation')
             # Real scene geometry requests exercise axis changes on both standard

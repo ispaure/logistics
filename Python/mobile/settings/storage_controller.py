@@ -1,4 +1,4 @@
-"""Owned workflow state and explicit application services."""
+"""Collection storage and app reset workflow state, and the application services they use."""
 
 # AUTHORSHIP INFORMATION
 
@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.workflow_host import HostAttribute, HostService
-from mobile.storage_ui import StorageUI
-from mobile.reset_ui import ResetUI
+from mobile.settings.storage import StorageUI
+from mobile.settings.reset import ResetUI
 
 
 class StorageController(StorageUI, ResetUI):

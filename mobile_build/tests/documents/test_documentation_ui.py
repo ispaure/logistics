@@ -33,14 +33,14 @@ def widgets(root):
 
 class DocumentationTests(unittest.TestCase):
     def test_mobile_browser_handoff_uses_the_system_url_openers(self):
-        from mobile.documentation_ui import open_external_source
+        from mobile.settings.documentation import open_external_source
 
         url = 'https://github.com/ispaure/logistics/blob/public/mobile_build/README.md#guide'
         activity = Mock()
         app = SimpleNamespace(main_window=object(), _impl=SimpleNamespace(native=activity))
         intent, uri = Mock(ACTION_VIEW='android.intent.action.VIEW'), Mock()
         java = SimpleNamespace(jclass={'android.content.Intent': intent, 'android.net.Uri': uri}.__getitem__)
-        with patch('mobile.documentation_ui.native_backend', return_value='toga_android.window'), \
+        with patch('mobile.settings.documentation.native_backend', return_value='toga_android.window'), \
                 patch.dict(sys.modules, {'java': java}):
             self.assertTrue(open_external_source(app, url))
         uri.parse.assert_called_once_with(url)
@@ -50,7 +50,7 @@ class DocumentationTests(unittest.TestCase):
         application, address = Mock(), Mock()
         objc = SimpleNamespace(ObjCClass={'UIApplication': SimpleNamespace(sharedApplication=application),
                                          'NSURL': address}.__getitem__)
-        with patch('mobile.documentation_ui.native_backend', return_value='toga_iOS.window'), \
+        with patch('mobile.settings.documentation.native_backend', return_value='toga_iOS.window'), \
                 patch.dict(sys.modules, {'rubicon.objc': objc}):
             application.canOpenURL.return_value = False
             self.assertFalse(open_external_source(app, url))
@@ -242,7 +242,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertFalse(any(self.app.feature_enabled(name) for name in BY_NAME))
 
     def test_filter_layout_work_does_not_grow_with_result_count(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'layout-docs'
         root.mkdir()
         home = root / 'layout-docs.md'
@@ -265,7 +265,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertLessEqual(samples[1][1], samples[0][1] + 2)
 
     def test_filter_queries_catalog_once_per_refresh(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'docs'
         folder = root / 'guide'
         folder.mkdir(parents=True)
@@ -297,7 +297,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(owner.path, second)
 
     def test_close_and_page_history_are_separate_controls(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'docs'
         root.mkdir()
         first, second, third = (root / name for name in ('docs.md', 'next.md', 'last.md'))
@@ -341,7 +341,7 @@ class DocumentationTests(unittest.TestCase):
                 self.assertEqual(owner.path, third)
 
     def test_help_commands_follow_responsive_article_and_keep_title_space(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'header-docs'
         root.mkdir()
         (root / 'header-docs.md').write_text('# A documentation title that needs room')
@@ -364,7 +364,7 @@ class DocumentationTests(unittest.TestCase):
         import json
         from unittest.mock import AsyncMock
         from mobile_build.tests.editing.test_markdown_speech import Engine
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'help'
         root.mkdir()
         first, second = root / 'README.md', root / 'next.md'
@@ -402,7 +402,7 @@ class DocumentationTests(unittest.TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_host_wiki_icons_selection_and_toolbar_follow_article_pane(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'docs'
         nested = root / 'folder'
         nested.mkdir(parents=True)
@@ -427,7 +427,7 @@ class DocumentationTests(unittest.TestCase):
                             for row in owner.rows.children))
 
     def test_folder_landing_icon_opens_page_and_keeps_disclosure_separate(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'docs'
         folder = root / 'guide'
         folder.mkdir(parents=True)
@@ -502,7 +502,7 @@ class DocumentationTests(unittest.TestCase):
 
     def test_linked_code_opens_separate_text_session(self):
         import asyncio
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         root = Path(self.temporary.name).resolve() / 'docs'
         root.mkdir()
         (root / 'README.md').write_text('# Home')

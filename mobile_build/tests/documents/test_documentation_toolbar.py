@@ -13,7 +13,7 @@ from pathlib import Path
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from mobile.documentation_ui import show_documentation
+from mobile.settings.documentation import show_documentation
 from mobile_build.tests.documents import test_documentation_ui as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

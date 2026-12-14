@@ -161,7 +161,7 @@ from mobile.app import LogisticsMobile
 LogisticsMobile.storage_root = Path('private').resolve()
 app = LogisticsMobile('Packaged help', 'io.github.ispaure.logisticsmobile')
 print('PACKAGED_PHASE: documentation', flush=True)
-from mobile.documentation_ui import show_documentation
+from mobile.settings.documentation import show_documentation
 owner = show_documentation(app)
 assert owner.path.name == 'user_mobile.md'
 assert owner.catalog.root == Path(mobile.__file__).resolve().parent / 'help/docs'

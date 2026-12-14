@@ -51,7 +51,7 @@ class MarkdownTypographyProbe(LogisticsMobile):
         report = dict(success=False, samples=[])
         try:
             from features.notes_library.mobile.library_sessions import open_vault
-            from mobile.documentation_ui import show_documentation
+            from mobile.settings.documentation import show_documentation
             root = self.storage_root / 'sample'
             (root / '.obsidian').mkdir(parents=True)
             (root / 'Sample.md').write_text(TEXT)

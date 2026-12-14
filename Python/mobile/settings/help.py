@@ -19,7 +19,7 @@ from .information import build_information
 
 def help(app):
     box = page('Help')
-    from ..documentation_ui import show_documentation
+    from .documentation import show_documentation
     box.add(page_button('Mobile documentation', on_press=lambda widget, **kw: show_documentation(app),
                         style=Pack(height=BUTTON_HEIGHT)))
     box.add(page_button('About', on_press=lambda widget, **kw: show_about(app), style=Pack(height=BUTTON_HEIGHT)))

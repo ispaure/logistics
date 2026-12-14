@@ -125,7 +125,7 @@ class StandaloneDocumentationProbe(DocumentationProbe):
         self.loop.create_task(self.probe())
 
     def show_settings(self):
-        from mobile.documentation_ui import show_documentation
+        from mobile.settings.documentation import show_documentation
         box = toga.Box(children=[toga.Button('Mobile documentation', on_press=lambda widget, **kw: show_documentation(self))])
         scroll = toga.ScrollContainer(content=box)
         self.body = toga.Box(children=[scroll])

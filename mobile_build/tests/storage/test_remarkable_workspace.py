@@ -87,7 +87,7 @@ class Store:
 
 def saved_tablets(*tablets):
     store = Store(TabletSettings('10.11.99.1', '22', tuple(tablets)))
-    return patch('mobile.remarkable_credentials.TabletCredentialStore.for_app', return_value=store)
+    return patch('mobile.settings.remarkable_credentials.TabletCredentialStore.for_app', return_value=store)
 
 
 VERIFIED = SavedTablet('Paper', 'fixture', PIN)
@@ -513,7 +513,7 @@ class TabletSendTests(unittest.TestCase):
             self.assertFalse(picker.cloud_busy)
             # Retry: the access check runs again and lists the tablet.
             store = Sequence(unverified, VERIFIED)
-            with (patch('mobile.remarkable_credentials.TabletCredentialStore.for_app', return_value=store),
+            with (patch('mobile.settings.remarkable_credentials.TabletCredentialStore.for_app', return_value=store),
                   patch('mobile.documents.pickers.editor_picker.prompt_retry', new=AsyncMock(return_value=True)) as prompt):
                 picker.save_as_storage.value = 'reMarkable'
                 run(picker._storage_refresh)

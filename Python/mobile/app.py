@@ -37,7 +37,7 @@ from features.rclone.mobile.controller import CloudController
 from features.rclone.transfers.mobile.controller import TransferController
 from mobile.workspaces.controller import FolderController
 from mobile.hubs.controller import HubController
-from mobile.storage_controller import StorageController
+from mobile.settings.storage_controller import StorageController
 
 
 @composed_workflow('comic_batch_controller', ComicBatchController)
@@ -1093,7 +1093,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     saved_files_summary = OwnedAttribute('saved_files', 'saved_files_summary')
 
     def saved_files(self):
-        from .saved_files_ui import SavedFilesController
+        from .settings.saved_files import SavedFilesController
         if not hasattr(self, '_saved_files'):
             self._saved_files = SavedFilesController(self)
         return self._saved_files

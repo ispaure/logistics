@@ -24,7 +24,7 @@ from services.documents.locations import (
     selection, start_empty_location, switch_location, wipe_destination,
 )
 
-from .files.local_sources import device_files_label
+from ..files.local_sources import device_files_label
 
 
 def android_sdk():
@@ -93,12 +93,12 @@ class StorageUI:
                 'Open Android Settings and look for Storage to safely eject the SD card.')
 
     def _storage_note(self, text):
-        from .settings.forms import connection_note
+        from .forms import connection_note
         return connection_note(text)
 
     def _storage_button(self, title, callback, *, primary=False, destructive=False):
-        from .settings.forms import OPTION_FONT_SIZE
-        from .ui.appearance import surface
+        from .forms import OPTION_FONT_SIZE
+        from ..ui.appearance import surface
         button = toga.Button(title, on_press=callback,
                              style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE, margin_bottom=8))
         if destructive:
@@ -109,13 +109,13 @@ class StorageUI:
         return button
 
     def _storage_heading(self, text):
-        from .settings.forms import SettingsLabel, OPTION_FONT_SIZE
+        from .forms import SettingsLabel, OPTION_FONT_SIZE
         return SettingsLabel(text, style=Pack(font_size=OPTION_FONT_SIZE, font_weight='bold', margin_bottom=12))
 
     def _storage_disclosure(self, title, children):
         from commonUtils.ui.native.forms import collapsible
-        from .settings.forms import fit_section, OPTION_FONT_SIZE
-        from .ui.appearance import surface
+        from .forms import fit_section, OPTION_FONT_SIZE
+        from ..ui.appearance import surface
         def changed(box):
             section = box
             while isinstance(section.parent, toga.Box):
@@ -127,9 +127,9 @@ class StorageUI:
         return collapsible(title, children, changed=changed, style_button=style)[0]
 
     def _show_storage_page(self, box, title, route, *, footer=None):
-        from .settings.forms import fit_section
-        from .ui.appearance import surface
-        from .ui.layout_participants import participants, reflow_settings_section
+        from .forms import fit_section
+        from ..ui.appearance import surface
+        from ..ui.layout_participants import participants, reflow_settings_section
         surface(box, radius=0, background='settings_background')
         self.collection_storage_page = box
         view = toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1))
@@ -174,8 +174,8 @@ class StorageUI:
             self.show_view(self.collection_storage_progress_view, destination='settings',
                            route='collection-storage-progress', title='File storage progress')
             return
-        from .settings.forms import OPTION_FONT_SIZE, group_rows
-        from .ui.appearance import surface
+        from .forms import OPTION_FONT_SIZE, group_rows
+        from ..ui.appearance import surface
         self._collection_target_box = None
         raw_drives = android_drives(self)
         # Paths belong in details, not in the location picker. Keep duplicate
@@ -228,7 +228,7 @@ class StorageUI:
 
     def _show_storage_diagnostics(self, selected):
         from commonUtils.filesystem.objects import format_size
-        from .settings.forms import OPTION_FONT_SIZE, fit_section
+        from .forms import OPTION_FONT_SIZE, fit_section
 
         drives = dict(self.collection_drives)
         picker = toga.Selection(items=list(drives), value=selected,
@@ -297,7 +297,7 @@ class StorageUI:
     def _show_storage_target(self, action):
         if getattr(self, '_storage_changing', False):
             return
-        from .files.drawer import detach
+        from ..files.drawer import detach
         titles = {'copy': 'Change location', 'recover': 'Use existing files',
                   'empty': 'Start empty', 'wipe': 'Delete old files'}
         box = toga.Box(style=Pack(direction=COLUMN, margin=20))
@@ -328,7 +328,7 @@ class StorageUI:
         self._show_storage_target(action)
 
     def _render_storage_target(self):
-        from .files.drawer import detach
+        from ..files.drawer import detach
         action, box = self._collection_target_action, self._collection_target_box
         previous = self._collection_target_details
         if previous is not None:
@@ -348,13 +348,13 @@ class StorageUI:
             proceed = self._storage_button('Continue', lambda widget: self._show_storage_review(action), primary=True)
             proceed.enabled = getattr(self, 'collection_' + {'copy': 'copy', 'recover': 'existing', 'empty': 'empty'}[action]).enabled
             details.add(proceed)
-        from .settings.forms import fit_section
+        from .forms import fit_section
         fit_section(box, max(280, self.app.adaptive.content_width('settings')))
 
     def _show_storage_review(self, action):
         if getattr(self, '_storage_changing', False):
             return
-        from .files.drawer import detach
+        from ..files.drawer import detach
         box = toga.Box(style=Pack(direction=COLUMN, margin=20))
         target = self.collection_drive.value
         box.add(self._storage_note('New location'), self._storage_heading(target))
@@ -406,14 +406,14 @@ class StorageUI:
             for name in ('collection_copy', 'collection_existing', 'collection_empty'):
                 getattr(self, name).enabled = not getattr(self, '_storage_changing', False)
             self.collection_erase.enabled = False
-        from .routes import contains
+        from ..routes import contains
         if (getattr(self, '_collection_target_box', None) is not None
                 and (self.collection_storage_page is self._collection_target_box
                      or contains(self.app.body, self._collection_target_box))
                 and not getattr(self, '_storage_changing', False)):
             self.collection_storage_page = self._collection_target_box
             self._render_storage_target()
-        from .settings.forms import fit_text
+        from .forms import fit_text
         fit_text(self.collection_target_status, max(248, self.app.adaptive.content_width('settings') - 32))
 
     def allow_collection_storage(self, widget=None, **kwargs):
@@ -478,7 +478,7 @@ class StorageUI:
                 return
             self.set_cloud_busy(True)
             busy = True
-            from .settings.forms import fit_section, fit_text
+            from .forms import fit_section, fit_text
             width = max(280, self.app.adaptive.content_width('settings'))
             progress_box = toga.Box(style=Pack(direction=COLUMN, margin=16))
             heading = {'copy': 'Copying your files', 'recover': 'Selecting existing files',
@@ -496,7 +496,7 @@ class StorageUI:
             done_button.enabled = False
             progress_box.add(self.collection_storage_status, progress_bar, details, current_file, done_button)
             self.collection_storage_page = progress_box
-            from .ui.layout_participants import participants, reflow_settings_section
+            from ..ui.layout_participants import participants, reflow_settings_section
             participants(self.app).register('collection_storage_page', progress_box, reflow_settings_section)
             fit_section(progress_box, width)
             self.collection_storage_progress_view = toga.ScrollContainer(horizontal=False, content=progress_box, style=Pack(flex=1))
@@ -512,7 +512,7 @@ class StorageUI:
             operation = {'copy': switch_location, 'recover': recover_location, 'wipe': wipe_destination, 'empty': start_empty_location}[action]
             def change_storage():
                 from commonUtils.persistence.publication import mutation_lock
-                from .system.incoming_files import inbox_path
+                from ..system.incoming_files import inbox_path
                 with mutation_lock:
                     if action == 'copy':
                         inbox_path(self.private_root)

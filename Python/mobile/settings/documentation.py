@@ -16,10 +16,10 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from commonUtils.ui.native.markdown import MarkdownWikiView
 from commonUtils.ui.native.text_size import native_backend
 from commonUtils.formats.markdown.image_sources import local_image_source
-from .ui.markdown_preview import markdown_preview
+from ..ui.markdown_preview import markdown_preview
 from features.books.mobile.markdown_speech import MarkdownSpeech
-from .files.browser import entry_icon, middle_filename
-from .ui.appearance import accessible_name, hierarchy_row_style
+from ..files.browser import entry_icon, middle_filename
+from ..ui.appearance import accessible_name, hierarchy_row_style
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
@@ -88,16 +88,16 @@ class DocumentationReader(MarkdownWikiView):
             local_image_source(path, root if path.is_relative_to(root) else path.parent))
         super().__init__(*args, **kwargs)
         # The guide page is a document like any other: it reaches the display edge.
-        from .documents.area import document_area
+        from ..documents.area import document_area
         document_area(self.article)
-        from .reading.font_scaling import bind
+        from ..reading.font_scaling import bind
         bind(app, self.web, 'markdown', web=True)
         self.speech = MarkdownSpeech(app, self.web, self.article,
             document_title=lambda: self.path,
             valid=lambda: app.active_host and getattr(app, 'documentation', None) is self and self.path is not None)
         self.speech.button.on_press = self.show_speech
         self.speech.button.enabled = self.path is not None
-        from .ui.control_icons import apply_icon
+        from ..ui.control_icons import apply_icon
         apply_icon(self.page_search.button, 'find', 'Find in this page')
         apply_icon(self.back_button, 'back', 'Previous page')
         apply_icon(self.forward_button, 'forward', 'Next page')
@@ -105,8 +105,8 @@ class DocumentationReader(MarkdownWikiView):
             button._toolbar_group = 'page-history'
             button._toolbar_priority = True
         self.navigation.add(self.speech.button)
-        from .documents.workspace_navigation import menu_button
-        from .ui.control_icons import icon_button
+        from ..documents.workspace_navigation import menu_button
+        from ..ui.control_icons import icon_button
         self.reader_menu = menu_button(self.toggle_browse, label='Browse documentation')
         self.reader_actions_button = icon_button('more', 'Documentation actions')
         self.close_button = icon_button('close', 'Close documentation',
@@ -137,7 +137,7 @@ class DocumentationReader(MarkdownWikiView):
         self.view._document_path = lambda: self.path
         self.view._native_reader_hidden = [self.title]
         self.refresh_reader_actions()
-        from .ui.layout_participants import participants
+        from ..ui.layout_participants import participants
         participants(app).register('documentation', self,
             lambda owner, frame: owner.reflow(frame.content_width('settings', margin=0)), order=40)
 
@@ -179,7 +179,7 @@ class DocumentationReader(MarkdownWikiView):
     def refresh_reader_actions(self):
         if hasattr(self, 'reader_actions'):
             self.reader_actions.dispose()
-        from .ui.action_menu import FeatureCommands
+        from ..ui.action_menu import FeatureCommands
         actions = []
         if self.up_button.enabled:
             actions.append(('Parent folder page', self.up))
@@ -319,13 +319,13 @@ def show_documentation(app, directory=None, path=None):
         previous.speech.close()
     help_root = None
     if directory is None:
-        # The curated payload mirrors documentation paths below this package so
+        # The curated payload mirrors documentation paths below mobile/help so
         # relative links between systemic and feature wikis also work offline.
-        bundled = Path(__file__).with_name('help') / 'docs'
+        bundled = Path(__file__).resolve().parents[1] / 'help' / 'docs'
         if bundled.is_dir():
             directory, help_root = bundled, bundled.parent.resolve()
         else:
-            directory = Path(__file__).resolve().parents[2] / 'docs'
+            directory = Path(__file__).resolve().parents[3] / 'docs'
         if path is None:
             path = directory / 'user_mobile/user_mobile.md'
     def open_file(path):
