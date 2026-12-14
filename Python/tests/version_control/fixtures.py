@@ -21,7 +21,7 @@ from time import monotonic, sleep
 import unittest
 
 from commonUtils.ui import pyside as qt
-from features.git.repository import Repository, initialize
+from features.git.repository.operations import Repository, initialize
 from features.git.desktop.repository_view import RepositoryView
 
 

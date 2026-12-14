@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
-from features.git.diff_view import present_diff
+from features.git.changes.diff_view import present_diff
 
 
 class DiffViewTests(unittest.TestCase):

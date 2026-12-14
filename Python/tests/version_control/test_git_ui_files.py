@@ -108,7 +108,7 @@ class GitUIFilesTests(GitUIFixture, QtTestCase):
 
     def test_history_file_activation_ignores_folders_and_invalid_working_paths(self):
         from unittest.mock import Mock
-        from features.git.models import TreeEntry
+        from features.git.repository.models import TreeEntry
         self.commit_fixture(); self.open()
         opener = self.page.working_file_opener = Mock(return_value=True)
         # Both history panels use the same activation contract and path validation.

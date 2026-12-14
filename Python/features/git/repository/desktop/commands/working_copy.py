@@ -16,7 +16,7 @@ from shiboken6 import isValid
 from commonUtils.persistence.merge import merge_text
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.code_editor.merge import MergeDialog
-from ...repository import Repository
+from ...operations import Repository
 
 
 class WorkingCopyCommands(qt.QObject):

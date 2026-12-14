@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.search.policy import SEARCH_DEBOUNCE_MS
 from commonUtils.ui import pyside as qt
-from .history import HistoryPanel
+from .commit_history import HistoryPanel
 
 
 class SearchPanel(HistoryPanel):

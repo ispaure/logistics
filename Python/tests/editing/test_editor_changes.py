@@ -41,7 +41,7 @@ class BaselineTests(unittest.TestCase):
             # Model a GUI launch where only the configured absolute Git path
             # is usable; the plain "git" command cannot be resolved.
             with patch('commonUtils.configuration.settings.get_setting', return_value=executable), \
-                    patch('features.git.runner.shutil.which', side_effect=lambda name: executable if name == executable else None):
+                    patch('features.git.repository.runner.shutil.which', side_effect=lambda name: executable if name == executable else None):
                 snapshot = read_text_file(path)
                 changes, label = compare(snapshot, snapshot.text)
             self.assertIn('Git index', label)
@@ -78,7 +78,7 @@ class BaselineTests(unittest.TestCase):
             self.assertEqual(changes[0].kind, 'modify')
             git('add', 'file.txt')
             self.assertFalse(compare(snapshot, snapshot.text)[0])
-            with patch('features.git.editor_baseline.index_baseline', side_effect=OSError('missing')):
+            with patch('features.git.changes.editor_baseline.index_baseline', side_effect=OSError('missing')):
                 self.assertIn('Last saved', compare(snapshot, 'unsaved\n')[1])
             new = root / 'new.txt'
             new.write_text('new\n')
@@ -95,7 +95,7 @@ class BaselineTests(unittest.TestCase):
             snapshot = read_text_file(path)
             # Exercise GitRunner's timeout translation, then the editor's
             # intentional fallback. An unchanged saved buffer has no markers.
-            with patch('features.git.runner.run_captured', side_effect=CommandTimeout('synthetic deadline')):
+            with patch('features.git.repository.runner.run_captured', side_effect=CommandTimeout('synthetic deadline')):
                 changed, changed_label = compare(snapshot, 'unsaved\n')
                 unchanged, unchanged_label = compare(snapshot, snapshot.text)
             self.assertIn('Last saved', changed_label)

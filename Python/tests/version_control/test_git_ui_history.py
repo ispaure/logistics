@@ -38,7 +38,7 @@ class GitUIHistoryTests(GitUIFixture, QtTestCase):
         self.assertFalse(actions['Unstage Selected Files'].isEnabled())
 
     def test_history_files_are_one_column_without_header_and_refs_use_icons(self):
-        from features.git.desktop.history import ref_badge
+        from features.git.history.desktop.commit_history import ref_badge
         self.commit_fixture(); self.open()
         self.assertEqual(self.page.history.tree.columnCount(), 1)
         self.assertTrue(self.page.history.tree.isHeaderHidden())

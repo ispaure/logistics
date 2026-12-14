@@ -343,7 +343,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertEqual(browser.proxy.git_changes, {})
 
     def test_git_status_shares_worktree_read_and_filters_by_project(self):
-        from features.git.runner import GitRunner
+        from features.git.repository.runner import GitRunner
         from features.ide.project_tree.desktop import git_status
 
         with self.temporary_directory() as directory:

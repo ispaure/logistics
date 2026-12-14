@@ -26,7 +26,7 @@ from tests.version_control.fixtures import GitUIFixture
 class GitUIOperationsTests(GitUIFixture, QtTestCase):
     def test_subtree_help_exit_129_still_opens_dialog(self):
         self.commit_fixture(); self.open()
-        with patch('features.git.desktop.repository_tools.FormDialog.submitted', return_value=False) as accepted:
+        with patch('features.git.repository.desktop.tools.FormDialog.submitted', return_value=False) as accepted:
             self.page.repository_tools.subtree_dialog(); self.wait()
             if 'unavailable' in self.page.status.text(): self.skipTest('git subtree not installed')
             accepted.assert_called_once()
@@ -38,7 +38,7 @@ class GitUIOperationsTests(GitUIFixture, QtTestCase):
         def submitted(dialog):
             captured.extend(edit.text() for edit in dialog.findChildren(qt.QLineEdit))
             return False
-        with patch('features.git.desktop.commands.forms.FormDialog.submitted', submitted):
+        with patch('features.git.repository.desktop.commands.forms.FormDialog.submitted', submitted):
             self.page.remote_dialog('origin'); self.wait()
         self.assertIn('/example/remote.git', captured)
 

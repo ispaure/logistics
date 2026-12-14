@@ -19,7 +19,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 class GitWatcherTests(GitUIFixture, QtTestCase):
     def test_linked_worktree_detects_an_external_message_only_amend(self):
-        from features.git.repository import Repository
+        from features.git.repository.operations import Repository
 
         self.commit_fixture()
         self.repo.create_branch('review/topic', switch=False)

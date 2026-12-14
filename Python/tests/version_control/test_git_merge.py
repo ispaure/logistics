@@ -17,8 +17,8 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from features.git.repository import Repository, initialize
-from features.git.runner import GitError
+from features.git.repository.operations import Repository, initialize
+from features.git.repository.runner import GitError
 from commonUtils.persistence.text import FileConflictError
 
 

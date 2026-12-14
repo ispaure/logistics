@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from ...repository import Repository
-from ..changes import ChangesPanel
+from ...operations import Repository
+from ....changes.desktop.working_tree import ChangesPanel
 from ..dialogs import FormDialog
 from .requests import GitCommand
 

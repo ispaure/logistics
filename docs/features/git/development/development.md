@@ -9,7 +9,7 @@ Requires Git 2.40+. See [authentication and usage](../user/user.md) and [mobile 
 ## Trace a diff preview
 
 Selecting a changed file in **File status** reaches
-`Python/features/git/diff_view.py:present_diff`. Text and binary changes have
+`Python/features/git/changes/diff_view.py:present_diff`. Text and binary changes have
 different formatted presentations, while **Raw** retains Git's original patch.
 Use the synthetic diff fixtures to check that distinction:
 
@@ -19,12 +19,12 @@ python3 dev.py test desktop --exact-file Python/tests/version_control/test_git_d
 
 | Change | Owner under `Python/features/git/` |
 | --- | --- |
-| Workspace and shared diff preview | `desktop/page.py` and `desktop/repository_view.py` own the workspace. The repository view moves the same `desktop/preview.py` widget between File status, History and Search. |
-| File status, History and Search panels | `desktop/layout.py` assembles the views built by `desktop/changes.py`, `desktop/history.py` and `desktop/search.py`. |
-| History, paging, graph | `desktop/history_controller.py`, `graph.py` |
-| Forms, capture, dispatch, execution | `desktop/commands/forms.py`, `desktop/commands/requests.py`, `desktop/jobs.py`, `repository.py`, `runner.py` |
-| Conflict review and working-file editing | `desktop/commands/working_copy.py` |
-| Repository and application settings | `desktop/settings.py` (repository dialog), `desktop/application_settings.py` (Settings panel), `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/git/config.ini`), `config/settings.py` (fields, defaults and validation), `config/options.py` (validated options and Git defaults), `config/preferences.py` (saved preferences), `accounts.py` |
+| Workspace and shared diff preview | `desktop/page.py` and `desktop/repository_view.py` own the workspace. The repository view moves the same `changes/desktop/preview.py` widget between File status, History and Search. |
+| File status, History and Search panels | `desktop/layout.py` assembles the views built by `changes/desktop/working_tree.py`, `history/desktop/commit_history.py` and `history/desktop/search.py`. |
+| History, paging, graph | `history/desktop/controller.py`, `history/graph.py` |
+| Forms, capture, dispatch, execution | `repository/desktop/commands/forms.py`, `repository/desktop/commands/requests.py`, `desktop/jobs.py`, `repository/operations.py`, `repository/runner.py` |
+| Conflict review and working-file editing | `repository/desktop/commands/working_copy.py` |
+| Repository and application settings | `repository/desktop/settings.py` (repository dialog), `desktop/application_settings.py` (Settings panel), `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/git/config.ini`), `config/settings.py` (fields, defaults and validation), `config/options.py` (validated options and Git defaults), `config/preferences.py` (saved preferences), `repository/accounts.py` |
 
 Capture repository and expected branch before modal input and recheck at dispatch and execution. One worker serializes jobs per pane. Refresh after failed writes and wait for worker retirement on close. Preserve draft vetoes.
 

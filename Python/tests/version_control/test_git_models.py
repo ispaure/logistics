@@ -19,8 +19,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from features.git.config.preferences import Preferences
-from features.git.graph import layout_graph
-from features.git.models import Commit
+from features.git.history.graph import layout_graph
+from features.git.repository.models import Commit
 
 
 class GitPreferencesTests(unittest.TestCase):

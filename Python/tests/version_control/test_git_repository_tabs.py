@@ -22,7 +22,7 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.git.desktop.page import GitPage
-from features.git.repository import initialize
+from features.git.repository.operations import initialize
 
 
 class GitRepositoryTabsTests(QtTestCase):

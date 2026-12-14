@@ -14,7 +14,7 @@ from pathlib import Path
 import shutil
 import sys
 from .runner import GitError
-from .config.options import validate_account
+from ..config.options import validate_account
 
 
 def credential_store():

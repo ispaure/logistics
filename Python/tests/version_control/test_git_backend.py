@@ -19,9 +19,9 @@ from tempfile import TemporaryDirectory
 from threading import Event
 import unittest
 
-from features.git.models import parse_status
-from features.git.repository import Repository, clone, initialize, argument, remote_url
-from features.git.runner import GitRunner, GitError, GitCancelled, redact
+from features.git.repository.models import parse_status
+from features.git.repository.operations import Repository, clone, initialize, argument, remote_url
+from features.git.repository.runner import GitRunner, GitError, GitCancelled, redact
 
 
 @unittest.skipUnless(shutil.which('git'), 'Git executable required')

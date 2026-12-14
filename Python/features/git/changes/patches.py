@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import re
-from .runner import GitError
+from ..repository.runner import GitError
 
 
 def single_hunk(patch, index):

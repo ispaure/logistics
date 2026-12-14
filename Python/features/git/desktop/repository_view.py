@@ -21,14 +21,14 @@ from shiboken6 import isValid
 
 from commonUtils.ui import pyside as qt
 from ..config.preferences import Preferences
-from ..repository import Repository, clone, initialize
-from ..runner import redact
-from .changes import ChangesPanel
-from .commands.working_copy import WorkingCopyCommands
-from .dialogs import FormDialog
+from ..repository.operations import Repository, clone, initialize
+from ..repository.runner import redact
+from ..changes.desktop.working_tree import ChangesPanel
+from ..repository.desktop.commands.working_copy import WorkingCopyCommands
+from ..repository.desktop.dialogs import FormDialog
 from .jobs import GitJobs
-from .repository_tools import RepositoryTools
-from .history_controller import RepositoryHistory
+from ..repository.desktop.tools import RepositoryTools
+from ..history.desktop.controller import RepositoryHistory
 
 
 from .application_preferences import ApplicationPreferences
@@ -100,7 +100,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         self.closing = False
         self._refresh_pending = False
         self.repository_tools = RepositoryTools(self)
-        from .commands.forms import RepositoryCommands
+        from ..repository.desktop.commands.forms import RepositoryCommands
         self.commands = RepositoryCommands(self)
         self.working_copy = WorkingCopyCommands(self)
         self._build()
@@ -470,7 +470,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             self._job('Initialize repository', lambda runner: initialize(path, runner), lambda path: self.open_repository(path))
 
     def settings_dialog(self):
-        from .settings import RepositorySettingsDialog
+        from ..repository.desktop.settings import RepositorySettingsDialog
         if self.path is None:
             self.application_settings_dialog()
             return

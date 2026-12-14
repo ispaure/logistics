@@ -131,7 +131,7 @@ class ArchitectureTests(unittest.TestCase):
                           toolkit_adapters=[['Python/ui_toolkit/qt/reviewed.py', 'features.git']])
             (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
             (root / 'Python/ui_toolkit/qt/reviewed.py').write_text(
-                'def baseline():\n    from features.git.editor_baseline import index_baseline\n')
+                'def baseline():\n    from features.git.changes.editor_baseline import index_baseline\n')
             (root / 'Python/ui_toolkit/qt/allowed.py').write_text(
                 'from services.protection import ProtectionScope\nfrom services.personal_preferences import preferences_path\n')
             with redirect_stdout(StringIO()):

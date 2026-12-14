@@ -201,7 +201,7 @@ class ChangesPane(qt.QWidget):
 
     def show_changes(self, key, changes, path):
         if self.preview is None:
-            from features.git.desktop.preview import Preview
+            from features.git.changes.desktop.preview import Preview
             self.preview = Preview(self)
             self.preview.search.setAccessibleName('Find in AI changes')
             self.preview.editor.setAccessibleName('AI changes for this response')

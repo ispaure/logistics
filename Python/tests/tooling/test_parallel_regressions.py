@@ -204,7 +204,7 @@ raise SystemExit(runner.main())
         program = ('import json,os,subprocess,sys,time; from pathlib import Path; '
             'child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(30)"]); '
             f'Path({str(marker)!r}).write_text(json.dumps([os.getpid(),child.pid])); time.sleep(30)')
-        self.fixture(name, 'import unittest,sys\nfrom features.git.runner import GitRunner\n'
+        self.fixture(name, 'import unittest,sys\nfrom features.git.repository.runner import GitRunner\n'
             'class Cases(unittest.TestCase):\n def test_a_completed(self): pass\n'
             f' def test_b_waiting(self): GitRunner().run(["-c", {program!r}], external=sys.executable)\n')
 

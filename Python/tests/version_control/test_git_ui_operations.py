@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.git.repository import initialize
+from features.git.repository.operations import initialize
 from features.git.config.preferences import Preferences
 
 
@@ -54,7 +54,7 @@ class GitUIOperationsTests(GitUIFixture, QtTestCase):
 
     def _open_conflict_review(self):
         from commonUtils.ui.code_editor.merge import MergeDialog
-        from features.git.runner import GitError
+        from features.git.repository.runner import GitError
 
         path = self.repo.path / 'conflict.txt'
 

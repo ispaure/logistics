@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.git.repository import Repository
+from features.git.repository.operations import Repository
 from desktop.shell.sidebar import DestinationRail
 
 

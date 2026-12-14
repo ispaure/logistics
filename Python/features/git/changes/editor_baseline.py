@@ -12,12 +12,12 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.formats.unified_diff import iter_hunk_headers
 from commonUtils.persistence.text import decode_bytes
-from .runner import GitRunner, GitError
+from ..repository.runner import GitRunner, GitError
 
 
 def editor_runner(timeout, cancel=None):
     from commonUtils.configuration.settings import get_setting
-    from .config.settings import config_path
+    from ..config.settings import config_path
     executable = get_setting('Git', 'executable_str', 'git', path=config_path()).strip() or 'git'
     return GitRunner(executable, timeout=timeout, cancel=cancel)
 
@@ -28,7 +28,7 @@ def index_baseline(path, encoding, *, cancel=None):
     root = runner.run(['rev-parse', '--show-toplevel'], cwd=path.parent)
     root = Path(root.stdout.decode().rstrip('\n'))
     relative = path.relative_to(root).as_posix()
-    from .repository import Repository
+    from ..repository.operations import Repository
     Repository(root, runner=runner)._check_text_attributes(relative)
     result = runner.run(['ls-files', '--stage', '-z', '--', relative], cwd=root)
     entries = result.stdout.split(b'\0')
@@ -49,7 +49,7 @@ def index_baseline(path, encoding, *, cancel=None):
 def stage_preview(path, encoding, text, start, end):
     """Review a complete Git hunk only after the entire buffer has been saved."""
     from commonUtils.persistence.text import read_text_file
-    from .repository import Repository
+    from ..repository.operations import Repository
     from .patches import single_hunk
     path = Path(path).resolve()
     if read_text_file(path, encoding=encoding).text != text:
@@ -72,6 +72,6 @@ def stage_preview(path, encoding, text, start, end):
 
 
 def stage_reviewed(inputs):
-    from .repository import Repository
+    from ..repository.operations import Repository
     root, relative, patch, index, _ = inputs
     Repository(root, runner=editor_runner(5)).apply_hunk(relative, index, patch)

@@ -11,8 +11,8 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance import spacing
-from .chrome import status_icon
-from ..models import status_label
+from ...desktop.chrome import status_icon
+from ...repository.models import status_label
 
 
 class CommitMessage(qt.QPlainTextEdit):

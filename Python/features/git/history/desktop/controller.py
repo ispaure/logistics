@@ -14,7 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from ..repository import Repository
+from ...repository.operations import Repository
 
 
 class RepositoryHistory:
@@ -207,7 +207,7 @@ class RepositoryHistory:
     def preview_working_copy(self):
         view = self.view
         if not view.snapshot: return
-        from ..models import TreeEntry
+        from ...repository.models import TreeEntry
         changes = view.snapshot.status.changes
         self.reload = None
         view.history.set_tree([TreeEntry(change.index + change.worktree, 'working', '', change.path)

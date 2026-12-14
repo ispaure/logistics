@@ -149,7 +149,7 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         self.page.history.file_mode.setCurrentIndex(1); self.wait()
         self.assertEqual(editor.toPlainText(), 'second\nthird\n')
         self.assertEqual(editor.diff_rows, [])
-        from features.git.diff_view import present_diff
+        from features.git.changes.diff_view import present_diff
         editor.set_diff(present_diff('@@ -8,1 +9,1 @@\n-old\n+new\n@@ -30,1 +31,1 @@\n context'))
         self.assertIn(('8', '', 'remove'), editor.diff_rows)
         self.assertIn(('', '9', 'add'), editor.diff_rows)

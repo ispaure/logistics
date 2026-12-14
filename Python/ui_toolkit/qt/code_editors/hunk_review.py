@@ -109,7 +109,7 @@ class HunkReview(qt.QDialog):
         snapshot, baseline, label = self.snapshot, self.before, self.label
         def validate():
             if label.startswith('Git index'):
-                from features.git.editor_baseline import index_baseline
+                from features.git.changes.editor_baseline import index_baseline
                 if index_baseline(snapshot.path, snapshot.encoding) != (baseline, label):
                     raise ValueError('The Git index changed. Reopen the hunk.')
         def apply(_):
@@ -121,7 +121,7 @@ class HunkReview(qt.QDialog):
 
     def stage_clicked(self):
         if self.stage_inputs is None:
-            from features.git.editor_baseline import stage_preview
+            from features.git.changes.editor_baseline import stage_preview
             path, text, encoding, change = self.snapshot.path, self.text, self.snapshot.encoding, self.change
             def show(inputs):
                 self.stage_inputs = inputs
@@ -131,7 +131,7 @@ class HunkReview(qt.QDialog):
                 self.stage.setEnabled(True)
             self.run(lambda: stage_preview(path, encoding, text, change.start, change.end), show)
         else:
-            from features.git.editor_baseline import stage_reviewed
+            from features.git.changes.editor_baseline import stage_reviewed
             inputs = self.stage_inputs
             self.run(lambda: stage_reviewed(inputs), lambda _: self.close())
 

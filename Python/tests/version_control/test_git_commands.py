@@ -17,9 +17,9 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import unittest
-from features.git.repository import Repository, initialize
-from features.git.runner import GitError
-from features.git.desktop.commands.requests import GitCommand
+from features.git.repository.operations import Repository, initialize
+from features.git.repository.runner import GitError
+from features.git.repository.desktop.commands.requests import GitCommand
 
 
 class GitCommandTests(unittest.TestCase):
@@ -63,8 +63,8 @@ class GitCommandTests(unittest.TestCase):
 
 class CommandFormCaptureTests(unittest.TestCase):
     def test_merge_form_keeps_repository_and_branch_from_before_dialog(self):
-        from features.git.models import Ref
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.models import Ref
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original'),
                 refs=[Ref(name='refs/heads/topic', oid='a' * 40)]),
@@ -77,12 +77,12 @@ class CommandFormCaptureTests(unittest.TestCase):
             view.path = Path('/second')
             return True
         dialog.submitted.side_effect = submitted
-        with patch('features.git.desktop.commands.forms.FormDialog', return_value=dialog):
+        with patch('features.git.repository.desktop.commands.forms.FormDialog', return_value=dialog):
             commands.merge_dialog()
         view._operation.assert_not_called()
 
     def test_publish_form_cannot_retarget_a_different_repository(self):
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original', upstream=''),
                                      remotes=['origin']), _operation=Mock())
@@ -93,12 +93,12 @@ class CommandFormCaptureTests(unittest.TestCase):
             view.path = Path('/second')
             return True
         dialog.submitted.side_effect = submitted
-        with patch('features.git.desktop.commands.forms.FormDialog', return_value=dialog):
+        with patch('features.git.repository.desktop.commands.forms.FormDialog', return_value=dialog):
             RepositoryCommands(view).publish_dialog()
         view._operation.assert_not_called()
 
     def test_force_push_confirmation_cannot_retarget_a_different_repository(self):
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original', upstream='origin/original'),
                                      upstream_oid='a' * 40),
@@ -111,7 +111,7 @@ class CommandFormCaptureTests(unittest.TestCase):
         view._operation.assert_not_called()
 
     def test_stash_application_revalidates_active_branch_on_worker(self):
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/fixture'), closing=False, _operation=Mock())
         commands = RepositoryCommands(view)
         commands.dispatch('Apply stash', 'stash_action', 'apply', 'stash@{0}', branch='original')
@@ -124,7 +124,7 @@ class CommandFormCaptureTests(unittest.TestCase):
 
     def test_stage_confirmation_cannot_retarget_a_different_repository(self):
         from features.git.desktop.application_preferences import ApplicationPreferences
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original')),
             preferences=SimpleNamespace(options={'confirm_stage': True}), _operation=Mock())
@@ -137,7 +137,7 @@ class CommandFormCaptureTests(unittest.TestCase):
         view._operation.assert_not_called()
 
     def test_context_menu_callback_cannot_use_a_different_repository(self):
-        from features.git.desktop.commands.forms import RepositoryCommands
+        from features.git.repository.desktop.commands.forms import RepositoryCommands
         callbacks = {}
         class Menu:
             def __init__(self, view):
@@ -153,6 +153,6 @@ class CommandFormCaptureTests(unittest.TestCase):
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original')),
             refs=SimpleNamespace(itemAt=lambda point: SimpleNamespace(data=lambda *args: ('branch', 'topic', None)),
                 viewport=lambda: SimpleNamespace(mapToGlobal=lambda point: point)), _merge=Mock())
-        with patch('features.git.desktop.commands.forms.qt.QMenu', Menu):
+        with patch('features.git.repository.desktop.commands.forms.qt.QMenu', Menu):
             RepositoryCommands(view).ref_menu(None)
         view._merge.assert_not_called()

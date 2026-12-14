@@ -12,7 +12,7 @@ __status__ = "Production"
 from threading import Event
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operations import ResultWorker
-from ..runner import GitRunner, GitCancelled, redact
+from ..repository.runner import GitRunner, GitCancelled, redact
 
 
 class GitWorker(ResultWorker):

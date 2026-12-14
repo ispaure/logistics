@@ -28,7 +28,7 @@ def compare(snapshot, text, details=False, cancel=None):
         return (*result, '') if details else result
     if snapshot.path:
         try:
-            from features.git.editor_baseline import index_baseline
+            from features.git.changes.editor_baseline import index_baseline
             before, label = index_baseline(snapshot.path, snapshot.encoding, cancel=cancel)
         except (ImportError, OSError, ValueError, RuntimeError):
             pass

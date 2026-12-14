@@ -23,8 +23,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.code_editor import CodeEdit
 from commonUtils.ui.code_editor.markers import line_changes
 from ui_toolkit.qt.code_editors.hunk_review import restore_change
-from features.git.editor_baseline import stage_preview, stage_reviewed
-from features.git.runner import GitError
+from features.git.changes.editor_baseline import stage_preview, stage_reviewed
+from features.git.repository.runner import GitError
 
 
 class HunkStageTests(unittest.TestCase):

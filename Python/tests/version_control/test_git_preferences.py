@@ -20,8 +20,8 @@ import unittest
 from unittest.mock import patch
 from features.git.config.preferences import Preferences
 from features.git.config.options import git_defaults
-from features.git.accounts import change_credential
-from features.git.runner import GitRunner, GitError
+from features.git.repository.accounts import change_credential
+from features.git.repository.runner import GitRunner, GitError
 from tests.version_control.fixtures import GitUIFixture
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt

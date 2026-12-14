@@ -32,19 +32,19 @@ def read_status(project_root, cancel):
 
 class _StatusReader:
     def __init__(self, cancel):
-        from features.git.editor_baseline import editor_runner
+        from features.git.changes.editor_baseline import editor_runner
 
         self.runner = editor_runner(5, cancel)
         self.worktrees = {}
 
     def read(self, project_root):
-        from features.git.repository import Repository
+        from features.git.repository.operations import Repository
 
         root = Repository(project_root, runner=self.runner).root()
         return _project_status(project_root, root, self.worktree_status)
 
     def worktree_status(self, current, deadline):
-        from features.git.models import parse_status
+        from features.git.repository.models import parse_status
 
         if current in self.worktrees:
             return self.worktrees[current]
@@ -78,7 +78,7 @@ def _read_statuses(project_roots, cancel):
 
 
 def _project_status(project_root, root, worktree_status):
-    from features.git.models import status_label
+    from features.git.repository.models import status_label
 
     pending, records, visited, changes = [root], [], set(), {}
     deadline = monotonic() + 5

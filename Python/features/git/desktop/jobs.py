@@ -13,8 +13,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from .worker import GitWorker
-from ..repository import Repository
-from ..runner import CommandResult
+from ..repository.operations import Repository
+from ..repository.runner import CommandResult
 
 
 class GitJobs:

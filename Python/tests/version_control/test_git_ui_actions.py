@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.git.repository import Repository
+from features.git.repository.operations import Repository
 
 
 from tests.version_control.fixtures import GitUIFixture
@@ -59,7 +59,7 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
         dialog.choice.return_value.currentText.return_value = 'origin'
         dialog.text.return_value.text.return_value = 'published'
         dialog.submitted.return_value = True
-        with patch('features.git.desktop.commands.forms.FormDialog', return_value=dialog) as form:
+        with patch('features.git.repository.desktop.commands.forms.FormDialog', return_value=dialog) as form:
             button.defaultAction().trigger()
             self.wait()
             form.assert_called_once()
@@ -70,7 +70,7 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
         self.repo.stage(['file.txt'])
         self.repo.commit('Second')
         self.page.refresh(); self.wait()
-        with patch('features.git.desktop.commands.forms.FormDialog') as form:
+        with patch('features.git.repository.desktop.commands.forms.FormDialog') as form:
             button.defaultAction().trigger()
             self.wait()
             form.assert_not_called()
@@ -217,7 +217,7 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
         self.assertFalse(any(change.unstaged for change in self.repo.status().changes))
 
     def test_repository_settings_dialog_saves_without_overwriting_draft(self):
-        from features.git.desktop.settings import RepositorySettingsDialog
+        from features.git.repository.desktop.settings import RepositorySettingsDialog
         self.open()
         self.page.changes.message.setPlainText('Keep this draft')
         def accept(dialog):

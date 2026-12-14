@@ -13,10 +13,10 @@ from commonUtils.ui.appearance.typography import point_size
 import sys
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusFooter
-from .changes import ChangesPanel, build_file_status
-from .history import HistoryPanel, build_history
-from .search import SearchPanel, build_search
-from .preview import Preview
+from ..changes.desktop.working_tree import ChangesPanel, build_file_status
+from ..history.desktop.commit_history import HistoryPanel, build_history
+from ..history.desktop.search import SearchPanel, build_search
+from ..changes.desktop.preview import Preview
 from .chrome import toolbar_button, WORKSPACE_STYLE
 from .navigation import NavigationTree
 

@@ -56,7 +56,7 @@ class CodeFontTests(QtTestCase):
         from commonUtils.persistence.text import read_text_file
         from commonUtils.ui.code_editor.diff import DiffDialog, compare_text
         from features.ide.documents.desktop.buffers import EditorDocument
-        from features.git.desktop.preview import Preview
+        from features.git.changes.desktop.preview import Preview
         from features.text_editor.desktop.window import EditorWindow
         from ui_toolkit.qt.code_editors.code_font import bind_code_views
         with TemporaryDirectory() as directory:

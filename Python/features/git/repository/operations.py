@@ -238,7 +238,7 @@ class Repository:
 
     def apply_hunk(self, relative_path, index, expected_patch, *, staged=False, discard=False):
         from tempfile import TemporaryDirectory
-        from .patches import single_hunk
+        from ..changes.patches import single_hunk
         if discard and staged:
             raise GitError('Unstage this hunk before discarding it.')
         root = self.root().resolve()

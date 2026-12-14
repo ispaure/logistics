@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from .chrome import action_icon
+from ...desktop.chrome import action_icon
 from .dialogs import FormDialog
 
 
@@ -94,7 +94,7 @@ class RepositorySettingsDialog(qt.QDialog):
         url = dialog.text('URL or local path', item.text(1) if item else '')
         if dialog.submitted():
             key, value = name.text().strip(), url.text().strip()
-            from ..repository import argument, remote_url
+            from ..operations import argument, remote_url
             from ..runner import GitError
             try:
                 argument(key, 'Remote name'); remote_url(value)

@@ -15,8 +15,8 @@ from datetime import datetime
 from html import escape
 import re
 from ..graph import layout_graph
-from ..models import Commit
-from .chrome import GRAPH_COLORS, status_icon, _draw_action
+from ...repository.models import Commit
+from ...desktop.chrome import GRAPH_COLORS, status_icon, _draw_action
 
 WORKING_COPY_ROLE = qt.Qt.ItemDataRole.UserRole + 1
 

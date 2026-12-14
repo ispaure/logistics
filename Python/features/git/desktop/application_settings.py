@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from .dialogs import FormDialog
+from ..repository.desktop.dialogs import FormDialog
 from ..config.options import validate_options, validate_account
 
 
@@ -227,7 +227,7 @@ class GitPreferencesForm(qt.QWidget):
 
     def browser_login(self):
         self.note_browser = 'GitHub sign-in runs in your terminal through Git Credential Manager. After signing in, add the username here and choose it as default.'
-        from ..accounts import browser_login_command
+        from ..repository.accounts import browser_login_command
         from commonUtils.integrations.wrappers.cmdShellWrapper.terminal import exec_cmd_new_window
         try:
             if exec_cmd_new_window(browser_login_command(self.preferences.executable), str(Path.home())) is False:
@@ -584,8 +584,8 @@ class GitPreferencesPanel(qt.QWidget):
         identity = dict(self.identity)
         requested = {'user.name': form.author.text().strip(), 'user.email': form.email.text().strip()} if form.modify_global.isChecked() else None
         def write(runner):
-            from ..accounts import change_credential, secure_helper
-            from ..runner import GitRunner, GitError
+            from ..repository.accounts import change_credential, secure_helper
+            from ..repository.runner import GitRunner, GitError
             try:
                 GitRunner(executable, cancel=runner.cancel).version()
                 runner.executable = executable

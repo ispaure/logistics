@@ -12,7 +12,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from ..repository import Repository
+from ..operations import Repository
 from .dialogs import FormDialog
 
 
