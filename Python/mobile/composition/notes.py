@@ -54,7 +54,7 @@ def notes_host(app):
     from ..ui import markdown_preview as markdown
     from ..ui.action_menu import FeatureCommands, file_command_groups
     from ..ui.appearance import accessible_name, batch_surfaces, list_button
-    from ..audio_output import for_app
+    from ..system.audio_output import for_app
     from ..browser_ui import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )

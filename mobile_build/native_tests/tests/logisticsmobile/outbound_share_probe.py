@@ -15,7 +15,7 @@ from pathlib import Path
 
 from commonUtils.testing.stages import TestStage
 from mobile.favourites import catalog, favourite, populate
-from mobile.outbound_share import SEND, _root, prune
+from mobile.system.outbound_share import SEND, _root, prune
 from services.documents.mobile_storage import document_copies
 
 from .document_workspace_probe import DocumentWorkspaceProbe

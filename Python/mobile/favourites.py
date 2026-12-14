@@ -121,7 +121,7 @@ def favourite_action(app, source, title, opener, cipher, *, validate=lambda: Non
         try:
             await asyncio.to_thread(change)
             if app.active_host:
-                from .haptics import feedback
+                from .system.haptics import feedback
                 feedback(app.main_window, confirmed=True)
                 refresh(app)
         except (OSError, ValueError) as error:

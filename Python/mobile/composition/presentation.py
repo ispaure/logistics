@@ -28,7 +28,7 @@ def rclone_host_ui(app):
     from mobile.folder_navigation import record
     from mobile.document_sources import opening_status
     from mobile.reader_chrome import refresh_transfer_chrome
-    from mobile import transfer_notifications
+    from mobile.system import transfer_notifications
     async def offer_notes(browser, provider, root, rows):
         return False  # Notes Libraries are launched explicitly from Documents.
     from mobile.settings.forms import (
@@ -103,7 +103,7 @@ def mobile_presentation(app):
     from mobile.favourites import favourite_resource
     from mobile.ui.filename_input import FilenameInput
     from mobile.ui.scroll_edges import fill_bottom
-    from mobile.external_display import comic_canvas
+    from mobile.system.external_display import comic_canvas
 
     def refresh_notebook_layout(view):
         container = view._impl.container
@@ -193,7 +193,7 @@ def library_host(app):
 def speech_presentation(app):
     from features.books.mobile.speech_host import SpeechPresentation
     from features.books.mobile.media_controls import SpeechPlayback
-    from ..audio_output import for_app
+    from ..system.audio_output import for_app
     from ..ui.control_icons import icon_button, apply_icon
     from ..ui.appearance import surface, accessible_name
     from ..speech_overlay import SpeechOverlay
@@ -221,7 +221,7 @@ def reading_presentation(owner):
 
     app = getattr(owner, "app", owner)
     from features.comics.mobile.boundary_feedback import boundary, clear
-    from ..external_display import sharing
+    from ..system.external_display import sharing
 
     return ReadingPresentation(
         seam=lambda view: reading_seam(owner, view),

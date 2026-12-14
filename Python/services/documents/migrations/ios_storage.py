@@ -96,7 +96,7 @@ def prepare_storage(documents, private, *, exclude_backup, move, public_layout=F
     # iOS creates and owns Inbox for incoming documents. Even mkdir(exist_ok=True)
     # can fail with EPERM there on a physical device; leave it entirely to iOS.
     use_shared_local(private, documents)
-    from mobile.incoming_files import inbox_path
+    from mobile.system.incoming_files import inbox_path
     if public_layout:
         from .mobile_layout import prepare_layout, ios_upgrade_pending
         if ios_upgrade_pending(private, documents):

@@ -363,7 +363,7 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 await progress.task
         self.assertTrue(document.can_start())
         document.terminal = True
-        with patch('mobile.external_display.sync'), patch('mobile.ios_content_background.clear'):
+        with patch('mobile.system.external_display.sync'), patch('mobile.ios_content_background.clear'):
             document.dispose()
         reader.pdf.close.assert_called_once_with()
         reader.source.close.assert_called_once_with()
@@ -389,7 +389,7 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
         manager.controllers, manager.app, manager.terminal = {'doc': owner}, owner, False
         owner.manager, owner.private_sessions = manager, manager
         manager._admit_retirement()
-        with patch('mobile.external_display.sync'), patch('mobile.ios_content_background.clear'):
+        with patch('mobile.system.external_display.sync'), patch('mobile.ios_content_background.clear'):
             manager.retire()
             manager.retire()
         progress.capture()

@@ -856,7 +856,7 @@ class FilesUI(FileSelectionUI):
 
     def ordinary_file_roots(self, *, include_collections=True):
         from .local_sources import device_files
-        from .incoming_files import inbox_path
+        from .system.incoming_files import inbox_path
         from services.documents.locations import MobileLocalFiles
         from services.documents.mobile_locations import enabled
         roots = {'Local files': None, 'Shared files': device_files(self.private_root, include_collections=include_collections)}

@@ -196,7 +196,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self._epub_retirement_requested = True
         self.chapter_selector.items = []
         self.bookmark_selector.items = []
-        from .external_display import sync as sync_external
+        from .system.external_display import sync as sync_external
         sync_external(getattr(self, 'app', self))
 
     def hide_book_unlock(self):

@@ -44,7 +44,7 @@ class SceneManager:
         self.owners = WindowOwners()
         from features.video.mobile.cast_admission import CastAdmission
         self.cast_admission = CastAdmission(self.cast_ownership_changed)
-        from .external_display import ExternalComicDisplay
+        from .system.external_display import ExternalComicDisplay
         self.external_comics = ExternalComicDisplay(self)
         if not prepare_only:
             self.owners.attach('primary', app)
@@ -391,7 +391,7 @@ class SceneManager:
         import toga
         from toga.types import Size
         manager = self
-        from .reader_cover_display import native_bridge
+        from .system.reader_cover_display import native_bridge
         reader_cover = native_bridge(self.app)
 
         class SceneBackend(MainWindow):

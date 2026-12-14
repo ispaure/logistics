@@ -105,6 +105,6 @@ class ReadingPublication:
         from mobile.reader_chrome import sync_comic_chrome
         app = getattr(self.owner, 'app', self.owner)
         sync_comic_chrome(app, app.body)
-        from mobile.external_display import sync
+        from mobile.system.external_display import sync
         sync(app)
         return True

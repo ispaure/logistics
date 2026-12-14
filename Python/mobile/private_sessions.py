@@ -483,7 +483,7 @@ class PrivateSessions:
             source = getattr(owner.crypt_reader, 'source', None)
             from .reading.reader_memory import trim_content_cache
             trim_content_cache(source)
-        from .external_display import sync as sync_external
+        from .system.external_display import sync as sync_external
         sync_external(self.app)
 
     async def open(self, copies, key, *, prepared=None, destination=None, privacy_gate=None, edit=False,

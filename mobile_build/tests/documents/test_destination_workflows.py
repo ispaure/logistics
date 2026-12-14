@@ -234,7 +234,7 @@ class DestinationWorkflowTests(unittest.TestCase):
         search_field = SimpleNamespace(isFirstResponder=True)
         search_field.hasFocus = lambda: search_field.isFirstResponder
         with (patch.object(backend, '__module__', platform),
-              patch('mobile.external_display.sync'),
+              patch('mobile.system.external_display.sync'),
               patch.object(self.app.native_host, 'adapter', SimpleNamespace(keyboard_inset=300)),
               patch.object(browser.search._impl, 'native', search_field, create=True)):
             picker.fit_keyboard(True)
@@ -512,7 +512,7 @@ class DestinationWorkflowTests(unittest.TestCase):
                 raise RuntimeError('Move fixture timed out')
             check_cancelled(cancelled)
         async def exercise():
-            with patch('mobile.keep_awake.AwakeLease', return_value=awake), \
+            with patch('mobile.system.keep_awake.AwakeLease', return_value=awake), \
                     patch.object(DocumentMutation, 'execute', delayed):
                 task = asyncio.create_task(self.picker.confirm_editor_file())
                 try:

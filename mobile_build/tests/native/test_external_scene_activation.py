@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from mobile_build.build_support.scene_build import configure
 from features.video.mobile.cast_admission import CastAction, CastAdmission, CastOutput
-from mobile.external_display import ExternalComicDisplay
+from mobile.system.external_display import ExternalComicDisplay
 
 
 class ExternalSceneActivationTests(unittest.TestCase):

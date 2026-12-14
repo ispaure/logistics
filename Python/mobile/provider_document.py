@@ -340,7 +340,7 @@ class ProviderDocumentSession:
             clean('title', lambda: setattr(owner.crypt_title, 'text', 'Encrypted copy closed'))
         if hasattr(owner, 'crypt_password'):
             clean('password', lambda: setattr(owner.crypt_password, 'value', ''))
-        from .external_display import sync as sync_external
+        from .system.external_display import sync as sync_external
         clean('external', lambda: sync_external(getattr(owner, 'app', owner)))
         if failed:
             raise OSError('Private document cleanup is incomplete; retry retirement.')

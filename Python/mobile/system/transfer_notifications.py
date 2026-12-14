@@ -12,7 +12,7 @@ __status__ = "Production"
 from collections import deque
 import logging
 
-from . import transfer_notification_native as native
+from . import transfer_notifications_native as native
 
 PREFERENCE = 'transfer_system_notifications'
 

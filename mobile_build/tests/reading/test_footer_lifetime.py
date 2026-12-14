@@ -181,7 +181,7 @@ class FooterLifetimeTests(unittest.TestCase):
             'mobile.provider_opening': NS(ProviderDocumentOpening=Mock()),
             'mobile.page_animation': NS(cancel_page_slide=Mock()),
             'mobile.ios_content_background': NS(clear=Mock()),
-            'mobile.external_display': NS(sync=Mock()),
+            'mobile.system.external_display': NS(sync=Mock()),
         }
         with patch.dict(sys.modules, helpers):
             document = ProviderDocumentSession(owner)

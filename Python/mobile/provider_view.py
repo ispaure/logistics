@@ -19,7 +19,7 @@ from .provider_ui import private_label, _MarkdownState
 
 
 def _sync_pdf_artwork(app):
-    from .external_display import sync as sync_external
+    from .system.external_display import sync as sync_external
     from .ios_content_background import sync as sync_background
     sync_external(app)
     sync_background(app)

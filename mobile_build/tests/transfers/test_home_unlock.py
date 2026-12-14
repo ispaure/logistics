@@ -33,7 +33,7 @@ class HomeUnlockTests(unittest.TestCase):
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         self.app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
         # Backend names below select Home policy; this dummy host has no UIKit.
-        self.external = patch('mobile.external_display.sync')
+        self.external = patch('mobile.system.external_display.sync')
         self.external.start()
         self.addCleanup(self.external.stop)
         self.addCleanup(close_loop, self.app.loop)

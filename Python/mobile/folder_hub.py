@@ -286,7 +286,7 @@ def discover_folder_choices(snapshot):
                 key += ' (on device)'
             choices[key] = choices.pop(group.name)
         choices[group.name] = entry
-    from .incoming_files import inbox_path
+    from .system.incoming_files import inbox_path
     if enabled(snapshot.private_root):
         from .local_sources import PhoneFiles
         try:

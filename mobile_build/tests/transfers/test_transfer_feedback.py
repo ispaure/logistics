@@ -30,7 +30,7 @@ class NativeTransferNotificationTests(TestCase):
     def test_ios_native_settings_recheck_and_safe_payload(self):
         from types import SimpleNamespace
         from commonUtils.runtime.notifications import Notice
-        from mobile import transfer_notification_native as native
+        from mobile.system import transfer_notifications_native as native
 
         authority = SimpleNamespace(authorizationStatus=1, alertSetting=2,
                                     notificationCenterSetting=2, lockScreenSetting=2)
@@ -84,7 +84,7 @@ class NativeTransferNotificationTests(TestCase):
     def test_android_native_permission_and_channel_gate_delivery(self):
         from types import SimpleNamespace
         from commonUtils.runtime.notifications import Notice
-        from mobile import transfer_notification_native as native
+        from mobile.system import transfer_notifications_native as native
 
         manager = Mock()
         manager.areNotificationsEnabled.return_value = True
@@ -203,7 +203,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_away_completion_checks_lifecycle_permissions_and_locked_credentials(self):
         from commonUtils.runtime.notifications import Completion
-        from mobile import transfer_notifications
+        from mobile.system import transfer_notifications
 
         app = self.app
         owner = app.transfer_controller()
@@ -232,8 +232,8 @@ class TransferFeedbackTests(TestCase):
 
         with patch('features.rclone.transfers.mobile.ui.start_transfer_notice',
                    side_effect=lambda: Completion(30, clock=lambda: now)), \
-                patch('mobile.transfer_notification_native.banner', side_effect=banner), \
-                patch('mobile.transfer_notification_native.post', side_effect=post) as system:
+                patch('mobile.system.transfer_notifications_native.banner', side_effect=banner), \
+                patch('mobile.system.transfer_notifications_native.post', side_effect=post) as system:
             app.show_home()
             self.assertTrue(start('short'))
             self.assertEqual(viewed, [])
@@ -279,7 +279,7 @@ class TransferFeedbackTests(TestCase):
             return 1
         async def exercise():
             with patch.object(app, 'mirror_connection_ready', AsyncMock(return_value=True)), \
-                    patch('mobile.keep_awake.AwakeLease', return_value=awake):
+                    patch('mobile.system.keep_awake.AwakeLease', return_value=awake):
                 task = asyncio.create_task(app.run_mirror_work(work, 'pull'))
                 try:
                     self.assertTrue(await asyncio.to_thread(started.wait, 5))
@@ -298,7 +298,7 @@ class TransferFeedbackTests(TestCase):
         def failed(*args):
             raise OSError('Transfer failed')
         with patch.object(self.app, 'mirror_connection_ready', AsyncMock(return_value=True)), \
-                patch('mobile.keep_awake.AwakeLease', return_value=awake):
+                patch('mobile.system.keep_awake.AwakeLease', return_value=awake):
             self.assertFalse(self.app.loop.run_until_complete(self.app.run_mirror_work(failed, 'pull')))
         awake.close.assert_called_once_with()
         self.assertFalse(self.app.transfer_busy)
@@ -616,7 +616,7 @@ class TransferFeedbackTests(TestCase):
 class AwakeLeaseTests(TestCase):
     def test_android_overlapping_requests_restore_original_view_flag(self):
         from types import SimpleNamespace as NS
-        from mobile.keep_awake import AwakeLease
+        from mobile.system.keep_awake import AwakeLease
         class Backend:
             __module__ = 'toga_android.app'
             @property

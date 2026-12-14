@@ -144,7 +144,7 @@ class DeviceFiles(LocalFiles):
     """
     def __init__(self, private_root, *, include_collections=True):
         from services.documents.locations import collection_base, collection_path
-        from .incoming_files import inbox_path
+        from .system.incoming_files import inbox_path
         self.private_root = private_root
         self.include_collections = include_collections
         received = inbox_path(private_root)

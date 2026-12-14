@@ -7,9 +7,9 @@ Unknown identities fail closed. Approval is device-local and binds a hashed
 port identity/profile. Route changes, interruption and loss follow the
 [privacy policy](access-privacy.md).
 
-`services/audio_output.py` owns consent state. `mobile/audio_output.py` owns
+`services/audio_output.py` owns consent state. `mobile/system/audio_output.py` owns
 route generation, Play and monitor lifetime. Native probes use
-`audio_output_native.py` and Android `AudioOutputs.java`. Video checks during
+`mobile/system/audio_output_native.py` and Android `AudioOutputs.java`. Video checks during
 playback, speech before each utterance. iOS uses scene capture reports and
 shields above modals. Android uses secure-window protection and queries anticipated
 media outputs where available. Ambiguous external routes fail protected consent.

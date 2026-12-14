@@ -297,7 +297,7 @@ async def mark(app, target, read):
         await asyncio.to_thread(stack.close)
     if app.active_host:
         from .favourites import refresh
-        from .haptics import feedback
+        from .system.haptics import feedback
         feedback(app.main_window, confirmed=True)
         refresh(app)
         refresh_browsers(app)

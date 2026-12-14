@@ -22,7 +22,7 @@ Verify SD-card writes and removal on hardware.
 
 ## Incoming files and Inbox
 
-`mobile/incoming_files.py` publishes into **On My Phone / On My Tablet**. iOS uses public Documents; Android uses collection Files. The layout journal copies legacy Inbox contents and moves Received Files entries with numbered conflict suffixes. Apple's system Inbox remains outside the ordinary provider. Android `ReceiveActivity.java` streams ACTION_SEND/MULTIPLE content URIs. UIKit `IncomingFiles.m` handles cold/warm file URLs. `ShareViewController.m` writes into the App Group for the main app to consume on open.
+`mobile/system/incoming_files.py` publishes into **On My Phone / On My Tablet**. iOS uses public Documents; Android uses collection Files. The layout journal copies legacy Inbox contents and moves Received Files entries with numbered conflict suffixes. Apple's system Inbox remains outside the ordinary provider. Android `ReceiveActivity.java` streams ACTION_SEND/MULTIPLE content URIs. UIKit `IncomingFiles.m` handles cold/warm file URLs. `ShareViewController.m` writes into the App Group for the main app to consume on open.
 
 `incoming_build.py` embeds `io.github.ispaure.logisticsmobile.inbox`. Enable `group.io.github.ispaure.logisticsmobile` on both identifiers, keep the existing team and refresh both profiles. Use [matching TestFlight profiles](../build-release/mobile-testflight.md#app-and-inbox-profiles-must-match).
 
@@ -88,7 +88,7 @@ windows preserved. Physical App Group provisioning remains a device check.
 
 File menus capture the row’s provider, logical path and available revision.
 `mobile/file_items.py` uses those references for favourites and handing off
-files. `mobile/outbound_share.py` checks the source before and after streaming
+files. `mobile/system/outbound_share.py` checks the source before and after streaming
 saved bytes into an app-private cache. Protected providers use the document
 export confirmation. The source is checked again before the share sheet opens.
 

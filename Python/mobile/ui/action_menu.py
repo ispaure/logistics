@@ -13,7 +13,7 @@ import inspect
 import weakref
 from pathlib import PurePosixPath
 from commonUtils.ui.native.menus import NativeMenu as SharedNativeMenu
-from ..outbound_share import SEND
+from ..system.outbound_share import SEND
 from .control_icons import ICONS, menu_drawable
 
 

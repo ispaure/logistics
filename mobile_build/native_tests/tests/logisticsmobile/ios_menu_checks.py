@@ -27,7 +27,7 @@ async def exercise_ios_browser_menus(app):
     async with asyncio.timeout(10):
         while not browser.native_list._impl.native.visibleCells:
             await asyncio.sleep(.05)
-    from mobile.outbound_share import SEND
+    from mobile.system.outbound_share import SEND
 
     # Loading a menu selects a row without opening its contents.
     checked = []

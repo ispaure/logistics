@@ -157,7 +157,7 @@ track disable, and output retirement on the same paused-cue fixture.
 
 ### Dedicated iOS display output
 
-`mobile.external_display` and the VLC controller reparent the live picture
+`mobile.system.external_display` and the VLC controller reparent the live picture
 and subtitles into the external scene using its bounds and display aspect.
 Controls and audio remain with the device. Explicit Cast takes over and active
 PiP delays the handoff. Revocation hides the picture, mutes/pauses and returns

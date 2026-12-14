@@ -71,7 +71,7 @@ def resolve_source(app, entry):
         from .local_sources import device_files
         return device_files(app.private_root), value
     if kind == 'inbox':
-        from .incoming_files import inbox_path
+        from .system.incoming_files import inbox_path
         return LocalFiles(inbox_path(app.private_root)), value
     if kind == 'local':
         return LocalFiles(collection_path(app.private_root)), value

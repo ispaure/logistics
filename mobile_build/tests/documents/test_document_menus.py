@@ -31,7 +31,7 @@ from mobile.ui.action_menu import DocumentNativeMenu
 
 class NativeDocumentMenuTests(TestCase):
     def test_ios_share_offers_file_contents_as_an_attachment(self):
-        from mobile import outbound_share
+        from mobile.system import outbound_share
 
         path = Path('cache/Selected file.bin')
         url, configuration, payload = object(), object(), object()
@@ -103,7 +103,7 @@ class NativeDocumentMenuTests(TestCase):
 
     def test_apple_item_share_menu_uses_system_sharing_glyph(self):
         from mobile.ui.action_menu import ios_menu_actions
-        from mobile.outbound_share import SEND
+        from mobile.system.outbound_share import SEND
         image = Mock()
         action = SimpleNamespace(actionWithTitle=lambda title, **kwargs: SimpleNamespace(title=title, **kwargs))
         classes = {'UIImage': image, 'UIAction': action}
@@ -147,7 +147,7 @@ class NativeDocumentMenuTests(TestCase):
 
     def test_file_rows_divide_open_organise_share_archive_and_delete(self):
         from mobile.ui.action_menu import file_command_groups
-        from mobile.outbound_share import SEND
+        from mobile.system.outbound_share import SEND
         titles = ['Open', 'Details', 'Rename…', 'Move…', 'Duplicate', SEND, 'Mark as Read',
                   'Manage archive…', 'Create archive…', 'Delete…']
         groups = file_command_groups([(title, None) for title in titles])
@@ -238,7 +238,8 @@ class DocumentMenuTests(TestCase):
 
     def test_open_document_can_be_favourited_and_listing_can_share(self):
         from commonUtils.runtime.platform import OS
-        from mobile import favourites, outbound_share
+        from mobile import favourites
+        from mobile.system import outbound_share
         from services.documents.mobile_storage import document_copies
 
         app = self.app
@@ -306,7 +307,7 @@ class DocumentMenuTests(TestCase):
     def test_protected_shares_confirm_validate_and_clean_staging(self):
         from commonUtils.runtime.platform import OS
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile import outbound_share
+        from mobile.system import outbound_share
         from services.documents.storage import FileItem
 
         class RemoteFixture(LocalFiles):

@@ -26,8 +26,8 @@ import unittest
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
-from mobile import incoming_files
-from mobile.incoming_files import consume, inbox_path, start_receiving, valid_name
+from mobile.system import incoming_files
+from mobile.system.incoming_files import consume, inbox_path, start_receiving, valid_name
 from mobile_build.validation import incoming_contract as contract
 from services.documents.locations import use_shared_local, _shared_local_roots
 
@@ -149,7 +149,7 @@ class IncomingTests(unittest.TestCase):
 
     def test_partial_copy_failure_retains_ready_source_and_cleans_temporary(self):
         delivery = self.delivery()
-        with patch('mobile.incoming_files.shutil.copyfileobj', side_effect=OSError('full')):
+        with patch('mobile.system.incoming_files.shutil.copyfileobj', side_effect=OSError('full')):
             self.assertEqual(consume(self.queue, self.inbox), (0, 1))
         self.assertEqual((delivery / 'payload').read_bytes(), b'hello')
         self.assertEqual(list(self.inbox.iterdir()), [])
@@ -157,7 +157,7 @@ class IncomingTests(unittest.TestCase):
 
     def test_interrupted_publication_retries_without_a_duplicate(self):
         delivery = self.delivery()
-        with patch('mobile.incoming_files.shutil.rmtree', side_effect=OSError('interrupted')):
+        with patch('mobile.system.incoming_files.shutil.rmtree', side_effect=OSError('interrupted')):
             self.assertEqual(consume(self.queue, self.inbox), (0, 1))
         self.assertEqual(consume(self.queue, self.inbox), (1, 0))
         self.assertEqual([p.name for p in self.inbox.iterdir()], ['hello.txt'])
@@ -177,7 +177,7 @@ class IncomingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 valid_name(name)
         delivery = self.delivery(data=b'123456')
-        with patch('mobile.incoming_files.MAX_FILE', 5):
+        with patch('mobile.system.incoming_files.MAX_FILE', 5):
             self.assertEqual(consume(self.queue, self.inbox), (0, 1))
         self.assertTrue(delivery.exists())
 

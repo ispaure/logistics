@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from services.audio_output import OutputPolicy, approvals, output
-from mobile.audio_output import AudioOutput
+from mobile.system.audio_output import AudioOutput
 from mobile.preferences import Preferences
 
 SPEAKER = output('test', 'speaker', 'Built-in speaker')
@@ -632,7 +632,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.owner.unregister('broken')
 
     async def test_disposal_retries_failures_and_ignores_late_callbacks(self):
-        from mobile.audio_output import _owners
+        from mobile.system.audio_output import _owners
         broken = Mock(side_effect=[RuntimeError('pause failed'), None])
         healthy = Mock()
         self.owner.register('broken', broken)
@@ -663,7 +663,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         prompt.cancel.assert_called_once_with()
 
     async def test_constructor_releases_monitor_and_subscriptions_after_refresh_failure(self):
-        from mobile.audio_output import _owners
+        from mobile.system.audio_output import _owners
         native = Mock()
         failure = RuntimeError('refresh failed')
         owners = set(_owners)
@@ -709,7 +709,7 @@ class SpeechResumeGateTests(unittest.TestCase):
 
 class AppleRouteEventTests(unittest.TestCase):
     def test_built_in_route_can_use_its_port_type_when_uid_is_missing(self):
-        from mobile.audio_output_native import AppleOutputs
+        from mobile.system.audio_output_native import AppleOutputs
         monitor = AppleOutputs.__new__(AppleOutputs)
         speaker = NS(portType='Speaker', UID=None, portName='Internal speaker')
         bluetooth = NS(portType='BluetoothA2DPOutput', UID=None, portName='Headphones')
@@ -722,7 +722,7 @@ class AppleRouteEventTests(unittest.TestCase):
         self.assertFalse(policy.request_play({}))
 
     def make_monitor(self, center, changed, interrupted):
-        from mobile.audio_output_native import AppleOutputs
+        from mobile.system.audio_output_native import AppleOutputs
         classes = {'AVAudioSession': NS(sharedInstance=object()),
                    'NSNotificationCenter': NS(defaultCenter=center),
                    'NSOperationQueue': NS(mainQueue=object())}

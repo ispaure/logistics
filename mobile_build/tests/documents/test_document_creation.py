@@ -231,7 +231,7 @@ class DocumentCreationTests(unittest.TestCase):
         import errno
         from commonUtils.runtime.platform import OS
         from features.notebooks.notebook import Notebook
-        from mobile.incoming_files import inbox_path
+        from mobile.system.incoming_files import inbox_path
         _, picker = self.choose('Received sketch', 'Remarkable Document (.rmdoc)', local=False)
         row = next(row for row in picker.editor_picker_rows.values() if row['name'] == 'Received Files')
         self.app.loop.run_until_complete(picker.browser_editor_folder(row))
@@ -474,7 +474,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_ios_shared_root_and_collection_destinations_publish_documents(self):
         from services.documents.locations import use_shared_local, _shared_local_roots
-        from mobile.incoming_files import inbox_path
+        from mobile.system.incoming_files import inbox_path
         shared_directory = TemporaryDirectory()
         self.addCleanup(shared_directory.cleanup)
         shared = Path(shared_directory.name)
@@ -497,7 +497,7 @@ class DocumentCreationTests(unittest.TestCase):
         import toga
         from features.notes_library.notes import LIBRARY_MARKER, vault_root
         from features.rclone.localcrypt.mobile.resources import CryptFiles
-        from mobile.incoming_files import inbox_path
+        from mobile.system.incoming_files import inbox_path
         from services.documents.locations import collection_path, use_shared_local, _shared_local_roots
 
         app = self.app

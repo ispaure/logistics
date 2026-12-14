@@ -28,8 +28,8 @@ BUNDLE = 'io.github.ispaure.logisticsloadingcancelqa'
 class LoadingCancelProbe(LogisticsMobile):
     def startup(self):
         # The fixture never accepts external documents or OS share events.
-        import mobile.incoming_files
-        mobile.incoming_files.native_queues = lambda app: []
+        import mobile.system.incoming_files
+        mobile.system.incoming_files.native_queues = lambda app: []
         self.storage_root = Path(self.paths.cache) / 'synthetic-workspace'
         super().startup()
 

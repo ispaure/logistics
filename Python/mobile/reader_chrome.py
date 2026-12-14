@@ -110,7 +110,7 @@ def sync_comic_chrome(app, view, *, destination=None):
                 or getattr(widget, '_file_selection_mode', False)
                 or any(page_swipes(child) for child in widget.children))
     app.native_host.chrome.set_page_swipes(page_swipes(view), navigation=navigation)
-    from .external_display import sync as sync_external
+    from .system.external_display import sync as sync_external
     sync_external(app, select=True)
 
 

@@ -217,7 +217,7 @@ class CollectionStorageTests(unittest.TestCase):
         from services.documents.mobile_locations import _enabled, storage_reference
         from services.documents.migrations.mobile_layout import prepare_android
         from services.documents.progress_identity import local_document_path
-        from mobile.incoming_files import inbox_path
+        from mobile.system.incoming_files import inbox_path
         from mobile.local_sources import device_files
 
         self.addCleanup(_enabled.discard, self.private)

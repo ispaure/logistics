@@ -102,7 +102,7 @@ class ReaderFlowProbe(CompactReadingProbe):
             owner.toggle_private_reading_mode()
             assert owner.page_footer.widget in owner.pdf_body.children
             assert adapter.tabs_hidden()
-            from mobile.external_display import comic_canvas
+            from mobile.system.external_display import comic_canvas
             assert comic_canvas(self.body) is owner.crypt_image
             from rubicon.objc import ObjCClass
             display = self.scene_manager.external_comics

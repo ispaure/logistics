@@ -406,7 +406,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         install_keyboard(self)
         from .privacy.screen_privacy import ScreenPrivacy
         self.screen_privacy = ScreenPrivacy(self)
-        from .audio_output import for_app
+        from .system.audio_output import for_app
         for_app(self)
         self.native_host.install(self.main_window)
         from .navigation import install_destination_icons, install_apple_selection
@@ -440,7 +440,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                     self.show_documents(resume=True, destination='documents')
         self.save_workspace()
 
-        from .incoming_files import start_receiving
+        from .system.incoming_files import start_receiving
         start_receiving(self)
 
     def feature_enabled(self, name):
@@ -453,7 +453,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def acquire_awake_lease(self):
         """Provide foreground idle-sleep ownership to feature workflows."""
-        from .keep_awake import AwakeLease
+        from .system.keep_awake import AwakeLease
         return AwakeLease(self)
 
     def set_feature_enabled(self, name, value, *, refresh=True):

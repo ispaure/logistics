@@ -413,7 +413,7 @@ class SettingsNavigationTests(unittest.TestCase):
             # Native toolbar mounting has separate platform fixtures; this checks categories.
             with self.subTest(backend=backend), patch.object(type(self.app._impl), '__module__', backend), \
                     patch('mobile.android_reader_chrome.sync'), \
-                    patch('mobile.external_display.sync'):
+                    patch('mobile.system.external_display.sync'):
                 self.app.show_settings(rebuild=True)
                 nav = self.app.settings_navigation
                 self.assertIn('Appearance', nav.sections)

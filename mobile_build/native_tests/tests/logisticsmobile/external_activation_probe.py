@@ -43,7 +43,7 @@ class TVProbe(LogisticsMobile):
             from commonUtils.runtime.resources.documents import LocalDocuments
             from features.rclone.mobile.cloud import CloudClient
             from services.session_auth import ResumePassword
-            from mobile.external_display import sync, comic_canvas
+            from mobile.system.external_display import sync, comic_canvas
             assert self.preferences.values['comic_layout'] == 'auto'
             assert self.preferences.values['comic_split_wide'] == 'true'
             def png(color, width=320, height=480):

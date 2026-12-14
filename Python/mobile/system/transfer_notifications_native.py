@@ -169,7 +169,7 @@ def banner(app, notice, details):
         resources = view.getResources()
         message_id = resources.getIdentifier('snackbar_text', 'id', view.getContext().getPackageName())
         if message_id and (message := view.findViewById(message_id)) is not None:
-            from .ui.control_icons import menu_drawable
+            from ..ui.control_icons import menu_drawable
             image = menu_drawable(icon, view.getContext())
             image.setTint(message.getCurrentTextColor())
             message.setCompoundDrawablesRelative(image, None, None, None)
@@ -183,7 +183,7 @@ def banner(app, notice, details):
 
 def _ios_banner(app, text, details, icon):
     from rubicon.objc import Block, ObjCClass, objc_id
-    from .ui.control_icons import ICONS
+    from ..ui.control_icons import ICONS
 
     action = ObjCClass('UIAction').actionWithHandler(Block(lambda sender: details(), None, objc_id))
     config = ObjCClass('UIButtonConfiguration').filledButtonConfiguration()

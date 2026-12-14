@@ -14,7 +14,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 
-from ..reader_cover_display import BOOK_COVER, COMIC_COVER, native_bridge
+from ..system.reader_cover_display import BOOK_COVER, COMIC_COVER, native_bridge
 from .forms import SettingsLabel, save_boolean_switch, switch_row
 
 
@@ -45,7 +45,7 @@ def add_switch(app, box, status, key, title):
     def save(widget, **kwargs):
         if save_boolean_switch(app.preferences, widget, key, save, status):
             status.text = ''
-            from ..external_display import sync
+            from ..system.external_display import sync
             sync(app)
 
     switch.on_change = save

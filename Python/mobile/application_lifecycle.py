@@ -277,7 +277,7 @@ class HostLifecycle:
         except (AttributeError, ValueError):
             window = None
         set_window_available(window, False)
-        from .outbound_share import cancel as cancel_outbound_share
+        from .system.outbound_share import cancel as cancel_outbound_share
         cancel_outbound_share(host)
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):
             self._cancel_task(name)
@@ -400,7 +400,7 @@ class HostLifecycle:
         if not host.active_host:
             return
         # Do not retain external bitmap references after the source is trimmed.
-        from .external_display import sync as sync_external
+        from .system.external_display import sync as sync_external
         from features.books.mobile.markdown_speech import stop_markdown_speech
         from features.books.mobile.media_controls import current_panel
         playing = current_panel(host)

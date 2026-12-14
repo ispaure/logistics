@@ -22,7 +22,7 @@ from commonUtils.persistence import atomic_write_json
 from services.documents.locations import (
     _shared_local_roots, use_shared_local, switch_location, collection_path,
 )
-from mobile.incoming_files import inbox_path
+from mobile.system.incoming_files import inbox_path
 from mobile.local_sources import device_files
 
 

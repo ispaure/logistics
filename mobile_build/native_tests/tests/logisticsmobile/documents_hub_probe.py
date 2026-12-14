@@ -36,7 +36,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
 
     async def run_checks(self, app, report):
         from services.documents.locations import collection_path
-        from mobile.incoming_files import inbox_path
+        from mobile.system.incoming_files import inbox_path
         from .sync_status_probe import control_frame
         root = collection_path(self.private_root)
         (root / 'Projects/Notes/.obsidian').mkdir(parents=True, exist_ok=True)

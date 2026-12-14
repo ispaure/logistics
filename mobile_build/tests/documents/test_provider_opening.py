@@ -315,7 +315,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await operation.open(copies=copies, key='note', edit=True))
         self.assertIs(operation.session.reader, reader)
         reader.source.close.assert_not_called()
-        with patch('mobile.ios_content_background.clear'), patch('mobile.external_display.sync'):
+        with patch('mobile.ios_content_background.clear'), patch('mobile.system.external_display.sync'):
             operation.session.dispose()
             operation.session.dispose()
         reader.source.close.assert_called_once_with()

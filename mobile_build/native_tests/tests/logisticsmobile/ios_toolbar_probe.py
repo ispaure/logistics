@@ -30,8 +30,8 @@ BUNDLE = 'io.github.ispaure.logisticsduotoolbarqa'
 
 class ToolbarProbe(LogisticsMobile):
     def startup(self):
-        import mobile.incoming_files
-        mobile.incoming_files.native_queues = lambda app: []
+        import mobile.system.incoming_files
+        mobile.system.incoming_files.native_queues = lambda app: []
         self.storage_root = Path(self.paths.cache) / ('synthetic-toolbar-' + uuid4().hex)
         super().startup()
 

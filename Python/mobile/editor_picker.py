@@ -1121,7 +1121,7 @@ class EditorPicker(DestinationForm):
             # Collection roots have their own providers, just as in Workspaces.
             # In particular, iOS protects the shared Local directory itself.
             from services.documents.locations import collection_path
-            from .incoming_files import inbox_path
+            from .system.incoming_files import inbox_path
             for name, root in (('Local', collection_path(self.app.private_root)),
                                ('Received Files', inbox_path(self.app.private_root))):
                 if folder == root.name or folder.startswith(root.name + '/'):

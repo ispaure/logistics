@@ -512,7 +512,7 @@ class StorageUI:
             operation = {'copy': switch_location, 'recover': recover_location, 'wipe': wipe_destination, 'empty': start_empty_location}[action]
             def change_storage():
                 from commonUtils.persistence.publication import mutation_lock
-                from .incoming_files import inbox_path
+                from .system.incoming_files import inbox_path
                 with mutation_lock:
                     if action == 'copy':
                         inbox_path(self.private_root)

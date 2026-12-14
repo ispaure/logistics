@@ -193,7 +193,7 @@ class UXWorkflowTests(unittest.TestCase):
             native = SimpleNamespace(getResources=lambda: resources, getSupportActionBar=lambda: None)
             with patch.object(type(app._impl), '__module__', 'toga_android.app'), \
                     patch.object(app._impl, 'native', native, create=True), \
-                    patch('mobile.external_display.sync'):
+                    patch('mobile.system.external_display.sync'):
                 app.adaptive.render()
                 self.assertEqual(app.routes.body().style.width, 540)
                 # Repeated layouts must not shrink from a child content minimum.

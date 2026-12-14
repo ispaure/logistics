@@ -14,7 +14,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .forms import SettingsLabel, settings_presentation, fit_section
-from ..audio_output import for_app
+from ..system.audio_output import for_app
 
 
 def controls(app, box):

@@ -26,7 +26,7 @@ def workspaces(app):
     box.add(switch_row(app, 'Show Legacy', app.show_legacy_choice,
         'Show older folders and credentials named Legacy. Resets when the app closes.'))
     if enabled(app.preferences, 'rclone'):
-        from mobile import transfer_notification_native
+        from mobile.system import transfer_notifications_native as transfer_notification_native
         if transfer_notification_native.supported(app):
             add_transfer_notification_setting(app, box)
         from services.documents.mobile_reader_history import migration_controls
@@ -35,8 +35,8 @@ def workspaces(app):
 
 
 def add_transfer_notification_setting(app, box):
-    from mobile.transfer_notification_native import request
-    from mobile.transfer_notifications import PREFERENCE
+    from mobile.system.transfer_notifications_native import request
+    from mobile.system.transfer_notifications import PREFERENCE
 
     def change(widget, **kwargs):
         widget.enabled = False
