@@ -282,12 +282,13 @@ class FolderSourceTests(QtTestCase):
         self.browser_factory.assert_not_called()
 
     def test_remembered_names_remain_discoverable_while_credentials_are_locked(self):
-        from features.rclone import desktop_catalog, configuration, session
+        from features.rclone import desktop_catalog, session
+        from features.rclone.config import rclone_conf
         from features.rclone.declaration import _get_remote_sources
         context, package = self.root / 'Account.session', self.root / 'Account.zip'
         package.touch()
         desktop_catalog.remember(context, package, ['Books', 'Legacy-Books'])
-        self.enterContext(patch.object(configuration, 'get_rclone_config_dir', return_value=self.root))
+        self.enterContext(patch.object(rclone_conf, 'get_rclone_config_dir', return_value=self.root))
         self.enterContext(patch('services.folders.entries.get_local_folders', return_value=[]))
         self.enterContext(patch('features.rclone.localcrypt.mapping.connections', return_value=[]))
         self.enterContext(patch('features.rclone.localcrypt.connections.connections', return_value=[]))

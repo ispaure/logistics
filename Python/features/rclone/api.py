@@ -11,10 +11,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from . import configuration
+from .config import rclone_conf
 
 
 def initialize() -> None:
     """Ensure the private rclone config directory is available."""
 
-    configuration.ensure_rclone_config_dir()
+    rclone_conf.ensure_rclone_config_dir()

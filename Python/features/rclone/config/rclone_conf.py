@@ -47,14 +47,14 @@ def get_rclone_remote_names(config_path: str | Path) -> list[str]:
     """Return remote names defined in one explicit rclone config file."""
 
     config_path = Path(config_path)
-    from . import session
+    from .. import session
     loaded = session.names(config_path)
     if loaded is not None:
         return loaded
 
     if not config_path.is_file():
         if config_path.suffix == '.session':
-            from .desktop_catalog import read
+            from ..desktop_catalog import read
             record = read(config_path)
             return list(record[1]) if record is not None else []
         return []
@@ -76,7 +76,7 @@ def get_rclone_remote_names(config_path: str | Path) -> list[str]:
 def delete_config_file(config_path: str | Path) -> bool:
     """Delete one rclone .conf file if it exists."""
 
-    from .desktop_service import service
+    from ..desktop_service import service
     return bool(service.credentials.forget(Path(config_path)))
 
 
@@ -106,13 +106,13 @@ def clear_all_conf_files() -> list[Path]:
     per-credential config files. Credential ZIP packages are not touched.
     """
 
-    from .desktop_service import service
+    from ..desktop_service import service
     return service.credentials.forget()
 
 
 def get_crypt_remote_names(config_path):
     """Inspect loaded configuration metadata without opening a remote connection."""
-    from . import session
+    from .. import session
     values = session.credentials(config_path)
     if values is not None:
         return {name for name, settings in values.items() if settings.get('type') == 'crypt'}

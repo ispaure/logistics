@@ -100,7 +100,7 @@ class DesktopCredentials:
         raise TypeError('Desktop retention is selected when loading a ZIP into a saved config.')
 
     def forget(self, key=None):
-        from .configuration import get_all_conf_paths
+        from .config.rclone_conf import get_all_conf_paths
         paths = [Path(key)] if key is not None else get_all_conf_paths()
         removed, failure = [], None
         for path in paths:

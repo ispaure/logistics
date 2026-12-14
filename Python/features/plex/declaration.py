@@ -21,7 +21,7 @@ from feature_registry.contributions import (
     WorkflowContribution,
 )
 from features.plex import database, detection
-from features.rclone import configuration as rclone_configuration
+from features.rclone.config import rclone_conf
 from services.folders.managed_folders import FolderEntry
 
 
@@ -38,7 +38,7 @@ def _has_manage_pms(entry: FolderEntry) -> bool:
         return False
 
     config_path = Path(entry.remote_context)
-    remote_names = rclone_configuration.get_rclone_remote_names(config_path)
+    remote_names = rclone_conf.get_rclone_remote_names(config_path)
     return detection.has_pms_data_remote(entry.local, remote_names)
 
 

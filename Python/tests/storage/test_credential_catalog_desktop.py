@@ -21,7 +21,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from features.rclone import desktop_catalog, session, configuration
+from features.rclone import desktop_catalog, session
+from features.rclone.config import rclone_conf
 from features.rclone.desktop_credentials import DesktopCredentialLoad
 from features.rclone.desktop_service import service
 from features.rclone.credential_loading import CredentialContext
@@ -35,7 +36,7 @@ class DesktopCredentialCatalogTests(unittest.TestCase):
         self.context = self.root / 'Account.session'
         self.package = self.root / 'Account.zip'
         self.package.touch()
-        self.enterContext(patch.object(configuration, 'get_rclone_config_dir', return_value=self.root))
+        self.enterContext(patch.object(rclone_conf, 'get_rclone_config_dir', return_value=self.root))
         self.addCleanup(session.forget, self.context)
 
     def test_restart_remembers_names_and_package_but_requires_unlock(self):
@@ -64,15 +65,16 @@ class DesktopCredentialCatalogTests(unittest.TestCase):
 from pathlib import Path
 import sys
 from unittest.mock import patch
-from features.rclone import desktop_catalog, session, configuration
+from features.rclone import desktop_catalog, session
+from features.rclone.config import rclone_conf
 from features.rclone.desktop.workspace_unlock import unlock_target
 from features.rclone.desktop.remote_browser import RemoteLocation
 context, package = map(Path, sys.argv[1:])
-with patch.object(configuration, 'get_rclone_config_dir', return_value=context.parent):
+with patch.object(rclone_conf, 'get_rclone_config_dir', return_value=context.parent):
     assert desktop_catalog.contexts() == [context]
     assert session.credentials(context) is None
     assert session.package_path(context) == package
-    assert configuration.get_rclone_remote_names(context) == ['Books', 'Legacy-Books']
+    assert rclone_conf.get_rclone_remote_names(context) == ['Books', 'Legacy-Books']
     assert unlock_target(RemoteLocation(context, 'Books')) == (context, package)
 '''
         result = subprocess.run([sys.executable, '-c', script, str(self.context), str(self.package)],

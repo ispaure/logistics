@@ -20,7 +20,7 @@ from commonUtils.runtime.platform import Arch, OS, get_arch, get_os
 
 
 MANIFEST_PATH = Path(__file__).resolve().parents[1] / 'software_manifest.json'
-RCLONE_CONFIG_PATH = Path(__file__).resolve().parents[1] / 'features' / 'rclone' / 'config.ini'
+RCLONE_CONFIG_PATH = Path(__file__).resolve().parents[1] / 'features' / 'rclone' / 'config' / 'config.ini'
 
 
 def get_software(tool):

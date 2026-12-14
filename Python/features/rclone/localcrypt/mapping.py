@@ -24,7 +24,8 @@ from commonUtils.persistence import atomic_write_json
 from commonUtils.filesystem.names import filename_error
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.persistence.publication import serialize_mutation
-from features.rclone import configuration, session
+from features.rclone import session
+from features.rclone.config import rclone_conf
 
 
 def storage_root():
@@ -70,7 +71,7 @@ class Connection:
 
     @property
     def context(self):
-        return configuration.get_credential_config_path(self.package).with_suffix('.session')
+        return rclone_conf.get_credential_config_path(self.package).with_suffix('.session')
 
     @property
     def data(self):

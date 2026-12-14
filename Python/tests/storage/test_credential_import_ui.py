@@ -20,7 +20,8 @@ from zipfile import ZipFile
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.rclone import credentials, configuration, session
+from features.rclone import credentials, session
+from features.rclone.config import rclone_conf
 from features.rclone.desktop.page import RclonePage
 from features.rclone.desktop.credential_unlock import CredentialUnlockDialog, choose_credential_retention
 
@@ -28,7 +29,7 @@ from features.rclone.desktop.credential_unlock import CredentialUnlockDialog, ch
 class CredentialImportTests(QtTestCase):
     def test_change_password_requires_matching_confirmation_before_dispatch(self):
         path = credentials.import_credential_package(self.make_zip())
-        context = configuration.get_credential_config_path(path).with_suffix('.session')
+        context = rclone_conf.get_credential_config_path(path).with_suffix('.session')
         session.remember(context, {'Fixture': {'type': 'local'}}, state_password='old', state_identity='a' * 64)
         page = self.page()
         self.assertTrue(page.change_password_button.isEnabled())
@@ -48,7 +49,7 @@ class CredentialImportTests(QtTestCase):
         settings = SimpleNamespace(path_logistics_remote_cred=self.packages)
         self.enterContext(patch.object(credentials.config, 'LogisticsConfig', return_value=settings))
         self.enterContext(patch.object(credentials, 'get_credential_package_directories', return_value=(self.packages,)))
-        self.enterContext(patch.object(configuration, 'get_rclone_config_dir', return_value=self.configs))
+        self.enterContext(patch.object(rclone_conf, 'get_rclone_config_dir', return_value=self.configs))
         self.addCleanup(lambda: [session.forget(path) for path in session.paths()])
 
     def make_zip(self, name='Account.zip', content='encrypted fixture is validated on unlock'):

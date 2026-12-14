@@ -19,7 +19,7 @@ from commonUtils.filesystem import files
 from commonUtils import ui
 from commonUtils.runtime.diagnostics import print_debug_msg
 
-from . import configuration
+from .config import rclone_conf
 from .diagnostics import report_failure
 
 
@@ -54,7 +54,7 @@ def get_loaded_credential_config_paths() -> list[Path]:
     # Generated configs remain usable after the original ZIP is moved away.
     from . import session, desktop_catalog
     from .desktop_smb import is_server_context
-    saved = configuration.get_all_conf_paths()
+    saved = rclone_conf.get_all_conf_paths()
     active = [path for path in session.paths() if not is_server_context(path)]
     locked = [path for path in desktop_catalog.contexts()
               if path not in active and path.with_suffix('.conf') not in saved]
@@ -71,7 +71,7 @@ def load_remote_from_zip_to_config(zip_path: str | Path, zip_pw: str, *, remembe
     zip_path = Path(zip_path)
     from .desktop_service import service
     from .desktop_credentials import DesktopCredentialLoad
-    config_path = configuration.get_credential_config_path(zip_path)
+    config_path = rclone_conf.get_credential_config_path(zip_path)
     if not remember:
         config_path = config_path.with_suffix('.session')
     try:

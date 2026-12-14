@@ -17,7 +17,8 @@ from commonUtils.ui import pyside
 from commonUtils.ui.appearance.status_line import StatusLine
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
-from features.rclone import configuration, credentials
+from features.rclone import credentials
+from features.rclone.config import rclone_conf
 
 from .credential_panels import CredentialPanels
 
@@ -149,7 +150,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
             except (OSError, ValueError) as failure:
                 error = str(failure)
             else:
-                self.config_directory.setText(str(configuration.get_rclone_config_dir()))
+                self.config_directory.setText(str(rclone_conf.get_rclone_config_dir()))
                 self.package_directory.setText(str(directory))
                 self.status_label.setText(message)
         elif not error:
@@ -176,7 +177,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         names = Counter(package.name_without_ext.casefold() for package in packages)
 
         for row, package in enumerate(packages):
-            config_path = configuration.get_credential_config_path(
+            config_path = rclone_conf.get_credential_config_path(
                 package.path
             )
 
@@ -263,7 +264,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.loaded_status.setText('Session-Only' if is_session else ('Persistent save' if is_loaded else 'Locked'))
         self.remove_button.setEnabled(is_loaded or remembered is not None)
 
-        remote_names = configuration.get_rclone_remote_names(config_path)
+        remote_names = rclone_conf.get_rclone_remote_names(config_path)
         from ui_toolkit.qt.workspace_visibility import workspace_visibility
         shown = workspace_visibility().filter(remote_names, workspace=lambda name: name)
 
@@ -298,7 +299,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         if package is None:
             return
         from features.rclone.desktop_service import service
-        path = configuration.get_credential_config_path(package.path).with_suffix('.session')
+        path = rclone_conf.get_credential_config_path(package.path).with_suffix('.session')
         if self._prepare_lock([path]):
             service.credentials.lock(path)
             self.refresh(message='Package session locked. Saved credentials and ZIP were kept.')
@@ -308,11 +309,11 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.clear_sessions_button.setEnabled(bool(session.paths()))
         package = self._get_selected_package()
         unlocked = package is not None and session.names(
-            configuration.get_credential_config_path(package.path).with_suffix('.session')) is not None
+            rclone_conf.get_credential_config_path(package.path).with_suffix('.session')) is not None
         self.lock_button.setEnabled(unlocked)
         self.lock_button.setVisible(unlocked)
-        self.change_password_button.setEnabled(package is not None and (unlocked or configuration.get_credential_config_path(package.path).is_file()))
-        saved = bool(configuration.get_all_conf_paths())
+        self.change_password_button.setEnabled(package is not None and (unlocked or rclone_conf.get_credential_config_path(package.path).is_file()))
+        saved = bool(rclone_conf.get_all_conf_paths())
         self.clear_all_button.setEnabled(saved)
         from features.rclone import desktop_catalog
         known = bool(desktop_catalog.contexts())
@@ -328,7 +329,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         return current.data(pyside.Qt.ItemDataRole.UserRole)
 
     def _selected_config_path(self, package):
-        path = configuration.get_credential_config_path(package.path)
+        path = rclone_conf.get_credential_config_path(package.path)
         from features.rclone import session
         prefer_disk = self._active_modes.get(package.path, session.names(path.with_suffix('.session')) is None)
         from features.rclone import desktop_catalog
@@ -388,7 +389,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
             return
         from .credential_unlock import choose_credential_retention
         remember = choose_credential_retention(package.path,
-            configuration.get_credential_config_path(package.path), self)
+            rclone_conf.get_credential_config_path(package.path), self)
         if remember is not None:
             self._load_selected_credentials(remember=remember)
 
@@ -418,7 +419,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         from features.rclone.desktop_service import service
         from features.rclone.desktop_credentials import DesktopCredentialLoad
         from features.rclone.credential_loading import CredentialContext
-        config_path = configuration.get_credential_config_path(package.path)
+        config_path = rclone_conf.get_credential_config_path(package.path)
         if not self._prepare_lock([config_path, config_path.with_suffix('.session')]):
             return
         self._loading_package = package, remember, config_path
@@ -548,7 +549,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
             return
 
         from features.rclone import session
-        disk_path = configuration.get_credential_config_path(package.path)
+        disk_path = rclone_conf.get_credential_config_path(package.path)
         from features.rclone import desktop_catalog
         paths = [path for path in (disk_path, disk_path.with_suffix('.session'))
                  if path.is_file() or session.names(path) is not None
@@ -583,13 +584,13 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         ))
 
     def _clear_all_configs(self):
-        config_paths = configuration.get_all_conf_paths()
+        config_paths = rclone_conf.get_all_conf_paths()
 
         if not config_paths:
             self._refresh_clear_all_state()
             return
 
-        config_directory = configuration.get_rclone_config_dir()
+        config_directory = rclone_conf.get_rclone_config_dir()
 
         confirmed = ui.display_msg_box_ok_cancel(
             'Clear All rclone Configs',

@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import patch
 from commonUtils.archives.zip_access import open_archive
 from commonUtils.integrations.wrappers.cmdShellWrapper import CommandResult
-from features.rclone import configuration
+from features.rclone.config import rclone_conf
 from features.rclone import credentials
 from features.rclone import session
 from features.rclone.transfers import sync
@@ -38,11 +38,11 @@ class RcloneSessionTests(unittest.TestCase):
             with open_archive(package, 'w', password='synthetic-zip-password') as archive:
                 archive.writestr('remote.txt', '[Dépôt.alpha+user@example]\ntype=local\n')
                 archive.writestr('private.txt', '[Synthetic]\ntype=webdav\nurl=https://example.invalid\npass=synthetic-secret\n')
-            with patch.object(configuration, 'get_credential_config_path', return_value=config_path), \
+            with patch.object(rclone_conf, 'get_credential_config_path', return_value=config_path), \
                  patch('commonUtils.formats.zipType.ZIPFile.extract', side_effect=AssertionError('Session must not extract')):
                 self.assertTrue(credentials.load_remote_from_zip_to_config(package, 'synthetic-zip-password', remember=False))
             context = config_path.with_suffix('.session')
-            self.assertEqual(configuration.get_rclone_remote_names(context), ['Dépôt.alpha+user@example', 'Synthetic'])
+            self.assertEqual(rclone_conf.get_rclone_remote_names(context), ['Dépôt.alpha+user@example', 'Synthetic'])
             self.assertEqual(set(root.iterdir()), {package, root / 'Accounts.session.json'})
             with patch.object(sync.cmdShellWrapper, 'run_command', return_value=CommandResult(0)) as run:
                 self.assertTrue(sync.rclone_sync('Synthetic:folder', root / 'local', config_path=context,
@@ -53,7 +53,7 @@ class RcloneSessionTests(unittest.TestCase):
             self.assertIn('synthetic-secret', environment.values())
             self.assertIn(session.NULL_CONFIG, arguments)
             self.assertNotIn('RCLONE_CONFIG_SYNTHETIC_PASS', os.environ)
-            self.assertTrue(configuration.delete_config_file(context))
+            self.assertTrue(rclone_conf.delete_config_file(context))
             with self.assertRaisesRegex(ValueError, 'session has ended'):
                 sync.rclone_sync('Synthetic:', root / 'local', config_path=context, executable_path='fixture-rclone')
 
@@ -81,7 +81,7 @@ class RcloneSessionTests(unittest.TestCase):
             config_path.write_text('saved config remains')
             with open_archive(package, 'w', password='synthetic-password') as archive:
                 archive.writestr('remote.txt', '[Fixture]\ntype=local\n')
-            with patch.object(configuration, 'get_credential_config_path', return_value=config_path), \
+            with patch.object(rclone_conf, 'get_credential_config_path', return_value=config_path), \
                  patch.object(credentials.ui, 'display_msg_box_ok'):
                 self.assertTrue(credentials.load_remote_from_zip_to_config(package, 'synthetic-password', remember=False))
                 self.assertFalse(credentials.load_remote_from_zip_to_config(package, 'wrong', remember=False))
@@ -121,7 +121,7 @@ class RcloneCredentialScreenTests(unittest.TestCase):
             saved = root / 'Accounts.conf'
             saved.write_text('[Existing]\ntype=local\n')
             with patch.object(credentials, 'get_logistics_remote_credentials_zip_lst', return_value=[File(package)]), \
-                 patch.object(configuration, 'get_rclone_config_dir', return_value=root), \
+                 patch.object(rclone_conf, 'get_rclone_config_dir', return_value=root), \
                  patch.object(session, 'read_package', side_effect=slow_read), \
                  patch.object(credentials.ui, 'display_msg_box_ok') as popup:
                 page = RclonePage()
@@ -172,7 +172,7 @@ class RcloneCredentialScreenTests(unittest.TestCase):
                 archive.writestr('Fixture.txt', '[Fixture]\ntype=local\n')
             with patch.object(credentials, 'get_logistics_remote_credentials_zip_lst', return_value=[File(package)]), \
                  patch.object(credentials.config, 'LogisticsConfig', return_value=SimpleNamespace(temp_path=root / 'work', path_logistics_remote_cred=root)), \
-                 patch.object(configuration, 'get_rclone_config_dir', return_value=root):
+                 patch.object(rclone_conf, 'get_rclone_config_dir', return_value=root):
                 page = RclonePage()
                 try:
                     self._wait_for_load(page, app)

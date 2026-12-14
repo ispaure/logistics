@@ -81,7 +81,7 @@ def _digest(value):
 
 
 def contexts():
-    from .configuration import get_rclone_config_dir
+    from .config.rclone_conf import get_rclone_config_dir
     return [path.with_suffix('') for path in sorted(get_rclone_config_dir().glob('*.session.json'))
             if read(path.with_suffix('')) is not None]
 

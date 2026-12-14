@@ -350,7 +350,7 @@ class RemoteBrowserTests(QtTestCase):
         self.assertEqual(direct_kind('large.cbz', 1024**3), 'archive')
 
     def test_forgetting_saved_config_revokes_its_in_memory_snapshot(self):
-        from features.rclone import configuration
+        from features.rclone.config import rclone_conf
         with TemporaryDirectory() as folder:
             root = Path(folder)
             config = root / 'account.conf'
@@ -358,7 +358,7 @@ class RemoteBrowserTests(QtTestCase):
             provider = RemoteResources(config, 'Files', binary=self.binary)
             self.addCleanup(provider.close)
             self.assertIsNotNone(session.credentials(provider.context))
-            self.assertTrue(configuration.delete_config_file(config))
+            self.assertTrue(rclone_conf.delete_config_file(config))
             self.assertIsNone(session.credentials(provider.context))
             with self.assertRaisesRegex(ValueError, 'Credentials'):
                 provider.list()

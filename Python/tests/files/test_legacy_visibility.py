@@ -146,7 +146,7 @@ class DesktopListTests(unittest.TestCase):
             visibility.set_show_legacy(show)
             with patch('features.rclone.credentials.get_loaded_credential_config_paths',
                        return_value=[Path(name + '.conf') for name in remotes]), \
-                 patch('features.rclone.configuration.get_rclone_remote_names',
+                 patch('features.rclone.config.rclone_conf.get_rclone_remote_names',
                        side_effect=lambda config: remotes[Path(config).stem]), \
                  patch('features.rclone.desktop_smb.records', return_value=[]), \
                  patch.object(qt.QInputDialog, 'getItem', return_value=('', False)) as ask:

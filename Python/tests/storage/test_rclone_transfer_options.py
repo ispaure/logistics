@@ -31,7 +31,7 @@ from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from services.protected_vault import ProtectedVault
 assert not any(name.startswith(('PySide', 'toga', 'mobile.app.application',
-    'mobile.documents.providers.provider_ui', 'features.rclone.configuration', 'config')) for name in sys.modules)
+    'mobile.documents.providers.provider_ui', 'features.rclone.config.rclone_conf', 'config')) for name in sys.modules)
 '''
         result = subprocess.run([sys.executable, '-c', code],
             env=dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[2])),
@@ -51,7 +51,7 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile.app.application',
 import sys
 from features.rclone.transfers.transfer_options import TransferOptions
 assert TransferOptions().copy_links
-assert not any(name.startswith(('PySide', 'toga', 'rubicon', 'features.rclone.configuration', 'config'))
+assert not any(name.startswith(('PySide', 'toga', 'rubicon', 'features.rclone.config.rclone_conf', 'config'))
                for name in sys.modules)
 '''
         result = subprocess.run([sys.executable, '-c', code],

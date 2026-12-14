@@ -31,7 +31,7 @@ class ArchiveCredentialsTests(unittest.TestCase):
             source, output = root / 'credentials.zip', root / 'credentials.conf'
             self.package(source)
             before = source.read_bytes()
-            with patch.object(credentials.configuration, 'get_credential_config_path', return_value=output), patch(
+            with patch.object(credentials.rclone_conf, 'get_credential_config_path', return_value=output), patch(
                     'commonUtils.formats.zipType.ZIPFile.extract', side_effect=AssertionError('Must not extract')):
                 self.assertTrue(credentials.load_remote_from_zip_to_config(source, 'test-only-password'))
             self.assertEqual(output.read_text().strip(), '[TestRemote]\ntype = local')
@@ -45,7 +45,7 @@ class ArchiveCredentialsTests(unittest.TestCase):
             self.package(source)
             output.write_bytes(b'original config')
             before = source.read_bytes()
-            with patch.object(credentials.configuration, 'get_credential_config_path', return_value=output), patch(
+            with patch.object(credentials.rclone_conf, 'get_credential_config_path', return_value=output), patch(
                     'commonUtils.persistence.atomic_write_bytes', side_effect=OSError('Fixture failure')), patch.object(
                     credentials.ui, 'display_msg_box_ok'):
                 self.assertFalse(credentials.load_remote_from_zip_to_config(source, 'test-only-password'))
@@ -60,7 +60,7 @@ class ArchiveCredentialsTests(unittest.TestCase):
             self.package(source)
             output.write_text('existing config')
             before = source.read_bytes()
-            with patch.object(credentials.configuration, 'get_credential_config_path', return_value=output), patch.object(
+            with patch.object(credentials.rclone_conf, 'get_credential_config_path', return_value=output), patch.object(
                     credentials.ui, 'display_msg_box_ok') as message:
                 self.assertFalse(credentials.load_remote_from_zip_to_config(source, 'test-only-wrong'))
             message.assert_called_once()

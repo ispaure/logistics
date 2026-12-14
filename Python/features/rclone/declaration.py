@@ -20,7 +20,8 @@ from feature_registry.contributions import (
     UIAction,
     WorkflowContribution,
 )
-from features.rclone import actions, configuration, credentials
+from features.rclone import actions, credentials
+from features.rclone.config import rclone_conf
 from services.folders.managed_folders import FolderEntry
 
 
@@ -147,10 +148,10 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
         sources.append(RemoteFolderSource(
             name=config_path.stem + ((' (session)' if session.names(config_path) is not None else ' (locked)')
                                      if config_path.suffix == '.session' else ''),
-            get_remote_names=lambda config_path=config_path: configuration.get_rclone_remote_names(config_path),
+            get_remote_names=lambda config_path=config_path: rclone_conf.get_rclone_remote_names(config_path),
             context=config_path,
             get_local_folders=lambda folders=folders: folders,
-            get_encrypted_remote_names=lambda path=config_path: configuration.get_crypt_remote_names(path)))
+            get_encrypted_remote_names=lambda path=config_path: rclone_conf.get_crypt_remote_names(path)))
     from .desktop_smb import records
     for server in records():
         sources.append(RemoteFolderSource(
@@ -246,6 +247,6 @@ def declare() -> Feature:
             SettingsContribution('Push exclusions', 'push_exclusions', create_push_settings, order=15, scope='personal'),
             SettingsContribution(
                 'Software downloads', 'software_downloads', create_software_settings,
-                config_files=(Path(__file__).with_name('config.ini'),), order=20)
+                config_files=(Path(__file__).with_name('config') / 'config.ini',), order=20)
         ]
     )

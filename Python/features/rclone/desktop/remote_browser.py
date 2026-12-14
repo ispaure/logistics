@@ -296,13 +296,14 @@ def open_remote(config, remote, parent=None, directory='', *, package=None):
 
 
 def choose_remote(parent=None):
-    from features.rclone import credentials, configuration
+    from features.rclone import credentials
+    from features.rclone.config import rclone_conf
     from features.rclone.desktop_smb import records
     from ui_toolkit.qt.workspace_visibility import workspace_visibility
     visibility = workspace_visibility()
     choices = {}
     for config in credentials.get_loaded_credential_config_paths():
-        for remote in configuration.get_rclone_remote_names(config):
+        for remote in rclone_conf.get_rclone_remote_names(config):
             # Legacy credentials and remotes follow Settings → Workspaces → Show Legacy.
             if visibility.visible(credential=config.stem, workspace=remote):
                 choices[f'{config.stem} / {remote} ({config.suffix[1:]})'] = config, remote

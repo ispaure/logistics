@@ -56,7 +56,7 @@ class FuseTests(unittest.TestCase):
             ('features.fuse.mounts.log', {}),
             ('features.fuse.mounts.get_remote_mount_path', {'return_value': self.mount_path}),
             ('features.fuse.mounts.executable.ensure_rclone', {'return_value': self.executable}),
-            ('features.fuse.mounts.configuration.get_rclone_remote_names', {'return_value': ['Mount']}),
+            ('features.fuse.mounts.rclone_conf.get_rclone_remote_names', {'return_value': ['Mount']}),
         ):
             patcher = patch(target, **options)
             patcher.start()

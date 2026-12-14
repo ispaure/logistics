@@ -46,7 +46,7 @@ class LocalCryptConstructionTests(TestCase):
                        'Cloud': {'type': 'local'}}
         self.children, self.caches = [], []
         self.before = set(session.paths())
-        self.enterContext(patch.object(local_crypt.configuration, 'get_rclone_config_dir', return_value=self.root))
+        self.enterContext(patch.object(local_crypt.rclone_conf, 'get_rclone_config_dir', return_value=self.root))
         self.enterContext(patch('features.rclone.storage.install_local_storage_policy'))
         remember, cache = session.remember, local_crypt.PrivateReadCache
         def track_child(context, values, **options):

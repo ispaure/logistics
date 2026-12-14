@@ -159,7 +159,7 @@ class SoftwareTests(QtTestCase):
         repo = Path(__file__).resolve().parents[3]
         manifest = json.loads((repo / 'Python/software_manifest.json').read_text())['rclone']
         settings = configparser.ConfigParser()
-        settings.read(repo / 'Python/features/rclone/config.ini')
+        settings.read(repo / 'Python/features/rclone/config/config.ini')
         for platform, values in manifest.items():
             for key in ('version', 'url', 'path', 'archive_member', 'sha256', 'installed_sha256'):
                 self.assertEqual(settings[platform][key + '_str'], values[key])
@@ -240,11 +240,12 @@ class SoftwareTests(QtTestCase):
             self.assertFalse(destination.exists())
 
     def test_existing_configs_do_not_require_credential_zips(self):
-        from features.rclone import configuration, credentials
+        from features.rclone import credentials
+        from features.rclone.config import rclone_conf
         with TemporaryDirectory() as root:
             path = Path(root) / 'Personal.conf'
             path.write_text('[Media]\ntype=local\n')
-            with patch.object(configuration, 'get_rclone_config_dir', return_value=Path(root)), patch.object(credentials.config, 'LogisticsConfig', side_effect=AssertionError('ZIP discovery must not run')):
+            with patch.object(rclone_conf, 'get_rclone_config_dir', return_value=Path(root)), patch.object(credentials.config, 'LogisticsConfig', side_effect=AssertionError('ZIP discovery must not run')):
                 self.assertEqual(credentials.get_loaded_credential_config_paths(), [path])
 
     def test_declining_fuse_installer_does_not_launch_it(self):

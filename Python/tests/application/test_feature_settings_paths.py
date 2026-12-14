@@ -26,7 +26,7 @@ DEFAULTS = (
     ('links/config/config.ini', 'features/links/config.ini'),
     ('lm/config/config.ini', 'features/lm/config.ini'),
     ('notebooks/config/config.ini', 'features/notebooks/config.ini'),
-    ('rclone/config.ini', 'features/rclone/config.ini'),
+    ('rclone/config/config.ini', 'features/rclone/config.ini'),
     ('smart_home/config/config.ini', 'features/smart_home/config.ini'),
     ('system_tools/config/config.ini', 'features/system_tools/config.ini'),
     ('text_editor/config/config.ini', 'features/text_editor/config.ini'),

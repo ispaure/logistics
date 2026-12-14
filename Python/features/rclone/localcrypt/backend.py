@@ -24,7 +24,8 @@ from commonUtils.runtime.streams import copy_stream
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.persistence.publication import mutation_lock, rename_exclusive, serialize_mutation
-from features.rclone import configuration, executable, session
+from features.rclone import executable, session
+from features.rclone.config import rclone_conf
 from .mapping import guard_ciphertext_path, is_linked, unlock, validate_ciphertext_tree
 from .read_cache import PrivateReadCache
 from .transport import CryptCommand
@@ -46,7 +47,7 @@ class LocalCryptFolder:
 
 
 class CryptResources(CryptNoteLookup, LocalFiles):
-    """Generic reader storage backed by a RAM-only crypt-to-local configuration."""
+    """Generic reader storage backed by a RAM-only crypt-to-local rclone_conf."""
     private = True
     session_only = True  # Desktop LocalCrypt always owns a memory-only credential context.
     max_text = 8 * 1024 * 1024
@@ -70,7 +71,7 @@ class CryptResources(CryptNoteLookup, LocalFiles):
         from features.rclone.storage import install_local_storage_policy
         install_local_storage_policy(item.root)
         self.storage_id = str(item.data.resolve())
-        self.context = configuration.get_rclone_config_dir() / ('private-' + uuid4().hex + '.session')
+        self.context = rclone_conf.get_rclone_config_dir() / ('private-' + uuid4().hex + '.session')
         settings = dict(values[item.remote])
         settings['remote'] = str(item.data.resolve(strict=True))
         self.storage_namespace = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()

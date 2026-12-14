@@ -250,7 +250,7 @@ from features.video.progress import VideoProgress
 package, root, context, cache, binary = map(Path, sys.argv[1:6])
 identity, movie = sys.argv[6:]
 password = 'synthetic-package-password'
-with patch.object(backend.configuration, 'get_credential_config_path', return_value=context.with_suffix('.conf')):
+with patch.object(backend.rclone_conf, 'get_credential_config_path', return_value=context.with_suffix('.conf')):
     item = Connection(package, 'Secret', root)
     session.remember(item.context, session.read_package(package, password), package_path=package,
                      state_password=password, state_identity=identity)

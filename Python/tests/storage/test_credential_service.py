@@ -115,11 +115,11 @@ class CredentialServiceTests(unittest.TestCase):
         self.assertFalse(config.exists())
 
     def test_forget_all_saved_configs_keeps_session_only_credentials(self):
-        from features.rclone import configuration
+        from features.rclone.config import rclone_conf
         config = self.root / 'Account.conf'
         config.write_text('[Files]\ntype = local\n')
         session.remember(self.key, {'Files': {'type': 'local'}})
-        with patch.object(configuration, 'get_rclone_config_dir', return_value=self.root):
+        with patch.object(rclone_conf, 'get_rclone_config_dir', return_value=self.root):
             self.assertEqual(self.service.forget(), [config])
         self.assertEqual(session.names(self.key), ['Files'])
 

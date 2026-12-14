@@ -93,7 +93,7 @@ class CredentialDiscoveryTests(unittest.TestCase):
                 self.assertEqual(credentials.get_logistics_remote_credentials_zip_lst(), [])
 
     def test_all_package_locations_use_zip_names_and_find_existing_configs(self):
-        from features.rclone import configuration
+        from features.rclone.config import rclone_conf
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             config_dir = root / 'configs'
@@ -102,10 +102,10 @@ class CredentialDiscoveryTests(unittest.TestCase):
             existing.write_text('[fixture]\n')
             packages = [root / location / 'Personal.account.zip'
                         for location in ('checkout/Credentials/rclone', 'dropbox', 'checkout/Credentials/rclone/nested')]
-            with patch.object(configuration, 'get_rclone_config_dir', return_value=config_dir):
+            with patch.object(rclone_conf, 'get_rclone_config_dir', return_value=config_dir):
                 for package in packages:
-                    config_path = configuration.get_credential_config_path(package)
+                    config_path = rclone_conf.get_credential_config_path(package)
                     self.assertEqual(config_path, existing)
                     self.assertTrue(config_path.is_file())
-                self.assertEqual(configuration.get_credential_config_path(root / 'Other.zip'),
+                self.assertEqual(rclone_conf.get_credential_config_path(root / 'Other.zip'),
                                  config_dir / 'Other.conf')

@@ -74,7 +74,7 @@ class CredentialRevocationTests(QtTestCase):
                     archive.writestr('plain.txt', '[Plain]\ntype=local\n')
                 for remember in (False, True):
                     with self.subTest(mixed=mixed, remember=remember), \
-                         patch.object(credentials.configuration, 'get_credential_config_path', return_value=config), \
+                         patch.object(credentials.rclone_conf, 'get_credential_config_path', return_value=config), \
                          patch.object(credentials.ui, 'display_msg_box_ok'), \
                          patch('commonUtils.formats.zipType.ZIPFile.extract') as extract:
                         before = package.read_bytes()

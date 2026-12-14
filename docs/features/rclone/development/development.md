@@ -28,6 +28,10 @@ python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_im
 | Online listings and readers | [Remote browsing](remote-browsing.md) |
 
 Desktop `declaration.py` registers sources, actions and settings.
+`config/config.ini` holds the download-version defaults shown under
+**Settings → Features → rclone** (personal overrides keep
+`configuration/features/rclone/config.ini`); `config/rclone_conf.py` owns
+rclone's own config folder (`~/.config/rclone`) and its `.conf` files.
 `services/personal_paths.py:get_marc_dropbox_root()` keeps the historical Windows B-drive and
 home-directory fallback that desktop credential discovery uses.
 Update `mobile_sources.json` when adding imports needed in the mobile build.

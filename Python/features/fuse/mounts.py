@@ -23,7 +23,8 @@ import config
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 
-from features.rclone import configuration, executable
+from features.rclone import executable
+from features.rclone.config import rclone_conf
 from .bindings import MountBinding, MountBindings
 
 bindings = MountBindings()
@@ -157,7 +158,7 @@ def mount_remote(
         )
         return False
 
-    if remote_name not in configuration.get_rclone_remote_names(config_path):
+    if remote_name not in rclone_conf.get_rclone_remote_names(config_path):
         log(Severity.ERROR, 'mount_remote', f'No rclone remote named "{remote_name}" is configured')
         return False
 
@@ -354,7 +355,7 @@ def ensure_remote_mounted(
 def get_rclone_remote_mount_paths(config_path: str | Path) -> list[str]:
     """Return expected mount paths for supported remotes in one config."""
 
-    remote_names = configuration.get_rclone_remote_names(config_path)
+    remote_names = rclone_conf.get_rclone_remote_names(config_path)
 
     mount_paths = []
 
