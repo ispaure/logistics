@@ -11,10 +11,10 @@ from urllib.parse import urlsplit
 
 from PySide6.QtCore import QUrl
 from features.ide.projects.registrations import Project, ProjectStore
-from ..changes import file_change
-from ..domain import base_url
-from ..project_tools import EDIT_TOOL, MAX_FILE_BYTES, TOOLS, ProjectTools, project_snapshot
-from ..screenshots import MAX_IMAGE_INPUT, MAX_IMAGES, decode_image_file, encode_screenshot
+from ..agent.changes import file_change
+from ..conversations.records import base_url
+from ..agent.project_tools import EDIT_TOOL, MAX_FILE_BYTES, TOOLS, ProjectTools, project_snapshot
+from ..conversations.screenshots import MAX_IMAGE_INPUT, MAX_IMAGES, decode_image_file, encode_screenshot
 from .files import Denied, ScopedFiles, relative_path
 
 

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import json
-from .domain import MAX_TEXT
+from ..conversations.records import MAX_TEXT
 from commonUtils.runtime.streams.sse import SSEDataDecoder, SSERecordLimit
 
 

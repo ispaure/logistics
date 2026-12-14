@@ -19,10 +19,10 @@ from threading import Thread
 import unittest
 from unittest.mock import MagicMock, patch
 
-from features.lm.domain import build_request, message
-from features.lm.mobile.storage import ChatStore, DEFAULT_SETTINGS, export_chat
+from features.lm.conversations.records import build_request, message
+from features.lm.conversations.mobile.storage import ChatStore, DEFAULT_SETTINGS, export_chat
 from features.lm.mobile.chat_fixture import fixture_server
-from features.lm.mobile.transport import ChatClient, ChatCancelled, mobile_api_url
+from features.lm.generation.mobile.transport import ChatClient, ChatCancelled, mobile_api_url
 
 
 class MobileChatTests(unittest.TestCase):

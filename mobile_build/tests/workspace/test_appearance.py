@@ -16,7 +16,7 @@ import unittest
 from commonUtils.ui.appearance.colors import contrast_ratio
 from mobile.ui.palette import LIGHT, DARK, argb, themed_chapter, css_variables
 from mobile.ui.markdown_preview import markdown_preview
-from features.lm.mobile.presentation import transcript_document
+from features.lm.conversations.mobile.presentation import transcript_document
 
 
 class AppearanceTests(unittest.TestCase):

@@ -18,8 +18,8 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
-from features.lm.project_tools import ProjectTools, MAX_FILE_BYTES, TOOLS
-from features.lm.domain import build_request, conversation, message, validate_conversation
+from features.lm.agent.project_tools import ProjectTools, MAX_FILE_BYTES, TOOLS
+from features.lm.conversations.records import build_request, conversation, message, validate_conversation
 
 
 class ProjectToolTests(unittest.TestCase):

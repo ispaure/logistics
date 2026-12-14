@@ -124,7 +124,7 @@ open lives in `ui_toolkit/qt/`.
 | New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
 | Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
 | Image compression, EXIF comments | `features/images/processing/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
-| LM profiles | `features/lm/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
+| LM profiles | `features/lm/generation/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
 | Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
 | Neural view | `features/notes_library/neural_view/desktop/page.py:NeuralViewPage` | notes_library | Notes Library → Files → Open Neural view (a page in the document tab) |
 | Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |

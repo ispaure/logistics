@@ -12,7 +12,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .domain import build_request
+from ..conversations.records import build_request
 
 
 @dataclass(frozen=True)

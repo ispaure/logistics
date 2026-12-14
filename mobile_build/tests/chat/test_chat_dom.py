@@ -20,8 +20,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
-from features.lm.domain import message
-from features.lm.mobile.presentation import transcript_document, transcript_entries, transcript_update
+from features.lm.conversations.records import message
+from features.lm.conversations.mobile.presentation import transcript_document, transcript_entries, transcript_update
 from mobile.ui.palette import css_variables, eink_script, set_eink_enabled
 
 NODE = os.environ.get('LOGISTICS_NODE') or shutil.which('node')

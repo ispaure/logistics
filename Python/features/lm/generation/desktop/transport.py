@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from .domain import MAX_TEXT, base_url
+from ...conversations.records import MAX_TEXT, base_url
 
 
 def rejection_hint(body):
@@ -40,7 +40,7 @@ def rejection_hint(body):
     return ''
 
 
-from .streaming import StreamDecoder, ToolAccessDenied, response_reasoning
+from ..streaming import StreamDecoder, ToolAccessDenied, response_reasoning
 
 
 class Client(QObject):
@@ -66,7 +66,7 @@ class Client(QObject):
         if timeout_ms is None:
             from commonUtils.configuration.settings import get_setting
             seconds = get_setting('Connection', 'timeout_seconds_int', 180,
-                                  path=Path(__file__).with_name('config') / 'config.ini', minimum=5, maximum=3600)
+                                  path=Path(__file__).parents[2] / 'config' / 'config.ini', minimum=5, maximum=3600)
             timeout_ms = seconds * 1000
         self.timeout_ms = timeout_ms
         self.timeout = QTimer(self)

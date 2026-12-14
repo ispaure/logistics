@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
-from features.lm.mobile.storage import ChatStore
+from features.lm.conversations.mobile.storage import ChatStore
 from mobile_build.tests.support.chat import wait_for_chat_writes
 
 
@@ -42,8 +42,8 @@ class DeferredChatTests(IsolatedAsyncioTestCase):
                 raise result
 
     async def test_fifty_draft_changes_publish_one_latest_record(self):
-        from features.lm.mobile.storage import atomic_write_bytes
-        with patch('features.lm.mobile.storage.atomic_write_bytes', wraps=atomic_write_bytes) as write:
+        from features.lm.conversations.mobile.storage import atomic_write_bytes
+        with patch('features.lm.conversations.mobile.storage.atomic_write_bytes', wraps=atomic_write_bytes) as write:
             for index in range(50):
                 self.data['draft'] = str(index)
                 self.store.queue_save(self.data, asyncio.get_running_loop())

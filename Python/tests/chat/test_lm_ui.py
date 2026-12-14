@@ -24,10 +24,10 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
-from features.lm.domain import conversation, message
+from features.lm.conversations.records import conversation, message
 from features.lm.desktop.page import LMPage
-from features.lm.desktop.profiles import ProfilesDialog
-from features.lm.storage import Store
+from features.lm.generation.desktop.profiles import ProfilesDialog
+from features.lm.conversations.storage import Store
 
 
 SETTINGS = dict(context_tokens=8192, max_tokens=1024, temperature=None, top_p=None, system_prompt='Be helpful.')
@@ -398,8 +398,8 @@ class LMUITests(LMPageFixture):
     def test_code_uses_real_ide_registration_buffer_and_selection(self):
         from features.ide.desktop.page import IDEPage
         from features.ide.projects.registrations import Project
-        from features.lm.desktop.ide_context import registered_projects
-        from features.lm.desktop.ide_context import editor_context
+        from features.lm.agent.desktop.ide_context import registered_projects
+        from features.lm.agent.desktop.ide_context import editor_context
         root = Path(self.temp.name) / 'source'
         root.mkdir()
         path = root / 'main.py'
@@ -440,7 +440,7 @@ class LMUITests(LMPageFixture):
     def test_code_result_overflow_stops_before_next_request(self):
         self.configure_code()
         self.server.mode = 'tools'
-        with patch('features.lm.project_tools.ProjectTools.execute', return_value='x' * 30000):
+        with patch('features.lm.agent.project_tools.ProjectTools.execute', return_value='x' * 30000):
             self.chat()
             self.until(lambda: not self.page.client.busy)
         self.assertEqual(len(self.server.requests), 1)
@@ -463,7 +463,7 @@ class LMUITests(LMPageFixture):
             entered.set()
             release.wait(2)
             return '{"text":"read result"}'
-        with patch('features.lm.project_tools.ProjectTools.execute', side_effect=blocked):
+        with patch('features.lm.agent.project_tools.ProjectTools.execute', side_effect=blocked):
             try:
                 self.chat()
                 self.until(entered.is_set)
@@ -523,7 +523,7 @@ class LMUITests(LMPageFixture):
         self.assertEqual(self.server.requests[-1]['messages'][1]['content'][0]['type'], 'image_url')
         self.page.conversations.fork_conversation()
         self.assertEqual(self.page.data['messages'][0]['images'], [record])
-        from features.lm.storage import export_markdown
+        from features.lm.conversations.storage import export_markdown
         self.assertIn('![Screenshot](data:image/png;base64,', export_markdown(self.page.data))
 
     def test_failed_screenshot_publication_preserves_image_and_draft(self):
@@ -548,7 +548,7 @@ class LMUITests(LMPageFixture):
         self.assertEqual(self.page.data['messages'][-1]['status'], 'complete')
         content = next(entry['content'] for entry in self.server.requests[-1]['messages'] if entry['role'] == 'user')
         self.assertEqual([part['type'] for part in content], ['text', 'image_url'])
-        from features.lm.screenshots import encode_screenshot
+        from features.lm.conversations.screenshots import encode_screenshot
         large = qt.QImage(3000, 1800, qt.QImage.Format.Format_RGB32)
         large.fill(qt.QColor('white'))
         resized = encode_screenshot(large)
@@ -850,7 +850,7 @@ class LMUITests(LMPageFixture):
         saved = self.store.load(self.page.data['id'])['messages'][-1]
         self.assertEqual(saved['reasoning'], 'Provider notes')
         self.assertGreaterEqual(saved['elapsed_seconds'], 0)
-        from features.lm.desktop.conversation_view import Bubble
+        from features.lm.conversations.desktop.view import Bubble
         reopened = Bubble(saved)
         self.addCleanup(reopened.deleteLater)
         self.assertTrue(reopened.reasoning_browser.isHidden())
@@ -933,7 +933,7 @@ class LMUITests(LMPageFixture):
 class LMWidgetTests(LMPageFixture):
     """UI/storage contracts that must not start any HTTP requests."""
     def set_up_transport(self):
-        self.enterContext(patch('features.lm.transport.Client.start',
+        self.enterContext(patch('features.lm.generation.desktop.transport.Client.start',
                                 side_effect=AssertionError('Widget checks must not start HTTP')))
 
     def test_injected_project_context_does_not_discover_ide_widgets(self):
@@ -1057,7 +1057,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(len(self.page.draft_images), 1)
         record = self.page.draft_images[0]
         self.assertEqual((record['width'], record['height']), (321, 123))
-        from features.lm.screenshots import image_bytes
+        from features.lm.conversations.screenshots import image_bytes
         restored = qt.QImage.fromData(image_bytes(record), 'PNG')
         self.assertEqual(restored.pixelColor(1, 1), qt.QColor('#12ab34'))
         self.assertTrue(self.page.persist())
@@ -1262,7 +1262,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(bar.value(), 0)
 
     def test_long_stream_only_updates_and_fits_the_active_reply(self):
-        from features.lm.desktop.conversation_view import Bubble, MessageBrowser
+        from features.lm.conversations.desktop.view import Bubble, MessageBrowser
 
         self.page.conversations.new_conversation()
         history = [message('user' if i % 2 == 0 else 'assistant', f'Prior message {i}')
@@ -1377,7 +1377,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(len(self.page.draft_images), 1)
 
     def test_code_panels_copy_only_their_contents_in_both_message_roles(self):
-        from features.lm.desktop.conversation_view import Bubble
+        from features.lm.conversations.desktop.view import Bubble
         source = ('Prose with `inline code`.\n\n````python\n'
                   'def example():\n    return "😀"\n\n# done\n````\n\n'
                   'Between panels.\n\n~~~\nsecond block\n~~~\n')
@@ -1411,7 +1411,7 @@ class LMWidgetTests(LMPageFixture):
                 self.assertEqual(browser.code_buttons, [])
 
     def test_markdown_recovers_from_an_unrelated_root_frame_wrapper(self):
-        from features.lm.desktop.conversation_view import MessageBrowser
+        from features.lm.conversations.desktop.view import MessageBrowser
         browser = MessageBrowser(self.page)
         browser.set_source('Initial reply')
         cursor = browser.textCursor()
@@ -1427,7 +1427,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(self.app.clipboard().text(), 'updated')
 
     def test_user_messages_keep_pasted_headers_and_line_breaks_literal(self):
-        from features.lm.desktop.conversation_view import Bubble
+        from features.lm.conversations.desktop.view import Bubble
         source = ('Please add this header:\n\n'
                   '# ' + '-' * 110 + '\n'
                   '# AUTHORSHIP INFORMATION\n\n'

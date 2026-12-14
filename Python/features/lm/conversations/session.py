@@ -17,7 +17,7 @@ __status__ = "Production"
 from copy import deepcopy
 from time import monotonic
 
-from .domain import message
+from .records import message
 
 
 class ConversationSession:

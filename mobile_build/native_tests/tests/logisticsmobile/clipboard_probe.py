@@ -230,7 +230,7 @@ class ClipboardProbe(LogisticsMobile):
                 secondary.dispose()
             self.main_window.content = navigation
             self.show_chat()
-            from features.lm.domain import message
+            from features.lm.conversations.records import message
             from .web_checks import wait_for_text
             await wait_until(lambda: self.chat_current is not None, timeout=15,
                              message='Synthetic chat did not open')

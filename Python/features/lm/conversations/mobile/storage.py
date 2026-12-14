@@ -16,9 +16,9 @@ from pathlib import Path
 from threading import RLock
 
 from commonUtils.persistence import atomic_write_bytes
-from features.lm.domain import (conversation, identity, now, validate_conversation,
+from features.lm.conversations.records import (conversation, identity, now, validate_conversation,
                                 validate_settings)
-from features.lm.mobile.transport import mobile_api_url
+from features.lm.generation.mobile.transport import mobile_api_url
 
 MAX_RECORD = 2 * 1024 * 1024
 DEFAULT_SETTINGS = dict(context_tokens=8192, max_tokens=1024, temperature=None, top_p=None,
@@ -240,7 +240,7 @@ class ChatStore:
         url = mobile_api_url(data['base_url']) if data['base_url'] else ''
         result = dict(schema=1, base_url=url, model=data['model'], settings=validate_settings(data['settings']))
         if data.get('provider', 'server') != 'server':
-            from features.lm.mobile.on_device import MODELS
+            from features.lm.generation.mobile.on_device import MODELS
             if data['model'] and data['model'] != MODELS[data['provider']]:
                 raise ValueError('Invalid on-device model selection.')
             result['provider'] = data['provider']

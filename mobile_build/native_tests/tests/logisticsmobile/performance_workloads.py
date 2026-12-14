@@ -57,8 +57,8 @@ async def measure_operation(name, operation):
 
 async def measure_workloads(app):
     """Only call on a disposable QA host with isolated storage and no accounts."""
-    from features.lm.domain import message
-    from features.lm.mobile.presentation import transcript_entries
+    from features.lm.conversations.records import message
+    from features.lm.conversations.mobile.presentation import transcript_entries
     from .fixtures import make_books
 
     samples = []

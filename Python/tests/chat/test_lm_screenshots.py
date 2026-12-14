@@ -17,8 +17,8 @@ import base64
 import struct
 import unittest
 from uuid import uuid4
-from features.lm.screenshots import validate_images, image_url, IMAGE_TOKENS
-from features.lm.domain import conversation, message, build_request, message_tokens, validate_conversation
+from features.lm.conversations.screenshots import validate_images, image_url, IMAGE_TOKENS
+from features.lm.conversations.records import conversation, message, build_request, message_tokens, validate_conversation
 
 
 class ScreenshotTests(unittest.TestCase):

@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
-from ..domain import conversation, defaults
+from ..records import conversation, defaults
 from ..storage import export_markdown
 
 
@@ -59,7 +59,7 @@ class ConversationActions:
         page = self.page
         if page.client.busy or page.data is None or page.lease is None or not page.persist():
             return
-        from ..domain import now
+        from ..records import now
         fork = deepcopy(page.data)
         fork.update(id=uuid4().hex, revision=0, title=(fork['title'] + ' (fork)')[:200],
                     pinned=False, created=now(), updated=now())

@@ -18,11 +18,11 @@ from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, END, NONE, PACK
 
-from features.lm.domain import conversation, validate_settings
-from features.lm.mobile.storage import ChatStore, DEFAULT_SETTINGS, export_chat
-from features.lm.mobile.transport import ChatClient
-from features.lm.mobile.on_device import MODELS, PROVIDERS, configured, client_for
-from features.lm.mobile.presentation import (COMPOSER_BOTTOM_GAP, ConversationTree, composer_height,
+from features.lm.conversations.records import conversation, validate_settings
+from features.lm.conversations.mobile.storage import ChatStore, DEFAULT_SETTINGS, export_chat
+from features.lm.generation.mobile.transport import ChatClient
+from features.lm.generation.mobile.on_device import MODELS, PROVIDERS, configured, client_for
+from features.lm.conversations.mobile.presentation import (COMPOSER_BOTTOM_GAP, ConversationTree, composer_height,
                                            transcript_document, transcript_entries, transcript_update)
 
 from .chat_settings import ChatSettingsPanel
@@ -233,7 +233,7 @@ class ChatUI(ChatSettingsPanel):
             bar = tab.convertRect(tab.bounds, toView=window)
             bottom = float(viewport.origin.y + viewport.size.height - container.bottom_inset)
             top = float(viewport.origin.y + container.top_inset)
-            from features.lm.mobile.presentation import navigation_clearance
+            from features.lm.conversations.mobile.presentation import navigation_clearance
             margin = navigation_clearance(top, bottom, float(bar.origin.y), float(bar.size.height),
                                           bar_width=float(bar.size.width))
         # Vertical Duo bars do not reserve the Home-indicator strip through

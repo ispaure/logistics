@@ -104,7 +104,7 @@ class MarkdownTypographyProbe(LogisticsMobile):
                     if self.chat_current is not None:
                         break
                     await asyncio.sleep(.05)
-                from features.lm.domain import message
+                from features.lm.conversations.records import message
                 self.chat_current['messages'] = [message('assistant', TEXT)]
                 self.update_chat_transcript()
                 await measure(f'chat-{size}', self.chat_transcript, size)

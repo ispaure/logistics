@@ -13,8 +13,8 @@ from copy import deepcopy
 import json
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operations import ResultWorker
-from .domain import estimate_tokens, message_tokens, MAX_TEXT
-from .transport import Client
+from ..conversations.records import estimate_tokens, message_tokens, MAX_TEXT
+from ..generation.desktop.transport import Client
 
 
 class AgentClient(qt.QObject):

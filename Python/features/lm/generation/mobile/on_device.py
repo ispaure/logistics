@@ -14,7 +14,7 @@ from commonUtils.runtime.platform import get_os, OS
 from threading import Event
 from time import monotonic
 
-from features.lm.mobile.transport import ChatCancelled, ChatClient, MAX_REPLY
+from features.lm.generation.mobile.transport import ChatCancelled, ChatClient, MAX_REPLY
 
 MODELS = {'apple': 'Apple Intelligence (on device)', 'nano': 'Gemini Nano (on device)'}
 PROVIDERS = {'OpenAI-compatible server': 'server', **{name: key for key, name in MODELS.items()}}

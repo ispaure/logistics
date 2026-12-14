@@ -19,9 +19,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from features.lm.domain import base_url, build_request, conversation, message, validate_settings
-from features.lm.storage import ConflictError, Store, export_markdown
-from features.lm.transport import StreamDecoder
+from features.lm.conversations.records import base_url, build_request, conversation, message, validate_settings
+from features.lm.conversations.storage import ConflictError, Store, export_markdown
+from features.lm.generation.desktop.transport import StreamDecoder
 
 
 def settings(**values):
@@ -319,7 +319,7 @@ class StorageTests(unittest.TestCase):
                 self.assertIn(str(destination), str(error.exception))
 
     def test_late_changes_before_move_cleanup_preserve_the_changed_file(self):
-        from features.lm.storage import atomic_write_bytes
+        from features.lm.conversations.storage import atomic_write_bytes
         for changed in ('source', 'destination', 'missing-source'):
             with self.subTest(changed=changed):
                 data = conversation(settings())
@@ -341,7 +341,7 @@ class StorageTests(unittest.TestCase):
                         observed['content'] = json.dumps(newer).encode()
                         target.write_bytes(observed['content'])
                     return result
-                with patch('features.lm.storage.atomic_write_bytes', side_effect=publish):
+                with patch('features.lm.conversations.storage.atomic_write_bytes', side_effect=publish):
                     with self.assertRaises(ConflictError):
                         self.store.move(data, 'Destination')
                 if changed == 'missing-source':

@@ -19,7 +19,7 @@ from commonUtils.ui.native.appearance import accessible_name
 from commonUtils.ui.native.forms import FittedLabel, fit_section, group_rows
 from commonUtils.ui.native.password_input import PasswordInput
 
-from .on_device import MODELS, PROVIDERS, platform_provider
+from ..generation.mobile.on_device import MODELS, PROVIDERS, platform_provider
 
 
 class ChatSettingsPanel:

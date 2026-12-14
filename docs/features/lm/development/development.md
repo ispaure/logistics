@@ -23,9 +23,9 @@ python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_generation.py
 
 ## Desktop conversation and context
 
-`register` lazily exposes `lm.chat`. Under `Python/features/lm/`, `desktop/page.py` and `desktop/composer.py` own input, `desktop/conversation_*.py` owns history and presentation, `desktop/profiles.py` owns server settings, and `domain.py`, `storage.py` and `session.py` own records and leases. `desktop/attachments.py` checks containment, exclusions and the 64 KiB draft cap before inserting reviewable attachments. `desktop/ide_context.py` snapshots editors on the GUI thread.
+`register` lazily exposes `lm.chat`. Under `Python/features/lm/`, topics hold the code: `conversations/` (records, storage, sessions and the conversation views), `generation/` (requests, streaming, transports, model choice and server profiles), `agent/` (project tools, changes, undo and the desktop edit and context helpers), `delegation/` and `execution/`; `desktop/` and `mobile/` keep the page, layout, menus, chat screen, controller and settings. `desktop/page.py` and `conversations/desktop/composer.py` own input, `conversations/desktop/tree.py`, `view.py` and `actions.py` own history and presentation, `generation/desktop/profiles.py` owns server settings, and `conversations/records.py`, `storage.py` and `session.py` own records and leases. `agent/desktop/attachments.py` checks containment, exclusions and the 64 KiB draft cap before inserting reviewable attachments. `agent/desktop/ide_context.py` snapshots editors on the GUI thread.
 
-`desktop/conversation_tree.py` projects the desktop inventory and restores folder
+`conversations/desktop/tree.py` projects the desktop inventory and restores folder
 expansion and selection during refresh. `LMPage` coordinates opening and saving
 through the session, then asks the tree to restore the active row if a switch fails.
 
@@ -40,7 +40,7 @@ python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_appearance.py
 
 ## Mobile ownership
 
-`ChatController.show_chat_configuration` opens `mobile/chat_settings.py:ChatSettingsPanel` from Chat or Settings and returns to the originating destination. `mobile/chat_screen.py:ChatUI` owns the Chat screen and its controls, `presentation.py` the transcript and `laptop.py` reserved-region layout. `mobile/chat_fixture.py:fixture_server` is a loopback-only synthetic server for portable and native chat checks; it ships in the mobile app so on-device probes can start it. Retain draft and transcript across resizing. [Mobile server setup](lm.md#mobile-server-setup)
+`ChatController.show_chat_configuration` opens `mobile/chat_settings.py:ChatSettingsPanel` from Chat or Settings and returns to the originating destination. `mobile/chat_screen.py:ChatUI` owns the Chat screen and its controls, `conversations/mobile/presentation.py` the transcript and `mobile/laptop.py` reserved-region layout. `mobile/chat_fixture.py:fixture_server` is a loopback-only synthetic server for portable and native chat checks; it ships in the mobile app so on-device probes can start it. Retain draft and transcript across resizing. [Mobile server setup](lm.md#mobile-server-setup)
 
 `ChatController` holds one operation and client until model lookup or reply
 generation finishes. Stop applies to generation, and the host can cancel either
@@ -55,15 +55,15 @@ after retirement. Widget updates require the originating host to remain active.
 
 ## Code mode and optional direct edits
 
-Version-one records accept additive `mode`, `project_id` and `allow_edits`. Project tools enforce contained, nonlinked paths, exclusions, regular UTF-8 files (256 KiB), bounded reads/search and six rounds/24 calls. Opt-in edits require a prior read revision and unique exact replacement. `desktop/project_edits.py` checks live buffers and pending autosaves on the GUI thread, then publishes through the expected-byte writer and updates buffers with undo. Preserve permissions, BOM, line endings and Git index. Stop retains committed writes.
+Version-one records accept additive `mode`, `project_id` and `allow_edits`. Project tools enforce contained, nonlinked paths, exclusions, regular UTF-8 files (256 KiB), bounded reads/search and six rounds/24 calls. Opt-in edits require a prior read revision and unique exact replacement. `agent/desktop/project_edits.py` checks live buffers and pending autosaves on the GUI thread, then publishes through the expected-byte writer and updates buffers with undo. Preserve permissions, BOM, line endings and Git index. Stop retains committed writes.
 
 ### Persisted changes for each response
 
-`changes.py` tracks net patches from each file's first baseline to its last saved edit. Checkpoint the assistant message after each write. A failed checkpoint stops generation and retains edits and in-memory patches for export or retry.
+`agent/changes.py` tracks net patches from each file's first baseline to its last saved edit. Checkpoint the assistant message after each write. A failed checkpoint stops generation and retains edits and in-memory patches for export or retry.
 
 ### Guarded Undo
 
-`undo.py` reverse-applies unique exact hunks against the original project registration. Preflight every file, then recheck each write. Conflicts or checkpoint failures stop the remaining writes. Persist `undone=true` per file so retry skips completed entries. A crash can leave disk ahead of the checkpoint; strict matching guards retry.
+`agent/undo.py` reverse-applies unique exact hunks against the original project registration. Preflight every file, then recheck each write. Conflicts or checkpoint failures stop the remaining writes. Persist `undone=true` per file so retry skips completed entries. A crash can leave disk ahead of the checkpoint; strict matching guards retry.
 
 ## Choose a focused check
 

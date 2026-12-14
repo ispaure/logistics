@@ -17,17 +17,17 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from features.lm.domain import conversation, defaults, message
-from features.lm.session import ConversationSession
-from features.lm.storage import Store
+from features.lm.conversations.records import conversation, defaults, message
+from features.lm.conversations.session import ConversationSession
+from features.lm.conversations.storage import Store
 
 
 class ConversationSessionTests(unittest.TestCase):
     def test_reasoning_and_elapsed_time_save_separately_without_entering_model_context(self):
-        from features.lm.domain import build_request
+        from features.lm.conversations.records import build_request
         self.session.data['model'] = 'fixture'
         self.session.append_user('Question')
-        with patch('features.lm.session.monotonic', side_effect=[100, 273]):
+        with patch('features.lm.conversations.session.monotonic', side_effect=[100, 273]):
             self.session.begin_response({})
             token = self.session.response_token
             self.assertTrue(self.session.append_reasoning('Provider explanation', token=token))

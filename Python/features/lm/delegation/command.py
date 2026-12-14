@@ -12,9 +12,9 @@ from uuid import uuid4
 from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
 from PySide6.QtNetwork import QNetworkProxy
 
-from ..agent import AgentClient
-from ..domain import build_request, conversation, message
-from ..storage import Store
+from ..agent.orchestration import AgentClient
+from ..conversations.records import build_request, conversation, message
+from ..conversations.storage import Store
 from .files import Denied
 from .runs import Conflict, Run
 from .scope import destination, load_policy, resolve_scope

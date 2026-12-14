@@ -19,16 +19,16 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from features.lm.storage import Store, ConflictError
-from features.lm.domain import conversation, defaults
+from features.lm.conversations.storage import Store, ConflictError
+from features.lm.conversations.records import conversation, defaults
 
 
 class StorageAdapterTests(TestCase):
     def test_default_leases_interoperate_with_existing_qt_lock_files(self):
         import warnings
         from PySide6.QtCore import QLockFile
-        from features.lm.desktop_locks import lock_file
-        from features.lm.desktop.leases import lock_file as legacy_lock_file
+        from features.lm.conversations.qt_lock_files import lock_file
+        from features.lm.agent.desktop.leases import lock_file as legacy_lock_file
 
         with TemporaryDirectory() as directory:
             compatibility_path = Path(directory) / 'legacy.lock'
@@ -38,7 +38,7 @@ class StorageAdapterTests(TestCase):
                     self.assertEqual(legacy_lock_file(compatibility_path).fileName(),
                                      lock_file(compatibility_path).fileName())
             self.assertEqual(len(notices), 1)
-            self.assertIn('features.lm.desktop_locks.lock_file', str(notices[0].message))
+            self.assertIn('features.lm.conversations.qt_lock_files.lock_file', str(notices[0].message))
             self.assertEqual(Path(notices[0].filename), Path(__file__))
             store = Store(directory)
             key = conversation(defaults())['id']
@@ -99,7 +99,7 @@ class StorageAdapterTests(TestCase):
                     fields[6] = 0
                     return os.stat_result(fields)
                 return info
-            with patch('features.lm.storage.MAX_FILE_BYTES', 512), patch.object(Path, 'stat', stale_stat):
+            with patch('features.lm.conversations.storage.MAX_FILE_BYTES', 512), patch.object(Path, 'stat', stale_stat):
                 with self.assertRaisesRegex(ValueError, 'file limit'):
                     store.load(data['id'])
             self.assertEqual(path.read_bytes(), before)

@@ -15,10 +15,10 @@ TEST_STAGE = TestStage.REGRESSION
 import unittest
 from unittest.mock import patch
 
-from features.lm.mobile.on_device import OnDeviceClient, MODELS, client_for
-from features.lm.mobile.transport import ChatCancelled
+from features.lm.generation.mobile.on_device import OnDeviceClient, MODELS, client_for
+from features.lm.generation.mobile.transport import ChatCancelled
 from mobile_build.tests.support.chat import create_chat_app
-from features.lm.mobile.storage import ChatStore, DEFAULT_SETTINGS
+from features.lm.conversations.mobile.storage import ChatStore, DEFAULT_SETTINGS
 
 
 class Bridge:
@@ -49,12 +49,12 @@ class Bridge:
 class OnDeviceTests(unittest.TestCase):
     def test_legacy_android_runtime_offers_the_on_device_provider(self):
         import sys
-        from features.lm.mobile.on_device import platform_provider
+        from features.lm.generation.mobile.on_device import platform_provider
         with patch('sys.platform', 'linux'), patch.object(sys, 'getandroidapilevel', return_value=36, create=True):
             self.assertEqual(platform_provider(), 'nano')
 
     def test_legacy_ios_runtime_offers_the_on_device_provider(self):
-        from features.lm.mobile.on_device import platform_provider
+        from features.lm.generation.mobile.on_device import platform_provider
         with patch('sys.platform', 'darwin'), patch('platform.system', return_value='iOS'):
             self.assertEqual(platform_provider(), 'apple')
 
@@ -63,7 +63,7 @@ class OnDeviceTests(unittest.TestCase):
         payload = dict(messages=[dict(role='system', content='Instructions'),
             dict(role='user', content='Hello')], max_tokens=256)
         parts = []
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge), patch('socket.socket', side_effect=AssertionError('No HTTP')):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge), patch('socket.socket', side_effect=AssertionError('No HTTP')):
             self.assertEqual(OnDeviceClient('apple').stream(payload, parts.append), 'stop')
         self.assertEqual(parts, ['Hi', ' there'])
         self.assertEqual(bridge.payload, payload)
@@ -76,7 +76,7 @@ class OnDeviceTests(unittest.TestCase):
         def accept(text):
             parts.append(text)
             client.cancel()
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge):
             with self.assertRaises(ChatCancelled):
                 client.stream({}, accept)
         self.assertEqual(parts, ['Partial'])
@@ -84,7 +84,7 @@ class OnDeviceTests(unittest.TestCase):
 
     def test_unavailable_model_never_starts_inference_or_falls_back(self):
         bridge = Bridge(status='Turn on Apple Intelligence in Settings.')
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge), patch('socket.socket', side_effect=AssertionError('No HTTP')):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge), patch('socket.socket', side_effect=AssertionError('No HTTP')):
             with self.assertRaisesRegex(ValueError, 'Turn on'):
                 OnDeviceClient('apple').stream({}, lambda text: None)
         self.assertIsNone(bridge.payload)
@@ -92,11 +92,11 @@ class OnDeviceTests(unittest.TestCase):
 
     def test_model_assets_download_only_during_explicit_preparation(self):
         bridge = Bridge(status='downloadable')
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge):
             self.assertEqual(OnDeviceClient('nano').models(), [MODELS['nano']])
         self.assertTrue(bridge.prepared)
         bridge = Bridge(status='downloadable')
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge):
             with self.assertRaisesRegex(ValueError, 'Prepare Gemini Nano'):
                 OnDeviceClient('nano').stream({}, lambda text: None)
         self.assertFalse(bridge.prepared)
@@ -104,7 +104,7 @@ class OnDeviceTests(unittest.TestCase):
     def test_native_errors_preserve_partial_reply_and_close(self):
         bridge = Bridge(snapshots=[dict(text='Partial', done=True, error='Context full')])
         parts = []
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=bridge):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=bridge):
             with self.assertRaisesRegex(ValueError, 'Context full'):
                 OnDeviceClient('apple').stream({}, parts.append)
         self.assertEqual(parts, ['Partial'])
@@ -158,7 +158,7 @@ class OnDeviceUITests(unittest.TestCase):
         app.chat_provider.value = MODELS['apple']
         self.assertFalse(app.chat_url.enabled)
         self.assertFalse(app.chat_model.enabled)
-        with patch('features.lm.mobile.on_device.native_bridge', side_effect=lambda provider: Bridge()), patch('socket.socket', side_effect=AssertionError('No network')):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', side_effect=lambda provider: Bridge()), patch('socket.socket', side_effect=AssertionError('No network')):
             app.loop.run_until_complete(app.refresh_chat_models())
             self.assertEqual(app.chat_model.value, MODELS['apple'])
             app.chat_controller().select_chat_provider(app.chat_provider)
@@ -179,7 +179,7 @@ class OnDeviceUITests(unittest.TestCase):
     def test_unavailable_device_cannot_save_a_selected_model(self):
         app = self.app
         app.chat_provider.value = MODELS['apple']
-        with patch('features.lm.mobile.on_device.native_bridge', return_value=Bridge(status='Unsupported device')):
+        with patch('features.lm.generation.mobile.on_device.native_bridge', return_value=Bridge(status='Unsupported device')):
             app.loop.run_until_complete(app.refresh_chat_models())
         self.assertEqual(app.chat_model.value, '')
         self.assertFalse(app.chat_send.enabled)

@@ -17,8 +17,8 @@ from commonUtils.ui.appearance.colors import black_or_white_text
 from commonUtils.ui.appearance.styling import styling
 from commonUtils.ui.markdown.presentation import ACCENT, MarkdownBrowser, style_document, monospace_family, blend
 from .image_view import ScreenshotView
-from .changes import EditedFilesCard
-from .icons import action_button, set_chat_icon
+from ...agent.desktop.changes import EditedFilesCard
+from ...desktop.icons import action_button, set_chat_icon
 from .user_message import set_user_document
 from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked, guarded
 

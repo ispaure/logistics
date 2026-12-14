@@ -15,7 +15,7 @@ from typing import Protocol, Any
 
 from commonUtils.ui import pyside as qt
 from ..project_tools import ProjectTools
-from ..screenshots import MAX_IMAGES, encode_screenshot, read_clipboard_image_file
+from ...conversations.screenshots import MAX_IMAGES, encode_screenshot, read_clipboard_image_file
 
 
 class AttachmentHost(Protocol):

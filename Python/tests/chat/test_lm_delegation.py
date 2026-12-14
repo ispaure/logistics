@@ -19,8 +19,8 @@ from uuid import uuid4
 
 from commonUtils.testing.stages import TestStage
 from features.ide.projects.registrations import Project
-from features.lm.domain import conversation, message
-from features.lm.storage import Store
+from features.lm.conversations.records import conversation, message
+from features.lm.conversations.storage import Store
 from services.personal_preferences import preferences_path
 
 TEST_STAGE = TestStage.REGRESSION

@@ -14,13 +14,13 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance import spacing
 from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.status_line import StatusFooter
-from .composer import Composer, SamplingSpin
-from .conversation_view import ConversationView
-from .conversation_tree import ConversationTree
+from ..conversations.desktop.composer import Composer, SamplingSpin
+from ..conversations.desktop.view import ConversationView
+from ..conversations.desktop.tree import ConversationTree
 from .icons import set_chat_icon
 from .mode_tabs import ModeTabs
-from .changes import ChangesPane
-from .model_picker import ModelPicker
+from ..agent.desktop.changes import ChangesPane
+from ..generation.desktop.model_picker import ModelPicker
 
 
 def build_layout(page):

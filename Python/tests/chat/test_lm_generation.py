@@ -19,10 +19,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from features.lm.domain import conversation, defaults, message
-from features.lm.generation import GenerationCoordinator, GenerationInputs
-from features.lm.session import ConversationSession
-from features.lm.storage import Store
+from features.lm.conversations.records import conversation, defaults, message
+from features.lm.generation.orchestration import GenerationCoordinator, GenerationInputs
+from features.lm.conversations.session import ConversationSession
+from features.lm.conversations.storage import Store
 
 
 class GenerationTests(unittest.TestCase):

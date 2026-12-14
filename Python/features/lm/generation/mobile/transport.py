@@ -17,8 +17,8 @@ from threading import Event, Lock, Thread
 import time
 from urllib.parse import quote, urlsplit
 
-from features.lm.domain import base_url
-from features.lm.streaming import StreamDecoder
+from features.lm.conversations.records import base_url
+from features.lm.generation.streaming import StreamDecoder
 
 MAX_REPLY = 256 * 1024
 CONNECT_TIMEOUT = 15

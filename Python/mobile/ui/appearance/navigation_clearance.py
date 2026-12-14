@@ -34,7 +34,7 @@ def reserve_navigation(app, *, view=None):
         window = app.main_window._impl.native
         viewport = container.native.convertRect(container.native.bounds, toView=window)
         bounds = bar.convertRect(bar.bounds, toView=window)
-        from features.lm.mobile.presentation import (
+        from features.lm.conversations.mobile.presentation import (
             COMPOSER_BOTTOM_GAP,
             navigation_clearance,
         )

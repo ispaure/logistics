@@ -19,7 +19,7 @@ import json
 from unittest import TestCase
 from unittest.mock import patch
 
-from features.lm.mobile.storage import ChatStore
+from features.lm.conversations.mobile.storage import ChatStore
 from mobile_build.tests.support.chat import create_chat_app
 
 

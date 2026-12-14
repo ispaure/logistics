@@ -702,7 +702,7 @@ class ChatUITests(unittest.TestCase):
 
     def test_transcript_worker_cannot_publish_after_switching_conversations(self):
         from threading import Event, get_ident
-        from features.lm.mobile.presentation import transcript_entries
+        from features.lm.conversations.mobile.presentation import transcript_entries
         started, release = Event(), Event()
         old_key = self.app.chat_current['id']
         threads, scripts = [], []

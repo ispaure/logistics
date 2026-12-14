@@ -20,7 +20,7 @@ from commonUtils.persistence import atomic_write_bytes, atomic_write_json
 from commonUtils.filesystem.names import filename_error
 from commonUtils.runtime.streams import read_up_to
 from .screenshots import image_url
-from .domain import base_url, identity, now, validate_conversation
+from .records import base_url, identity, now, validate_conversation
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
 
@@ -44,7 +44,7 @@ def folder_name(value):
 class Store:
     def __init__(self, root=None, *, lock_factory=None):
         if lock_factory is None:
-            from .desktop_locks import lock_file
+            from .qt_lock_files import lock_file
             lock_factory = lock_file
         self.lock_factory = lock_factory
         if root is None:

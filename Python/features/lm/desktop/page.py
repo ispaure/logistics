@@ -15,22 +15,22 @@ from copy import deepcopy
 from math import ceil
 
 from commonUtils.ui import pyside as qt
-from ..domain import validate_settings
-from ..storage import Store
-from ..session import ConversationSession
-from ..agent import AgentClient
-from ..screenshots import encode_screenshot, MAX_IMAGES
-from .image_view import ScreenshotView
-from ..generation import GenerationCoordinator, GenerationInputs
-from .ide_context import registered_projects, editor_context
-from .project_edits import ProjectEditDispatcher
+from ..conversations.records import validate_settings
+from ..conversations.storage import Store
+from ..conversations.session import ConversationSession
+from ..agent.orchestration import AgentClient
+from ..conversations.screenshots import encode_screenshot, MAX_IMAGES
+from ..conversations.desktop.image_view import ScreenshotView
+from ..generation.orchestration import GenerationCoordinator, GenerationInputs
+from ..agent.desktop.ide_context import registered_projects, editor_context
+from ..agent.desktop.project_edits import ProjectEditDispatcher
 from .icons import set_chat_icon, action_button
 from ui_toolkit.qt.prompts import ask_to_save, DISCARD
 from .layout import build_layout
 from .menus import build_menus
-from .attachments import AttachmentController
-from .composer import Composer
-from .profiles import ProfilesDialog
+from ..agent.desktop.attachments import AttachmentController
+from ..conversations.desktop.composer import Composer
+from ..generation.desktop.profiles import ProfilesDialog
 
 
 class LMPage(qt.QWidget):
@@ -73,7 +73,7 @@ class LMPage(qt.QWidget):
 
     def __init__(self, parent=None, *, store=None, client=None, project_context=None):
         super().__init__(parent)
-        from .conversation_actions import ConversationActions
+        from ..conversations.desktop.actions import ConversationActions
         self.conversations = ConversationActions(self)
         self.attachments = AttachmentController(self)
         self.project_context = project_context
@@ -728,7 +728,7 @@ class LMPage(qt.QWidget):
             return
         try:
             from pathlib import Path
-            from ..project_tools import ProjectTools
+            from ..agent.project_tools import ProjectTools
             request = entry.get('request', {})
             project = self.context_projects().get(request.get('project_id'))
             if project is None or not request.get('project_root') or project.root.resolve() != Path(request['project_root']).resolve():

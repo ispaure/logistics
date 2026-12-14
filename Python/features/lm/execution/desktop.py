@@ -11,6 +11,6 @@ __status__ = "Production"
 
 
 def project_tools(project, buffers, *, allow_edits=False, edit_dispatch=None):
-    from ..project_tools import ProjectTools
+    from ..agent.project_tools import ProjectTools
     tools = ProjectTools(project, buffers, allow_edits=allow_edits, edit_dispatch=edit_dispatch)
     return tools, tools.specs

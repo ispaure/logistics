@@ -17,8 +17,8 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from features.lm.streaming import StreamDecoder, ToolAccessDenied
-from features.lm.mobile.transport import ChatClient
+from features.lm.generation.streaming import StreamDecoder, ToolAccessDenied
+from features.lm.generation.mobile.transport import ChatClient
 
 
 def event(value):
@@ -37,7 +37,7 @@ class SharedStreamTests(unittest.TestCase):
 
     def test_reasoning_is_bounded_and_rejects_unsupported_structures(self):
         for delta in (dict(reasoning={'text': 'wrong shape'}), dict(reasoning='x' * 20, content='y' * 20)):
-            with self.subTest(delta=delta), patch('features.lm.streaming.MAX_TEXT', 30), self.assertRaises(ValueError):
+            with self.subTest(delta=delta), patch('features.lm.generation.streaming.MAX_TEXT', 30), self.assertRaises(ValueError):
                 StreamDecoder().feed(event(dict(choices=[dict(delta=delta)])))
 
     def test_tool_fragments_accumulate_alongside_message_deltas(self):

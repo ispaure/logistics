@@ -17,15 +17,15 @@ from typing import TYPE_CHECKING
 from commonUtils.runtime.operations import drain_worker
 from services.workflow_host import HostService, StateAttribute
 from features.lm.execution.mobile import MobileGenerationTransport
-from features.lm.generation import GenerationCoordinator, GenerationInputs
-from features.lm.mobile.on_device import MODELS, PROVIDERS
-from features.lm.mobile.transport import ChatCancelled
+from features.lm.generation.orchestration import GenerationCoordinator, GenerationInputs
+from features.lm.generation.mobile.on_device import MODELS, PROVIDERS
+from features.lm.generation.mobile.transport import ChatCancelled
 from features.lm.mobile.chat_screen import ChatUI
-from features.lm.session import ConversationSession
+from features.lm.conversations.session import ConversationSession
 
 if TYPE_CHECKING:
-    from features.lm.mobile.on_device import OnDeviceClient
-    from features.lm.mobile.transport import ChatClient
+    from features.lm.generation.mobile.on_device import OnDeviceClient
+    from features.lm.generation.mobile.transport import ChatClient
 
 
 @dataclass

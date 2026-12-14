@@ -22,9 +22,9 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
-from features.lm.changes import file_change
-from features.lm.undo import reverse_patch
-from features.lm.storage import Store
+from features.lm.agent.changes import file_change
+from features.lm.agent.undo import reverse_patch
+from features.lm.conversations.storage import Store
 from features.lm.desktop.page import LMPage
 
 
@@ -145,7 +145,7 @@ class UndoUITests(QtTestCase):
         self.workspace.open_path(self.paths[0])
         self.wait_until(lambda: self.paths[0] in self.workspace.documents)
         doc = self.workspace.documents[self.paths[0]]
-        with patch('features.lm.desktop.project_edits.ide_pages', return_value=[SimpleNamespace(views=[self.workspace])]):
+        with patch('features.lm.agent.desktop.project_edits.ide_pages', return_value=[SimpleNamespace(views=[self.workspace])]):
             doc.insertPlainText('# pending\n')
             self.click_undo()
             self.assertIn('# pending', doc.toPlainText())

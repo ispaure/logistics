@@ -4,10 +4,10 @@ from contextlib import contextmanager
 from hashlib import sha256
 
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
-from ..desktop_locks import lock_file
-from ..domain import identity
-from ..project_tools import MAX_FILE_BYTES
-from ..undo import reverse_patch
+from ..conversations.qt_lock_files import lock_file
+from ..conversations.records import identity
+from ..agent.project_tools import MAX_FILE_BYTES
+from ..agent.undo import reverse_patch
 from .files import Denied
 from .scope import bind_files, preview_id, resolve_scope
 
