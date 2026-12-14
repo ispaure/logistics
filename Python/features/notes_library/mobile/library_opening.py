@@ -586,7 +586,7 @@ class LibraryDocuments:
             videos[key] = target
             return 'video/mp4', VideoPlaceholder(key)
 
-        from ..core.property_types import load_property_types
+        from ..obsidian_compat.property_types import load_property_types
         types = load_property_types(self.browser.library, writable=False, cancelled=cancelled)
         html = self.browser.host.preview(text, image_source=media, properties=True, property_types=types)
         html = self.data_view_html(html, active=active, base=base)

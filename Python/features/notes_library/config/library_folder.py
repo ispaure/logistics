@@ -14,15 +14,15 @@ Settings
 
 ``attachmentFolder``
     Where pasted pictures and files dropped in from outside the library are
-    saved, spelled like a vault's ``attachmentFolderPath``:
+    saved:
 
     * ``"attachments"`` (any folder path): that folder, from the library root;
     * ``"/"``: the library's top level;
     * ``"./"``: next to each note (``"./files"``: a folder next to each note).
 
-    When the library has never set it, an Obsidian vault's own
-    ``attachmentFolderPath`` (``.obsidian/app.json``) applies, then next to
-    the note.
+    When the library has never set it, the folder's existing attachment
+    setting applies (see ``obsidian_compat.vault_config``), then next to the
+    note.
 """
 
 # AUTHORSHIP INFORMATION
@@ -38,9 +38,11 @@ import json
 import posixpath
 from dataclasses import dataclass
 
-from .discovery import LIBRARY_MARKER
-
+# Marks a folder as a Notes Library: an empty file in older libraries, a
+# folder holding settings.json and playlists/ in newer ones.
+LIBRARY_MARKER = '.noteslibrary'
 SETTINGS_FILE = 'settings.json'
+PLAYLISTS_FOLDER = 'playlists'
 MAX_SETTINGS = 256 * 1024
 # The folder offered when someone switches to "one folder" for the first time.
 DEFAULT_ATTACHMENT_FOLDER = 'attachments'
@@ -53,8 +55,8 @@ TOP_LEVEL = '/'
 @dataclass(frozen=True)
 class LibrarySettings:
     """``attachment_folder`` is the ``attachmentFolder`` rule (``"attachments"``,
-    ``"/"``, ``"./"``), or None when the library has not chosen (the vault's
-    setting applies)."""
+    ``"/"``, ``"./"``), or None when the library has not chosen (the folder's
+    existing attachment setting applies)."""
     attachment_folder: str = None
 
     @property
@@ -76,8 +78,18 @@ class LibrarySettings:
         return cls(folder or TOP_LEVEL)
 
 
+def marker_path(root):
+    """The ``.noteslibrary`` entry of the library at ``root`` (``''`` or None for the top)."""
+    return posixpath.join(root or '', LIBRARY_MARKER)
+
+
 def settings_folder(library):
-    return posixpath.join(library.root or '', LIBRARY_MARKER)
+    return marker_path(library.root)
+
+
+def playlists_folder(root):
+    """The folder inside ``.noteslibrary`` that holds the library's playlists."""
+    return posixpath.join(marker_path(root), PLAYLISTS_FOLDER)
 
 
 def settings_path(library):
@@ -102,7 +114,7 @@ def clean_folder(text):
     return folder
 
 
-def _read_json(library, path, cancelled):
+def read_small_json(library, path, cancelled):
     """``(value, revision)`` of a small JSON file, or ``(None, None)`` when it is missing."""
     from services.documents.storage import DocumentResource
     try:
@@ -130,9 +142,9 @@ def clean_rule(rule):
 
 
 def read_settings(library, cancelled=lambda: False):
-    """The library's own settings (no vault fallback); defaults when it has none."""
+    """The library's own settings (without the folder's existing attachment setting); defaults when it has none."""
     try:
-        value, _revision = _read_json(library, settings_path(library), cancelled)
+        value, _revision = read_small_json(library, settings_path(library), cancelled)
     except (OSError, ValueError):
         value = None
     rule = (value or {}).get('attachmentFolder')
@@ -149,7 +161,7 @@ def save_settings(library, settings, cancelled=lambda: False):
     if not library.writable:
         raise PermissionError('This Notes Library is read-only.')
     ensure_settings_folder(library.provider, settings_folder(library))
-    value, revision = _read_json(library, settings_path(library), cancelled)
+    value, revision = read_small_json(library, settings_path(library), cancelled)
     value = dict(value or {})
     if settings.attachment_folder is None:
         value.pop('attachmentFolder', None)
@@ -161,27 +173,17 @@ def save_settings(library, settings, cancelled=lambda: False):
     return settings
 
 
-def vault_attachment_setting(library, cancelled=lambda: False):
-    """An Obsidian vault's ``attachmentFolderPath``, or None when it names none."""
-    try:
-        value, _revision = _read_json(library, posixpath.join(library.root or '', '.obsidian', 'app.json'),
-                                      cancelled)
-    except (OSError, ValueError):
-        return None
-    setting = (value or {}).get('attachmentFolderPath')
-    return setting if isinstance(setting, str) else None
-
-
 def attachment_rule(library, cancelled=lambda: False):
-    """Where new attachments go, in the vault's own spelling (see ``attachment_folder``)."""
+    """Where new attachments go, in the stored spelling (see ``attachment_folder``)."""
+    from ..obsidian_compat.vault_config import attachment_folder_setting
     rule = read_settings(library, cancelled).attachment_folder
-    return vault_attachment_setting(library, cancelled) if rule is None else rule
+    return attachment_folder_setting(library, cancelled) if rule is None else rule
 
 
 def attachment_folder(library_root, note, rule):
     """The library folder new attachments of ``note`` go to.
 
-    ``rule`` uses the vault's spelling: ``/`` for the library root, ``./`` or
+    ``rule`` uses the stored spelling: ``/`` for the library root, ``./`` or
     ``./sub`` for the note's folder (or a folder inside it), another value for
     that folder from the library root. ``None`` keeps attachments beside the
     note, as Add image or video does.

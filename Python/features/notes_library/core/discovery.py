@@ -3,9 +3,10 @@
 import posixpath
 from pathlib import PurePosixPath
 from services.documents.storage import document_operation
+from ..config.library_folder import LIBRARY_MARKER
+from ..obsidian_compat.vault_config import VAULT_FOLDER
 
 
-LIBRARY_MARKER = '.noteslibrary'
 
 
 def library_name(provider, root='', fallback='Notes Library'):
@@ -33,9 +34,9 @@ def vault_root(provider, directory, rows):
         return None
     directory = provider.relative(directory)
     marker = posixpath.join(directory, LIBRARY_MARKER)
-    obsidian = posixpath.join(directory, '.obsidian')
+    vault = posixpath.join(directory, VAULT_FOLDER)
     # .noteslibrary is a marker file in older libraries and a settings folder in newer ones.
-    if any(row['path'] == marker or (row['directory'] and row['path'] == obsidian) for row in rows):
+    if any(row['path'] == marker or (row['directory'] and row['path'] == vault) for row in rows):
         return directory
     return None
 
@@ -73,7 +74,7 @@ def standalone_root(provider, path):
     folder = posixpath.dirname(provider.relative(path))
     candidate = folder
     while True:
-        for marker in (LIBRARY_MARKER, '.obsidian'):
+        for marker in (LIBRARY_MARKER, VAULT_FOLDER):
             try:
                 provider.entry(posixpath.join(candidate, marker))
                 return candidate

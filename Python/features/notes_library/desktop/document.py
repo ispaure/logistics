@@ -269,7 +269,7 @@ class DocumentPresentation:
         from commonUtils.formats.markdown.property_editing import PropertyTypes
         types = PropertyTypes()
         if self.library is not None:
-            from ..core.property_types import load_property_types
+            from ..obsidian_compat.property_types import load_property_types
             types = load_property_types(self.library, writable=self.viewer.allow_edit)
         self.viewer.properties.set_types(types)
 

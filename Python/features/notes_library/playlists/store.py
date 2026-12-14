@@ -24,14 +24,13 @@ from services.documents.progress_identity import progress_source
 from services.documents.mutations import delete_document_tree
 from services.documents.storage import DocumentResource, check_document_access, create_document_folder
 
-from ..core.discovery import LIBRARY_MARKER
+from ..config.library_folder import LIBRARY_MARKER, ensure_settings_folder, marker_path, playlists_folder
 from ..core.documents import MARKDOWN
 
 # Playlists live inside their library's own settings folder (.noteslibrary),
 # so they follow it when it is moved, synced or copied, and a LocalCrypt
-# library encrypts them like its notes. An Obsidian vault's .obsidian folder
-# is never read or changed for this.
-FOLDER = 'playlists'
+# library encrypts them like its notes. No other app's settings folder is read
+# or changed for this.
 MAX_PLAYLISTS = 100
 MAX_ENTRIES = 200
 MAX_NAME = 120
@@ -165,8 +164,8 @@ class LibraryPlaylists:
         self._revoked = _credential_revocation(tuple(sources(self.provider)), store.app)
         self.key = self.scope
         self.root = library.root or ''
-        self.settings = _join(self.root, LIBRARY_MARKER)
-        self.folder = _join(self.settings, FOLDER)
+        self.settings = marker_path(self.root)
+        self.folder = playlists_folder(self.root)
         # Speech treats playlists from protected storage as private content.
         self.private = identity[0] != 'local'
 
@@ -289,8 +288,7 @@ class LibraryPlaylists:
         return True
 
     def _prepare(self):
-        """Make .noteslibrary a folder holding playlists/ (see ``library_settings``)."""
-        from ..core.settings import ensure_settings_folder
+        """Make .noteslibrary a folder holding playlists/ (see ``config.library_folder``)."""
         ensure_settings_folder(self.provider, self.settings)
         try:
             self.provider.entry(self.folder)

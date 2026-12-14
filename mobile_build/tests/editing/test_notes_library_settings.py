@@ -25,7 +25,7 @@ class NotesLibrarySettingsTests(unittest.TestCase):
 
     def test_attachment_folder_is_chosen_from_the_library_and_saved_with_it(self):
         from features.notes_library.files.attachments import attachments_for
-        from features.notes_library.mobile.library_settings_form import BESIDE, IN_FOLDER, show_library_settings
+        from features.notes_library.mobile.settings_form import BESIDE, IN_FOLDER, show_library_settings
 
         async def exercise():
             (self.vault / 'Media' / 'Pasted').mkdir(parents=True)

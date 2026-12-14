@@ -14,7 +14,8 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.links.catalog import Catalog, markdown_scopes
-from features.notes_library.graph import GraphFeed, vault_exclusions
+from features.notes_library.graph import GraphFeed
+from features.notes_library.obsidian_compat.vault_config import excluded_patterns
 from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
@@ -301,13 +302,13 @@ class GraphTests(unittest.TestCase):
                 feed.close()
                 feed.thread.join(3)
 
-    def test_vault_exclusions_and_delayed_worker_retirement(self):
+    def test_excluded_patterns_and_delayed_worker_retirement(self):
         (self.root / ".obsidian").mkdir()
         (self.root / ".obsidian/app.json").write_text(
             json.dumps({"userIgnoreFilters": ["Work", "/draft/"]})
         )
         self.assertEqual(
-            vault_exclusions(self.library, lambda: False), ["Work", "/draft/"]
+            excluded_patterns(self.library, lambda: False), ["Work", "/draft/"]
         )
         entered, release = Event(), Event()
         original = self.library.read

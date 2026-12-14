@@ -1,7 +1,7 @@
 """Library settings on mobile (the document menu's Library settings…).
 
 The same ``.noteslibrary/settings.json`` the desktop Library Settings dialog
-edits (see ``features.notes_library.core.settings``).
+edits (see ``features.notes_library.config.library_folder``).
 """
 
 # AUTHORSHIP INFORMATION
@@ -21,9 +21,9 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from services.mobile_sizes import BUTTON_HEIGHT
-from ..core.settings import (
-    BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, read_settings, save_settings,
-    vault_attachment_setting)
+from ..config.library_folder import (
+    BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, read_settings, save_settings)
+from ..obsidian_compat.vault_config import attachment_folder_setting
 
 BESIDE, IN_FOLDER = 'Next to the note', 'In one folder of the library'
 ROUTE, TITLE = 'notes-settings', 'Library settings'
@@ -46,7 +46,7 @@ async def show_library_settings(owner):
         return False
     library = owner.library
     settings, vault = await asyncio.to_thread(
-        lambda: (read_settings(library), vault_attachment_setting(library)))
+        lambda: (read_settings(library), attachment_folder_setting(library)))
     state = dict(folder=DEFAULT_ATTACHMENT_FOLDER if settings.folder is None else settings.folder)
 
     choice = toga.Selection(items=[BESIDE, IN_FOLDER], style=Pack(height=BUTTON_HEIGHT))

@@ -14,9 +14,9 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from ui_toolkit.qt.prompts import show_error
-from ..core.settings import (
-    BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, clean_folder, read_settings, save_settings,
-    vault_attachment_setting)
+from ..config.library_folder import (
+    BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, clean_folder, read_settings, save_settings)
+from ..obsidian_compat.vault_config import attachment_folder_setting
 
 
 class LibrarySettingsDialog(qt.QDialog):
@@ -25,7 +25,7 @@ class LibrarySettingsDialog(qt.QDialog):
         self.library = library
         self.setWindowTitle('Library Settings')
         settings = read_settings(library)
-        vault = vault_attachment_setting(library) if settings.attachment_folder is None else None
+        vault = attachment_folder_setting(library) if settings.attachment_folder is None else None
 
         heading = qt.QLabel('Pasted and dropped files')
         font = heading.font()

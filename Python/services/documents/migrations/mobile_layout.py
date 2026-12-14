@@ -119,7 +119,8 @@ def _stat(path):
 def _plan(private_root, base, phone, *, old_copies):
     from ..collection_drive import _unlinked
     from features.rclone.transfers.mobile.records import CopyRecords
-    from features.notes_library.core.discovery import LIBRARY_MARKER
+    from features.notes_library.config.library_folder import LIBRARY_MARKER
+    from features.notes_library.obsidian_compat.vault_config import VAULT_FOLDER
     moves = {}
     legacy = _unlinked(base / old_copies)
     copies = _unlinked(base / COPIES)
@@ -146,9 +147,9 @@ def _plan(private_root, base, phone, *, old_copies):
             to=(phone / name).relative_to(base).as_posix(), stat=_stat(child))
 
     def library(folder):
-        marker, obsidian = folder / LIBRARY_MARKER, folder / '.obsidian'
+        marker, vault = folder / LIBRARY_MARKER, folder / VAULT_FOLDER
         return ((marker.exists() and not marker.is_symlink())
-                or (obsidian.is_dir() and not obsidian.is_symlink()))
+                or (vault.is_dir() and not vault.is_symlink()))
 
     if received.exists():
         for child in [received] if library(received) else sorted(received.iterdir()):

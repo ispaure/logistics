@@ -1763,7 +1763,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_plus_menu_and_new_library_creates_marked_folder_and_opens_it(self):
         from features.notes_library.desktop.page import NotesLibraryPage
-        from features.notes_library.core.discovery import LIBRARY_MARKER
+        from features.notes_library.config.library_folder import LIBRARY_MARKER
         with self.temporary_directory() as directory:
             host = NotesLibraryPage(); host.show()
             try:

@@ -804,7 +804,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             document.append(('Add to playlist…', add_to_playlist))
         if self.up_button.enabled:
             library.append(("Browse parent folder", self.browse_parent))
-        from .library_settings_form import show_library_settings
+        from .settings_form import show_library_settings
         async def library_settings(widget=None, **kwargs):
             return await show_library_settings(self)
         library.append(('Library settings…', library_settings))

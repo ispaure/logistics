@@ -125,7 +125,7 @@ open lives in `ui_toolkit/qt/`.
 | Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
 | Image compression, EXIF comments | `features/images/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
 | LM profiles | `features/lm/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
-| Notes Library settings | `features/notes_library/desktop/library_settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
+| Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
 | Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
 | Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
 | Repository settings | `features/git/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
@@ -220,7 +220,7 @@ session, folder or feature id added at run time.
 | `notes-new`, `notes-new-location`, `notes-manage` | `features/notes_library/mobile/library_file_forms.py:LibraryFileForms` | notes_library | Notes → New Document → Choose location; Files drawer → manage |
 | `notes-move`, `notes-copy` | `features/notes_library/mobile/library_panels.py:LibraryPanels` | notes_library | Notes → Files drawer → Move… / Copy… |
 | `notes-properties` | `features/notes_library/mobile/library_tools.py:show_tool` | notes_library | Notes → page tools |
-| `notes-settings`, `notes-settings-folder` | `features/notes_library/mobile/library_settings_form.py:show_library_settings` | notes_library | Notes → Library settings → Choose folder |
+| `notes-settings`, `notes-settings-folder` | `features/notes_library/mobile/settings_form.py:show_library_settings` | notes_library | Notes → Library settings → Choose folder |
 | `chat-actions` | `features/lm/mobile/chat_screen.py:show_chat_actions` | lm | Chat → Conversation |
 | `chat-settings` | `features/lm/mobile/chat_settings.py:show_chat_configuration` | lm | Chat or Settings → Chat settings |
 | `remote-browser`, `remote-actions`, `remote-item` | `features/rclone/mobile/cloud_ui.py:CloudUI` | rclone | Workspaces → a cloud remote; its actions; a protected item |

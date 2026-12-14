@@ -4,16 +4,17 @@ Each pen is ``{"id": ..., "brush": [tool, color, width]}``, the same brush
 settings the notebook editor's presets use, so they are checked the same way.
 A Better Canvas board keeps its own pens in its ``manifest.json`` (``BoardSnapshot``).
 Other boards share the device's: desktop keeps them in a small JSON file beside the
-app preferences; mobile keeps them in the app's preferences under ``PREFERENCE``.
+app preferences; mobile keeps them in the app's preferences under ``config.app_settings.BOARD_PENS``.
 """
 
 import json
 from pathlib import Path
 from threading import RLock
 
+from ..config.app_settings import BOARD_PENS
+
 LIMIT = 2
 MAX_ENTRIES = 16  # Older lists held more pens: the first LIMIT are kept.
-PREFERENCE = "board_brush_presets"
 MAX_BYTES = 4096
 _lock = RLock()
 
@@ -77,11 +78,11 @@ class PreferencePens:
 
     def load(self):
         try:
-            return read_pens(self.preferences.values.get(PREFERENCE, "[]"))
+            return read_pens(self.preferences.values.get(BOARD_PENS, "[]"))
         except (ValueError, TypeError):
             return []
 
     def save(self, pens):
         text = dump_pens(pens)
-        self.preferences.save(**{PREFERENCE: text})
+        self.preferences.save(**{BOARD_PENS: text})
         return read_pens(text)

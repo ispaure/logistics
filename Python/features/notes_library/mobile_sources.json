@@ -55,7 +55,7 @@
     "kanban/board.py",
     "kanban/surface.py",
     "library_files.py",
-    "core/settings.py",
+    "config/library_folder.py",
     "links/resolution.py",
     "mobile/__init__.py",
     "mobile/breadcrumbs.py",
@@ -73,7 +73,7 @@
     "mobile/library_drag.py",
     "mobile/library_drops.py",
     "mobile/library_sessions.py",
-    "mobile/library_settings_form.py",
+    "mobile/settings_form.py",
     "mobile/library_file_forms.py",
     "mobile/library_graph.py",
     "kanban/mobile/editor.py",
@@ -99,7 +99,7 @@
     "playlists/queue.py",
     "playlists/store.py",
     "core/preparation.py",
-    "core/property_types.py",
+    "obsidian_compat/property_types.py",
     "mobile/notes_return.py",
     "files/previews.py",
     "core/__init__.py",
@@ -115,6 +115,9 @@
     "structured_page/__init__.py",
     "structured_page/bridge.py",
     "structured_page/mobile/__init__.py",
-    "structured_page/mobile/editor.py"
+    "structured_page/mobile/editor.py",
+    "config/__init__.py",
+    "config/app_settings.py",
+    "obsidian_compat/vault_config.py"
   ]
 }

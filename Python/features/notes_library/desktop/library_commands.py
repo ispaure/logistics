@@ -55,7 +55,7 @@ def library_commands(window):
 
 
 def _library_settings(window):
-    from .library_settings_dialog import open_library_settings
+    from .settings_dialog import open_library_settings
     open_library_settings(window)
 
 

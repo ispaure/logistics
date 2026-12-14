@@ -19,13 +19,14 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from ..better_canvas.pens import FilePens
+from ..config.app_settings import board_pens_path
 
 
 def desktop_pens():
     """Saved board pens, kept beside the desktop preferences."""
     from services.personal_preferences import preferences_path
 
-    return FilePens(preferences_path().parent / "Notes Library" / "board-pens.json")
+    return FilePens(board_pens_path(preferences_path()))
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script
 

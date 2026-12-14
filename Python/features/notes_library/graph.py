@@ -13,6 +13,7 @@ from time import monotonic
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
+from .obsidian_compat.vault_config import excluded_patterns
 
 from .links.catalog import Catalog, allowed, canvas_content, markdown_scopes
 from services.documents.storage import document_operation
@@ -60,24 +61,6 @@ def graph_html(
             json.dumps(active, ensure_ascii=True).replace("<", "\\u003c"),
         )
     )
-
-
-def vault_exclusions(library, cancelled):
-    """Read only the vault's explicit graph/search exclusions, under the provider lease."""
-    path = posixpath.join(library.root, ".obsidian", "app.json")
-    try:
-        with DocumentResource(
-            library.provider, path, independent=False, max_bytes=256 * 1024
-        ) as resource:
-            value = json.loads(resource.read(cancelled=cancelled))
-    except (FileNotFoundError, NotADirectoryError):
-        return []
-    if not isinstance(value, dict):
-        raise ValueError("Cannot read the vault exclusion settings.")
-    patterns = value.get("userIgnoreFilters", [])
-    if not isinstance(patterns, list) or any(not isinstance(s, str) for s in patterns):
-        raise ValueError("Cannot read the vault exclusion settings.")
-    return patterns
 
 
 @dataclass
@@ -306,7 +289,7 @@ class GraphFeed:
                             replacement = Catalog(self.library, self.visible).scan(
                                 self.cancelled, progress=self._progress
                             )
-                            ignores = vault_exclusions(self.library, self.cancelled)
+                            ignores = excluded_patterns(self.library, self.cancelled)
                             self._ignores = ignores
                             if catalog is None and preview is not None:
                                 # Correct the saved graph in place: no reset,

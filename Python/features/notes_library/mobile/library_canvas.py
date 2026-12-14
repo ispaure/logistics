@@ -15,6 +15,7 @@ from services.documents.storage import DocumentResource
 from services.documents import status_text
 from commonUtils.runtime.operations import drain_worker
 from ..better_canvas.pens import PreferencePens
+from ..config.app_settings import PEN_POINTS
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script
 from ..canvas.json_canvas import CanvasSource
@@ -24,7 +25,6 @@ from .preparation import read_prepared
 
 
 # Preference: the pen points and pans on boards, as a finger does, instead of drawing.
-PEN_POINTS = "canvas_pen_points"
 
 
 def pencil_only_drawing(web):

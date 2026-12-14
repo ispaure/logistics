@@ -15,21 +15,20 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import posixpath
-
 from commonUtils.formats.markdown.property_editing import PropertyTypes, assign_type
 from services.documents.storage import DocumentResource
+from .vault_config import vault_file
 
 MAX_TYPES_BYTES = 1024 * 1024
 
 
-def types_path(library):
-    return posixpath.join(library.root or '', '.obsidian', 'types.json')
+def property_types_path(library):
+    return vault_file(library, 'types.json')
 
 
 def load_property_types(library, *, writable=True, cancelled=lambda: False):
     """Return the library's PropertyTypes; never raises for a missing or bad file."""
-    path = types_path(library)
+    path = property_types_path(library)
     try:
         with DocumentResource(library.provider, path, independent=False, max_bytes=MAX_TYPES_BYTES) as resource:
             text = resource.read(cancelled=cancelled).decode('utf-8')
