@@ -137,3 +137,40 @@ class PencilActionTests(unittest.TestCase):
         self.assertEqual(sorted(pencil_actions.ACTIONS.values()),
                          ['showColorPalette', 'showContextualPalette', 'showInkAttributes', 'switchEraser',
                           'switchPrevious'])
+
+
+class RailInsetTests(unittest.TestCase):
+    def test_tool_row_centres_beside_the_rail_once_the_page_loads(self):
+        """Layout reports the rail before the page loads; the board applies it at start."""
+        from features.notes_library.mobile import library_canvas as host
+        scripts, calls = [], []
+
+        async def run():
+            canvas = object.__new__(host.LibraryCanvas)
+            canvas.closed = canvas.ready = False
+            canvas.edges = None
+
+            async def evaluate(code):
+                scripts.append(code)
+            canvas.web = SimpleNamespace(evaluate_javascript=evaluate)
+            canvas.browser = SimpleNamespace(host=SimpleNamespace(loop=asyncio.get_running_loop()))
+            # Before the board's page loads, nothing reaches the placeholder page.
+            canvas.edge_insets((0, 86, 0, 21, 0, 0, False))
+            await asyncio.sleep(0)
+            self.assertEqual(scripts, [])
+            self.assertEqual(canvas.edges, (0, 86, 21))
+            self.assertIn("'--edge-right','86px'", canvas.edge_script())
+            # Once ready, a changed rail reaches the page at once.
+            canvas.ready = True
+            canvas.edge_insets((0, 90, 0, 21, 0, 0, False))
+            await asyncio.sleep(0)
+            self.assertEqual(len(scripts), 1)
+            self.assertIn("'--edge-right','90px'", scripts[0])
+
+        asyncio.run(run())
+
+    def test_start_sends_the_rail_before_the_tool_row_fits(self):
+        import inspect
+        from features.notes_library.mobile import library_canvas as host
+        source = inspect.getsource(host.LibraryCanvas.start_board)
+        self.assertLess(source.index('self.edge_script()'), source.index('self.call("start"'))

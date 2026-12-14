@@ -57,6 +57,8 @@ class LibraryCanvas:
         self.snapshot, self.source = result.snapshot, result.rendered
         self.closed = self.busy = self.ready = self.dirty = self.quiet = False
         self.worker = self.focus_member = None
+        # The latest rail and Home insets; the page applies them once it has loaded.
+        self.edges = None
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
         self.serial = asyncio.Lock()
@@ -100,12 +102,20 @@ class LibraryCanvas:
             self.browser.host.loop.create_task(send())
 
     def edge_insets(self, insets):
-        """Keep the board's bars clear of the rail it now extends beneath."""
-        left, right, bottom = insets[0], insets[1], insets[3]
-        code = ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx');"
+        """Keep the board's bars clear of the rail it now extends beneath.
+
+        The board draws under the iPhone Duo's side rail only for looks, so its
+        tool row centres in the width beside the rail. Layout usually reports the
+        insets before the board's page has loaded; a script sent then would reach
+        the placeholder page, so the page receives them when the board starts."""
+        self.edges = (insets[0], insets[1], insets[3])
+        if not self.closed and self.ready:
+            self.browser.host.loop.create_task(self.web.evaluate_javascript(self.edge_script()))
+
+    def edge_script(self):
+        left, right, bottom = self.edges or (0, 0, 0)
+        return ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx');"
                 "r.setProperty('--edge-bottom','%dpx')})(document.documentElement.style)" % (left, right, bottom))
-        if not self.closed:
-            self.browser.host.loop.create_task(self.web.evaluate_javascript(code))
 
     @classmethod
     async def open(cls, browser, path):
@@ -210,6 +220,9 @@ class LibraryCanvas:
                 # Save is the system bar's checkmark here (VaultBrowser.refresh_save),
                 # as for every library document, so the page draws none of its own.
                 options["showSave"] = False
+                if self.edges is not None:
+                    # The tool row first fits and centres beside the rail.
+                    await self.web.evaluate_javascript(self.edge_script())
                 ok = await self.call("start", self.source.projection(),
                                      self.browser.library.writable, self.token, True, options)
             except (OSError, ValueError, RuntimeError):
