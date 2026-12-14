@@ -34,8 +34,10 @@ stay in memory. Saved connections restore in the background. If restoration
 fails, unlock the device and choose **Reload saved credentials**, or forget and
 reimport. Session-only token refreshes may require a fresh package after exit.
 
-**Cancel** requests a stop. Another online request can show **Cancel current
-request**; local browsing remains available. Browsing has a two-minute deadline
+Leaving a remote folder while it loads, for another screen or tab, stops that
+load and keeps the folder shown before. Another online request can show **Cancel
+current request**; local browsing remains available. **Search this folder** opens
+a search field above the list. Browsing has a two-minute deadline
 and cancellation may wait for an upstream call. See [remote and offline files](../../../user_mobile/documents/remote.md)
 for reader limits and offline copies.
 

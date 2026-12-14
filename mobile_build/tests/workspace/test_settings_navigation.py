@@ -98,6 +98,12 @@ class SettingsNavigationTests(unittest.TestCase):
         app, nav = self.app, self.nav
         nav.buttons['Reset'].on_press()
         saved_data.show(app)
+        # A first visit opens once its counts are read (or after a short wait).
+        async def opened():
+            import asyncio
+            while 'saved-data' not in [route for route, *_ in app.routes.screens['settings']]:
+                await asyncio.sleep(.01)
+        app.loop.run_until_complete(opened())
         saved_data.show_location(app, data.Saved(data.LOCAL, data.DEVICE_LABEL, None, 0, 0, 0, 0, 0, 0))
         routes = lambda: [route for route, *_ in app.routes.screens['settings']]
         self.assertEqual(routes(), ['settings-category', 'saved-data', 'saved-data-location'])
@@ -358,6 +364,21 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertNotIn(holder, panel.children)
             nav.reflow()
             self.assertIs(nav.sidebar.parent, panel)
+            # The still sidebar sits above both sliding pages, not in the outgoing one,
+            # so only the right-hand detail animates.
+            snapshot = Mock()
+            native = SimpleNamespace(snapshotViewAfterScreenUpdates=lambda after: snapshot,
+                                     convertRect=lambda rect, toView: ('frame-in', toView),
+                                     bounds='bounds', frame=SimpleNamespace(size=SimpleNamespace(width=280, height=600)))
+            outgoing = SimpleNamespace(view=Mock())
+            navigation = SimpleNamespace(topViewController=outgoing, view=Mock())
+            with patch.object(nav.sidebar._impl, 'native', native, create=True):
+                app.routes.prepare_settings_sidebar(navigation, root, True)
+            navigation.view.addSubview.assert_called_once_with(snapshot)
+            outgoing.view.addSubview.assert_not_called()
+            self.assertEqual(snapshot.frame, ('frame-in', navigation.view))
+            self.assertTrue(app.routes.finish_settings_sidebar())
+            snapshot.removeFromSuperview.assert_called_once_with()
 
     def test_wide_child_can_switch_categories_with_one_sidebar(self):
         app, nav = self.app, self.nav

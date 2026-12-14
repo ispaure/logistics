@@ -213,10 +213,12 @@ earlier version** until its library opens again. Choosing a place shows a checka
 tree of what it keeps; nothing starts ticked.
 
 Counting reads every store, so neither page does it on the UI thread. Mobile
-`saved_data.show` draws the page at once (with a spinner and the last counts, if
-any), counts on a worker thread from a Folders hub snapshot taken on the UI thread,
-and redraws if the page is still shown; checking connection keys for `claim` also
-runs there. Desktop `SavedDataPanel.refresh` counts on a `ResultWorker`
+`saved_data.show` draws the page at once with the last counts and recounts quietly.
+A first visit has none: it waits up to `FIRST_COUNT_WAIT` (0.35 s) for them, then
+opens with a progress row if counting takes longer, and opens nothing if Settings
+was left meanwhile. Counting runs on a worker thread from a Folders hub snapshot
+taken on the UI thread; a recount redraws the shown page only when its rows read
+differently. Checking connection keys for `claim` also runs there. Desktop `SavedDataPanel.refresh` counts on a `ResultWorker`
 (`wait_for_counts` blocks until shown, for tests and closing). `location_data.summary`
 reads the history folders and the plain lists once per summary (`all_list_counts`),
 not once per location.

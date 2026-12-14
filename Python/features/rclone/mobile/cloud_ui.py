@@ -115,6 +115,10 @@ class CloudUI(LocalCryptUI):
         self.remote_browser.install_item_commands(self.remote_item_commands)
         self.remote_browser.navigation_controls.remove(self.remote_browser.back_button)
         self.remote_browser.search.placeholder = 'Search this folder'
+        # Search opens as a field above the list. On iOS the folder header lives
+        # in the navigation bar, where a field placed in its action row never shows.
+        remote = self.remote_browser
+        remote.open_search = lambda widget=None, **kwargs: remote._open_inline_search(standalone=True)
         self.cloud_open = toga.Button('Open folder', on_press=self.open_cloud_folder, style=Pack(height=44))
         self.cloud_cancel = toga.Button('Cancel request', on_press=self.cancel_cloud, style=Pack(height=44))
         self.cloud_clear = toga.Button('Forget all saved credentials', on_press=self.clear_cloud, style=Pack(height=44))
@@ -410,16 +414,16 @@ class CloudUI(LocalCryptUI):
                 item.enabled = not value and self.cloud_client is not None
         self.cloud_import.enabled = not value and self.cloud_client is not None and self.credential_state.cloud_pending_zip is not None
         self.cloud_cancel.enabled = value
-        # Request controls take no list space while the browser is idle.
+        # The progress strip takes no list space while the browser is idle. There
+        # is no Cancel button: leaving a folder that is still loading cancels it
+        # (LogisticsMobile._cancel_abandoned_cloud_listing).
         header = self.remote_browser.location_bar
+        if self.cloud_cancel in header.children:
+            header.remove(self.cloud_cancel)
         if value and not getattr(self.app, 'transfer_busy', False):
-            if self.cloud_cancel not in header.children:
-                header.add(self.cloud_cancel)
             if self.cloud_transfer_progress.parent is None:
                 header.parent.insert(header.parent.children.index(header) + 1, self.cloud_transfer_progress)
         else:
-            if self.cloud_cancel in header.children:
-                header.remove(self.cloud_cancel)
             if self.cloud_transfer_progress.parent is not None:
                 self.cloud_transfer_progress.parent.remove(self.cloud_transfer_progress)
         if not self.cloud_path:

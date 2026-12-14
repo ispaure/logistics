@@ -101,5 +101,19 @@ class GraphCanvasEdgeTests(unittest.TestCase):
         self.assertEqual(self.applied[0][:2], (84, 0))
 
 
+
+class MaterialTintTests(unittest.TestCase):
+    def test_the_rail_blur_drops_the_gray_tint_and_keeps_the_backdrop(self):
+        def view(name, alpha=1.0):
+            return NS(objc_class=NS(name=name), alpha=alpha)
+        backdrop, tint, filter_tint = (view('_UIVisualEffectBackdropView'), view('_UIVisualEffectSubview'),
+                                       view('_UIVisualEffectSubview', .4))
+        blur = NS(subviews=[backdrop, tint, filter_tint, NS()])
+        reader_edges.clear_material_tint(blur)
+        self.assertEqual([backdrop.alpha, tint.alpha, filter_tint.alpha], [1.0, 0, 0])
+        tint.alpha = 1.0  # UIKit rebuilt the overlay after an appearance change.
+        reader_edges.clear_material_tint(blur)
+        self.assertEqual(tint.alpha, 0)
+
 if __name__ == '__main__':
     unittest.main()

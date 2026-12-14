@@ -218,15 +218,14 @@ class WorkspacesScreen:
         reflow_folder_notice(self.app)
         return box
 
-    def _workspace_sources(self, choices, source, network_remotes):
+    def _workspace_sources(self, choices, source, network_remotes, associations=None):
         """Read source and credential metadata once for this presentation."""
         if self.ordinary_window:
             return _WorkspaceSources(set(), {'All': None}, set(), set())
         # Setup hints depend on configuration, not search/visibility filters or
         # the selected credential. Retained locked connections count too.
-        associations = (json.loads(self.preferences.values['remote_packages'])
-                        + self.retained_credential_associations()
-                        + list(getattr(self, 'session_credential_packages', ())))
+        if associations is None:
+            associations = self.credential_associations()
         loaded_remotes = set(self.loaded_remote_names())
         packages = getattr(getattr(self, 'cloud_client', None), 'package_records', ())
         configured = set(loaded_remotes)
@@ -266,8 +265,9 @@ class WorkspacesScreen:
     @batch_surfaces()
     def update_folder_list(self, choices):
         source = self.folder_source
-        network_remotes = self.network_share_remotes()
-        metadata = self._workspace_sources(choices, source, network_remotes)
+        associations = [] if self.ordinary_window else self.credential_associations()
+        network_remotes = self.network_share_remotes(associations)
+        metadata = self._workspace_sources(choices, source, network_remotes, associations)
         self.folder_configured_sources = metadata.configured
         credential = self._sync_source_credentials(metadata.credentials)
         self.folder_all_choices = choices

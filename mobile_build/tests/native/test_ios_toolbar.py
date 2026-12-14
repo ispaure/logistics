@@ -134,17 +134,22 @@ class ToolbarTests(TestCase):
         button._impl.native.menu = NS(children=['refreshed-menu'])
         self.assertIs(bar_item(button).menu, button._impl.native.menu)
 
-    def test_file_arrows_are_individually_borderless_and_remain_disabled_items(self):
+    def test_file_arrows_share_one_glass_group_and_remain_disabled_items(self):
         buttons = [Button(icon, icon) for icon in ('previous_comic', 'next_comic', 'more')]
         for button in buttons[:2]:
-            button._toolbar_borderless = True
+            button._toolbar_group = 'file-navigation'
         buttons[0].enabled = False
         mount_actions(self.controller, self.owner, buttons)
-        self.assertEqual(action_groups(buttons), [[button] for button in buttons])
-        for button in buttons[:2]:
-            self.assertTrue(button._ios_action_item.hidesSharedBackground)
+        self.assertEqual(action_groups(buttons), [buttons[:2], buttons[2:]])
+        for button in buttons:
+            self.assertFalse(button._ios_action_item.hidesSharedBackground)
         self.assertFalse(buttons[0]._ios_action_item.enabled)
-        self.assertFalse(buttons[2]._ios_action_item.hidesSharedBackground)
+
+    def test_borderless_actions_still_stand_apart(self):
+        buttons = [Button(icon, icon) for icon in ('previous_comic', 'next_comic')]
+        for button in buttons:
+            button._toolbar_borderless = True
+        self.assertEqual(action_groups(buttons), [[button] for button in buttons])
 
     def test_context_menu_keeps_primary_action_and_removed_menu_restores_target(self):
         button = Button('more', 'Document actions')

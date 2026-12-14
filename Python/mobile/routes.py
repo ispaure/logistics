@@ -457,7 +457,8 @@ class MobileRoutes(Routes):
 
         The one category sidebar lives in the top page; left there, the page
         UIKit slides in shows full width and only gains its sidebar once the
-        pop ends. Move it now, and leave a still snapshot in the outgoing page.
+        pop ends. Move it now, and hold a still snapshot above the transition so
+        the categories stay put while only the detail column slides.
         """
         if not animated or self._retired or self.changing or not self._uikit():
             return
@@ -485,8 +486,11 @@ class MobileRoutes(Routes):
         if native is not None and outgoing is not None:
             snapshot = native.snapshotViewAfterScreenUpdates(False)
             if snapshot is not None:
-                snapshot.frame = native.convertRect(native.bounds, toView=outgoing.view)
-                outgoing.view.addSubview(snapshot)
+                # Hold the still sidebar above both sliding pages, so only the
+                # right-hand detail moves; the real sidebar slides in beneath it.
+                host = navigation.view
+                snapshot.frame = native.convertRect(native.bounds, toView=host)
+                host.addSubview(snapshot)
                 self._sidebar_snapshot = snapshot
         old_panel = nav.sidebar.parent
         nav.mount_sidebar(target)

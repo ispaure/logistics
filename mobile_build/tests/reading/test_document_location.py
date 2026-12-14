@@ -54,6 +54,27 @@ class DocumentLocationTests(unittest.TestCase):
             native_title.assert_called()
             self.assertEqual(native_title.call_args.args[:2], ('Sketch.rmdoc', 'On-device'))
 
+    def test_a_title_taken_from_the_native_bar_is_a_fresh_copy(self):
+        # UIKit removes the view its bar held on its next layout, even after
+        # the view has moved, so the reader's own header must not reuse it.
+        from mobile.document_location import release_bar_title
+        held, fresh = object(), object()
+        view = NS(_document_title_view=held,
+                  _document_title_build=('Book', 'On-device', (), 240, False, False, 17))
+        item = NS(titleView=held)
+        with patch('mobile.folder_title.storage_title', return_value=fresh) as build:
+            release_bar_title(view, item)
+        self.assertIsNone(item.titleView)
+        self.assertIs(view._document_title_view, fresh)
+        build.assert_called_once_with('Book', 'On-device', (), 240, leading=False, bold=False, title_size=17)
+        item.titleView = placeholder = object()
+        with patch('mobile.folder_title.storage_title') as build:
+            release_bar_title(view, item)
+        self.assertIsNone(item.titleView)
+        self.assertIs(view._document_title_view, fresh)
+        build.assert_not_called()
+        self.assertIsNot(placeholder, fresh)
+
     def test_android_hold_resolves_current_path_each_time(self):
         from mobile.document_location import bind_android_hold
         view = Mock()

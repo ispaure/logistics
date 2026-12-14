@@ -19,6 +19,12 @@ from mobile.document_location import mount_apple_title as refresh_native_title, 
 TEST_STAGE = TestStage.REGRESSION
 
 
+def row_buttons(row):
+    """Band buttons in order, including those sharing a glass group."""
+    return [button for child in row.children for button in (child.children or [child])
+            if hasattr(button, 'on_press')]
+
+
 def rect(width=669, height=951, x=0, y=0):
     return NS(origin=NS(x=x, y=y), size=NS(width=width, height=height))
 
@@ -119,7 +125,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.assertTrue(band.project(self.app,self.view,'documents',self.controller))
         state = self.view._reader_top_band_state
         row = state['header'].children[0]
-        self.assertEqual([child for child in row.children if child in self.buttons], self.buttons)
+        self.assertEqual(row_buttons(row), self.buttons)
         self.assertEqual(state['header'].style.height,90)
         self.assertEqual(row.style.margin_right,142)
         self.assertEqual(row.style.margin_top, 17 if getattr(self.view, '_notebook_dom_toolbar_contract', None) else 24)
@@ -153,6 +159,23 @@ class NativeBandOwnershipTests(unittest.TestCase):
         geometry = state['geometry']
         self.assertEqual(geometry['row_top'] + geometry['row_height'] / 2, 48)
         speech.on_press()
+        self.edge.return_value = 2
+        self.assertFalse(band.project(self.app, self.view, 'documents', self.controller))
+        self.assertTrue(all(button.parent is None for button in state['buttons']))
+
+    def test_previous_and_next_comic_share_one_glass_group_beside_separate_more(self):
+        previous, following, more = self.buttons[1:4]
+        previous.control_icon, following.control_icon, more.control_icon = 'previous_comic', 'next_comic', 'more'
+        self.view._native_reader_buttons = lambda: [previous, following, more]
+        self.assertTrue(band.project(self.app, self.view, 'documents', self.controller))
+        state = self.view._reader_top_band_state
+        row = state['header'].children[0]
+        close, title, neighbours, gap, trailing = row.children
+        self.assertIs(close, self.buttons[0])
+        self.assertIs(title, row._title_content)
+        self.assertEqual(list(neighbours.children), [previous, following])
+        self.assertEqual(gap.style.width, band.CONTROL_GAP)
+        self.assertIs(trailing, more)
         self.edge.return_value = 2
         self.assertFalse(band.project(self.app, self.view, 'documents', self.controller))
         self.assertTrue(all(button.parent is None for button in state['buttons']))
@@ -264,7 +287,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.assertIs(title.superview,host)
         self.assertEqual(row.style.height,52)
         self.assertIs(self.view._reader_top_band_state,state)
-        self.assertTrue(all(button.parent is row for button in state['buttons']))
+        self.assertTrue(all(row in (button.parent, button.parent.parent) for button in state['buttons']))
 
     def test_identical_signature_on_new_controller_rebuilds_native_owner(self):
         self.assertTrue(band.project(self.app,self.view,'documents',self.controller))

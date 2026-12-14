@@ -260,18 +260,38 @@ def _mount_canvas_title(view, navigation_item):
     navigation_item.titleView = placeholder
 
 
-def _refresh_apple_title(view, title, width, placement):
+def _build_apple_title(view):
     from .folder_title import storage_title
+    title, status, kinds, width, leading, bold, size = view._document_title_build
+    view._document_title_view = storage_title(title, status, kinds, width, leading=leading, bold=bold, title_size=size)
+    if hasattr(view, '_document_path'):
+        bind_apple_hold(view, view._document_title_view)
+
+
+def _refresh_apple_title(view, title, width, placement):
     leading = placement.compact_tools != placement.wide_notebook
     state = (title, getattr(view, '_document_storage_status', ''), tuple(getattr(view, '_document_storage_kinds', ())), width, leading)
     if getattr(view, '_document_title_state', None) != state:
-        view._document_title_view = storage_title(title, state[1], state[2], width,
-                                                 leading=leading, bold=placement.notes_close is not None,
-                                                 title_size=getattr(view, '_native_reader_title_size', 17))
-        if hasattr(view, '_document_path'):
-            bind_apple_hold(view, view._document_title_view)
+        view._document_title_build = (*state, placement.notes_close is not None,
+                                      getattr(view, '_native_reader_title_size', 17))
+        _build_apple_title(view)
         view._document_title_state = state
     return state[1]
+
+
+def release_bar_title(view, navigation_item):
+    """Take the title out of UIKit's bar without moving the view the bar held.
+
+    UIKit retires a replaced titleView on its next bar layout by removing it
+    from whatever superview it has by then. Moved into the reader's own header,
+    it would show for one frame and vanish, so that header gets a fresh copy.
+    """
+    current = getattr(navigation_item, 'titleView', None)
+    if current is None:
+        return
+    navigation_item.titleView = None
+    if current == getattr(view, '_document_title_view', None) and hasattr(view, '_document_title_build'):
+        _build_apple_title(view)
 
 
 def _register_title_header(frame, header):
@@ -285,8 +305,7 @@ def _mount_band_title(view, navigation_item, frame, band, subtitle):
     header = band['header']
     row = header.children[0]
     view._document_title_header = header
-    if navigation_item.titleView is not None:
-        navigation_item.titleView = None
+    release_bar_title(view, navigation_item)
     _register_title_header(frame, header)
     if not getattr(view, '_reader_fullscreen', False):
         if header.parent is not view:
@@ -333,6 +352,7 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
     if controls:
         header._title_content.style.height = max(48, storage_title_height(subtitle))
     if controller.navigationItem.titleView != header._empty_bar_title:
+        release_bar_title(view, controller.navigationItem)
         controller.navigationItem.titleView = header._empty_bar_title
     _register_title_header(frame, header)
     if getattr(view, '_reader_fullscreen', False):

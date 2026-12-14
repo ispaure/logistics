@@ -299,25 +299,27 @@ class WorkspaceNavigationTests(unittest.TestCase):
         backend = type(app._impl)
         with patch.object(backend, '__module__', 'toga_iOS.app'), patch('mobile.external_display.sync'), \
                 patch.object(app, 'refresh_native_theme'):
-            self.assertFalse(app.folder_path_visible('Books/Legacy-old'))
-            self.assertFalse(app.folder_path_visible('Legacy-old/book.cbz', directory=False))
-            self.assertTrue(app.folder_path_visible('Books/Legacy-file.cbz', directory=False))
+            # Show Legacy lists Legacy- locations; folders inside a location never hide.
+            self.assertFalse(app.location_visible(workspace='Legacy-old'))
+            self.assertTrue(app.folder_path_visible('Books/Legacy-old'))
+            self.assertTrue(app.folder_path_visible('Legacy-old/book.cbz', directory=False))
             app.show_settings()
             app.settings_navigation.choose('Workspaces')
             app.show_legacy_choice.value = True
-            self.assertTrue(app.folder_path_visible('Legacy-old'))
+            self.assertTrue(app.location_visible(workspace='Legacy-old'))
             self.assertEqual(Preferences(app.preferences.path.parent).values['show_legacy'], 'false')
             app.save_preferences()
             self.assertEqual(Preferences(app.preferences.path.parent).values['show_legacy'], 'false')
             app.show_legacy_choice.value = False
-            self.assertFalse(app.folder_path_visible('Legacy-old'))
+            self.assertFalse(app.location_visible(workspace='Legacy-old'))
             app.reload_preferences()
-            self.assertFalse(app.folder_path_visible('Legacy-old'))
+            self.assertFalse(app.location_visible(workspace='Legacy-old'))
             app.settings_navigation.choose('Workspaces')
             app.show_legacy_choice.value = True
             app.reload_preferences()
-            self.assertTrue(app.folder_path_visible('Legacy-old'))
+            self.assertTrue(app.location_visible(workspace='Legacy-old'))
         app.show_legacy_session = False
+        self.assertFalse(app.location_visible(workspace='Legacy-old'))
         self.assertTrue(app.folder_path_visible('Legacy-old'))
 
     def test_android_legacy_toggle_filters_folders_and_credentials(self):
@@ -329,13 +331,14 @@ class WorkspaceNavigationTests(unittest.TestCase):
         for backend in ('toga_android.app', 'toga_iOS.app'):
             with self.subTest(backend=backend), patch.object(type(app._impl), '__module__', backend), patch('mobile.external_display.sync'):
                 app.change_show_legacy(SimpleNamespace(value=False))
-                self.assertFalse(app.folder_path_visible('Books/Legacy-old'))
-                self.assertFalse(app.legacy_name_visible('LegacyArchive.zip', prefix='legacy'))
-                self.assertTrue(app.legacy_name_visible('MyLegacy.zip', prefix='legacy'))
+                self.assertFalse(app.location_visible(workspace='Legacy-old'))
+                self.assertFalse(app.location_visible(credential='LegacyArchive.zip'))
+                self.assertTrue(app.location_visible(credential='MyLegacy.zip'))
+                self.assertTrue(app.folder_path_visible('Books/Legacy-old'))
                 self.assertTrue(app.folder_path_visible('Books/Legacy-file.cbz', directory=False))
                 app.change_show_legacy(SimpleNamespace(value=True))
-                self.assertTrue(app.folder_path_visible('Books/Legacy-old'))
-                self.assertTrue(app.legacy_name_visible('LegacyArchive.zip', prefix='legacy'))
+                self.assertTrue(app.location_visible(workspace='Legacy-old'))
+                self.assertTrue(app.location_visible(credential='LegacyArchive.zip'))
 
     def test_legacy_credentials_use_prefix_without_dash_and_toggle_in_place(self):
         import json
@@ -363,6 +366,9 @@ class WorkspaceNavigationTests(unittest.TestCase):
             self.assertEqual(app.folder_credential_name, 'All')
             self.assertEqual(app.session_credential_packages, packages)
             self.assertEqual(json.loads(app.preferences.values['remote_packages']), [])
+        # The same rule on every platform: hidden until Show Legacy is on.
+        self.assertNotIn('LegacyArchive', app.credential_groups())
+        app.change_show_legacy(SimpleNamespace(value=True))
         self.assertIn('LegacyArchive', app.credential_groups())
 
     def test_retained_zip_unlock_chooser_skips_legacy_prefix(self):
@@ -385,9 +391,11 @@ class WorkspaceNavigationTests(unittest.TestCase):
             self.assertEqual(unlock.call_count, 1)
             self.assertEqual(app.routes.screens['files'][-1][0], 'choose-credential')
 
-    def test_browser_filters_folder_paths_and_search_results_for_all_providers(self):
+    def test_browser_never_hides_legacy_named_folders_for_any_provider(self):
+        # Show Legacy is about locations; inside one, only system files are left out.
         from types import SimpleNamespace
         from mobile.browser_ui import FileBrowser
+        from commonUtils.runtime.resources.selection import ResourceSelection
         app = self.app
         with patch.object(type(app._impl), '__module__', 'toga_iOS.app'), patch('mobile.external_display.sync'):
             browser = FileBrowser(selected=lambda row: None, folder_visible=app.folder_path_visible)
@@ -395,15 +403,16 @@ class WorkspaceNavigationTests(unittest.TestCase):
                 provider = SimpleNamespace(root=Path('/virtual'), relative=lambda path: path, remote=remote)
                 rows = [dict(path=path, name=Path(path).name, directory=directory)
                         for path, directory in [('Legacy-old', True), ('Books', True),
-                            ('Books/Legacy-file.cbz', False), ('Legacy-old/book.cbz', False)]]
-                from commonUtils.runtime.resources.selection import ResourceSelection
-                browser.set_entries(ResourceSelection(provider), '', rows)
-                expected = [] if remote.startswith('Legacy-') else ['Books', 'Legacy-file.cbz']
-                self.assertEqual(sorted(entry.label for entry in browser.entries), expected)
-                app.change_show_legacy(SimpleNamespace(value=True))
-                browser.query_changed()
-                self.assertEqual(len(browser.entries), 4)
-                app.change_show_legacy(SimpleNamespace(value=False))
+                            ('Books/Legacy-file.cbz', False), ('Legacy-old/book.cbz', False),
+                            ('Books/.DS_Store', False)]]
+                for show in (False, True):
+                    app.change_show_legacy(SimpleNamespace(value=show))
+                    browser.set_entries(ResourceSelection(provider), '', rows)
+                    # A browser open on a Legacy- remote itself empties while Show Legacy is off.
+                    expected = ([] if remote.startswith('Legacy-') and not show
+                                else ['Books', 'Legacy-file.cbz', 'Legacy-old', 'book.cbz'])
+                    self.assertEqual(sorted(entry.label for entry in browser.entries), expected)
+            app.change_show_legacy(SimpleNamespace(value=False))
             app.loop.run_until_complete(browser.close())
 
     def test_private_open_failure_is_visible_in_the_browser(self):

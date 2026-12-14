@@ -241,6 +241,19 @@ class ProviderComicController:
         header.sync(*available)
         return key, comics
 
+    async def _finish_progress_write(self):
+        """Let this reader's queued or running position save end before it closes."""
+        progress = getattr(self.app, '_provider_progress', None)
+        if progress is None:
+            return
+        try:
+            await progress.flush()
+            task = progress.task
+            if task is not None and not task.done():
+                await asyncio.shield(task)
+        except Exception:
+            pass  # A failed save is reported by the writer; closing decides what remains.
+
     async def adjacent_provider_comic(self, direction):
         if self._neighbor_opening:
             return
@@ -295,8 +308,10 @@ class ProviderComicController:
                         return
                     if owner.crypt_immersive != immersive:
                         owner.toggle_private_reading_mode()
-                    # Retire the outgoing reader only after successful publication.
+                    # Retire the outgoing reader only after successful publication,
+                    # once its reading position is saved (closing refuses meanwhile).
                     if owner is not self.app:
+                        await self._finish_progress_write()
                         self.manager.close(self.session.id)
                     return
                 if (self.crypt_reader is not reader or not self.active_host

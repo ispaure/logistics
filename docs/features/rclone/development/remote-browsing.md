@@ -36,6 +36,8 @@ exercise credential revocation while the desktop browser and a reader are open.
 
 `mobile/browser_workflow.py` owns captured-location requests; `CloudBrowserPresentation` adapts controls. Restore a failed listing only for the same host, client and credential generation. `mobile/activity.py` owns status and rejects late callbacks. Online rows skip thumbnails; identity checks and native decoding run off the UI thread.
 
+A listing in flight publishes `RemoteBrowserState.abandon_listing`. The app's route change (`LogisticsMobile._cancel_abandoned_cloud_listing`) calls it when the new screen or tab no longer contains the Cloud browser; the listing then restores the previous folder silently. The browser has no Cancel button, and its **Search this folder** opens as a field above the list (`_open_inline_search`), since a field placed in iOS's navigation bar action row is not shown.
+
 Loaded and retained packages supply Cloud rows. A matching copy scopes only its own account; stale mappings leave the loaded remote accessible while transfer identity checks still hold. Resolve aliases and published fingerprints before native probes. Test mixed saved/session credentials and duplicate remote names with `test_multi_credentials.py` and `test_folder_discovery.py`.
 
 ## Mobile reader opening and cache

@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import PropertyMock, Mock, patch
 import toga
 from mobile.reader_controls import ReadingFrame
 from mobile.reader_chrome import sync_comic_chrome
@@ -40,6 +40,26 @@ class ReaderFullscreenTests(unittest.TestCase):
             self.assertFalse(app._comic_chrome_hidden)
             self.assertEqual(list(frame.widget.children), [header, content, footer])
             app.native_host.chrome.set_hidden.assert_called_with(False, navigation=None)
+
+    def test_a_side_rail_title_stays_until_the_bars_actually_hide(self):
+        # A comic enters reading mode on its first page without syncing the bars.
+        # Beside the iPhone Duo's side rail the title sits above the page, so it
+        # must not vanish while the rail is still on screen.
+        content, header, footer, title = toga.Box(), toga.Box(), toga.Box(), toga.Box()
+        frame = ReadingFrame(content, [header, footer])
+        frame.widget._document_title_header = title
+        frame.controls.insert(0, title)
+        frame.top_controls += 1
+        frame.widget.insert(0, title)
+        app = NS(_reader_chrome_hidden=False)
+        with patch.object(type(frame.widget), 'app', new_callable=PropertyMock, return_value=app):
+            frame.set_immersive(True, comic=True)
+            self.assertEqual(list(frame.widget.children), [title, content])
+            frame.set_immersive(False, comic=True)
+            self.assertEqual(list(frame.widget.children), [title, header, content, footer])
+            app._reader_chrome_hidden = True
+            frame.set_immersive(True, comic=True)
+            self.assertEqual(list(frame.widget.children), [content])
 
     def test_status_policy_is_window_local_and_distinguishes_images(self):
         from mobile import ios_reader_chrome as chrome

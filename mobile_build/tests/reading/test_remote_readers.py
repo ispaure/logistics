@@ -71,7 +71,8 @@ class RemoteReaderTests(unittest.TestCase):
                     self.assertEqual(client.calls[-1], ('list', expected))
                 app.set_cloud_busy(True)
                 self.assertTrue(app.cloud_up.enabled)
-                self.assertIn(app.cloud_cancel, toolbar.children)
+                # No Cancel button: leaving a loading folder cancels it.
+                self.assertNotIn(app.cloud_cancel, toolbar.children)
                 self.assertIs(app.cloud_transfer_progress.parent, toolbar.parent)
                 app.set_cloud_busy(False)
                 self.assertTrue(app.cloud_up.enabled)
@@ -108,7 +109,6 @@ class RemoteReaderTests(unittest.TestCase):
                     self.assertTrue(started.is_set())
                     await asyncio.sleep(2.1)
                     self.assertIn(' · 2s', app.cloud_status.value)
-                    app.show_locations()
                     self.assertIn('Browse Remote', dict(app.workspace_menu_actions('Other')))
                     self.assertTrue(app.cloud_cancel.enabled)
                     self.assertFalse(task.done())
@@ -143,6 +143,23 @@ class RemoteReaderTests(unittest.TestCase):
                     await asyncio.sleep(.01)
                 self.assertEqual(len(browser.buttons), 1)
                 self.assertEqual(client.calls, [('list', 'mangas')])
+                # Leaving while another folder loads abandons it; the browser keeps 'mangas'.
+                browser.search.value = ''
+                started.clear()
+                release.clear()
+                app.cloud_location.value = 'mangas/series-000'
+                task = asyncio.create_task(app.browse_cloud(preserve_path=True))
+                try:
+                    for _ in range(100):
+                        if started.is_set():
+                            break
+                        await asyncio.sleep(.01)
+                    app.show_locations()
+                finally:
+                    release.set()
+                self.assertFalse(await task)
+                self.assertEqual(app.cloud_path, 'mangas')
+                self.assertEqual(len(browser.entries), 200)
             app.loop.run_until_complete(check())
 
     def test_comic_is_cached_once_then_pages_use_memory_and_close_releases_it(self):
@@ -584,6 +601,41 @@ class RemoteReaderTests(unittest.TestCase):
                 self.assertFalse(hasattr(LocalCryptCopies, 'fetch'))
                 self.assertFalse(hasattr(LocalCryptCopies, 'fetch_folder'))
                 self.assertEqual(app.downloads.items(), [])
+            finally:
+                app.main_window.close()
+                close_loop(app.loop)
+
+    def test_remote_search_opens_above_the_list_and_leaving_a_loading_folder_cancels_it(self):
+        from unittest.mock import MagicMock
+        with TemporaryDirectory() as folder:
+            LogisticsMobile.storage_root = Path(folder)
+            self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
+            app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
+            app.cloud_client = RemoteClient()
+            try:
+                app.show_cloud()
+                app.cloud_remote.items = ['Files']
+                self.assertTrue(app.loop.run_until_complete(app.browse_cloud()))
+                browser = app.remote_browser
+                # Search is a field above the list, never in the navigation bar's action row.
+                browser.search_button.on_press()
+                self.assertTrue(browser.search_open)
+                self.assertIn(browser.search_panel, browser.widget.children)
+                browser.search.value = 'note'
+                self.assertEqual([entry.label for entry in browser.entries], ['note.txt'])
+                browser.search_button.on_press()
+                self.assertFalse(browser.search_open)
+                # No Cancel button while loading: leaving the folder cancels the load.
+                cloud = app.cloud_controller()
+                cloud.set_cloud_busy(True)
+                self.assertNotIn(app.cloud_cancel, browser.location_bar.children)
+                cloud.set_cloud_busy(False)
+                abandon = cloud.browser_workflow.state.abandon_listing = MagicMock()
+                app.route_changed(app.body)
+                abandon.assert_not_called()
+                app.show_home()
+                abandon.assert_called_once()
+                cloud.browser_workflow.state.abandon_listing = None
             finally:
                 app.main_window.close()
                 close_loop(app.loop)
