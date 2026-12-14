@@ -112,7 +112,7 @@ class RepositoryMenus(qt.QObject):
         return None
 
     def edit(self, method):
-        from services.documents.ui.clipboard import clipboard_blocked
+        from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked
         from services.clipboard_policy import CLIPBOARD_COMMANDS
         if method in CLIPBOARD_COMMANDS and clipboard_blocked():
             return
@@ -125,7 +125,7 @@ class RepositoryMenus(qt.QObject):
 
     def copy_hash(self):
         commit = self.view.selected_commit()
-        from services.documents.ui.clipboard import clipboard_blocked
+        from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked
         if commit and not clipboard_blocked():
             qt.QApplication.clipboard().setText(commit.oid)
 

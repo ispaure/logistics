@@ -79,7 +79,7 @@ class DesktopPlacementTests(unittest.TestCase):
         self.assertEqual(place(editor(), touch=False, typing=True).tools_at, 'top')
 
     def test_controls_become_menu_commands(self):
-        from services.documents.ui.commands import commands_from
+        from ui_toolkit.qt.menus.commands import commands_from
 
         commands = {command.id: command for command in commands_from(editor(dirty=True))}
         self.assertNotIn('hidden', commands)

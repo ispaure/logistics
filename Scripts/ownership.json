@@ -434,6 +434,31 @@
         ]
       }
     },
+    "ui-toolkit": {
+      "sources": [
+        "Python/ui_toolkit"
+      ],
+      "guide": "docs/development/architecture/ui-toolkit.md",
+      "tests": {
+        "desktop": [
+          "test_architecture_contracts.py",
+          "test_desktop_clipboard.py",
+          "test_code_font.py",
+          "test_editor_changes.py",
+          "test_editor_hunks.py",
+          "test_editor_controls.py",
+          "test_document_launchers.py",
+          "test_editor_resource_picker.py",
+          "test_page_transitions.py",
+          "test_paper_appearance_choices.py",
+          "test_desktop_audio_outputs.py",
+          "test_legacy_visibility.py",
+          "test_document_protection.py",
+          "test_notes_library_drops.py",
+          "test_standalone_save.py"
+        ]
+      }
+    },
     "document-services": {
       "sources": [
         "Python/services/documents",

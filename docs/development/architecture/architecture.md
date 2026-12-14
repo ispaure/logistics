@@ -57,7 +57,9 @@ source declarations become a packaged app.
 
 ## Follow the data
 
-Start with [Logistics host services](services.md) for shared app rules. If
+Start with [Logistics host services](services.md) for shared app rules and
+the [shared UI toolkit](ui-toolkit.md) for prompts, menus and document window
+pieces that several features show. If
 your change follows a document, see [document storage sessions](document-storage.md)
 for the boundary among hosts, formats and providers, including the
 [mobile provider-to-reader trace](document-storage.md#trace-a-mobile-provider-reader).

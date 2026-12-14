@@ -81,7 +81,7 @@ class PDFReaderView(qt.QWidget):
 
     @staticmethod
     def paper_appearance():
-        from services.documents.ui.paper_appearance import load_appearance
+        from ui_toolkit.qt.documents.paper_appearance import load_appearance
         return load_appearance('pdf')
 
     def refresh_paper(self, *_):
@@ -96,7 +96,7 @@ class PDFReaderView(qt.QWidget):
 
     def set_paper_appearance(self, value):
         """Save System, Light or Dark for every PDF; open readers follow."""
-        from services.documents.ui.paper_appearance import save_appearance
+        from ui_toolkit.qt.documents.paper_appearance import save_appearance
         try:
             save_appearance('pdf', value)
         except (OSError, ValueError) as error:
@@ -153,7 +153,7 @@ class PDFReaderView(qt.QWidget):
         The PDF window turns them into its menus; the Notes Library publishes
         them with its own document commands, so the keys are the same in both.
         """
-        from services.documents.ui.commands import Command
+        from ui_toolkit.qt.menus.commands import Command
         from PySide6.QtPdfWidgets import QPdfView
         ready = lambda: self.document is not None
         return [
@@ -181,7 +181,7 @@ class PDFReaderView(qt.QWidget):
 
     def paper_commands(self):
         """View > Paper Appearance: Follow system, Light or Dark, as for notebooks."""
-        from services.documents.ui.commands import Command
+        from ui_toolkit.qt.menus.commands import Command
         from services.documents.paper_appearance import CHOICES
         labels = {'system': 'Follow System', 'light': 'Light', 'dark': 'Dark'}
         return [Command("pdf-paper-" + value, labels[value], lambda value=value: self.set_paper_appearance(value),
@@ -194,7 +194,7 @@ class PDFReaderView(qt.QWidget):
         if not 0 <= index < self.page_count:
             return
         self.clear_link_return()
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         slide = page_slide(self.view.viewport())
         slide.begin(index - self.index, vertical=True)
         self.view.jump(index)

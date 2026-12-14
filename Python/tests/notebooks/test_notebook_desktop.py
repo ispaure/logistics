@@ -36,10 +36,10 @@ class NotebookDesktopTests(unittest.TestCase):
         runtime = FeatureRegistry(feature_loader=lambda: [notebooks])
         launchers = document_launchers(runtime)
         window = Mock()
-        with patch('services.documents.ui.notebooks.choose_notebook_document', return_value=window) as opening:
+        with patch('ui_toolkit.qt.documents.opening.notebooks.choose_notebook_document', return_value=window) as opening:
             self.assertIs(launch_document(launchers, 'rmdoc', None), window)
             opening.assert_called_once_with(None)
-        with patch('services.documents.ui.notebooks.new_notebook_document', return_value=window) as create:
+        with patch('ui_toolkit.qt.documents.opening.notebooks.new_notebook_document', return_value=window) as create:
             self.assertIs(launch_document(launchers, 'rmdoc', None, new=True), window)
             create.assert_called_once_with(None)
 
@@ -78,7 +78,7 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.notebook import Notebook
         window = Mock()
         with patch('features.notebooks.ui.workspace.open_workspace', return_value=window) as open_workspace, \
-                patch('services.documents.ui.editors.choose_editor_resource') as choose, \
+                patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource') as choose, \
                 patch('features.notebooks.ui.setup.choose_new_notebook', return_value=Notebook.new()):
             self.assertIs(declaration.new_document(), window)
         choose.assert_not_called()
@@ -103,7 +103,7 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.bridge import Bridge
         panel = NS(document=document, editor=editor, bridge=Bridge(), busy=False, web=Mock(), state=editor.state,
                    dispose=Mock())
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=None) as choose:
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=None) as choose:
             self.assertFalse(NotebookWorkspace.save_document(panel))
         self.assertEqual(choose.call_args.args[1], 'save')
         self.assertEqual(document.book.name, 'Draft')

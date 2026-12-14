@@ -109,7 +109,7 @@ class PDFWindow(qt.QMainWindow):
 
     def install_menus(self, provider, path):
         """File and View around the reader's own Find, zoom and page commands."""
-        from services.documents.ui.commands import Command, CommandMenus, adopt_action
+        from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action
         window = [
             Command("close", "Close", self.close, "File", qt_keys('features.pdf', 'close'), group="close"),
             adopt_action(self.fullscreen_action, id="full-screen", menu="View", group="window"),
@@ -178,7 +178,7 @@ class PDFWindow(qt.QMainWindow):
             self.position_notice(self.position_state.flush())
 
     def position_notice(self, status):
-        from services.documents.ui.position_notice import position_notice
+        from ui_toolkit.qt.documents.reading_position.position_notice import position_notice
 
         message = position_notice(self.position_state, status)
         if message:
@@ -199,6 +199,6 @@ def open_pdf(path, parent=None):
     from services.documents.storage import local_document_resource
     with local_document_resource(path, max_bytes=MAX_PDF) as resource:
         window = PDFWindow(str(path), data, annotation_provider=resource.provider, annotation_path=resource.path)
-    from services.documents.ui.editors import retain
+    from ui_toolkit.qt.documents.opening.editors import retain
     retain(window)
     return window

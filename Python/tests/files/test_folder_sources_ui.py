@@ -32,7 +32,7 @@ from models.local_folder import LocalFolder
 from desktop.main_window import MainWindow
 from desktop.pages.folders import FoldersPage
 from desktop.pages.folder_sources import discover_folder_sources
-from services.folders.ui.workspace_visibility import WorkspaceVisibility, workspace_visibility
+from ui_toolkit.qt.workspace_visibility import WorkspaceVisibility, workspace_visibility
 
 
 class FolderSourceTests(QtTestCase):
@@ -126,7 +126,7 @@ class FolderSourceTests(QtTestCase):
         # Dragged pane widths go to a fixture file, never the person's state folder.
         from commonUtils.ui.pyside.side_pane import PaneWidthStore
         widths = PaneWidthStore(self.root / 'pane-widths.json')
-        patcher = patch('services.pane_widths.pane_width_store', return_value=widths)
+        patcher = patch('ui_toolkit.qt.pane_widths.pane_width_store', return_value=widths)
         patcher.start()
         self.addCleanup(patcher.stop)
         patcher = patch('desktop.pages.folders.FoldersPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
@@ -1703,7 +1703,7 @@ class FolderSourceTests(QtTestCase):
 
 
     def test_source_column_opens_at_the_local_source_row_width(self):
-        from services.pane_widths import pane_width_store
+        from ui_toolkit.qt.pane_widths import pane_width_store
         pane_width_store().save('workspaces.sources', None)
         self.addCleanup(lambda: pane_width_store().save('workspaces.sources', None))
         page = self.page()

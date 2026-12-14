@@ -1,6 +1,6 @@
 """Files dropped or pasted into a Markdown file that is not in a Notes Library.
 
-The flow is ``services.documents.ui.file_drops``'s; the rules are
+The flow is ``ui_toolkit.qt.documents.file_drops``'s; the rules are
 ``services.documents.authoring.attachment_links``. A dropped file is linked
 where it is, by a relative path. A pasted picture, or a file no relative path
 reaches (another drive), is first saved where the user chooses; the save
@@ -28,7 +28,7 @@ from commonUtils.ui import pyside as qt
 from services.documents.authoring.attachment_links import (
     LinkPlan, carry_out, relative_target, unreachable_message)
 from services.documents.dropped_files import PastedFile
-from services.documents.ui.file_drops import refuse_drop
+from ui_toolkit.qt.documents.file_drops import refuse_drop
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ class MarkdownFileDrops:
         return (viewer.browser.viewport(), viewer.editor.viewport(), viewer.formatted_editor.viewport(),
                 viewer.editor, viewer.formatted_editor)
 
-    # -- the shared flow (see services.documents.ui.file_drops) -------------
+    # -- the shared flow (see ui_toolkit.qt.documents.file_drops) -------------
 
     def accepts(self, dropped):
         return dropped.local and self.viewer.allow_edit

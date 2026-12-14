@@ -27,7 +27,7 @@ How a drop travels
 
 A surface implements those four methods plus ``widget``; see
 ``features.notes_library.ui.library_drops`` for the Notes Library surfaces and
-``services.documents.ui.markdown_drops`` for Markdown files outside a library.
+``ui_toolkit.qt.documents.markdown.drops`` for Markdown files outside a library.
 """
 
 import json

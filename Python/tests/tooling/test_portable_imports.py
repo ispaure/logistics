@@ -37,7 +37,7 @@ forbidden = json.loads(sys.argv[2])
 declarations = json.loads(sys.argv[3])
 def blocked(fullname):
     root = fullname.split('.')[0]
-    presentation = (root in {'desktop', 'mobile'} or root.startswith(('PySide', 'toga'))
+    presentation = (root in {'desktop', 'mobile', 'ui_toolkit'} or root.startswith(('PySide', 'toga'))
                     or fullname == 'commonUtils.ui' or fullname.startswith('commonUtils.ui.'))
     return (presentation and fullname not in declarations
             or any(fullname == name or fullname.startswith(name + '.') for name in forbidden))

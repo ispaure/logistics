@@ -18,7 +18,7 @@ from commonUtils.ui.code_editor.search import SearchPanel
 class EditingCommands:
     def _build_editing(self, layout):
         from services.documents.keymap import qt_keys
-        from services.documents.ui.commands import key_sequences
+        from ui_toolkit.qt.menus.commands import key_sequences
 
         self._build_editor_search(layout)
         self._build_editor_line_commands()
@@ -447,7 +447,7 @@ class EditingCommands:
                 document.external_acknowledged = False
                 self._active_changed()
             dialog = MergeDialog(model, self, apply=apply, left_name='Editor buffer', right_name='File on disk', path=document.path)
-            from services.editors.ui.fonts import bind_code_views
+            from ui_toolkit.qt.code_editors.code_font import bind_code_views
             bind_code_views(dialog, self.preferences.font_path)
             dialog.show()
         self._run(work, done, message='Preparing merge…')
@@ -508,7 +508,7 @@ class EditingCommands:
             dialog = DiffDialog(model, self, left_name=str(path), right_name=document.title, apply=apply, path=document.path,
                                 undo=lambda expected: history(document.editor.undo, expected),
                                 redo=lambda expected: history(document.editor.redo, expected))
-            from services.editors.ui.fonts import bind_code_views
+            from ui_toolkit.qt.code_editors.code_font import bind_code_views
             bind_code_views(dialog, self.preferences.font_path)
             dialog.show()
         self._run(work, done, message="Comparing files…")
@@ -521,7 +521,7 @@ class EditingCommands:
         document.views.set_split(orientation)
         if not had_secondary and document.views.secondary is not None:
             editor = document.views.secondary
-            from services.editors.ui.fonts import code_font
+            from ui_toolkit.qt.code_editors.code_font import code_font
             code_font(self.preferences.font_path).bind(editor)
             editor.cursorPositionChanged.connect(document.changed)
             editor.focused.connect(document.changed)

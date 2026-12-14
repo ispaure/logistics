@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from services.documents import paper_appearance as paper
-from services.documents.ui import paper_appearance as desktop
+from ui_toolkit.qt.documents import paper_appearance as desktop
 
 TEST_STAGE = TestStage.REGRESSION
 

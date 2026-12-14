@@ -60,12 +60,12 @@ class MarkdownDocument(MarkdownViewer):
         for widget in (self.editor, self.formatted_editor, self.browser):
             widget.installEventFilter(self)
             widget.cursorPositionChanged.connect(self.cursorPositionChanged)
-        from services.documents.ui.file_drops import enable_file_drops
+        from ui_toolkit.qt.documents.file_drops import enable_file_drops
         enable_file_drops()
 
     def file_drop_surface(self, widget):
         """Files dropped or pasted into this note link by relative path."""
-        from services.documents.ui.markdown_drops import markdown_drop_surface
+        from ui_toolkit.qt.documents.markdown.drops import markdown_drop_surface
         return markdown_drop_surface(self, widget)
 
     def eventFilter(self, watched, event):

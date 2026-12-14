@@ -30,7 +30,7 @@ class DocumentArchitectureTests(unittest.TestCase):
         self.root = Path(temporary.name)
         (self.root / 'Python/features').mkdir(parents=True)
         (self.root / 'Scripts').mkdir()
-        self.policy = dict(host_adapters=[], feature_dependencies=[],
+        self.policy = dict(host_adapters=[], feature_dependencies=[], toolkit_adapters=[],
                            document_packages=['features.editor'], document_storage_exceptions=[])
         self.module = 'features.editor.nested.new_editor'
         self.write('')

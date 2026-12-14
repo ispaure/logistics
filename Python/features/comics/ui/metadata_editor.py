@@ -12,7 +12,7 @@ __status__ = "Production"
 from services.documents.storage import DocumentPolicy
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import ask_to_save, show_error, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, show_error, DISCARD, SAVE
 from features.comics.selection import ComicSelection, normalize_targets
 from .metadata_form import MetadataForm
 from commonUtils.ui.tasks.operations import Operation
@@ -253,7 +253,7 @@ class MetadataEditor(qt.QDialog):
             return False
         if not self._changes():
             return True
-        from services.documents.ui.private_views import resolve_private_edits_before_lock
+        from ui_toolkit.qt.documents.protection.private_views import resolve_private_edits_before_lock
         return resolve_private_edits_before_lock(self, self._save)
 
     def closeEvent(self, event):

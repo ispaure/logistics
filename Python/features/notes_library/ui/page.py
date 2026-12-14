@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 from commonUtils.ui.document_host import register_document_host
 from desktop.documents import DocumentsPage
 
@@ -123,7 +123,7 @@ class NotesLibraryPage(DocumentsPage):
         from features.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
-        from services.documents.ui.editors import choose_editor_resource
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
         choice = choose_editor_resource(self.window(), 'folder')
         if choice is None:
             return None

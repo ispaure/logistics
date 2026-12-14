@@ -51,7 +51,7 @@ def build_layout(page):
     splitter.setSizes([245, 850])
     # The conversation list opens wide enough for its search field and keeps
     # any width the person drags.
-    from services.pane_widths import fit_side
+    from ui_toolkit.qt.pane_widths import fit_side
     page.sidebar_width = fit_side(splitter, 0, lambda: _sidebar_width(page), 'lm.conversations')
     splitter.setHandleWidth(1)
     # The shared panel footer, as in the IDE, Git and Notes.

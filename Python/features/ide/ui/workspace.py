@@ -15,7 +15,7 @@ from typing import Callable, NamedTuple
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from services.documents.ui.prompts import ask_to_save, confirm_replace, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, confirm_replace, DISCARD, SAVE
 from commonUtils.ui.tasks.operations import ResultWorker
 from commonUtils.ui.code_editor.search import SearchPanel
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
@@ -183,7 +183,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
         self.splitter.setSizes([max(220, em * 24), 800])
         # The file tree opens wide enough for its filter field, not a share of
         # the window, and keeps any width the person drags (in pixels).
-        from services.pane_widths import fit_side
+        from ui_toolkit.qt.pane_widths import fit_side
         self.browser_width = fit_side(self.splitter, 0, self.browser_natural_width, 'ide.browser')
         self.search = SearchPanel(self)
         self.search.hide()

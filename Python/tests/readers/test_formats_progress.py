@@ -31,7 +31,7 @@ class FormatProgressTests(QtTestCase):
         self.root = Path(self.temporary_directory().name)
         self.cache = self.root / 'cache'
         self.enterContext(patch('commonUtils.filesystem.storage.cache_directory', return_value=self.cache))
-        self.enterContext(patch('services.documents.ui.text_position.cache_directory', return_value=self.cache))
+        self.enterContext(patch('ui_toolkit.qt.documents.reading_position.text_position.cache_directory', return_value=self.cache))
 
     def test_read_only_pdf_reopens_visible_page_and_clear_fences_stale_window(self):
         from pypdf import PdfWriter
@@ -60,7 +60,7 @@ class FormatProgressTests(QtTestCase):
         third.close()
 
     def test_markdown_reopens_preview_scroll_without_saving_text(self):
-        from services.documents.ui.markdown import ProgressMarkdownWindow
+        from ui_toolkit.qt.documents.markdown.window import ProgressMarkdownWindow
 
         path = self.root / 'notes.md'
         path.write_text('# Private fixture marker\n\n' + '\n\n'.join(f'Paragraph {i}.' for i in range(200)))
@@ -425,7 +425,7 @@ with patch.object(backend.configuration, 'get_credential_config_path', return_va
 
     def test_locked_reader_notice_reports_migration_and_clear_fence_stays_quiet(self):
         from types import SimpleNamespace
-        from services.documents.ui.position_notice import position_notice
+        from ui_toolkit.qt.documents.reading_position.position_notice import position_notice
 
         state = SimpleNamespace(locked_state=True)
         self.assertIn('previous ZIP password', position_notice(state, 'locked'))

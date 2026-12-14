@@ -105,7 +105,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.lock_button.clicked.connect(self._lock_selected)
         self.change_password_button.clicked.connect(self._change_password)
         # Legacy packages follow Settings → Workspaces → Show Legacy, as on mobile.
-        from services.folders.ui.workspace_visibility import workspace_visibility
+        from ui_toolkit.qt.workspace_visibility import workspace_visibility
         workspace_visibility().changed.connect(self.refresh)
 
     def refresh(self, *, selected_package_path=None, message='', focus_password=False):
@@ -170,7 +170,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         # during preparation must not discard the existing selection or rows.
         items = []
         selected_row = 0
-        from services.folders.ui.workspace_visibility import workspace_visibility
+        from ui_toolkit.qt.workspace_visibility import workspace_visibility
         packages = workspace_visibility().filter(packages, credential=lambda package: package.name_without_ext)
         from collections import Counter
         names = Counter(package.name_without_ext.casefold() for package in packages)
@@ -264,7 +264,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.remove_button.setEnabled(is_loaded or remembered is not None)
 
         remote_names = configuration.get_rclone_remote_names(config_path)
-        from services.folders.ui.workspace_visibility import workspace_visibility
+        from ui_toolkit.qt.workspace_visibility import workspace_visibility
         shown = workspace_visibility().filter(remote_names, workspace=lambda name: name)
 
         for remote_name in shown:
@@ -287,7 +287,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.refresh(message='Session credentials locked. Saved .conf files were kept.')
 
     def _prepare_lock(self, paths):
-        from services.documents.ui.private_views import prepare_credential_lock
+        from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
         if not prepare_credential_lock(paths):
             self.status_label.setText('Finish the private operation or save/discard your edits, then lock again.')
             return False

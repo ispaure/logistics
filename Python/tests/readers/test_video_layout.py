@@ -189,7 +189,7 @@ class DockedVideoTests(QtTestCase):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
         from services.documents.markdown import prepare_markdown
-        from services.documents.ui.markdown import MarkdownStorage, PrivateMarkdownWindow
+        from ui_toolkit.qt.documents.markdown.window import MarkdownStorage, PrivateMarkdownWindow
         from PySide6.QtMultimedia import QMediaPlayer
         with scratch() as root:
             movie = bundled_movie('speed-with-audio.mkv', root)

@@ -134,7 +134,7 @@ class ServersPanel(qt.QWidget):
             return
         from features.rclone import desktop_smb
         from features.rclone.desktop_service import service
-        from services.documents.ui.private_views import prepare_credential_lock
+        from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
         if forget:
             buttons = qt.QMessageBox.StandardButton
             answer = qt.QMessageBox.question(

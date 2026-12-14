@@ -61,7 +61,7 @@ class SettingsPageTests(QtTestCase):
                                dependencies=(), dependents=())
 
     def test_workspaces_legacy_setting_is_shared_and_independent_of_configuration_scope(self):
-        from services.folders.ui.workspace_visibility import workspace_visibility, WorkspaceVisibility
+        from ui_toolkit.qt.workspace_visibility import workspace_visibility, WorkspaceVisibility
         visibility = workspace_visibility()
         visibility.set_show_legacy(False)
         self.addCleanup(visibility.set_show_legacy, False)

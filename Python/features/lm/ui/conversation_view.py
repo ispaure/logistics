@@ -20,7 +20,7 @@ from .image_view import ScreenshotView
 from .changes import EditedFilesCard
 from .icons import action_button, set_chat_icon
 from .user_message import set_user_document
-from services.documents.ui.clipboard import clipboard_blocked, guarded
+from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked, guarded
 
 
 def message_palette(user=False):

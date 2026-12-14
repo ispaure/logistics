@@ -13,7 +13,7 @@ from functools import lru_cache
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import painted_icon
 from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
-from services.documents.ui.entry_artwork import EntryArtwork
+from ui_toolkit.qt.documents.entry_artwork import EntryArtwork
 
 
 class SeparatedSubmenuStyle(qt.QProxyStyle):

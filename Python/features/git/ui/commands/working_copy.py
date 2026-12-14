@@ -86,7 +86,7 @@ class ConflictReview(MergeDialog):
         self.repository = repository
         self.branch = branch
         self.inputs = inputs
-        from services.editors.ui.fonts import bind_code_views
+        from ui_toolkit.qt.code_editors.code_font import bind_code_views
         bind_code_views(self)
         self.stage = qt.QCheckBox('Stage resolved file after saving', self)
         self.layout().insertWidget(1, self.stage)

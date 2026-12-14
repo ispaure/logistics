@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from services.documents.ui.reader_menus import ReaderCommandMenus
+from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, reader_button, READER_MARGINS, READER_SPACING, reading_spin
 from features.books.preferences import THEMES
 from features.books.ui.text_view import BookText
@@ -44,7 +44,7 @@ def build_controls(page):
     page.splitter.setSizes([240, 900])
     # Contents/Bookmarks opens as wide as its tab row (as the Notes Library
     # side panel does) and keeps any width the person drags.
-    from services.pane_widths import fit_side
+    from ui_toolkit.qt.pane_widths import fit_side
     page.sidebar_width = fit_side(
         page.splitter, 0,
         lambda: max(page.sidebar.minimumSizeHint().width(), page.sidebar.tabBar().sizeHint().width()),

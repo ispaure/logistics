@@ -14,7 +14,7 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from services.documents.ui.prompts import ask_to_save, confirm, show_error, CANCEL, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, confirm, show_error, CANCEL, DISCARD, SAVE
 from services.documents.storage import export_local_document, read_local_bytes, local_document_resource, persistent_local_document
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings, QWebEngineProfile, QWebEngineScript
@@ -149,7 +149,7 @@ class NotebookWorkspace(qt.QWidget):
         row = qt.QWidget()
         row.setLayout(actions)
         self.layout.addWidget(row)
-        from services.documents.ui.notebooks import choose_notebook_document
+        from ui_toolkit.qt.documents.opening.notebooks import choose_notebook_document
         for label, callback in [('New notebook', self.new),
                                 ('Open .rmdoc…', lambda: choose_notebook_document(self)),
                                 ('Import copy…', self.choose_import)]:
@@ -231,7 +231,7 @@ class NotebookWorkspace(qt.QWidget):
         return value
 
     def cutout_state(self):
-        from services.documents.ui.clipboard import clipboard_blocked
+        from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked
         if not clipboard_blocked():
             return self.editor.capture_clipboard.state(self.editor.notebook)
         return None
@@ -275,7 +275,7 @@ class NotebookWorkspace(qt.QWidget):
         self._deferred_action = None
         self.web = QWebEngineView(self)
         page = CanvasPage(self.web, self.bridge)
-        from services.documents.ui.web_pages import match_theme
+        from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
         self.web.setPage(page)
         self.web.installEventFilter(self)
@@ -434,7 +434,7 @@ class NotebookWorkspace(qt.QWidget):
                         error = (f'Page copied to the draft of {name}. Open it and save to write the copy to a file.'
                                  if file_backed else f'Page copied to {name}.')
             elif op == 'copy-cutout':
-                from services.documents.ui.clipboard import clipboard_blocked
+                from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked
                 if clipboard_blocked():
                     raise ValueError('Clipboard access is restricted.')
                 self.editor.capture_clipboard.copy(decode_picture(action['src']), action, self.editor.notebook.id)
@@ -531,7 +531,7 @@ class NotebookWorkspace(qt.QWidget):
         if self.busy:
             return False
         from services.documents.storage import DocumentResource, DocumentPolicy
-        from services.documents.ui.editors import choose_editor_resource
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
         from ..remarkable_export import save_rmdoc
         from ..desktop_storage import release_source_binding
         document = self.document
@@ -621,7 +621,7 @@ class NotebookWorkspace(qt.QWidget):
             self.web.page().runJavaScript(update_script(self.state(), error or ''))
         if self.document_window is not None:
             if self.document is not None and self.document.resource is not None:
-                from services.documents.ui.private_views import protect_private_view
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(self.document_window, self.document.resource.provider)
             if not error and getattr(self.document_window, 'pending_close', False):
                 self.document_window.close()
@@ -649,7 +649,7 @@ class NotebookWindow(qt.QMainWindow):
         if panel.busy:
             return False
         if panel.document and panel.document.dirty:
-            from services.documents.ui.private_views import resolve_private_edits_before_lock
+            from ui_toolkit.qt.documents.protection.private_views import resolve_private_edits_before_lock
             return resolve_private_edits_before_lock(self, panel.save_document)
         return True
 
@@ -712,7 +712,7 @@ def open_workspace(parent=None, path=None, *, resource=None, document=None):
                 document.key = panel.repository.create(document.book)
             panel.open_resource(document)
             if document.resource is not None:
-                from services.documents.ui.private_views import protect_private_view
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, document.resource.provider)
         elif path is not None:
             panel.import_path(path)

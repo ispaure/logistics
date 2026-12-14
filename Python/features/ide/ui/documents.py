@@ -46,7 +46,7 @@ class DocumentBuffer(qt.QObject):
         self.text.setParent(self)
         self.views = []
         self.highlighter = None
-        from services.editors.ui.changes import ChangeMarkers
+        from ui_toolkit.qt.code_editors.change_markers import ChangeMarkers
         self.markers = ChangeMarkers(self, self.text, lambda: self.snapshot,
             lambda: [v if isinstance(v, CodeEdit) else v.editor for v in self.views])
 
@@ -113,7 +113,7 @@ class EditorDocument(CodeEdit):
             self.buffer = buffer
             self.share_document_from(buffer.views[0])
         self.buffer.views.append(self)
-        from services.editors.ui.fonts import code_font
+        from ui_toolkit.qt.code_editors.code_font import code_font
         code_font().bind(self)
         if self.buffer.highlighter is None:
             self.buffer.configure()

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, DISCARD, SAVE
 from PySide6 import (
     QtQuick,
     QtQuickWidgets,
@@ -120,7 +120,7 @@ class LibraryCanvasEditor(qt.QWidget):
         self.layout_box.setContentsMargins(0, 0, 0, 0)
         self.layout_box.addLayout(footer)
         self.layout_box.addWidget(self.operation)
-        from services.documents.ui.file_drops import enable_file_drops
+        from ui_toolkit.qt.documents.file_drops import enable_file_drops
         from .library_drops import CanvasDrops
         enable_file_drops()
         self.drops = CanvasDrops(self)
@@ -130,7 +130,7 @@ class LibraryCanvasEditor(qt.QWidget):
 
     def paper_changed(self, kind, value):
         if self.web is not None and getattr(self, "ready", False):
-            from services.documents.ui.paper_appearance import desktop_appearances
+            from ui_toolkit.qt.documents.paper_appearance import desktop_appearances
             self.call("setPaper", desktop_appearances())
 
     def load(self, resource, snapshot, *, writable, source):
@@ -140,7 +140,7 @@ class LibraryCanvasEditor(qt.QWidget):
         token = self.token = uuid4().hex
         self.web = QWebEngineView(self)
         page = BoardPage(self.web, token)
-        from services.documents.ui.web_pages import match_theme
+        from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
         self.web.setPage(page)
         # Right-click shows the same selection commands as the menus.
@@ -172,7 +172,7 @@ class LibraryCanvasEditor(qt.QWidget):
             # A Better Canvas board brings its own pens; others use this device's.
             if "pens" not in options:
                 options["pens"] = desktop_pens().load()
-            from services.documents.ui.paper_appearance import desktop_appearances
+            from ui_toolkit.qt.documents.paper_appearance import desktop_appearances
             options["paper"] = desktop_appearances()
             # A board window on its own draws Save at the end of its row. In a library
             # the pane's row above (line 2) shows Save where the library does not save it.
@@ -206,8 +206,8 @@ class LibraryCanvasEditor(qt.QWidget):
         self.call("command", name, value)
 
     def commands(self):
-        """The canvas's menu and shortcut commands (see services.documents.ui.commands)."""
-        from services.documents.ui.commands import Command
+        """The canvas's menu and shortcut commands (see ui_toolkit.qt.menus.commands)."""
+        from ui_toolkit.qt.menus.commands import Command
         ready = lambda: self.ready and not self.busy
         editable = lambda: ready() and self.writable
         state = lambda key: bool(self.page_state.get(key))
@@ -269,7 +269,7 @@ class LibraryCanvasEditor(qt.QWidget):
         def listed(raw):
             if not self.active(token) or not self.web:
                 return
-            from services.documents.ui.commands import fill_context_menu
+            from ui_toolkit.qt.menus.commands import fill_context_menu
             menu = qt.QMenu(self)
             try:
                 items = json.loads(raw or "[]")

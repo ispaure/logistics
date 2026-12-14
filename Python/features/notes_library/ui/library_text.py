@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence.text import decode_bytes
-from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, DISCARD, SAVE
 from commonUtils.ui.code_editor.search import SearchPanel
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter
 from commonUtils.ui.code_editor.widget import CodeEdit

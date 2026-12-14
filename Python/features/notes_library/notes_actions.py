@@ -14,12 +14,12 @@ from features.notes_library.notes import vault_root, local_library
 
 
 def sources(entry):
-    from services.documents.ui.locations import document_locations
+    from ui_toolkit.qt.documents.opening.entry_providers import document_locations
     return document_locations(entry)
 
 
 def available(entry):
-    from services.documents.ui.locations import document_location_available
+    from ui_toolkit.qt.documents.opening.entry_providers import document_location_available
     return document_location_available(entry)
 
 

@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from services.documents.ui.prompts import confirm, show_error
+from ui_toolkit.qt.prompts import confirm, show_error
 from features.ide.projects import Project, ProjectStore
 from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy

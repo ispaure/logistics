@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import ask_to_save, confirm_replace, CANCEL, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, confirm_replace, CANCEL, SAVE
 from commonUtils.persistence.text import (
     decode_bytes,
     FileConflictError,
@@ -73,7 +73,7 @@ class FileOperations:
         return document
 
     def open_dialog(self, force=False):
-        from services.documents.ui.editors import choose_editor_resource, open_text_choice
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource, open_text_choice
         choice = choose_editor_resource(self, 'open')
         if choice is None:
             return
@@ -171,11 +171,11 @@ class FileOperations:
         overwrite = False
         destination_stamp = None
         if save_as or path is None:
-            from services.documents.ui.editors import choose_editor_resource
+            from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
             choice = choose_editor_resource(self, 'save', name=path.name if path else 'Untitled.txt')
             if choice is None:
                 return False
-            from services.documents.ui.editors import text_save_choice
+            from ui_toolkit.qt.documents.opening.editors import text_save_choice
             path, submitted = text_save_choice(choice, self, document, after=after)
             if path is None:
                 return submitted

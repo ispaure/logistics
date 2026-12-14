@@ -103,7 +103,7 @@ def main(output):
                 assert prompt.call_count == 2
                 assert exported.read_bytes() == before_export and panel.document is original_document
             confirmed.clear()
-            with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+            with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
                 qt.QTimer.singleShot(0, confirm)
                 assert panel.save_document(save_as=True)
             wait(lambda: not panel.busy)

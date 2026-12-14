@@ -81,7 +81,7 @@ class ReaderTests(ReaderFixture, QtTestCase):
         self.wait_until(lambda: not reader.busy, message='Reader page load did not finish')
 
     def test_page_slide_follows_manga_direction(self):
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         reader = self.native_reader('YesAndRightToLeft')
         reader.set_mode('single')
         reader.go(1)

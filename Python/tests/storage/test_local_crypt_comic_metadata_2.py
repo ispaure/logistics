@@ -63,7 +63,7 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
     def test_private_comic_picker_owns_provider_and_reused_reader_releases_extra_choice(self):
         from commonUtils.runtime.resources.selection import ResourceChoice
         from commonUtils.ui.readers.reader_menus import RecentFiles
-        from services.documents.ui.readers import open_reader_choice
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             released = []
             def choice(label):

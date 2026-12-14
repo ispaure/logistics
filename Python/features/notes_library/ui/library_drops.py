@@ -2,7 +2,7 @@
 
 The rules (what a drop becomes) are in ``features.notes_library.drops``; the
 Qt flow that finds the document under the pointer and runs each drop is in
-``services.documents.ui.file_drops``. A surface here only answers three
+``ui_toolkit.qt.documents.file_drops``. A surface here only answers three
 questions for its kind of document:
 
 * ``document()``: which library document is open and can take a drop now;
@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.file_drops import library_token, web_point
+from ui_toolkit.qt.documents.file_drops import library_token, web_point
 from ..drops import prepare_drop, usable_files
 
 
@@ -62,7 +62,7 @@ class LibraryDropSurface:
     def place(self, where, content):
         raise NotImplementedError
 
-    # -- the shared flow (see services.documents.ui.file_drops) -------------
+    # -- the shared flow (see ui_toolkit.qt.documents.file_drops) -------------
 
     def accepts(self, dropped):
         if self.document() is None:
@@ -144,7 +144,7 @@ class MarkdownDrops(LibraryDropSurface):
                         and viewer.edit_button.isChecked() and viewer.active_editor() is editor)
 
     def place(self, where, text):
-        from services.documents.ui.markdown_drops import place_markdown
+        from ui_toolkit.qt.documents.markdown.drops import place_markdown
         place_markdown(*where, text)
 
 

@@ -21,9 +21,9 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from shiboken6 import isValid
 
-from services.documents.ui import clipboard
+from ui_toolkit.qt.documents.protection import clipboard
 from features.rclone import session
-from services.documents.ui.private_views import protect_private_view
+from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 MARKER = 'generated clipboard QA selection'
 OTHER = 'generated unrelated clipboard QA text'

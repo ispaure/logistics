@@ -67,7 +67,7 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
         from commonUtils.runtime.resources.selection import ResourceChoice
         from commonUtils.ui.readers.reader_menus import RecentFiles
         from features.books.epub import EPUBBook
-        from services.documents.ui.readers import open_reader_choice
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             data = BytesIO(); make_book(data)
             f.provider.command('rcat', 'book.epub', input_data=data.getvalue(), limit=0)

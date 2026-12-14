@@ -122,7 +122,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         self.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(Path(choice.path).name)
         self.resize(1000, 720)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(self, self.content.provider)
         self.destroyed.connect(choice.close)
         self.player.setSource(qt.QUrl(self.transport.url))
@@ -163,7 +163,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
 
     def install_menus(self):
         """File, Edit and View menus; every playback key is one of these commands."""
-        from services.documents.ui.commands import Command, CommandMenus
+        from ui_toolkit.qt.menus.commands import Command, CommandMenus
         commands = [
             Command("close", "Close", self.close, "File", qt_keys('features.video', 'close'), group="close"),
             Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", qt_keys('features.video', 'undo-seek'), group="history"),
@@ -344,7 +344,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
     def load_subtitles(self):
         if not self.controls_allowed():
             return
-        from services.documents.ui.editors import choose_editor_resource
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
         from features.video.subtitles import Subtitles, MAX_SUBTITLE
         # A private video's subtitle picker starts in the same encrypted folder.
         choice = choose_editor_resource(self, 'open', self.content.provider,
@@ -601,7 +601,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         if not self.controls_allowed():
             return
         from commonUtils.runtime.resources.selection import ResourceChoice
-        from services.documents.ui.editors import retain
+        from ui_toolkit.qt.documents.opening.editors import retain
         from .backend import desktop_playback
         from .vlc_backend import VLCPlayback
         playing, position, fullscreen = self.requested_play, self.player.position(), self.isFullScreen()
@@ -652,7 +652,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         try:
             self.content.check_access()
             from .source_folder import VideoSourceFolder
-            from services.documents.ui.editors import retain
+            from ui_toolkit.qt.documents.opening.editors import retain
             browser = retain(VideoSourceFolder(self.content))
             browser.show()
             self.close()
@@ -759,7 +759,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
 
 
 def open_video_choice(choice, parent=None):
-    from services.documents.ui.editors import retain
+    from ui_toolkit.qt.documents.opening.editors import retain
     try:
         from features.application import registry
         if not registry.is_feature_enabled('video'):
@@ -772,11 +772,11 @@ def open_video_choice(choice, parent=None):
 
 
 def open_video(path, parent=None):
-    from services.documents.ui.editors import local_document_choice
+    from ui_toolkit.qt.documents.opening.editors import local_document_choice
     return open_video_choice(local_document_choice(path), parent)
 
 
 def launch(parent):
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     choice = choose_editor_resource(parent, 'open', extensions=tuple(sorted(VIDEO_EXTENSIONS)))
     return open_video_choice(choice, parent) if choice is not None else None

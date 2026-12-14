@@ -21,7 +21,7 @@ def inventory(root=ROOT):
     if not entries:
         return
     paths = []
-    for area in ('features', 'services', 'desktop', 'mobile'):
+    for area in ('features', 'services', 'ui_toolkit', 'desktop', 'mobile'):
         for path in (root / 'Python' / area).rglob('*.py'):
             if 'emulation' not in path.parts and '__pycache__' not in path.parts and not path.is_symlink():
                 paths.append(path)

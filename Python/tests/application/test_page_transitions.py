@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from commonUtils.tests.qt_test_case import QtTestCase
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QApplication
-from services.documents.ui.page_transition import page_slide
+from ui_toolkit.qt.documents.page_transition import page_slide
 
 
 class PageTransitionTests(QtTestCase):

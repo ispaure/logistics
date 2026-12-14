@@ -25,7 +25,7 @@ from ..generation import GenerationCoordinator, GenerationInputs
 from .ide_context import registered_projects, editor_context
 from .project_edits import ProjectEditDispatcher
 from .icons import set_chat_icon, action_button
-from services.documents.ui.prompts import ask_to_save, DISCARD
+from ui_toolkit.qt.prompts import ask_to_save, DISCARD
 from .layout import build_layout
 from .menus import build_menus
 from .attachments import AttachmentController

@@ -286,7 +286,7 @@ class DesktopVideoParityTests(QtTestCase):
             try:
                 window.show()
                 choice = ResourceChoice(provider, 'cue.srt')
-                with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
                     window.load_subtitles()
                 self.wait_until(lambda: window.caption.isVisible() and bool(window.caption.text()))
                 normal = window.caption.grab().toImage().convertToFormat(qt.QImage.Format.Format_Grayscale8)
@@ -482,7 +482,7 @@ class DesktopVideoParityTests(QtTestCase):
                         self.wait_until(lambda: bool(frames), timeout=20)
                         frames.clear()
                         choice = ResourceChoice(provider, f'captions.{extension}')
-                        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+                        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
                             window.load_subtitles()
                         def caption_rendered():
                             if not frames:

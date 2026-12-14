@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine, style_status_bar
 from commonUtils.ui.document_host import close_document
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.readers.reader_menus import RecentFiles
 from commonUtils.filesystem.storage import cache_directory
@@ -21,7 +21,7 @@ from features.text_editor.ui.editing import EditingCommands
 from features.text_editor.ui.syntax_settings import SyntaxSettings
 from commonUtils.formats.code_language import language_label
 from features.text_editor.ui.commands import CommandControls
-from services.documents.ui.commands import CommandMenus, adopt_action, adopt_menu
+from ui_toolkit.qt.menus.commands import CommandMenus, adopt_action, adopt_menu
 
 # Menu order; Search sits before View as it always has.
 TEXT_EDITOR_MENUS = ("File", "Edit", "Search", "View", "Compare", "Tools")
@@ -36,7 +36,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
 
     def __init__(self, *, history_path=None, preferences_path=None, service=None, create_blank=True):
         super().__init__()
-        from services.documents.ui.editors import install_editor_dialogs
+        from ui_toolkit.qt.documents.opening.editors import install_editor_dialogs
         install_editor_dialogs()
         self.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Text Editor — Logistics")
@@ -126,7 +126,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         or "View/Code Folding" for a submenu. Shortcuts stay configurable on the action.
         """
         from services.documents.keymap import qt_keys
-        from services.documents.ui.commands import key_sequences
+        from ui_toolkit.qt.menus.commands import key_sequences
 
         action = qt.QAction(label, self)
         action.setCheckable(checkable)
@@ -196,7 +196,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self._view_menu = "View"
 
     def edit(self, method):
-        from services.documents.ui.clipboard import clipboard_blocked
+        from ui_toolkit.qt.documents.protection.clipboard import clipboard_blocked
         from services.clipboard_policy import CLIPBOARD_COMMANDS
         if method in CLIPBOARD_COMMANDS and clipboard_blocked():
             return

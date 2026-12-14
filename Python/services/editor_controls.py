@@ -11,7 +11,7 @@ with examples, are in docs/development/architecture/editor-controls.md.
 
 This module imports no toolkit: ``mobile/documents/chrome.py`` turns a
 placement into native bar buttons, and ``commands_from`` in
-``services/documents/ui/commands.py`` turns the same controls into desktop
+``ui_toolkit/qt/menus/commands.py`` turns the same controls into desktop
 menu commands.
 """
 

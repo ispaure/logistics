@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.rclone import session
 from features.rclone.document_protection import DesktopDocumentProtection
-from services.documents.ui.private_views import protect_private_view
+from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 
 class StorageTransitionTests(QtTestCase):
@@ -114,7 +114,7 @@ class StorageTransitionTests(QtTestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.rclone import executable
         from tests.local_crypt_fixture import crypt_fixture
-        from services.documents.ui.markdown import MarkdownStorage, PrivateMarkdownWindow
+        from ui_toolkit.qt.documents.markdown.window import MarkdownStorage, PrivateMarkdownWindow
         binary = executable.get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone executable not installed')
@@ -127,7 +127,7 @@ class StorageTransitionTests(QtTestCase):
             window.viewer.editor.document().setModified(True)
             try:
                 self.assertFalse(window._session_private)
-                with patch('services.documents.ui.markdown.choose_destination',
+                with patch('ui_toolkit.qt.documents.markdown.window.choose_destination',
                            return_value=(fixture.provider, 'became-private.md', lambda: None)):
                     window.viewer.save_as_dialog()
                 deadline = time.monotonic() + 30
@@ -162,7 +162,7 @@ class StorageTransitionTests(QtTestCase):
         self.assertEqual(_windows, before)
 
     def test_late_markdown_save_acknowledgement_cannot_revive_revoked_content(self):
-        from services.documents.ui.markdown import MarkdownStorage
+        from ui_toolkit.qt.documents.markdown.window import MarkdownStorage
         completed = Mock()
         storage = SimpleNamespace(window=SimpleNamespace(viewer=Mock(), idle=Mock(), pending_close=False,
                                   _private_view_guard=SimpleNamespace(locked=True)),

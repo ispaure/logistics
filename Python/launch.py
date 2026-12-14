@@ -46,7 +46,7 @@ def main() -> int:
         except (OSError, ValueError, RuntimeError):
             pass  # Retried at the next launch.
     Thread(target=migrate_location_data, name='Location data migration', daemon=True).start()
-    from services.documents.ui.clipboard import install as install_clipboard
+    from ui_toolkit.qt.documents.protection.clipboard import install as install_clipboard
     install_clipboard(app)
     indexing = IndexService(separate_process=True)
     main_window = None

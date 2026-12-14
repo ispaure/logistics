@@ -97,7 +97,7 @@ def _service(parent):
 
 
 def launch(parent):
-    from services.documents.ui.editors import choose_editor_resource, open_text_choice
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource, open_text_choice
     choice = choose_editor_resource(parent, 'open')
     if choice:
         return open_text_choice(choice, parent, lambda path: _service(parent).open(path))

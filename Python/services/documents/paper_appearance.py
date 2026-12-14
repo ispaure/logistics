@@ -3,7 +3,7 @@
 Notebooks (``.rmdoc``) and PDFs each keep one choice for the whole app.
 System, the default, follows the app's light or dark appearance. The desktop
 app keeps each choice in a small JSON file beside its preferences
-(``services.documents.ui.paper_appearance``); the mobile app keeps them in its
+(``ui_toolkit.qt.documents.paper_appearance``); the mobile app keeps them in its
 preferences (``notebook_paper_appearance`` and ``pdf_paper_appearance``).
 
 Views that draw these pages (the readers and editors, and boards showing

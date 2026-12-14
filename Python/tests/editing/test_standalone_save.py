@@ -56,20 +56,20 @@ class StandaloneSaveTests(QtTestCase):
 class CodeZoomTests(QtTestCase):
     def test_code_views_zoom_and_reset_together(self):
         from unittest.mock import patch
-        from services.editors.ui import fonts
+        from ui_toolkit.qt.code_editors import code_font
 
         class Font:
             size = 11
             def set_size(self, size):
                 self.size = size
         font = Font()
-        with patch.object(fonts, 'code_font', return_value=font):
-            fonts.zoom_code_font(1)
+        with patch.object(code_font, 'code_font', return_value=font):
+            code_font.zoom_code_font(1)
             self.assertEqual(font.size, 12)
-            fonts.zoom_code_font(-2)
+            code_font.zoom_code_font(-2)
             self.assertEqual(font.size, 10)
-            fonts.zoom_code_font(0)
-            self.assertEqual(font.size, fonts.DEFAULT_CODE_SIZE)
+            code_font.zoom_code_font(0)
+            self.assertEqual(font.size, code_font.DEFAULT_CODE_SIZE)
 
     def test_ide_view_menu_has_zoom_keys(self):
         from pathlib import Path

@@ -191,10 +191,10 @@ def open_resource(provider, path, parent=None, *, editor=''):
     suffix = Path(path).suffix.lower()
     try:
         if suffix in {'.pdf', '.epub', '.cbz', '.zip'}:
-            from services.documents.ui.readers import open_reader_choice
+            from ui_toolkit.qt.documents.opening.readers import open_reader_choice
             return open_reader_choice(choice, parent, 'pdf' if suffix == '.pdf' else 'epub' if suffix == '.epub' else 'comic')
         if suffix == '.rmdoc':
-            from services.documents.ui.notebooks import open_notebook_choice
+            from ui_toolkit.qt.documents.opening.notebooks import open_notebook_choice
             return open_notebook_choice(choice, parent)
         from features.video.formats import VIDEO_EXTENSIONS
         if suffix in VIDEO_EXTENSIONS:
@@ -207,7 +207,7 @@ def open_resource(provider, path, parent=None, *, editor=''):
         if editor != 'text' and _opens_standalone(provider, suffix):
             from features.notes_library.ui.standalone_document import open_standalone_document
             return open_standalone_document(choice, parent)
-        from services.documents.ui.editors import open_editor_choice
+        from ui_toolkit.qt.documents.opening.editors import open_editor_choice
         return open_editor_choice(choice, parent, markdown=editor != 'text' and suffix in {'.md', '.markdown'}, edit=False)
     except BaseException:
         choice.close()

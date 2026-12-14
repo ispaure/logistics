@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.clipboard import guarded
+from ui_toolkit.qt.documents.protection.clipboard import guarded
 
 
 def build_menus(page, layout):
@@ -47,5 +47,5 @@ def build_menus(page, layout):
     page.idle_menu_actions.extend([server.addAction('Manage profiles…', page.edit_profiles),
                                   server.addAction('Test connection / Refresh models', page.refresh_models)])
     # The same menu system as the document windows, keeping every action above.
-    from services.documents.ui.commands import adopt_menu_bar
+    from ui_toolkit.qt.menus.commands import adopt_menu_bar
     page.command_menus = adopt_menu_bar(page, bar=page.menu_bar)

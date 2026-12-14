@@ -54,5 +54,5 @@ def declare():
 
 
 def launch(parent):
-    from services.documents.ui.readers import choose_reader_document
+    from ui_toolkit.qt.documents.opening.readers import choose_reader_document
     return choose_reader_document(parent, 'epub')

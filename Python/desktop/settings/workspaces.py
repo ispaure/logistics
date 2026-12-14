@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui import pyside as qt
 
 
-from services.folders.ui.workspace_visibility import workspace_visibility
+from ui_toolkit.qt.workspace_visibility import workspace_visibility
 
 
 class WorkspaceSettingsPanel(qt.QWidget):

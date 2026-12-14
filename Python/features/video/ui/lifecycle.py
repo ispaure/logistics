@@ -14,7 +14,7 @@ import sys
 import weakref
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.audio_outputs import SelectedAudioOutput
+from ui_toolkit.qt.audio_outputs import SelectedAudioOutput
 
 _observers = {}
 _notification_callback = None

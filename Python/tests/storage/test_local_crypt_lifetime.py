@@ -208,7 +208,7 @@ class LocalCryptLifetimeTests(LocalCryptCase):
                 second.read_bytes('note.md')
 
     def test_revocation_retires_private_window_and_blocks_reshow(self):
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             window = qt.QMainWindow()
             window.setWindowTitle('Secret document sentinel')
@@ -227,7 +227,7 @@ class LocalCryptLifetimeTests(LocalCryptCase):
 
     def test_private_view_guard_follows_save_as_provider(self):
         from types import SimpleNamespace
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         with TemporaryDirectory() as directory:
             first = SimpleNamespace(private=True, context=Path(directory) / 'first.session')
             second = SimpleNamespace(private=True, context=Path(directory) / 'second.session')

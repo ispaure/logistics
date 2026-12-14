@@ -253,7 +253,7 @@ def main(output, *, latency_mode='enforce'):
 
             provider = LocalFiles(root)
             def save_as(name):
-                with patch('services.documents.ui.editors.choose_editor_resource',
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource',
                            return_value=ResourceChoice(provider, name)):
                     probe.action('save-as')
                 assert not probe.panel.document.dirty
@@ -311,7 +311,7 @@ def main(output, *, latency_mode='enforce'):
             probe.stroke(25)
             probe.idle()
             report['checks']['export_worker_responsive_cancel_failure_copy_and_continue'] = True
-            with patch('services.documents.ui.editors.choose_editor_resource', return_value=None):
+            with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=None):
                 probe.action('save-as')
             probe.stroke(26)
             probe.idle()

@@ -58,7 +58,7 @@ class NotesTree(FolderPageTree):
 
     def mimeData(self, items):
         """Dragged rows also carry their library paths, for drops on open documents."""
-        from services.documents.ui.file_drops import add_library_paths, library_token
+        from ui_toolkit.qt.documents.file_drops import add_library_paths, library_token
         mime = super().mimeData(items)
         role = qt.Qt.ItemDataRole.UserRole
         entries = [item.data(0, role) for item in items
@@ -165,7 +165,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.split.setSizes([260, 740])
         # The side panel keeps its tab row's width as the window grows, until
         # the divider is dragged; a dragged width is kept in pixels and saved.
-        from services.pane_widths import fit_side
+        from ui_toolkit.qt.pane_widths import fit_side
         self.side_width = fit_side(self.split, 0, self.side_panel_width, 'notes_library.side')
         body = qt.QWidget()
         layout = qt.QVBoxLayout(body)
@@ -468,7 +468,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             self.document_container_title = library_name(self.provider, self.library.root)
             self.setWindowTitle(self.document_container_title)
             self.welcome_title.setText(self.document_container_title)
-            from services.documents.ui.private_views import protect_private_view
+            from ui_toolkit.qt.documents.protection.private_views import protect_private_view
             protect_private_view(self, self.provider)
             if not self.check_provider():
                 return
@@ -770,7 +770,7 @@ def open_notes(factory, label, *, remote=False, root=""):
             raise ValueError('Notes Library is closing. Finish or cancel closing before opening a library.')
     if host is not None:
         return host.open_library(factory, label, remote=remote, root=root)
-    from services.documents.ui.editors import retain
+    from ui_toolkit.qt.documents.opening.editors import retain
     from .library_workspace import TabbedNotesLibrary
     window = TabbedNotesLibrary(factory, label, remote=remote, root=root)
     retain(window)

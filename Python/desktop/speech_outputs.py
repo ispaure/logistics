@@ -14,7 +14,7 @@ import logging
 from commonUtils.ui import pyside as qt
 from services.access_policy import session_only
 from services.desktop_video_access import session_contexts
-from services.documents.ui.audio_outputs import SelectedAudioOutput
+from ui_toolkit.qt.audio_outputs import SelectedAudioOutput
 
 
 def protected_document(control):

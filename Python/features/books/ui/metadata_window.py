@@ -117,7 +117,7 @@ class MetadataWindow(qt.QDialog):
             return False
         if self.editor is None or not self.editor.changes():
             return True
-        from services.documents.ui.private_views import resolve_private_edits_before_lock
+        from ui_toolkit.qt.documents.protection.private_views import resolve_private_edits_before_lock
         return resolve_private_edits_before_lock(self, lambda: self._save(self.editor.changes()))
 
     def closeEvent(self, event):

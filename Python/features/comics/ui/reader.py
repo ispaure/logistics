@@ -276,7 +276,7 @@ class ComicReaderWindow(qt.QMainWindow):
             self.statusBar().clearMessage()
             self.canvas.setToolTip('')
             self.canvas.message = ''
-            from services.documents.ui.page_transition import page_slide
+            from ui_toolkit.qt.documents.page_transition import page_slide
             slide = page_slide(self.canvas)
             slide.begin((index - self.shown_page) * (-1 if self.pages.right_to_left else 1))
             self.shown_page = index
@@ -378,7 +378,7 @@ class ComicReaderWindow(qt.QMainWindow):
             self._progress_notice(self._state.flush())
 
     def _progress_notice(self, status):
-        from services.documents.ui.position_notice import position_notice
+        from ui_toolkit.qt.documents.reading_position.position_notice import position_notice
 
         message = position_notice(self._state, status)
         if message:
@@ -391,7 +391,7 @@ class ComicReaderWindow(qt.QMainWindow):
             self._state = None
 
     def _choose_file(self):
-        from services.documents.ui.readers import choose_reader_document
+        from ui_toolkit.qt.documents.opening.readers import choose_reader_document
         return choose_reader_document(self, 'comic', current=self.pages.document,
                                       open_local=None if self.pages.document.private else self._request_file)
 

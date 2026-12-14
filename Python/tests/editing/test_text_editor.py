@@ -171,7 +171,7 @@ class TextEditorTests(QtTestCase):
                     return writer(*args, **kwargs)
 
                 self.window.saved.connect(lambda path: events.append(('saved', path)))
-                with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice), \
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice), \
                         patch.object(file_operations, 'write_text_file', side_effect=write), \
                         patch.object(self.window, 'show_error') as error:
                     try:
@@ -203,7 +203,7 @@ class TextEditorTests(QtTestCase):
             with self.subTest(destination_selected=selected):
                 released = []
                 choice = ResourceChoice(LocalFiles(self.root), target.name, lambda: released.append(True))
-                with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice if selected else None), \
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice if selected else None), \
                         patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Cancel), \
                         patch.object(self.window, '_run') as run:
                     self.assertFalse(self.window.save_document(save_as=True))
@@ -228,7 +228,7 @@ class TextEditorTests(QtTestCase):
             target.write_bytes(b'newer destination bytes')
             return run(*args, **kwargs)
 
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice), \
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice), \
                 patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Yes), \
                 patch.object(self.window, '_run', side_effect=changed_before_work), \
                 patch.object(self.window, 'show_error') as error:
@@ -251,9 +251,9 @@ class TextEditorTests(QtTestCase):
         released, events = [], []
         choice = ResourceChoice(provider, 'private.txt', lambda: released.append(True))
         scrub = Mock()
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice), \
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice), \
                 patch.object(self.service.session, 'privatize', return_value=scrub), \
-                patch('services.documents.ui.editors.publish_handoff', return_value=True) as publish, \
+                patch('ui_toolkit.qt.documents.opening.editors.publish_handoff', return_value=True) as publish, \
                 patch('commonUtils.ui.document_host.close_document', side_effect=lambda owner: events.append('closed')):
             self.assertTrue(self.window.save_document(save_as=True, after=lambda: events.append('after')))
             self.assertEqual(publish.call_args.args, (choice, b'private original', self.window))
@@ -281,8 +281,8 @@ class TextEditorTests(QtTestCase):
                     failure = patch.object(document, 'contents', side_effect=ValueError('encoding failed'))
                 else:
                     failure = patch.object(self.service.session, 'privatize', side_effect=OSError('recovery failed'))
-                with failure, patch('services.documents.ui.editors.choose_editor_resource', return_value=choice), \
-                        patch('services.documents.ui.editors.publish_handoff') as publish, \
+                with failure, patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice), \
+                        patch('ui_toolkit.qt.documents.opening.editors.publish_handoff') as publish, \
                         patch.object(self.window, 'show_error') as error:
                     self.assertFalse(self.window.save_document(save_as=True))
                 release.assert_called_once()
@@ -402,7 +402,7 @@ class TextEditorTests(QtTestCase):
                 "question",
                 return_value=qt.QMessageBox.StandardButton.Save,
             ),
-            patch('services.documents.ui.editors.choose_editor_resource',
+            patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource',
                   return_value=__import__('commonUtils.runtime.resources.selection', fromlist=['ResourceChoice']).ResourceChoice(
                       __import__('commonUtils.runtime.resources.local', fromlist=['LocalFiles']).LocalFiles(path.parent), path.name)),
         ):
@@ -505,7 +505,7 @@ class TextEditorTests(QtTestCase):
         self.assertEqual(document.language, 'python')
         target = self.root / 'renamed.json'
         choice = ResourceChoice(LocalFiles(self.root), target.name)
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
             self.window.save_document(save_as=True)
             self.wait()
         self.assertEqual(document.language, 'json')
@@ -514,7 +514,7 @@ class TextEditorTests(QtTestCase):
             self.window.choose_language()
         target = self.root / 'renamed.py'
         choice = ResourceChoice(LocalFiles(self.root), target.name)
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
             self.window.save_document(save_as=True)
             self.wait()
         self.assertEqual(document.language, 'text')

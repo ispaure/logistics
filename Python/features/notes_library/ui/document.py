@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path, PurePosixPath
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from services.documents.ui.prompts import ask_to_save, show_error, CANCEL, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, show_error, CANCEL, SAVE
 from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.markdown.navigation import MarkdownNavigation
@@ -413,7 +413,7 @@ class DocumentPresentation:
         self.positions = {}
         self.folder_pages = {}
         self.search = None
-        from services.documents.ui.file_drops import enable_file_drops
+        from ui_toolkit.qt.documents.file_drops import enable_file_drops
         enable_file_drops()
         self.markdown_drops = self.notebook_drops = None
 
@@ -460,7 +460,7 @@ class DocumentPresentation:
         path = self.document_path()
         if path is None:
             return
-        from services.documents.ui.commands import fill_command_menu
+        from ui_toolkit.qt.menus.commands import fill_command_menu
         from .library_commands import document_commands
         own = [command for command in document_commands(self) if command.menu == 'File']
         fill_command_menu(menu, own)
@@ -629,7 +629,7 @@ class DocumentPresentation:
         if self.closing or self.locked or not self.check_provider():
             return
         try:
-            from services.documents.ui.editors import open_document_resource
+            from ui_toolkit.qt.documents.opening.editors import open_document_resource
             window = open_document_resource(self.provider, self.library.contained(path), self)
             for view in (self.viewer.browser, self.viewer.formatted_editor):
                 for card in view.inline_videos.cards.values():
@@ -1177,7 +1177,7 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
             self.viewer.status.setText(error)
         elif kind == 'initial':
             self.provider, self.release, self.library = result
-            from services.documents.ui.private_views import protect_private_view
+            from ui_toolkit.qt.documents.protection.private_views import protect_private_view
             protect_private_view(self, self.provider)
             self.check_provider()
         else:

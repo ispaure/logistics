@@ -88,7 +88,7 @@ class RemoteBrowserView(qt.QMainWindow):
         menu = self.menuBar().addMenu('File')
         menu.addAction('Open Remote…', lambda: choose_remote(self))
         menu.aboutToShow.connect(lambda: self.interrupted_downloads(menu))
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(self, self.provider)
         self._private_view_guard.revoked.connect(self.file_browser.storage_location.refresh)
         from desktop.browser_export import BrowserExport
@@ -204,7 +204,7 @@ class RemoteBrowserView(qt.QMainWindow):
             return open_image_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         if suffix in {'.pdf', '.epub', '.cbz', '.zip'}:
             from commonUtils.runtime.resources.selection import ResourceChoice
-            from services.documents.ui.readers import open_reader_choice
+            from ui_toolkit.qt.documents.opening.readers import open_reader_choice
             open_reader_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()),
                                self, 'pdf' if suffix == '.pdf' else 'epub' if suffix == '.epub' else 'comic')
             return
@@ -243,8 +243,8 @@ class RemoteBrowserView(qt.QMainWindow):
                 window.setCentralWidget(view)
                 release = self.provider.acquire()
                 window.destroyed.connect(release)
-                from services.documents.ui.private_views import protect_private_view
-                from services.documents.ui.editors import retain
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
+                from ui_toolkit.qt.documents.opening.editors import retain
                 protect_private_view(window, self.provider)
                 retain(window)
                 window.show()
@@ -301,7 +301,7 @@ def open_remote(config, remote, parent=None, directory='', *, package=None):
 def choose_remote(parent=None):
     from features.rclone import credentials, configuration
     from features.rclone.desktop_smb import records
-    from services.folders.ui.workspace_visibility import workspace_visibility
+    from ui_toolkit.qt.workspace_visibility import workspace_visibility
     visibility = workspace_visibility()
     choices = {}
     for config in credentials.get_loaded_credential_config_paths():

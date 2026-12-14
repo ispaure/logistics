@@ -60,7 +60,7 @@ class NotebookMenus:
                            ('delete-page', 'Delete Page…'), ('move-earlier', 'Move Earlier'),
                            ('move-later', 'Move Later'), ('transfer', 'Copy Page to Notebook…')]:
             self.add('Page', key, label, lambda key=key: self.page(key), group='pages')
-        from services.documents.ui.commands import CommandMenus
+        from ui_toolkit.qt.menus.commands import CommandMenus
         self.command_menus = CommandMenus(window, lambda: [self.commands], menus=('File', 'Edit', 'View', 'Page'))
         self.menus = self.command_menus.menus
         self.update(None)
@@ -75,7 +75,7 @@ class NotebookMenus:
 
     def submenu(self, menu, key, title):
         """A submenu of ``menu`` that this class fills itself (paper appearance, zoom levels)."""
-        from services.documents.ui.commands import adopt_menu
+        from ui_toolkit.qt.menus.commands import adopt_menu
         popup = qt.QMenu(title, self.window)
         self.commands.append(adopt_menu(popup, id=key, menu=menu))
         return popup
@@ -83,7 +83,7 @@ class NotebookMenus:
     def add(self, menu, key, label, callback, *, checkable=False, document=True, group=''):
         """Add ``key`` to a top menu (by name, as a Command) or into one of this class's submenus."""
         from services.documents.keymap import qt_keys
-        from services.documents.ui.commands import adopt_action, key_sequences
+        from ui_toolkit.qt.menus.commands import adopt_action, key_sequences
         if isinstance(menu, str):
             action = qt.QAction(label, self.window)
         else:
@@ -142,7 +142,7 @@ class NotebookMenus:
                 self.actions[key].setChecked(bool(state.get(key)))
 
     def new(self):
-        from services.documents.ui.notebooks import new_notebook_document
+        from ui_toolkit.qt.documents.opening.notebooks import new_notebook_document
         with document_creation_scope(self.window):
             new_notebook_document(self.window)
 

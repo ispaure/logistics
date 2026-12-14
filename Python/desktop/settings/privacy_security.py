@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 
-from services.documents.ui.clipboard import CONFIG, FIELD
+from ui_toolkit.qt.documents.protection.clipboard import CONFIG, FIELD
 from features.settings import settings_store
 from services.clipboard_policy import DESCRIPTION, LABEL
 

@@ -16,7 +16,7 @@ from unittest.mock import Mock
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from services.documents.protection import document_protections
-from services.documents.ui.private_views import protect_private_view, prepare_credential_lock
+from ui_toolkit.qt.documents.protection.private_views import protect_private_view, prepare_credential_lock
 from features.video.resume_authorization import resume_authorization
 
 

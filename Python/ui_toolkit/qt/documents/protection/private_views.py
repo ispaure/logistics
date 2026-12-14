@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, DISCARD, SAVE
 from shiboken6 import isValid
 from services.documents.protection import document_protections
 from weakref import WeakSet
@@ -51,7 +51,7 @@ class PrivateViewGuard(qt.QObject):
         window.installEventFilter(self)
         self.bind(provider)
         _guards.add(self)
-        from services.documents.ui.clipboard import PROTECTION
+        from ui_toolkit.qt.documents.protection.clipboard import PROTECTION
         self._release_process_protection = PROTECTION.retain(self, lambda: (), protected=self.retains_protection)
         window.destroyed.connect(self._release_process_protection)
         window.destroyed.connect(lambda: _guards.discard(self))

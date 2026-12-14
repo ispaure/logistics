@@ -129,7 +129,7 @@ class ChangeMarkers(qt.QObject):
                 if change is None:
                     change = next((c for c in view.line_changes if c.start <= row < c.end), None)
                 if change is not None:
-                    from services.editors.ui.hunks import HunkReview
+                    from ui_toolkit.qt.code_editors.hunk_review import HunkReview
                     review = HunkReview(self, view, change)
                     review.show()
                     return True

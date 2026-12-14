@@ -23,7 +23,7 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence.text import read_text_file
-from services.editors.ui.changes import compare
+from ui_toolkit.qt.code_editors.change_markers import compare
 from features.ide.projects import Project
 from features.ide.ui.workspace import ProjectWorkspace
 
@@ -177,14 +177,14 @@ class AutoSaveTests(QtTestCase):
         # Windows handles can outlive deleteLater while an executor task ends.
 
     def test_marker_worker_start_failure_falls_back_and_can_retry(self):
-        from services.editors.ui import changes
+        from ui_toolkit.qt.code_editors import change_markers
         markers = self.doc.buffer.markers
         self.until(lambda: markers.future is None)
         markers.timer.stop()
         markers.refresh_timer.stop()
         for error in (OSError('synthetic start failure'), RuntimeError()):
             with self.subTest(error=type(error).__name__):
-                with patch.object(changes._executor, 'submit', side_effect=error):
+                with patch.object(change_markers._executor, 'submit', side_effect=error):
                     markers.refresh()
                 self.assertEqual(markers.baseline, ('', 'Change markers unavailable'))
                 self.assertEqual(self.doc.line_changes, ())

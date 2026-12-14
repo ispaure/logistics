@@ -13,12 +13,12 @@ from . import FEATURE_DESCRIPTION
 
 
 def launch(parent=None):
-    from services.documents.ui.notebooks import choose_notebook_document
+    from ui_toolkit.qt.documents.opening.notebooks import choose_notebook_document
     return choose_notebook_document(parent)
 
 
 def new_document(parent=None):
-    from services.documents.ui.notebooks import new_notebook_document
+    from ui_toolkit.qt.documents.opening.notebooks import new_notebook_document
     return new_notebook_document(parent)
 
 

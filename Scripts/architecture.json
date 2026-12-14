@@ -4,7 +4,7 @@
     "services.protection",
     "services.documents.protection",
     "features.video.resume_authorization",
-    "services.documents.ui.private_views",
+    "ui_toolkit.qt.documents.protection.private_views",
     "services.appearance_palette"
   ],
   "host_adapter_policy": "Existing desktop presentation adapters; new dependencies require review. Mobile features must not import the mobile application.",
@@ -242,6 +242,61 @@
     [
       "notes_library",
       "video"
+    ]
+  ],
+  "toolkit_adapter_policy": "Existing lazy hand-offs from the shared UI toolkit (Python/ui_toolkit) to a shell module or a feature; new dependencies require review. The toolkit otherwise imports only services, commonUtils and feature infrastructure, and services never import the toolkit.",
+  "toolkit_adapters": [
+    [
+      "Python/ui_toolkit/qt/code_editors/change_markers.py",
+      "features.git"
+    ],
+    [
+      "Python/ui_toolkit/qt/code_editors/code_font.py",
+      "features.text_editor"
+    ],
+    [
+      "Python/ui_toolkit/qt/code_editors/hunk_review.py",
+      "features.git"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/editors.py",
+      "desktop.document_catalog"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/editors.py",
+      "features.rclone"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/editors.py",
+      "features.text_editor"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/entry_providers.py",
+      "features.rclone"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/notebooks.py",
+      "features.notebooks"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/readers.py",
+      "desktop.dialogs"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/readers.py",
+      "features.books"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/readers.py",
+      "features.comics"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/readers.py",
+      "features.pdf"
+    ],
+    [
+      "Python/ui_toolkit/qt/documents/opening/readers.py",
+      "features.rclone"
     ]
   ],
   "portable_modules": [

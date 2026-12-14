@@ -122,7 +122,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
                 button.clicked.connect(restart)
                 window.layout().addWidget(button)
         window.runner.completed.connect(offer_restart)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(window, provider)
         present_process_window(window)
         window.runner.start()
@@ -166,7 +166,7 @@ def open_transfer_progress(arguments, *, source, destination, dry_run,
     if observer is not None:
         from threading import Thread
         from .playback import TransferFileControls
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(window, provider)
         window.transfer_files = TransferFileControls(window, files)
         window.destroyed.connect(release)

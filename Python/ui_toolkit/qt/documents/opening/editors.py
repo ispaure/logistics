@@ -15,7 +15,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.ui.resources.picker import choose_resource, ResourceTaskDialog
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 
 _windows = []
 
@@ -56,7 +56,7 @@ def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=Fal
     from features.application import registry
     from collections import Counter
     from services.folders.labels import encrypted_copy_label
-    from services.folders.ui.workspace_visibility import workspace_visibility
+    from ui_toolkit.qt.workspace_visibility import workspace_visibility
     copies = connections() if registry.is_feature_enabled('rclone') else ()
     # Storages follow Settings → Workspaces → Show Legacy like every other location list.
     copies = workspace_visibility().filter(copies, workspace=lambda item: item.remote,
@@ -92,7 +92,7 @@ def retain(window):
 
 def make_private_editor(choice, session, *, markdown=False, edit=True):
     if markdown:
-        from services.documents.ui.markdown import MarkdownStorage, PrivateMarkdownWindow
+        from ui_toolkit.qt.documents.markdown.window import MarkdownStorage, PrivateMarkdownWindow
         def open_link(path, fragment=''):
             linked = ResourceChoice(choice.provider, choice.provider.relative(path),
                                     choice.provider.acquire() if hasattr(choice.provider, 'acquire') else lambda: None)
@@ -102,9 +102,9 @@ def make_private_editor(choice, session, *, markdown=False, edit=True):
         window = PrivateMarkdownWindow(storage.path, storage, edit=edit)
         window.destroyed.connect(choice.close)
     else:
-        from services.documents.ui.resource_text import ResourceTextReader
+        from ui_toolkit.qt.documents.reading_position.resource_text import ResourceTextReader
         window = ResourceTextReader(choice, session, choose_editor_resource, open_editor_choice)
-    from services.documents.ui.private_views import protect_private_view
+    from ui_toolkit.qt.documents.protection.private_views import protect_private_view
     protect_private_view(window, choice.provider)
     return retain(window)
 

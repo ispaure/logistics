@@ -1,6 +1,6 @@
 """Menus and shortcuts for a desktop Notes Library window.
 
-Commands come in layers (see ``services.documents.ui.commands``):
+Commands come in layers (see ``ui_toolkit.qt.menus.commands``):
 
 1. The library: create documents and folders, close tabs, switch panels.
 2. The open document: Save, plus whatever its editor offers. Editors that
@@ -13,7 +13,7 @@ calls ``refresh_commands`` and the menus and shortcuts follow.
 
 from services.documents.keymap import qt_keys
 from commonUtils.ui import pyside as qt
-from services.documents.ui.commands import Command, CommandMenus, adopt_action
+from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action
 
 
 def current_pane(window):

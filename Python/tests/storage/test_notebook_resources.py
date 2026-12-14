@@ -146,7 +146,7 @@ class NotebookResourceTests(unittest.TestCase):
         provider = SimpleNamespace(root=Path('/virtual'), relative=lambda path: Path(path).name,
                                    acquire=lambda: release)
         browser = SimpleNamespace(provider=provider, closing=False, open_operation=SimpleNamespace(busy=False))
-        with patch('services.documents.ui.notebooks.open_notebook_choice') as opening:
+        with patch('ui_toolkit.qt.documents.opening.notebooks.open_notebook_choice') as opening:
             self.assertEqual(CryptBrowserView._thumbnail(browser, 'sample.rmdoc', (64,64), lambda: False), b'')
             opening.assert_not_called()
             CryptBrowserView.open_document(browser, Path('/virtual/sample.rmdoc'))
@@ -155,7 +155,7 @@ class NotebookResourceTests(unittest.TestCase):
             self.assertEqual(choice.path, 'sample.rmdoc')
             choice.close()
             release.assert_called_once()
-        with patch('services.documents.ui.editors.open_editor_choice') as opening:
+        with patch('ui_toolkit.qt.documents.opening.editors.open_editor_choice') as opening:
             CryptBrowserView.open_document(browser, Path('/virtual/settings.ini'))
             choice = opening.call_args.args[0]
             self.assertEqual(choice.path, 'settings.ini')

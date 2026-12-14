@@ -14,7 +14,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import readable_accent
 from features.ide.projects import ProjectFolderRoles, is_excluded
-from services.documents.ui.entry_artwork import EntryArtwork
+from ui_toolkit.qt.documents.entry_artwork import EntryArtwork
 
 
 COLORS = {'Source': '#2878df', 'Excluded': '#cf681d', 'Missing': '#d82741'}

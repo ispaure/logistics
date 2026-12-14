@@ -29,13 +29,13 @@ class EditorResourcePickerTests(QtTestCase):
 
     def test_encrypted_destination_names_put_folder_first_and_disambiguate_packages(self):
         from types import SimpleNamespace
-        from services.documents.ui.editors import choose_editor_resource
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
         copies = [SimpleNamespace(remote=name, package=Path(package)) for name, package in
                   [('Personal', 'keys.zip'), ('Shared', 'one.zip'), ('Shared', 'two.zip')]]
         with patch('features.rclone.localcrypt.mapping.connections', return_value=copies), \
              patch('features.rclone.storage.install_local_storage_policy'), \
              patch('features.application.registry.is_feature_enabled', return_value=True), \
-             patch('services.documents.ui.editors.choose_resource') as choose:
+             patch('ui_toolkit.qt.documents.opening.editors.choose_resource') as choose:
             choose_editor_resource(None, 'save')
         names = [name for name, _ in choose.call_args.args[0]]
         self.assertEqual(names[-3:], ['Personal - Encrypted Copy',
@@ -44,8 +44,8 @@ class EditorResourcePickerTests(QtTestCase):
 
     def test_choose_folder_storages_follow_show_legacy(self):
         from types import SimpleNamespace
-        from services.folders.ui.workspace_visibility import workspace_visibility
-        from services.documents.ui.editors import choose_editor_resource
+        from ui_toolkit.qt.workspace_visibility import workspace_visibility
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
         copies = [SimpleNamespace(remote=name, package=Path(package)) for name, package in
                   [('Personal', 'keys.zip'), ('Legacy-Archive', 'keys.zip'), ('Shared', 'Legacy keys.zip')]]
         visibility = workspace_visibility()
@@ -56,7 +56,7 @@ class EditorResourcePickerTests(QtTestCase):
             with patch('features.rclone.localcrypt.mapping.connections', return_value=copies), \
                  patch('features.rclone.storage.install_local_storage_policy'), \
                  patch('features.application.registry.is_feature_enabled', return_value=True), \
-                 patch('services.documents.ui.editors.choose_resource') as choose:
+                 patch('ui_toolkit.qt.documents.opening.editors.choose_resource') as choose:
                 choose_editor_resource(None, 'folder')
             return [name for name, _ in choose.call_args.args[0] if name.endswith('Encrypted Copy')]
 
@@ -66,7 +66,7 @@ class EditorResourcePickerTests(QtTestCase):
                                       'Shared - Encrypted Copy'])
 
     def test_private_markdown_loads_images_without_disk_cache(self):
-        from services.documents.ui.editors import prepare_editor, make_private_editor
+        from ui_toolkit.qt.documents.opening.editors import prepare_editor, make_private_editor
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             (root / 'note.md').write_text('# Private\n![image](image.png)')
@@ -85,14 +85,14 @@ class EditorResourcePickerTests(QtTestCase):
     def test_reader_launchers_use_shared_picker_with_format_filters(self):
         from features.books.declaration import launch
         from features.comics.declaration import _launch_reader
-        with patch('services.documents.ui.readers.choose_editor_resource', return_value=None) as picker:
+        with patch('ui_toolkit.qt.documents.opening.readers.choose_editor_resource', return_value=None) as picker:
             self.assertIsNone(launch(None))
             self.assertEqual(picker.call_args.kwargs['extensions'], ('.epub',))
             self.assertIsNone(_launch_reader(None))
             self.assertEqual(picker.call_args.kwargs['extensions'], ('.cbz',))
 
     def test_reader_picker_local_handoff_closes_choice_before_opening(self):
-        from services.documents.ui.readers import choose_reader_document
+        from ui_toolkit.qt.documents.opening.readers import choose_reader_document
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             released = []
@@ -101,13 +101,13 @@ class EditorResourcePickerTests(QtTestCase):
                 self.assertEqual(released, [True])
                 self.assertEqual(path, root / 'book.epub')
                 return 'opened'
-            with patch('services.documents.ui.readers.choose_editor_resource', return_value=choice):
+            with patch('ui_toolkit.qt.documents.opening.readers.choose_editor_resource', return_value=choice):
                 self.assertEqual(choose_reader_document(None, 'epub', open_local=opened), 'opened')
 
     def test_cancelled_private_reader_open_releases_choice_without_presenting(self):
         from threading import Event
         from commonUtils.ui.resources.picker import ResourceTaskDialog
-        from services.documents.ui.readers import open_reader_choice
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         release_worker = Event()
         def dialog(parent, title):
             value = ResourceTaskDialog(parent, title)
@@ -122,15 +122,15 @@ class EditorResourcePickerTests(QtTestCase):
             provider = LocalFiles(Path(directory))
             provider.private = True
             choice = ResourceChoice(provider, 'book.epub', lambda: released.append(True))
-            with patch('services.documents.ui.readers.ResourceTaskDialog', side_effect=dialog), \
+            with patch('ui_toolkit.qt.documents.opening.readers.ResourceTaskDialog', side_effect=dialog), \
                  patch('features.books.epub.EPUBBook', side_effect=read), \
-                 patch('services.documents.ui.readers.retain') as present:
+                 patch('ui_toolkit.qt.documents.opening.readers.retain') as present:
                 self.assertIsNone(open_reader_choice(choice, None, 'epub'))
             self.assertEqual(released, [True])
             present.assert_not_called()
 
     def test_failed_private_reader_open_releases_choice(self):
-        from services.documents.ui.readers import open_reader_choice
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         with self.temporary_directory() as directory:
             released = []
             provider = LocalFiles(Path(directory))

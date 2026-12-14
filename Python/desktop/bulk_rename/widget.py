@@ -279,7 +279,7 @@ class BulkRenameWidget(qt.QWidget):
         splitter.setSizes([220, 1000])
         # The folder tree opens at a steady, font-scaled width, not a share of
         # the window, and keeps any width the person drags.
-        from services.pane_widths import fit_side
+        from ui_toolkit.qt.pane_widths import fit_side
         self.folder_width = fit_side(
             splitter, 0,
             lambda: max(self.folder_tree.minimumSizeHint().width(),

@@ -9,7 +9,7 @@ document behaves the same inside and outside a library window.
 from pathlib import PurePosixPath
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 
 _open_windows = set()
 
@@ -34,7 +34,7 @@ class StandaloneDocumentWindow(qt.QMainWindow):
 
     def install_menus(self):
         """File/Edit/Insert/View menus: Save, Close, then the editor's own commands."""
-        from services.documents.ui.commands import Command, CommandMenus
+        from ui_toolkit.qt.menus.commands import Command, CommandMenus
         keys = qt.QKeySequence.StandardKey
         editor = self.editor
 
@@ -151,7 +151,7 @@ _FORMATS = {
 
 
 def open_format(kind, parent=None):
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     choice = choose_editor_resource(parent, "open", extensions=(_FORMATS[kind][1],))
     return open_standalone_document(choice, parent) if choice is not None else None
 
@@ -159,7 +159,7 @@ def open_format(kind, parent=None):
 def new_format(kind, parent=None):
     """Ask where to save a new document, create it there, then open it."""
     from services.documents.storage import DocumentResource
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     from ..notes import MAX_NOTE, new_document_data
     title, suffix = _FORMATS[kind]
     choice = choose_editor_resource(parent, "save", name="Untitled" + suffix, extensions=(suffix,))

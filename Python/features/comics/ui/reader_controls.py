@@ -13,7 +13,7 @@ from commonUtils.ui.appearance.icons import set_painted_icon
 
 from commonUtils.ui import pyside as qt
 from .reader_pages import PageCanvas
-from services.documents.ui.reader_menus import ReaderCommandMenus
+from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, ReaderIcon, reader_button, READER_MARGINS, READER_SPACING
 
 

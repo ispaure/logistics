@@ -207,5 +207,5 @@ def _edit_shared_metadata(context):
 
 
 def _launch_reader(parent):
-    from services.documents.ui.readers import choose_reader_document
+    from ui_toolkit.qt.documents.opening.readers import choose_reader_document
     return choose_reader_document(parent, 'comic')

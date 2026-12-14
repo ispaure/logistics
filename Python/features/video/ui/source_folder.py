@@ -36,7 +36,7 @@ class VideoSourceFolder(qt.QMainWindow):
             self.setWindowTitle('Video source folder')
             self.resize(900, 600)
             self.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
-            from services.documents.ui.private_views import protect_private_view
+            from ui_toolkit.qt.documents.protection.private_views import protect_private_view
             protect_private_view(self, self.source.provider)
         except BaseException:
             self.source.close()

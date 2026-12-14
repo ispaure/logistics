@@ -11,9 +11,9 @@ __status__ = "Production"
 
 from contextlib import nullcontext
 from pathlib import Path
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 from commonUtils.ui.resources.picker import ResourceTaskDialog
-from services.documents.ui.editors import choose_editor_resource, retain
+from ui_toolkit.qt.documents.opening.editors import choose_editor_resource, retain
 
 
 def choose_reader_document(parent, kind, *, current=None, open_local=None):
@@ -90,7 +90,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 return
             if kind == 'pdf':
                 from features.pdf.ui.reader import PDFWindow
-                from services.documents.ui.private_views import protect_private_view
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 window = PDFWindow(str(path), document, annotation_provider=choice.provider, annotation_path=choice.path)
                 protect_private_view(window, choice.provider)
                 window.destroyed.connect(lambda: choice.close())
@@ -100,7 +100,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
             elif kind == 'epub':
                 from features.books.ui.reader import BookWindow
                 window = BookWindow(document)
-                from services.documents.ui.private_views import protect_private_view
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)
                 window.destroyed.connect(lambda: choice.close())
                 retain(window)
@@ -109,7 +109,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
             else:
                 from features.comics.ui.reader_opening import open_reader
                 window = open_reader(document)
-                from services.documents.ui.private_views import protect_private_view
+                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)
                 opened.append(window)
                 if window.pages is document:

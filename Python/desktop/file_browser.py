@@ -196,7 +196,7 @@ class _BrowserHost:
                                        sqlite_write_allowed=_sqlite_write_allowed,
                                        sqlite_readonly_paths=_sqlite_readonly_paths,
                                        index_settings_path=Path(__file__).resolve().parents[1]/'configFile.ini')
-        from services.documents.ui.markdown import activate_markdown
+        from ui_toolkit.qt.documents.markdown.window import activate_markdown
         self.file_browser.install_extension('markdown-reader', activation_handlers=(activate_markdown,))
         self.file_browser.model.fileRenamed.connect(self._relocate_renamed)
         self.extensions = []

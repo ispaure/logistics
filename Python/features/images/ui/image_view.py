@@ -88,7 +88,7 @@ class ImageView(qt.QScrollArea):
         self.render()
 
     def commands(self):
-        from services.documents.ui.commands import Command
+        from ui_toolkit.qt.menus.commands import Command
         shown = lambda: not self.pixmap.isNull()
         return [
             Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", qt_keys('features.images', 'zoom-in'),

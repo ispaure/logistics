@@ -118,7 +118,7 @@ class NativeColourTests(QtTestCase):
             path = bundled_movie('black.mkv', root)
             (root / 'caption.srt').write_text('1\n00:00:00,000 --> 00:00:11,000\nVISIBLE PRIVATE CAPTION\n')
             window = self.make_player(root, path)
-            with patch('services.documents.ui.editors.choose_editor_resource', return_value=ResourceChoice(
+            with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=ResourceChoice(
                     window.content.provider, 'caption.srt')):
                 window.load_subtitles()
             self.wait_until(lambda: any(row.get('external') and row.get('selected') for row in window.player._tracks), timeout=10)
@@ -268,7 +268,7 @@ class NativeColourTests(QtTestCase):
                                 candidate.audio.setMuted(True)
                                 candidate.show()
                                 return candidate
-                            with patch('services.documents.ui.editors.retain', side_effect=retain):
+                            with patch('ui_toolkit.qt.documents.opening.editors.retain', side_effect=retain):
                                 window.reopen_renderer('compatibility')
                             self.assertEqual(len(retained), 1)
                             candidate = retained[0]

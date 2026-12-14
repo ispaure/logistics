@@ -38,13 +38,13 @@ class Document(qt.QWidget):
         self.editor.document().modificationChanged.connect(self.changed)
         self.editor.cursorPositionChanged.connect(self.changed)
         self.editor.focused.connect(self.changed)
-        from services.editors.ui.changes import ChangeMarkers
+        from ui_toolkit.qt.code_editors.change_markers import ChangeMarkers
         self.markers = ChangeMarkers(self, self.editor.document(), lambda: self.snapshot,
             lambda: [v for v in (self.views.primary, self.views.secondary) if v is not None])
 
     def bind_position(self, *, restore=True):
         if not hasattr(self, 'position'):
-            from services.documents.ui.text_position import TextPosition
+            from ui_toolkit.qt.documents.reading_position.text_position import TextPosition
 
             self.position = TextPosition(self, {'source': self.views.primary}, notice=self.position_notice)
         self.position.bind(None, self.path, self.snapshot.original, kind='desktop-text', restore=restore)

@@ -25,7 +25,7 @@ from desktop.pages.folder_sources import discover_folder_sources
 from desktop.pages.folder_workspaces import SOURCE_NAMES, source_category, workspace_remote_sources
 from desktop.pages.workspace_panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
 from desktop.pages.workspace_tree import WorkspaceTree
-from services.folders.ui.workspace_visibility import workspace_visibility
+from ui_toolkit.qt.workspace_visibility import workspace_visibility
 from desktop.actions import execute_action
 from services.workflow_host import StateAttribute
 from .folder_controller import FolderController
@@ -227,7 +227,7 @@ class FoldersPage(pyside.QWidget):
         # The source column opens just wide enough for Local's
         # Dropbox / Rclone Copies / On This Computer row, whichever source is
         # showing, and keeps any width the person drags instead.
-        from services.pane_widths import fit_dock
+        from ui_toolkit.qt.pane_widths import fit_dock
         margins = left_layout.contentsMargins()
         self.sources_width = fit_dock(
             self.panes, self.panes.docks[2], self.panes.docks[0],
@@ -711,7 +711,7 @@ class FoldersPage(pyside.QWidget):
     def _disconnect_server(self, record, *, forget=False):
         from features.rclone import desktop_smb
         from features.rclone.desktop_service import service
-        from services.documents.ui.private_views import prepare_credential_lock
+        from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
         if forget:
             buttons = pyside.QMessageBox.StandardButton
             answer = pyside.QMessageBox.question(self, 'Forget server connection',

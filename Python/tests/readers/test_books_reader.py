@@ -239,7 +239,7 @@ class ReaderTests(QtTestCase):
         self.page.text.repaginate()
         self.page.text._resize_anchor = 0
         self.page.text.show_page(2)
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         slide = page_slide(self.page.reading_area)
         finish = slide.finish
         def capture_with_pending_resize():

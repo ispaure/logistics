@@ -53,7 +53,7 @@ def references(path, source_root):
             module, separator, attribute = node.value.partition(':')
             if separator and not re.fullmatch(r'[A-Za-z_]\w*(\.[A-Za-z_]\w*)*', attribute):
                 continue
-            application = re.fullmatch(r'(features|desktop|mobile|commonUtils|services)(\.[A-Za-z_]\w*)+', module)
+            application = re.fullmatch(r'(features|desktop|mobile|commonUtils|services|ui_toolkit)(\.[A-Za-z_]\w*)+', module)
             toolkit = re.fullmatch(r'(PySide6|toga)(\.[A-Za-z_]\w*)*', module)
             if application or toolkit:
                 result.add(module)
@@ -78,6 +78,31 @@ def feature_edges(root):
                 if parts[0] == 'features' and len(parts) > 1 and parts[1] != owner.name and parts[1] not in INFRASTRUCTURE:
                     feature.add((owner.name, parts[1]))
     return host, feature
+
+
+def toolkit_edges(root):
+    """The shared UI toolkit sits below shells and features, above services.
+
+    Return its references to a shell module or a feature (feature infrastructure
+    is allowed), and every services module that refers back to the toolkit.
+    """
+    source_root = root / 'Python'
+    upward, services = set(), set()
+    for area, found in (('ui_toolkit', upward), ('services', services)):
+        for path in sorted((source_root / area).rglob('*.py')):
+            if '__pycache__' in path.parts or path.is_symlink():
+                continue
+            source = path.relative_to(root).as_posix()
+            for module in references(path, source_root):
+                parts = module.split('.')
+                if area == 'services':
+                    if parts[0] == 'ui_toolkit':
+                        found.add((source, '.'.join(parts[:3])))
+                elif parts[0] in {'desktop', 'mobile'} and len(parts) > 1:
+                    found.add((source, '.'.join(parts[:2])))
+                elif parts[0] == 'features' and len(parts) > 1 and parts[1] not in INFRASTRUCTURE:
+                    found.add((source, 'features.' + parts[1]))
+    return upward, services
 
 
 def portable_sources(root, policy):
@@ -158,7 +183,7 @@ def cipher_errors(root):
 
 def presentation_dependency(module):
     parts = module.split('.')
-    return (parts[0] in {'PySide6', 'toga', 'desktop', 'mobile'}
+    return (parts[0] in {'PySide6', 'toga', 'desktop', 'mobile', 'ui_toolkit'}
             or parts[:2] == ['commonUtils', 'ui']
             or (parts[0] in {'features', 'services'} and 'ui' in parts[1:]))
 
@@ -166,9 +191,12 @@ def presentation_dependency(module):
 def check(root=ROOT):
     policy = json.loads((root / 'Scripts/architecture.json').read_text())
     host, feature = feature_edges(root)
+    toolkit, services_toolkit = toolkit_edges(root)
     errors = []
     for label, actual, allowed in [('feature-to-host', host, policy['host_adapters']),
-                                    ('cross-feature', feature, policy['feature_dependencies'])]:
+                                    ('cross-feature', feature, policy['feature_dependencies']),
+                                    ('toolkit-to-shell-or-feature', toolkit, policy['toolkit_adapters']),
+                                    ('services-to-toolkit', services_toolkit, [])]:
         for edge in sorted(actual - {tuple(edge) for edge in allowed}):
             errors.append(f'Unapproved {label} dependency: {edge[0]} -> {edge[1]}')
     try:
@@ -198,7 +226,8 @@ def check(root=ROOT):
                 errors.append(f'Backend-neutral module {name} imports feature: {module}')
     for error in errors:
         print(error)
-    print(f'Architecture: {len(host)} host adapters, {len(feature)} feature edges, {len(portable)} portable modules, {documents} document modules; {len(errors)} violations.')
+    print(f'Architecture: {len(host)} host adapters, {len(feature)} feature edges, {len(toolkit)} toolkit adapters, '
+          f'{len(portable)} portable modules, {documents} document modules; {len(errors)} violations.')
     return int(bool(errors))
 
 

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from services.documents.ui.clipboard import guarded
+from ui_toolkit.qt.documents.protection.clipboard import guarded
 from services.clipboard_policy import CLIPBOARD_COMMANDS
 
 
@@ -60,7 +60,7 @@ def build_menus(view):
                     getattr(view.current, method)()
         add(view, 'Edit', title, guarded(command) if method in CLIPBOARD_COMMANDS else command, shortcut)
     add(view, 'Edit', 'Find / Replace', view.find, key.Find)
-    from services.editors.ui.fonts import zoom_code_font
+    from ui_toolkit.qt.code_editors.code_font import zoom_code_font
     add(view, 'View', 'Zoom In', lambda: zoom_code_font(1), key.ZoomIn)
     add(view, 'View', 'Zoom Out', lambda: zoom_code_font(-1), key.ZoomOut)
     add(view, 'View', 'Reset Zoom', lambda: zoom_code_font(0), 'Ctrl+0')

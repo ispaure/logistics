@@ -6,9 +6,8 @@ without Qt, Toga or the mobile application.
 | Change | Owner |
 | --- | --- |
 | Permission, protection and resume | `{access_policy,protection,session_auth}.py`; [privacy](access-privacy.md) |
-| Provider I/O, previews, desktop editor handoffs | `documents/`, `documents/ui/`; [document sessions](document-storage.md) |
+| Provider I/O and previews | `documents/`; [document sessions](document-storage.md). Desktop editor hand-offs are in the [UI toolkit](ui-toolkit.md) (`ui_toolkit/qt/documents/opening/`) |
 | Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/folder_indexing.py`) and its source pages (`desktop/pages/folder_{sources,workspaces}.py`) |
-| Baseline markers and hunk review | `editors/ui/` shared by IDE and Text Editor |
 | Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/help_guides.py` |
 
 `MobilePresentation` injects icons, font binding, previews, favourites and fold
@@ -26,7 +25,7 @@ exclusions apply whole-name rules to remotes and suffix rules to both.
 Check `test_folder_catalog.py` and `test_folder_policy.py`.
 
 `documents.page_visits.PageVisits` owns 100 session-only page visits and retires
-Back on successful display. `documents.ui.page_transition` overlays the last
+Back on successful display. `ui_toolkit.qt.documents.page_transition` overlays the last
 painted page during successful turns. `documents.mobile_views.retire_webview`
 detaches memory-only views and clears native content before replacement.
 

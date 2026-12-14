@@ -64,7 +64,7 @@ class BooksPage(Bookmarks, qt.QWidget):
             self.open_book(initial_path)
 
     def choose_book(self):
-        from services.documents.ui.readers import choose_reader_document
+        from ui_toolkit.qt.documents.opening.readers import choose_reader_document
         return choose_reader_document(self.reader_window() or self, 'epub', current=self.book,
                                       open_local=None if self.private else self.open_book)
 
@@ -401,7 +401,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         self.text.resize_settle.stop()
         target = self.text.page_index + direction * self.spread.step
         if 0 <= target < self.text.page_count:
-            from services.documents.ui.page_transition import page_slide
+            from ui_toolkit.qt.documents.page_transition import page_slide
             slide = page_slide(self.reading_area)
             slide.begin(direction)
             # QWidget.grab can make QTextEdit temporarily adopt an unpaged
@@ -458,7 +458,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         self.reading_area.setStyleSheet(f'background-color: {background};')
         self.text.setMaximumWidth(self.reading_width.value())
         html = self._chapter_html(self._current) if prepared_html is None else prepared_html
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         slide = page_slide(self.reading_area)
         slide.begin(turn)
         self._loading = True
@@ -581,7 +581,7 @@ class BooksPage(Bookmarks, qt.QWidget):
             self._progress_notice(self._state.flush())
 
     def _progress_notice(self, status):
-        from services.documents.ui.position_notice import position_notice
+        from ui_toolkit.qt.documents.reading_position.position_notice import position_notice
 
         message = position_notice(self._state, status)
         if message:

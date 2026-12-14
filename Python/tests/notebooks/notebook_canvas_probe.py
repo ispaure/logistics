@@ -131,7 +131,7 @@ def main(output):
                 fail(error)
 
         def check_save_shortcut():
-            picker_patch = patch('services.documents.ui.editors.choose_editor_resource', return_value=None)
+            picker_patch = patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=None)
             picker = picker_patch.start()
             # Qt's standard keys map to Command on macOS and Ctrl elsewhere.
             keys = [qt.QKeySequence(qt.QKeySequence.StandardKey.Save)[0],

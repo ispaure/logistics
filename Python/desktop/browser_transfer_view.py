@@ -71,7 +71,7 @@ def present_browser_transfer(operation, title, *, provider=None):
     window = ProcessProgressWindow(f'Transfers · {title}', runner=status,
                                    presentation=ProcessProgressPresentation, context={'notify_transfer': True})
     if private:
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(window, provider)
     status.status.emit('running', 1, 'Preparing transfer…')
     present_process_window(window)

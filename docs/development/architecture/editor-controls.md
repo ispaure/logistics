@@ -200,8 +200,8 @@ The area owns the display-edge rule, in `mobile/documents/area.py`:
 | `services/editor_controls.py` | Portable declarations: `Control(id, label, kind, run, icon, group, shortcut, primary, menu_only, in_menu, visible, enabled, menu)` and `place(controls, touch=, typing=)`, which returns a `Placement` (leading, trailing, overflow, tools, view, navigation, `tools_at`) |
 | `mobile/documents/chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change. `reader_chrome.reader_buttons` passes the bar's measured room (`bar_room`: width and side rail), so buttons that do not fit move to ⋯. A divider falls in ⋯ wherever a control's `group` changes |
 | `services/documents/mobile_views.py:document_area` and `mobile/documents/area.py` | Declare a document type's content box; the shell gives every area the [display-edge rule](#document-area) |
-| `services/documents/ui/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
-| `services/documents/ui/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
+| `ui_toolkit/qt/menus/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
+| `ui_toolkit/qt/menus/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
 
 To add an editor, declare its document actions as `Control`s and hand them
 to `DocumentChrome` on mobile and to `commands_from` on desktop. Mark its web

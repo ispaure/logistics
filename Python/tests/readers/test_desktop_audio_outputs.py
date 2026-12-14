@@ -20,7 +20,7 @@ from commonUtils.ui.readers.read_aloud import ReadAloud
 from desktop.speech_outputs import monitor_private_speech
 from features.lm.ui.answer_speech import AnswerSpeech
 from features.video.ui.lifecycle import DesktopLifecycle
-from services.documents.ui.private_views import protect_private_view
+from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -50,7 +50,7 @@ class DesktopAudioOutputTests(QtTestCase):
         super().setUp()
         self.window = qt.QMainWindow()
         self.addCleanup(self.window.deleteLater)
-        with patch('services.documents.ui.audio_outputs.QMediaDevices', Devices):
+        with patch('ui_toolkit.qt.audio_outputs.QMediaDevices', Devices):
             self.monitor = monitor_private_speech(self.window)
         self.devices = self.monitor.devices
 

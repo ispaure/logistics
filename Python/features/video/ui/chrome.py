@@ -257,7 +257,7 @@ class DockedChrome:
         if not self.controls_allowed():
             return
         try:
-            from services.documents.ui.editors import favourite_document
+            from ui_toolkit.qt.documents.opening.editors import favourite_document
             favourite_document(self)
             self.status.setText('Added to favourites.')
         except (OSError, ValueError, PermissionError) as error:

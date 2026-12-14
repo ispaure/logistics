@@ -46,7 +46,7 @@ def ensure_session(config_path, *, package=None, parent=None):
     return True
 
 
-from services.documents.ui.markdown import MarkdownStorage, PrivateMarkdownWindow, choose_destination
+from ui_toolkit.qt.documents.markdown.window import MarkdownStorage, PrivateMarkdownWindow, choose_destination
 from services.documents.markdown import prepare_markdown
 
 
@@ -91,7 +91,7 @@ class CryptBrowserView(qt.QMainWindow):
                 qt.QMessageBox.warning(self, 'Encrypted copy', 'The local crypt view could not be opened.')
 
     def _install_browser(self, directory):
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         from services.documents.zip_passwords import FolderArchivePasswords
         self._thumbnail_passwords = FolderArchivePasswords()
         protect_private_view(self, self.provider)
@@ -278,7 +278,7 @@ class CryptBrowserView(qt.QMainWindow):
             release()
             raise
         window.destroyed.connect(release)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(window, self.provider)
         _windows.append(window)
         window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
@@ -298,7 +298,7 @@ class CryptBrowserView(qt.QMainWindow):
             release()
             raise
         window.destroyed.connect(release)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(window, self.provider)
         _windows.append(window)
         window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
@@ -332,17 +332,17 @@ class CryptBrowserView(qt.QMainWindow):
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_image_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         if suffix == '.rmdoc':
-            from services.documents.ui.notebooks import open_notebook_choice
+            from ui_toolkit.qt.documents.opening.notebooks import open_notebook_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_notebook_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         if suffix in {'.pdf', '.epub', '.cbz', '.zip'}:
-            from services.documents.ui.readers import open_reader_choice
+            from ui_toolkit.qt.documents.opening.readers import open_reader_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_reader_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()),
                                       self, 'pdf' if suffix == '.pdf' else 'epub' if suffix == '.epub' else 'comic', password=password)
         from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
         if suffix in SOURCE_EXTENSIONS and suffix not in {'.md', '.markdown'}:
-            from services.documents.ui.editors import open_editor_choice
+            from ui_toolkit.qt.documents.opening.editors import open_editor_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             open_editor_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
             return

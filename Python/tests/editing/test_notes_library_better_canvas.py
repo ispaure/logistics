@@ -666,7 +666,7 @@ class PaperAppearanceCardTests(QtTestCase):
         from features.notes_library.notes import standalone_root
         from features.notes_library.preparation import prepare_document
         from features.notes_library.ui.standalone_document import StandaloneDocumentWindow
-        from services.documents.ui import paper_appearance as paper
+        from ui_toolkit.qt.documents import paper_appearance as paper
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
         writer = PdfWriter()
@@ -733,7 +733,7 @@ class RichCardTests(TestCase):
 
 class CommandMenuTests(QtTestCase):
     def test_inner_layers_win_ids_and_keys(self):
-        from services.documents.ui.commands import Command, merge
+        from ui_toolkit.qt.menus.commands import Command, merge
         ran = []
         outer = [Command("save", "Save", lambda: ran.append("library save"), "File", "Ctrl+S"),
                  Command("back", "Back", lambda: None, "View", "Alt+Left")]
@@ -746,7 +746,7 @@ class CommandMenuTests(QtTestCase):
         self.assertEqual(merged["previous-page"].shortcut, "Alt+Left")
 
     def test_menus_follow_the_document_and_claim_duplicate_keys(self):
-        from services.documents.ui.commands import Command, CommandMenus, adopt_action, fill_context_menu
+        from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action, fill_context_menu
         self.app = qt.QApplication.instance() or qt.QApplication([])
         window = qt.QMainWindow()
         self.addCleanup(window.deleteLater)

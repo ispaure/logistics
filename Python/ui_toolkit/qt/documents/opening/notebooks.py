@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from services.documents.storage import DocumentResource
 from commonUtils.ui.resources.picker import ResourceTaskDialog
-from services.documents.ui.prompts import show_error
+from ui_toolkit.qt.prompts import show_error
 
 
 def open_notebook_choice(choice, parent=None, *, create=False):
@@ -73,7 +73,7 @@ def new_notebook_document(parent=None):
 
 
 def choose_notebook_document(parent=None):
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     choice = choose_editor_resource(parent, 'open', extensions=('.rmdoc',))
     if choice is not None:
         return open_notebook_choice(choice, parent)

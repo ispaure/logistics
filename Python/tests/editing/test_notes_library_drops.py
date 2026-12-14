@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library import drops
 from features.notes_library.notes import NotesLibrary
-from services.documents.ui.file_drops import REFUSED_TITLE
+from ui_toolkit.qt.documents.file_drops import REFUSED_TITLE
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -246,16 +246,16 @@ class DesktopDropTests(QtTestCase):
         return self.enterContext(patch('commonUtils.ui.display_msg_box_ok'))
 
     def library_drop(self, pane, *paths, directories=None):
-        from services.documents.ui.file_drops import DroppedFiles, library_token
+        from ui_toolkit.qt.documents.file_drops import DroppedFiles, library_token
         return DroppedFiles.of(zip(paths, directories or [False] * len(paths)), library_token(pane))
 
     def local_drop(self, *paths):
-        from services.documents.ui.file_drops import DroppedFiles
+        from ui_toolkit.qt.documents.file_drops import DroppedFiles
         return DroppedFiles.of((path, path.is_dir()) for path in paths)
 
     def drop(self, widget, dropped, position):
         """Run one drop's flow on ``widget``, as the app filter does after the drag ends."""
-        from services.documents.ui.file_drops import drop_surface, run_drop
+        from ui_toolkit.qt.documents.file_drops import drop_surface, run_drop
         surface = drop_surface(widget)
         self.assertIsNotNone(surface)
         run_drop(surface, dropped, widget, position)
@@ -290,7 +290,7 @@ class DesktopDropTests(QtTestCase):
         return qt.QPointF(editor.cursorRect(cursor).center())
 
     def test_markdown_drops_insert_resolved_links_where_dropped(self):
-        from services.documents.ui.file_drops import add_library_paths, library_token
+        from ui_toolkit.qt.documents.file_drops import add_library_paths, library_token
         with self.temporary_directory() as directory, tempfile.TemporaryDirectory() as outside:
             root = Path(directory)
             library_files(root)
@@ -319,7 +319,7 @@ class DesktopDropTests(QtTestCase):
             self.assertIn('folder', popup.call_args[0][1])
             self.assertEqual(editor.toPlainText(), text)
             # Rows from another library window are not this library's files.
-            from services.documents.ui.file_drops import DroppedFiles, drop_surface
+            from ui_toolkit.qt.documents.file_drops import DroppedFiles, drop_surface
             surface = drop_surface(editor.viewport())
             self.assertFalse(surface.accepts(DroppedFiles.of([('a/doc.pdf', False)], 'other')))
             # Only the text areas take drops, not the toolbar above them.
@@ -549,7 +549,7 @@ class StandaloneMarkdownTests(QtTestCase):
 
     def open_window(self, path):
         from shiboken6 import isValid
-        from services.documents.ui.markdown import ProgressMarkdownWindow
+        from ui_toolkit.qt.documents.markdown.window import ProgressMarkdownWindow
         self.app = qt.QApplication.instance() or qt.QApplication([])
         no_prompts(self)
         window = ProgressMarkdownWindow(path, allow_edit=True)
@@ -562,7 +562,7 @@ class StandaloneMarkdownTests(QtTestCase):
         return window
 
     def drop_files(self, window, *paths):
-        from services.documents.ui.file_drops import DroppedFiles, drop_surface, run_drop
+        from ui_toolkit.qt.documents.file_drops import DroppedFiles, drop_surface, run_drop
         editor = window.viewer.editor
         surface = drop_surface(editor.viewport())
         self.assertIsNotNone(surface)
@@ -612,7 +612,7 @@ class StandaloneMarkdownTests(QtTestCase):
             def reach(note_path, file):
                 return None if Path(far) in Path(file).parents else real(note_path, file)
             self.enterContext(patch.object(attachment_links, 'relative_target', side_effect=reach))
-            self.enterContext(patch('services.documents.ui.markdown_drops.relative_target', side_effect=reach))
+            self.enterContext(patch('ui_toolkit.qt.documents.markdown.drops.relative_target', side_effect=reach))
             ask.return_value = (str(root / 'notes' / 'Scan.pdf'), '')
             self.drop_files(window, far / 'Scan.pdf')
             self.wait_until(lambda: editor.toPlainText().endswith('[Scan.pdf](Scan.pdf)'))

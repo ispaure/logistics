@@ -11,11 +11,11 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from services.documents.ui.prompts import confirm, show_error, show_info
+from ui_toolkit.qt.prompts import confirm, show_error, show_info
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 def choose_destination(parent, provider, name, action):
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     choice = choose_editor_resource(parent, 'save' if action == 'Save As' else 'destination', provider, name,
                                     markdown=action == 'Save As')
     return (choice.provider, choice.path, choice.close) if choice else None
@@ -33,7 +33,7 @@ class MarkdownStorage:
 
     def open_link(self, path, fragment=''):
         if Path(path).suffix.lower() in {'.md', '.markdown', '.txt'}:
-            from services.documents.ui.editors import open_editor_choice
+            from ui_toolkit.qt.documents.opening.editors import open_editor_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             choice = ResourceChoice(self.provider, self.provider.relative(path),
                                     self.provider.acquire() if hasattr(self.provider, 'acquire') else lambda: None)
@@ -89,7 +89,7 @@ class MarkdownStorage:
         self.data = data
 
     def open_dialog(self, viewer):
-        from services.documents.ui.editors import choose_editor_resource, open_editor_choice
+        from ui_toolkit.qt.documents.opening.editors import choose_editor_resource, open_editor_choice
         if self.operation.busy:
             return False
         choice = choose_editor_resource(self.window, 'open', self.provider, markdown=True)
@@ -172,15 +172,15 @@ from commonUtils.ui.markdown.window import MarkdownWindow
 class ProgressMarkdownWindow(MarkdownWindow):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from .commands import adopt_menu_bar
-        from .text_position import TextPosition
+        from ...menus.commands import adopt_menu_bar
+        from ..reading_position.text_position import TextPosition
 
         # commonUtils builds the File/Edit/View menus; run them through the
         # same menu system as the other Logistics document windows.
         self.command_menus = adopt_menu_bar(self)
 
         viewer = self.viewer
-        from services.documents.ui.clipboard import guard_markdown_actions
+        from ui_toolkit.qt.documents.protection.clipboard import guard_markdown_actions
         guard_markdown_actions(viewer)
         self.position = TextPosition(
             self, {'preview': viewer.browser, 'source': viewer.editor, 'formatted': viewer.formatted_editor},
@@ -190,12 +190,12 @@ class ProgressMarkdownWindow(MarkdownWindow):
         viewer.path_changed.connect(self.bind_position)
         viewer.pages.currentChanged.connect(self.position.observe)
         self.bind_position(viewer.current_path)
-        from .file_drops import enable_file_drops
+        from ..file_drops import enable_file_drops
         enable_file_drops()
 
     def file_drop_surface(self, widget):
         """Files dropped or pasted into this note link by relative path (``markdown_drops``)."""
-        from .markdown_drops import markdown_drop_surface
+        from .drops import markdown_drop_surface
         return markdown_drop_surface(self.viewer, widget)
 
     def restore_mode(self, mode):
@@ -230,7 +230,7 @@ def activate_markdown(item, context):
 
 
 def open_markdown(path=None, *, allow_edit=False):
-    from .editors import retain
+    from ..opening.editors import retain
 
     return retain(ProgressMarkdownWindow(path, allow_edit=allow_edit))
 
@@ -244,7 +244,7 @@ class PrivateMarkdownWindow(ProgressMarkdownWindow):
         if not edit:
             self.viewer.set_editing(False)
         storage.bind_window(self)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(self, storage.provider)
 
     def _update_title(self):

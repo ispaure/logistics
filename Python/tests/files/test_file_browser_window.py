@@ -778,7 +778,7 @@ class BrowserWindowTests(QtTestCase):
         extension = RegisteredContribution('comics', 'Comics', BrowserExtensionContribution(_install_browser_extension))
         window = self.window([extension])
         self.assertFalse(window.file_browser.services)
-        from services.documents.ui.markdown import activate_markdown
+        from ui_toolkit.qt.documents.markdown.window import activate_markdown
         self.assertEqual(len(window.file_browser.activation_handlers), 2)
         self.assertIn(activate_markdown, window.file_browser.activation_handlers)
         self.assertEqual(window.file_browser.navigation.library, self.root)

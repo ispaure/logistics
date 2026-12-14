@@ -159,13 +159,13 @@ class LocalCryptLifetimeTests(LocalCryptCase):
                 window.viewer.editor.setPlainText('# Save As draft')
                 window.viewer.editor.document().setModified(True)
                 self.assertTrue(window.viewer.save_as_action.isEnabled())
-                with patch('services.documents.ui.markdown.choose_destination', return_value=(local, 'exported.md', lambda: None)), \
+                with patch('ui_toolkit.qt.documents.markdown.window.choose_destination', return_value=(local, 'exported.md', lambda: None)), \
                         patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Yes):
                     window.viewer.save_as_dialog()
                 self.wait(lambda: not storage.operation.busy)
                 self.assertEqual((local_root / 'exported.md').read_bytes(), b'# Save As draft')
                 self.assertEqual(window.windowTitle(), '🕵️ Private - exported.md — Markdown')
-                with patch('services.documents.ui.editors.open_editor_choice') as linked:
+                with patch('ui_toolkit.qt.documents.opening.editors.open_editor_choice') as linked:
                     window.viewer.storage.open_link(local_root / 'linked.md', 'anchor')
                     selected = linked.call_args.args[0]
                     self.assertIs(selected.provider, local)
@@ -179,13 +179,13 @@ class LocalCryptLifetimeTests(LocalCryptCase):
                 window.viewer.save_document()
                 self.wait(lambda: not storage.operation.busy)
                 self.assertEqual((local_root / 'exported.md').read_bytes(), b'# Saved locally again')
-                with patch('services.documents.ui.markdown.choose_destination', return_value=(f.provider, 'another.md', lambda: None)):
+                with patch('ui_toolkit.qt.documents.markdown.window.choose_destination', return_value=(f.provider, 'another.md', lambda: None)):
                     window.viewer.save_as_dialog()
                 self.wait(lambda: not storage.operation.busy)
                 self.assertEqual(f.provider.read_bytes('another.md'), b'# Saved locally again')
                 window.viewer.editor.setPlainText('# Collision must retain draft')
                 window.viewer.editor.document().setModified(True)
-                with patch('services.documents.ui.markdown.choose_destination', return_value=(f.provider, 'note.md', lambda: None)):
+                with patch('ui_toolkit.qt.documents.markdown.window.choose_destination', return_value=(f.provider, 'note.md', lambda: None)):
                     window.viewer.save_as_dialog()
                 self.wait(lambda: not storage.operation.busy)
                 self.assertEqual(f.provider.read_bytes('note.md'), f.original)

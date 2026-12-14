@@ -136,7 +136,7 @@ class VideoDecodeTests(QtTestCase):
                 self.wait_until(lambda: any('Embedded fixture caption' in text for text in captions), timeout=8)
                 window.player.pause()
                 choice = ResourceChoice(provider, 'tracks.srt', Mock())
-                with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice):
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice):
                     window.load_subtitles()
                 window.position_changed(1000)
                 self.assertEqual(window.caption.text(), 'Embedded fixture caption')

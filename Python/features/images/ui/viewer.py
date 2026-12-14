@@ -49,7 +49,7 @@ class ImageWindow(qt.QMainWindow):
         self.following.clicked.connect(lambda: self.load(1))
         self.fit.clicked.connect(self.fit_image)
         self.pixmap = qt.QPixmap()
-        from services.documents.ui.commands import Command, CommandMenus
+        from ui_toolkit.qt.menus.commands import Command, CommandMenus
         window = [
             Command("close", "Close", self.close, "File", qt_keys('features.images', 'close'), group="close"),
             Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('features.images', 'previous-image'),
@@ -59,7 +59,7 @@ class ImageWindow(qt.QMainWindow):
         ]
         self.command_menus = CommandMenus(self, lambda: [window, self.scroll.commands()])
         self.setWindowTitle(Path(choice.path).name)
-        from services.documents.ui.private_views import protect_private_view
+        from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(self, choice.provider)
         self.load()
 
@@ -142,7 +142,7 @@ class ImageWindow(qt.QMainWindow):
 
 
 def open_image_choice(choice, parent=None):
-    from services.documents.ui.editors import retain
+    from ui_toolkit.qt.documents.opening.editors import retain
     try:
         window = ImageWindow(choice)
         return retain(window)
@@ -152,12 +152,12 @@ def open_image_choice(choice, parent=None):
 
 
 def open_image(path, parent=None):
-    from services.documents.ui.editors import local_document_choice
+    from ui_toolkit.qt.documents.opening.editors import local_document_choice
     return open_image_choice(local_document_choice(path), parent)
 
 
 def launch(parent):
-    from services.documents.ui.editors import choose_editor_resource
+    from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     from features.images.document import IMAGE_EXTENSIONS
     choice = choose_editor_resource(parent, 'open', extensions=tuple(sorted(IMAGE_EXTENSIONS)))
     return open_image_choice(choice, parent) if choice is not None else None

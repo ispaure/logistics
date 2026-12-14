@@ -77,7 +77,7 @@ class PDFReaderTests(QtTestCase):
 
     def test_desktop_page_turn_animates_only_the_pdf_viewport(self):
         from features.pdf.ui.reader import PDFWindow
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
         self.addCleanup(window.close)
@@ -145,7 +145,7 @@ class PDFReaderTests(QtTestCase):
 
     def test_desktop_private_choice_uses_provider_stream(self):
         from commonUtils.runtime.resources.selection import ResourceChoice
-        from services.documents.ui.readers import open_reader_choice
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         class Provider:
             root = Path('/virtual-private-pdf')
             private = True

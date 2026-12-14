@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
+from ui_toolkit.qt.prompts import ask_to_save, DISCARD, SAVE
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -72,7 +72,7 @@ class LibraryBaseEditor(qt.QWidget):
         profile = QWebEngineProfile(qt.QApplication.instance())
         self.page = page = BasePage(profile, self.web)
         page.destroyed.connect(profile.deleteLater)
-        from services.documents.ui.web_pages import match_theme
+        from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
         self.web.setPage(page)
         for flag in (

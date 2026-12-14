@@ -107,7 +107,7 @@ class ArchitectureTests(unittest.TestCase):
             (root / 'Python/features').mkdir(parents=True)
             (root / 'Python/services').mkdir()
             (root / 'Scripts').mkdir()
-            policy = dict(host_adapters=[], feature_dependencies=[],
+            policy = dict(host_adapters=[], feature_dependencies=[], toolkit_adapters=[],
                           backend_neutral_modules=['services.protection'])
             (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
             (root / 'Python/services/protection.py').write_text(
@@ -116,6 +116,41 @@ class ArchitectureTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(check(root), 1)
             self.assertIn('Backend-neutral module services.protection imports feature', output.getvalue())
+
+    def test_ui_toolkit_stays_below_shells_and_features_and_above_services(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import json
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'Python/features').mkdir(parents=True)
+            (root / 'Python/services').mkdir()
+            (root / 'Python/ui_toolkit/qt').mkdir(parents=True)
+            (root / 'Scripts').mkdir()
+            policy = dict(host_adapters=[], feature_dependencies=[],
+                          toolkit_adapters=[['Python/ui_toolkit/qt/reviewed.py', 'features.git']])
+            (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
+            (root / 'Python/ui_toolkit/qt/reviewed.py').write_text(
+                'def baseline():\n    from features.git.editor_baseline import index_baseline\n')
+            (root / 'Python/ui_toolkit/qt/allowed.py').write_text(
+                'from services.protection import ProtectionScope\nfrom features.preferences import preferences_path\n')
+            with redirect_stdout(StringIO()):
+                self.assertEqual(check(root), 0)
+            for path, source, message in (
+                    ('ui_toolkit/qt/shell.py', "FACTORY = 'desktop.dialogs:prompt'\n",
+                     'toolkit-to-shell-or-feature dependency: Python/ui_toolkit/qt/shell.py -> desktop.dialogs'),
+                    ('ui_toolkit/qt/feature.py', 'def open():\n    from features.pdf.ui import reader\n',
+                     'toolkit-to-shell-or-feature dependency: Python/ui_toolkit/qt/feature.py -> features.pdf'),
+                    ('services/upward.py', 'def ask():\n    from ui_toolkit.qt import prompts\n',
+                     'services-to-toolkit dependency: Python/services/upward.py -> ui_toolkit.qt.prompts')):
+                with self.subTest(path=path):
+                    target = root / 'Python' / path
+                    target.write_text(source)
+                    output = StringIO()
+                    with redirect_stdout(output):
+                        self.assertEqual(check(root), 1)
+                    self.assertIn(message, output.getvalue())
+                    target.unlink()
 
     def test_relative_imports_and_lazy_factories_are_visible(self):
         with TemporaryDirectory() as temporary:
@@ -154,11 +189,12 @@ class ArchitectureTests(unittest.TestCase):
             folder = root / 'Python/features/books'
             folder.mkdir(parents=True)
             (root / 'Scripts').mkdir()
-            policy = {'host_adapters': [], 'feature_dependencies': [],
+            policy = {'host_adapters': [], 'feature_dependencies': [], 'toolkit_adapters': [],
                       'portable_modules': ['features.books.data']}
             (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
             for factory in ('commonUtils.ui.native.forms:FittedLabel', 'PySide6.QtWidgets:QWidget',
-                            'toga', 'features.books.ui.panel:Reader', 'services.documents.ui.dialogs:Picker'):
+                            'toga', 'features.books.ui.panel:Reader', 'services.documents.ui.dialogs:Picker',
+                            'ui_toolkit.qt.prompts:show_error'):
                 with self.subTest(factory=factory):
                     (folder / 'data.py').write_text(f'FACTORY = {factory!r}\n')
                     output = StringIO()
@@ -182,7 +218,7 @@ class ArchitectureTests(unittest.TestCase):
             (root / 'Scripts').mkdir()
             import json
             (root / 'Scripts/architecture.json').write_text(json.dumps(
-                dict(policy, host_adapters=[], feature_dependencies=[])))
+                dict(policy, host_adapters=[], feature_dependencies=[], toolkit_adapters=[])))
             from contextlib import redirect_stdout
             from io import StringIO
             with redirect_stdout(StringIO()) as output:

@@ -148,7 +148,7 @@ class RepositoryLayout:
         self.content.setStretchFactor(1, 1)
         # The navigation column keeps a steady, font-scaled width rather than
         # a share of the window, and keeps any width the person drags.
-        from services.pane_widths import fit_side
+        from ui_toolkit.qt.pane_widths import fit_side
         self.sidebar_width = fit_side(
             self.content, 0,
             lambda: max(sidebar.minimumSizeHint().width(), sidebar.fontMetrics().horizontalAdvance('M') * 15),

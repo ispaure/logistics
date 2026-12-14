@@ -24,11 +24,11 @@ class TextLauncherTests(unittest.TestCase):
         service = Mock()
         from pathlib import Path
         choice = Mock(path='notes.txt', provider=SimpleNamespace(root=Path('/work'), private=False))
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=choice), patch.object(declaration, '_service', return_value=service):
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=choice), patch.object(declaration, '_service', return_value=service):
             self.assertIs(declaration.launch(parent), service.open.return_value)
             service.open.assert_called_once_with(Path('/work/notes.txt'))
             choice.close.assert_called_once_with()
-        with patch('services.documents.ui.editors.choose_editor_resource', return_value=None), patch.object(declaration, '_service') as create:
+        with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=None), patch.object(declaration, '_service') as create:
             self.assertIsNone(declaration.launch(parent))
             create.assert_not_called()
 

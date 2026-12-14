@@ -22,7 +22,7 @@ from features.rclone.document_protection import DesktopDocumentProtection
 from features.rclone.desktop_service import service
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from services.documents.ui.private_views import prepare_credential_lock, protect_private_view
+from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock, protect_private_view
 
 
 class RcloneServiceTests(QtTestCase):

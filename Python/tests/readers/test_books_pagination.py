@@ -54,7 +54,7 @@ class BookPaginationTests(QtTestCase):
         return page
 
     def test_page_slide_preserves_pagination_and_releases_after_completion(self):
-        from services.documents.ui.page_transition import page_slide
+        from ui_toolkit.qt.documents.page_transition import page_slide
         page = self.page()
         page.turn_page(1)
         slide = page_slide(page.reading_area)
