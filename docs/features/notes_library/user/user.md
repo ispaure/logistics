@@ -123,7 +123,7 @@ In **Playlist**, use the **New playlist** icon to name a queue. Choose **Add to 
 
 The speaker at the top resumes the whole playlist from its saved place. Playback opens each note in the reader and highlights the spoken words; time skips can cross entries. While the playlist is playing or paused, the document's **Playlist read aloud…** option opens the same controls. Stop the playlist to use ordinary document read-aloud again. The playlist pane has no transcript or playback-status field.
 
-Each playlist is saved inside the library, in its hidden `.noteslibrary/playlists` folder, so it follows the library when you move, sync or copy it. A LocalCrypt library encrypts its playlists like its notes. A library that cannot be changed keeps **This session** playlists only. An Obsidian vault gains a `.noteslibrary` folder for this; its `.obsidian` folder is not changed.
+Each playlist is saved inside the library, in its hidden `.noteslibrary/playlists` folder, so it follows the library when you move, sync or copy it. A LocalCrypt library encrypts its playlists like its notes. A library that cannot be changed keeps **This session** playlists only. A vault (see [the compatibility page](../obsidian_compat.md)) gains a `.noteslibrary` folder for this; its existing settings folder is not changed.
 
 For opening a vault in Obsidian, see [Obsidian compatibility](../obsidian_compat.md).
 

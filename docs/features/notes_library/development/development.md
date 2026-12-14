@@ -51,7 +51,7 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library
 
 ## Notes document ownership
 
-`register`, `desktop/folder_actions.py` and `desktop/page.py` own desktop entry points. `desktop/landing.py` is the empty-workspace start view: one primary Open Folder action, local folder drops and Recent libraries derived from the Recent catalog's `editor: notes` rows (deduplicated by library root, reopened through `document_catalog.reopen`). Explicit Open Folder accepts unmarked folders; browser discovery requires `.noteslibrary` or `.obsidian`. Reopen focuses the same normalized root/provider identity. Disable blocks new opens while pending sessions can save or close.
+`register`, `desktop/folder_actions.py` and `desktop/page.py` own desktop entry points. `desktop/landing.py` is the empty-workspace start view: one primary Open Folder action, local folder drops and Recent libraries derived from the Recent catalog's `editor: notes` rows (deduplicated by library root, reopened through `document_catalog.reopen`). Explicit Open Folder accepts unmarked folders; browser discovery requires `.noteslibrary` or a vault marker (see [the compatibility page](../obsidian_compat.md)). Reopen focuses the same normalized root/provider identity. Disable blocks new opens while pending sessions can save or close.
 
 `core/documents.py` routes Markdown, source, JSON Canvas, Bases and enabled notebooks. `DocumentResource` owns revision-checked writes and preserves encoding, BOM and line endings. The preview service handles images and PDFs; video hands off while retaining the current document. See [shared authoring and source editing](../../text_editor/development/development.md).
 
