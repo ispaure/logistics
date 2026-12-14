@@ -77,7 +77,7 @@ Use **Open-source licenses** in Settings to read installed notices offline.
 | --- | --- |
 | [launch_config.ini](../../launch_config.ini?checkout) | Launcher and startup paths |
 | [Python/configFile.ini](../../Python/configFile.ini?checkout) | Managed folders, resource paths and exclusions |
-| `Python/features/<feature>/config.ini` | Defaults for that feature |
+| `Python/features/<feature>/config/config.ini` | Defaults for that feature (Blender keeps one `config-<version>.ini` per release there) |
 | remoteConfig.ini in a managed folder | Settings for that integration or folder |
 | [Python/software_manifest.json](../../Python/software_manifest.json?checkout) | Pinned public software downloads |
 

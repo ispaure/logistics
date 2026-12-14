@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 
-from features.comics.library_config import configured_libraries, has_library_configuration
+from features.comics.config.library_folders import configured_libraries, has_library_configuration
 from tests.comics.fixtures import comic_library
 
 

@@ -10,7 +10,7 @@
     "comicinfo.py",
     "edit_state.py",
     "library.py",
-    "library_config.py",
+    "config/library_folders.py",
     "mobile/__init__.py",
     "mobile/collection/__init__.py",
     "mobile/collection/imported.py",
@@ -28,6 +28,7 @@
     "mobile/reader_controller.py",
     "mutations.py",
     "pages.py",
-    "reading.py"
+    "reading.py",
+    "config/__init__.py"
   ]
 }

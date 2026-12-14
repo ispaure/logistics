@@ -126,18 +126,18 @@ class SoftwareTests(QtTestCase):
             self.assertFalse((root / 'Credentials').exists())
 
     def test_ffmpeg_bundled_lookup_does_not_create_resource_folders(self):
-        from features.youtube_downloader import settings
+        from features.youtube_downloader.config import download_settings
         with self.resource_config() as (root, home), \
-                patch.object(settings.shutil, 'which', return_value=None), \
-                patch.object(settings, 'get_os', return_value=OS.MAC):
+                patch.object(download_settings.shutil, 'which', return_value=None), \
+                patch.object(download_settings, 'get_os', return_value=OS.MAC):
             with self.assertRaises(FileNotFoundError):
-                settings.find_ffmpeg()
+                download_settings.find_ffmpeg()
             self.assertFalse((root / 'Software').exists())
             self.assertFalse((root / 'Credentials').exists())
             executable = root / 'Software/ffmpeg_macos/ffmpeg'
             executable.parent.mkdir(parents=True)
             executable.touch()
-            self.assertEqual(settings.find_ffmpeg(), str(executable))
+            self.assertEqual(download_settings.find_ffmpeg(), str(executable))
             self.assertFalse((root / 'Credentials').exists())
 
     def test_manifest_covers_six_platforms_with_pinned_hashes(self):

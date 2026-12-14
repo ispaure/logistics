@@ -18,7 +18,7 @@ from commonUtils.configuration.layered import effective_settings
 from commonUtils.runtime.platform import Arch, OS, get_arch, get_os
 from commonUtils.runtime.streams.downloads import DownloadSpec
 
-CONFIG_DIR = Path(__file__).parents[1]
+CONFIG_DIR = Path(__file__).parents[1] / 'config'
 VERSION_FILE = re.compile(r'config-(\d+\.\d+\.\d+)\.ini')
 RELEASE_FIELDS = ('url', 'sha256', 'format', 'bundle', 'executable')
 

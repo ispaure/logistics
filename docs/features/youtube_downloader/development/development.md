@@ -8,7 +8,7 @@ argument construction are testable without downloading media.
 
 The **YouTube Downloader…** folder action opens the configured channels for
 that workspace. `download_arguments` in
-`Python/features/youtube_downloader/settings.py` builds the command for a
+`Python/features/youtube_downloader/config/download_settings.py` builds the command for a
 selected channel. The synthetic fixtures check that URLs, quoted filters
 and template percent signs reach yt-dlp intact.
 

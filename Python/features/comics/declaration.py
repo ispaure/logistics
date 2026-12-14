@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.runtime.platform import OS, get_os
 
 from features.comics import actions, detection
-from features.comics.library_config import has_library_configuration
+from features.comics.config.library_folders import has_library_configuration
 from commonUtils.filesystem.directories import Directory
 from commonUtils.ui.features import FileType, BrowserExtension, SelectionAction, FileActivation
 from feature_registry.contributions import DocumentLauncherContribution, Feature, FolderFeatureContribution, UIAction, WorkflowContribution

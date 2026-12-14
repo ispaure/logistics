@@ -21,7 +21,8 @@ from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
 from commonUtils.integrations.wrappers.cmdShellWrapper import CommandResult
-from features.youtube_downloader import settings, downloader, detection
+from features.youtube_downloader import downloader, detection
+from features.youtube_downloader.config import download_settings as settings
 
 
 class DownloaderTests(unittest.TestCase):

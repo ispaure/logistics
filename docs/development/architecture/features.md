@@ -3,7 +3,7 @@
 ## Where new code belongs
 
 Use `Python/features/<id>/` for lightweight registration, named domain modules,
-`config.ini`, `desktop/` and optional `mobile/` with its own manifest. Keep the
+`config/`, `desktop/` and optional `mobile/` with its own manifest. Keep the
 stable ID. Put audience guides in `docs/features/<owner>/`; package README and
 `user_docs/index.md` are compatibility links. [Documentation hierarchy](../documentation/documentation-hierarchy.md)
 
@@ -17,8 +17,8 @@ Every feature folder has the same shape, so where a file runs shows in its path:
 | top level | Portable domain modules that desktop and mobile share; `desktop_*.py` modules are desktop-only services without widgets |
 | `desktop/` | Qt pages, windows, dialogs and widgets |
 | `mobile/` | Toga screens and their adapters, shipped through the feature's `mobile_sources.json` |
-| `assets/`, `config.ini` | Packaged web assets and the feature's default settings |
-| `config/` | Configuration logic: settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`). Settings screens stay in `desktop/` and `mobile/` |
+| `assets/` | Packaged web assets |
+| `config/` | The feature's packaged defaults (`config.ini`, Blender's `config-<version>.ini`) and its configuration logic: `settings.py` (or precisely named modules) for settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`, Comics' `config/library_folders.py` reads a folder's `remoteConfig.ini`, rclone's `config/rclone_conf.py` owns rclone's `.conf` files). Settings screens stay in `desktop/` and `mobile/`. Personal overrides keep the name without `config/` (`configuration/features/<id>/config.ini`) |
 | `<area>/` | A large feature's sub-area with the same split, such as rclone's `transfers/` and `localcrypt/` |
 
 Larger features group by topic first and platform last. Each topic (a screen,
@@ -63,7 +63,7 @@ as a failed import, keeps its package name and contributes nothing.
 Legacy browser installers still work, with one binding style per feature.
 [Extension points](extension-points.md) · [Browser declarations](file-browser.md)
 
-Keep feature defaults in its own INI. Shared app settings belong with the
+Keep feature defaults in its own `config/config.ini`. Shared app settings belong with the
 host. A consumer uses its dependency's published behavior.
 
 ## Remote folder source context

@@ -78,7 +78,7 @@ from its `SettingsContribution` entries.
 | Configuration | `desktop/settings/configuration.py:ConfigurationPanel` | desktop-shell | Settings → Advanced |
 | Open-source licenses | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings → Advanced |
 | Git preferences | `features/git/desktop/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
-| Blender configuration | `features/blender/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
+| Blender configuration | `features/blender/desktop/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
 | Push exclusions | `features/rclone/transfers/desktop/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
 
 ### Document windows

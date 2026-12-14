@@ -23,7 +23,7 @@ Declare `SettingsContribution` with a unique `settings_id`, lazy widget factory
 or `config_files`. Use `scope='personal'` for user settings and `config_scope`
 if the files belong to a different scope. The scope host groups INIs, preserves
 dirty/close behavior and retains disabled widgets. Put feature defaults in the
-owner's `config.ini`. Keep legacy key reads when migrating.
+owner's `config/config.ini`. Keep legacy key reads when migrating.
 [Typed INI conventions](configuration-and-data.md#typed-ini-settings)
 
 For a desktop settings change, follow the feature's registration to its
