@@ -21,9 +21,9 @@ from features.application import registry
 from commonUtils.runtime.diagnostics import configure
 from commonUtils.ui.diagnostics import present_diagnostic
 
-from desktop.main_window import MainWindow
-from desktop.speech_outputs import monitor_private_speech
-from desktop.folder_indexing import IndexService
+from desktop.shell.main_window import MainWindow
+from desktop.shell.speech_outputs import monitor_private_speech
+from desktop.shell.folder_indexing import IndexService
 
 
 def main() -> int:
@@ -32,7 +32,7 @@ def main() -> int:
     # Startup errors may show a dialog, so Qt must exist before feature hooks run.
     log(Severity.DEBUG, 'PySide6', 'Create QApplication')
     app = pyside.initialize_q_app()
-    from desktop.keyboard_shortcuts import install as install_keyboard_shortcuts
+    from desktop.shell.keyboard_shortcuts import install as install_keyboard_shortcuts
     install_keyboard_shortcuts(app)
     configure(presenter=present_diagnostic)
     initialize_settings()

@@ -772,7 +772,7 @@ class LMPage(qt.QWidget):
             if status == 'complete' and not error and not self.discard_approved:
                 from ..configuration import response_notifications_enabled
                 if response_notifications_enabled() and not self.response_is_visible():
-                    from desktop.notifications import notify
+                    from desktop.notifications.routing import notify
                     notify('lm', 'LM Chat · New AI reply',
                            'Your AI reply is ready.', native=True)
         elif error:

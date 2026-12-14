@@ -7,8 +7,8 @@ without Qt, Toga or the mobile application.
 | --- | --- |
 | Permission, protection and resume | `{access_policy,protection,session_auth}.py`; [privacy](access-privacy.md) |
 | Provider I/O and previews | `documents/`; [document sessions](document-storage.md). Desktop editor hand-offs are in the [UI toolkit](ui-toolkit.md) (`ui_toolkit/qt/documents/opening/`) |
-| Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/folder_indexing.py`) and its source pages (`desktop/pages/folder_{sources,workspaces}.py`) |
-| Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/help_guides.py` |
+| Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/shell/folder_indexing.py`) and its source pages (`desktop/pages/folder_{sources,workspaces}.py`) |
+| Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/shell/help_guides.py` |
 
 Services do not import the mobile shell. When a service needs a mobile-only
 object, such as `file_source`, the completion refresh calls or the WebView

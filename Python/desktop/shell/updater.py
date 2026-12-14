@@ -17,7 +17,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.preferences import preferences_path
 from services import updates
-from .notifications import notify
+from ..notifications.routing import notify
 
 
 class UpdateController(qt.QObject):

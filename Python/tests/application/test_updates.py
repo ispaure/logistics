@@ -23,8 +23,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.configuration.layered import register_settings
 from services import updates
-from desktop.updater import UpdateController
-from desktop.landing import LaunchSurface
+from desktop.shell.updater import UpdateController
+from desktop.shell.landing import LaunchSurface
 from desktop.pages.settings import ConfigurationPanel
 
 
@@ -82,7 +82,7 @@ class UpdateUITests(QtTestCase):
         surface.resize(850, 550)
         owner = SimpleNamespace(dlg=dialog, launch_surface=surface,
                                 _closing=False, pending_update=None, _update_offer_visibility=Mock())
-        with patch('desktop.updater.preferences_path', return_value=preferences), patch('desktop.updater.qt.QTimer.singleShot'):
+        with patch('desktop.shell.updater.preferences_path', return_value=preferences), patch('desktop.shell.updater.qt.QTimer.singleShot'):
             controller = UpdateController(owner)
         self.addCleanup(dialog.deleteLater)
         controller.timer.stop()
@@ -103,7 +103,7 @@ class UpdateUITests(QtTestCase):
         self.assertGreaterEqual(button.width(), button.sizeHint().width())
         self.assertGreaterEqual(button.height(), button.sizeHint().height())
         self.assertEqual(button.x() + button.width(), owner.launch_surface.width() - 12)
-        with patch('desktop.updater.notify'):
+        with patch('desktop.shell.updater.notify'):
             controller._finished(None, 'Preparation failed')
         self.assertEqual(button.width(), idle_width)
         self.assertEqual(button.x() + button.width(), owner.launch_surface.width() - 12)
@@ -123,7 +123,7 @@ class UpdateUITests(QtTestCase):
     def test_failed_prepare_keeps_app_open_and_notifies(self):
         controller, owner = self.controller()
         controller.operation = 'prepare'
-        with patch('desktop.updater.notify') as notice, patch.object(owner.dlg, 'close') as close:
+        with patch('desktop.shell.updater.notify') as notice, patch.object(owner.dlg, 'close') as close:
             controller._finished(None, 'local tracked changes')
         self.assertIsNone(owner.pending_update)
         close.assert_not_called()
@@ -133,7 +133,7 @@ class UpdateUITests(QtTestCase):
         controller, owner = self.controller()
         controller.available = {'branch': 'main', 'commit': 'a' * 40}
         with patch.object(qt.QThread, 'start', side_effect=RuntimeError('thread admission denied')), \
-                patch('desktop.updater.notify') as notice, \
+                patch('desktop.shell.updater.notify') as notice, \
                 patch.object(owner.dlg, 'close') as close:
             controller.install()
             self.assertFalse(controller.button.isEnabled())
@@ -184,7 +184,7 @@ class UpdateUITests(QtTestCase):
                 with self.subTest(receipt=value):
                     content = json.dumps(value)
                     receipt.write_text(content)
-                    with patch('desktop.updater.notify') as notice:
+                    with patch('desktop.shell.updater.notify') as notice:
                         self.controller(preferences=root / 'preferences.json')
                     notice.assert_not_called()
                     self.assertEqual(receipt.read_text(), content)
@@ -195,7 +195,7 @@ class UpdateUITests(QtTestCase):
             receipt = root / 'state/updates/last-result.json'
             receipt.parent.mkdir(parents=True)
             receipt.write_text(json.dumps({'success': False, 'message': 'recovery required'}))
-            with patch('desktop.updater.notify') as notice:
+            with patch('desktop.shell.updater.notify') as notice:
                 self.controller(preferences=root / 'preferences.json')
                 self.controller(preferences=root / 'preferences.json')
             notice.assert_called_once()

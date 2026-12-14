@@ -121,7 +121,7 @@ class _LogisticsFileBrowser(FileBrowser):
             source = self.views.source_index(index)
             target = (Path(self.model.filePath(source)) if source.isValid()
                       else directory or self.views.browsing_directory())
-            from .browser_moves import PrivateMoveMime
+            from .moves import PrivateMoveMime
             if isinstance(qt.QApplication.clipboard().mimeData(), PrivateMoveMime):
                 paste.setEnabled(target is not None and not self.stopping and not self.move_actions.busy)
             paste.triggered.disconnect()
@@ -178,7 +178,7 @@ def _new_browser_tab(workspace):
 
 def _browser_container(workspace):
     workspace.index_status = WorkspaceIndexStatus(workspace)
-    from .browser_drop import BrowserDropTargets
+    from .drop_targets import BrowserDropTargets
     BrowserDropTargets.register(workspace)
 
 
@@ -195,7 +195,7 @@ class _BrowserHost:
                                        calculate_folder_sizes=calculate_folder_sizes,
                                        sqlite_write_allowed=_sqlite_write_allowed,
                                        sqlite_readonly_paths=_sqlite_readonly_paths,
-                                       index_settings_path=Path(__file__).resolve().parents[1]/'configFile.ini')
+                                       index_settings_path=Path(__file__).resolve().parents[2]/'configFile.ini')
         from ui_toolkit.qt.documents.markdown.window import activate_markdown
         self.file_browser.install_extension('markdown-reader', activation_handlers=(activate_markdown,))
         self.file_browser.model.fileRenamed.connect(self._relocate_renamed)
@@ -233,7 +233,7 @@ class _BrowserHost:
 
     def _relocate_renamed(self, parent, before, after):
         from commonUtils.runtime.resources.local import LocalFiles
-        from desktop.document_catalog import relocate
+        from desktop.documents.catalog import relocate
         try:
             relocate(LocalFiles(parent), before, after)
         except (OSError, ValueError, PermissionError):
@@ -406,8 +406,8 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
         self.folder_sizes.toggled.connect(self.file_browser.set_folder_sizes_enabled)
         self.folder_sizes.hide()  # Legacy API; the browser toolbar now offers Pause/Resume.
         layout.addWidget(self.file_browser, 1)
-        from .browser_moves import BrowserMoves
-        from .browser_drop import BrowserDropTargets
+        from .moves import BrowserMoves
+        from .drop_targets import BrowserDropTargets
         BrowserDropTargets.instance()
         self.move_actions = BrowserMoves(self, layout)
         self.file_browser.move_actions = self.move_actions
@@ -419,9 +419,9 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
         self.workspace_controls = self.file_browser.workspace_controls
         self.file_browser.views.directory_changed.connect(lambda path: self.title_changed.emit(self.view_title))
         self.file_browser.idle.connect(self.idle)
-        from .browser_menus import BrowserMenus
+        from .header_commands import BrowserMenus
         self.header_menus = BrowserMenus(self)
-        from desktop.location_context import install_browser_location
+        from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser)
 
     @property

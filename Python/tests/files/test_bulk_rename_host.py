@@ -21,7 +21,7 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.rename import RenameRules
-from desktop import main_window
+from desktop.shell import main_window
 from desktop.bulk_rename import open_bulk_rename
 
 

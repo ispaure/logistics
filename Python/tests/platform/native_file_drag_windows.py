@@ -178,7 +178,7 @@ def exercise(root, cleanup):
     from commonUtils.tests.qt_test_case import QtTestCase
     from commonUtils.ui import pyside as qt
     from commonUtils.ui.tasks.process_progress import _windows
-    from desktop.file_browser import FileBrowserWindow
+    from desktop.browser.file_browser import FileBrowserWindow
     from features.application import registry
 
     desktop = Desktop()

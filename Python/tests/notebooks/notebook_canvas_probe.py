@@ -30,7 +30,7 @@ def main(output):
     app = qt.QApplication.instance() or qt.QApplication([])
     failed = []
     with scratch() as temporary:
-        from desktop.documents import DocumentsPage, register_document_host, show_document
+        from desktop.documents.workspace import DocumentsPage, register_document_host, show_document
         host = qt.QMainWindow()
         host.setWindowTitle('Logistics host')
         documents = DocumentsPage(lambda: None, host)

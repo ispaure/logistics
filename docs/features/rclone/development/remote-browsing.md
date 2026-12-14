@@ -15,7 +15,7 @@ For **Download locally…**, see [selected-item transfers](transfers.md#download
 ## Desktop drop uploads
 
 `ui/remote_uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
-destination (`upload_only`), so `desktop/browser_drop.py` always copies and
+destination (`upload_only`), so `desktop/browser/drop_targets.py` always copies and
 rejects private or remote sources. It lists the destination on a worker, asks
 once through `replace_choice` (Replace, Skip Existing, Cancel), then uploads.
 `RemoteResources.upload` relies on rclone: files use `copyto`, which overwrites

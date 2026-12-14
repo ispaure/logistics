@@ -28,7 +28,7 @@ from PIL import Image
 from commonUtils.ui import pyside as qt
 from features.application import registry
 from features.contributions import BrowserExtensionContribution, FeatureContributions, RegisteredContribution
-from desktop.file_browser import FileBrowserWindow, open_file_browser
+from desktop.browser.file_browser import FileBrowserWindow, open_file_browser
 from desktop.pages.debug import DebugPage
 
 
@@ -38,7 +38,7 @@ def _install_browser_extension(host):
 
 class BrowserWindowTests(QtTestCase):
     def test_item_menu_has_no_drag_window_or_favourites(self):
-        from desktop import document_catalog
+        from desktop.documents import catalog as document_catalog
         from services.documents.catalog import DocumentCatalog
 
         selected = self.root / 'selected.txt'
@@ -64,7 +64,7 @@ class BrowserWindowTests(QtTestCase):
             self.assertEqual(store.entries(), [])
 
     def test_new_unconstrained_tab_starts_at_home_and_can_go_up(self):
-        from desktop.file_browser import FileBrowserPage
+        from desktop.browser.file_browser import FileBrowserPage
         home = self.root / 'home'
         home.mkdir()
         with patch.object(Path, 'home', return_value=home), patch.object(registry, 'get_browser_extensions', return_value=[]):
@@ -121,7 +121,7 @@ class BrowserWindowTests(QtTestCase):
             self.app.processEvents()
 
     def test_default_page_starts_at_home_with_filesystem_boundary_and_scoped_extra_tabs(self):
-        from desktop.file_browser import FileBrowserPage
+        from desktop.browser.file_browser import FileBrowserPage
         from commonUtils.filesystem.index import DirectoryCache
         cache_temp = TemporaryDirectory()
         self.addCleanup(cache_temp.cleanup)
@@ -213,7 +213,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual(first.file_browser.navigation.directory, child)
 
     def test_cocoa_drag_preserves_the_selection_at_mouse_down(self):
-        from desktop.browser_drop import BrowserDropTargets
+        from desktop.browser.drop_targets import BrowserDropTargets
 
         second = self.root / 'second.txt'
         second.write_text('selected with the first item')
@@ -242,7 +242,7 @@ class BrowserWindowTests(QtTestCase):
                              qt.QPointF(viewport.mapToGlobal(target)), qt.Qt.MouseButton.NoButton, left, modifiers)
 
         with (patch.object(controller, 'cocoa', True),
-              patch('desktop.browser_drop.start_file_drag') as start):
+              patch('desktop.browser.drop_targets.start_file_drag') as start):
             controller.eventFilter(viewport, press)
             slight = origin + qt.QPoint(1, 0)
             below_threshold = qt.QMouseEvent(qt.QEvent.Type.MouseMove, qt.QPointF(slight),
@@ -256,7 +256,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual(set(start.call_args.args[1]), set(paths))
 
     def test_cocoa_browser_batches_use_in_process_paths_and_exports_publish_urls(self):
-        from desktop.native_file_drag import local_drag_paths, start_file_drag
+        from desktop.browser.native_file_drag import local_drag_paths, start_file_drag
 
         second = self.root / 'second.txt'
         second.touch()
@@ -272,14 +272,14 @@ class BrowserWindowTests(QtTestCase):
         # Without an AppKit session (it could not start), Qt's drag keeps
         # browser batches in the process.
         with patch.object(qt.QApplication, 'platformName', return_value='cocoa'), patch.object(qt.QDrag, 'exec', receive), \
-             patch('desktop.cocoa_file_drag.start_native_file_drag', return_value=False):
+             patch('desktop.browser.cocoa_file_drag.start_native_file_drag', return_value=False):
             for expected, internal, publish_urls in ((paths, True, False), (paths[:1], True, True), (paths, False, True)):
                 with self.subTest(internal=internal, publish_urls=publish_urls):
                     start_file_drag(widget, expected, internal=internal)
 
     def test_cocoa_batches_use_a_native_session_that_logistics_still_moves_internally(self):
-        from desktop.browser_drop import BrowserDropTargets
-        from desktop.native_file_drag import native_session_paths, start_file_drag
+        from desktop.browser.drop_targets import BrowserDropTargets
+        from desktop.browser.native_file_drag import native_session_paths, start_file_drag
 
         second = self.root / 'second.txt'
         second.touch()
@@ -293,7 +293,7 @@ class BrowserWindowTests(QtTestCase):
             return True
 
         with patch.object(qt.QApplication, 'platformName', return_value='cocoa'), \
-             patch('desktop.cocoa_file_drag.start_native_file_drag', side_effect=native), \
+             patch('desktop.browser.cocoa_file_drag.start_native_file_drag', side_effect=native), \
              patch.object(qt.QDrag, 'exec', side_effect=AssertionError('Qt drag must not start')):
             self.assertIsNone(start_file_drag(widget, paths, internal=True))
             # A single file keeps Qt's native URL drag.
@@ -333,7 +333,7 @@ class BrowserWindowTests(QtTestCase):
 
     def test_file_drop_pulses_then_opens_folder_and_escape_cancels_pending_hover(self):
         from PySide6.QtGui import QDragEnterEvent, QKeyEvent
-        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
+        from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
 
         target = self.root / 'Target'
         target.mkdir()
@@ -376,7 +376,7 @@ class BrowserWindowTests(QtTestCase):
 
     def test_drop_transfers_between_internal_and_detached_browser_destinations(self):
         from PySide6.QtGui import QDropEvent
-        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
+        from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
 
         first, second, third, fourth = (self.root / name for name in ('First', 'Second', 'Third', 'Fourth'))
         for folder in (first, second, third, fourth):
@@ -509,7 +509,7 @@ class BrowserWindowTests(QtTestCase):
         accepted = []
 
         def receive(drag, actions, default):
-            from desktop.native_file_drag import local_drag_paths
+            from desktop.browser.native_file_drag import local_drag_paths
             self.assertEqual(local_drag_paths(drag.mimeData()), (nested.parent,))
             self.assertTrue(actions & qt.Qt.DropAction.MoveAction)
             self.assertEqual(default, qt.Qt.DropAction.CopyAction)
@@ -535,7 +535,7 @@ class BrowserWindowTests(QtTestCase):
     def test_native_copy_cancellation_retires_nested_staging(self):
         from threading import Event
         from commonUtils.runtime.resources.local import LocalFiles
-        from desktop.browser_moves import MoveSource, copy_selection
+        from desktop.browser.moves import MoveSource, copy_selection
 
         cancelled = Event()
         nested = self.root / 'tree' / 'sub'
@@ -558,7 +558,7 @@ class BrowserWindowTests(QtTestCase):
 
     def test_native_intent_and_cross_volume_protocol(self):
         from types import SimpleNamespace
-        from desktop.native_file_drag import local_drag_paths, native_drop_action
+        from desktop.browser.native_file_drag import local_drag_paths, native_drop_action
 
         actions = qt.Qt.DropAction
         flags = qt.Qt.KeyboardModifier
@@ -581,7 +581,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual(local_drag_paths(mime), ())
 
     def test_cocoa_ignore_action_reports_an_unknown_external_outcome(self):
-        from desktop.native_file_drag import handoff_message
+        from desktop.browser.native_file_drag import handoff_message
 
         with patch.object(qt.QApplication, 'platformName', return_value='cocoa'):
             self.assertEqual(handoff_message(qt.Qt.DropAction.IgnoreAction),
@@ -591,7 +591,7 @@ class BrowserWindowTests(QtTestCase):
     def test_keyboard_move_relocates_reader_progress_and_home_for_a_folder(self):
         from PySide6.QtTest import QTest
         from commonUtils.runtime.resources.local import LocalFiles
-        from desktop.document_catalog import catalog
+        from desktop.documents.catalog import catalog
         from features.books.preferences import ReadingState
         from services.documents.progress import open_progress
 
@@ -622,7 +622,7 @@ class BrowserWindowTests(QtTestCase):
         reference = dict(type='local', path=str(original.resolve()))
         clipboard = Clipboard()
         with patch.object(qt.QApplication, 'clipboard', return_value=clipboard), \
-                patch('desktop.document_catalog.cache_directory', return_value=state_root), \
+                patch('desktop.documents.catalog.cache_directory', return_value=state_root), \
                 patch('commonUtils.filesystem.storage.cache_directory', return_value=state_root):
             def progress(path):
                 return open_progress(provider, path, state_root, kind='desktop-epub',
@@ -742,7 +742,7 @@ class BrowserWindowTests(QtTestCase):
         with patch.object(registry, 'get_debug_actions', return_value=[]):
             page = DebugPage()
             page.refresh()
-        with patch('desktop.file_browser.open_file_browser') as opened:
+        with patch('desktop.browser.file_browser.open_file_browser') as opened:
             page.open_browser_button.click()
             opened.assert_called_once_with(page.window())
         page.deleteLater()
@@ -762,7 +762,7 @@ class BrowserWindowTests(QtTestCase):
             opened.assert_not_called()
 
     def test_choose_folder_cancel_and_window_retention(self):
-        from desktop import file_browser
+        from desktop.browser import file_browser
         with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=''):
             self.assertIsNone(open_file_browser())
         with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=str(self.root)), patch.object(

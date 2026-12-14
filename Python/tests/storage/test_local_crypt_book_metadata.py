@@ -143,7 +143,7 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
                 for member in source.infolist():
                     target.writestr(member.filename, source.read(member))
             f.provider.command('rcat', 'book.epub', input_data=protected.getvalue(), limit=0)
-            with patch('desktop.dialogs.archive_password.ask_password', return_value='different-inner-password') as prompt:
+            with patch('desktop.documents.archive_password.ask_password', return_value='different-inner-password') as prompt:
                 window = MetadataWindow(f.item.data / 'book.epub', source=f.provider)
                 self.wait(lambda: window.editor is not None)
                 self.assertEqual(window.book.password, 'different-inner-password')

@@ -100,7 +100,7 @@ class NotesLibraryTabTests(QtTestCase):
             owner = self.opened(root)
             child = self.note(owner, 'A.md')
             before = len(owner.document_tabs.documents)
-            with patch('desktop.document_catalog.open_resource') as opened:
+            with patch('desktop.documents.catalog.open_resource') as opened:
                 result = owner.open_note('clip.mp4')
                 opened.assert_called_once_with(child.provider, 'clip.mp4', child)
                 self.assertIs(result, opened.return_value)
@@ -273,7 +273,7 @@ class NotesLibraryTabTests(QtTestCase):
             del writer
             (root / 'Unknown.binary').write_bytes(b'\x00binary')
             child = self.note(owner, 'A.md')
-            with patch('desktop.document_catalog.open_resource', side_effect=AssertionError('Must remain inside library')):
+            with patch('desktop.documents.catalog.open_resource', side_effect=AssertionError('Must remain inside library')):
                 for path in ('Image.png', 'Document.pdf', 'Unknown.binary', 'B.md'):
                     self.assertIs(owner.open_note(path), child)
                     self.wait_until(lambda: not child.progress.busy)
@@ -778,7 +778,7 @@ class NotesLibraryTabTests(QtTestCase):
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)
-            from desktop.location_context import document_title
+            from desktop.browser.location_context import document_title
             self.assertEqual(owner.windowTitle(), root.name)
             first = self.note(owner, 'A.md')
             self.assertEqual(document_title(owner), root.name)

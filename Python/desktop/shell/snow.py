@@ -17,7 +17,7 @@ from commonUtils.ui import pyside as qt
 from features.settings import settings_store
 from services.seasonal import snow_enabled
 
-CONFIG = Path(__file__).resolve().parents[1] / 'configFile.ini'
+CONFIG = Path(__file__).resolve().parents[2] / 'configFile.ini'
 FIELD = ('Appearance', 'seasonal_snow_bool')
 
 

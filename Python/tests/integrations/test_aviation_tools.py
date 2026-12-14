@@ -29,7 +29,7 @@ from features.aviation_tools.mathUtils import flightUtils
 from features.aviation_tools.resources import DATA_DIR
 from features.aviation_tools.ui.dataset_browser import DatasetBrowser
 from features.aviation_tools.ui.page import AviationToolsPage, Calculator
-from desktop import main_window
+from desktop.shell import main_window
 
 
 class AviationToolsTests(QtTestCase):

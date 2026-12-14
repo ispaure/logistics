@@ -76,7 +76,7 @@ class RemoteBrowserView(qt.QMainWindow):
         self.file_browser.activated.connect(self.open_document)
         self.file_browser.directory_changed.connect(lambda *_: self.title_changed.emit(self.view_title))
         self.file_browser.idle.connect(self.idle)
-        from desktop.location_context import install_browser_location
+        from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
         from features.application import registry
         self.notes_offer = None
@@ -91,9 +91,9 @@ class RemoteBrowserView(qt.QMainWindow):
         from ui_toolkit.qt.documents.protection.private_views import protect_private_view
         protect_private_view(self, self.provider)
         self._private_view_guard.revoked.connect(self.file_browser.storage_location.refresh)
-        from desktop.browser_export import BrowserExport
+        from desktop.browser.export import BrowserExport
         self.browser_export = BrowserExport(self, layout, menu)
-        from desktop.browser_drop import BrowserDropTargets
+        from desktop.browser.drop_targets import BrowserDropTargets
         from .remote_uploads import RemoteUploads
         BrowserDropTargets.instance()
         self.move_actions = RemoteUploads(self, layout)
@@ -288,7 +288,7 @@ def open_remote(config, remote, parent=None, directory='', *, package=None):
     try:
         if workspace is not None:
             return workspace.add_view(location)
-        from desktop.file_browser import FileBrowserWindow, _windows
+        from desktop.browser.file_browser import FileBrowserWindow, _windows
         window = FileBrowserWindow(location, parent)
         _windows.append(window)
         window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)

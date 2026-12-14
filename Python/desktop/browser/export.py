@@ -16,8 +16,8 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
-from .browser_moves import MoveSource, copy_selection
-from .browser_transfer_view import present_browser_transfer
+from .moves import MoveSource, copy_selection
+from .transfer_view import present_browser_transfer
 
 
 class BrowserExport(qt.QObject):

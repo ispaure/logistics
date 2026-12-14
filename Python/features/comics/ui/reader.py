@@ -20,7 +20,7 @@ from features.comics.reading_state import comic_location, open_comic_progress, r
 from commonUtils.ui.tasks.operations import Operation
 from services.documents.storage import document_writable
 from services.documents.zip_passwords import is_password_error
-from desktop.dialogs.archive_password import ask_password
+from desktop.documents.archive_password import ask_password
 from .reader_pages import PageCanvas, read_image, read_candidates, read_previous
 from .reader_controls import ReaderControls, ReaderMenus
 from .reader_keys import ReaderKeyHandler

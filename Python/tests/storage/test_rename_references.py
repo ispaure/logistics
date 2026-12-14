@@ -25,13 +25,13 @@ from tests.storage.rename_cases import RenameCase
 
 class RenameReferenceTests(RenameCase):
     def test_desktop_recent_rename_is_independent_of_a_failed_favourites_catalog(self):
-        from desktop.document_catalog import relocate
+        from desktop.documents.catalog import relocate
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             stores = {recent: DocumentCatalog(root / 'lists', recent=recent) for recent in (False, True)}
             stores[True].remember(dict(type='local', path=str(root / 'Before.md')),
                                   'Before.md', dict(editor='markdown'))
-            with patch('desktop.document_catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
+            with patch('desktop.documents.catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
                     patch.object(stores[False], 'relocate', side_effect=OSError('Unreadable favourites')):
                 with self.assertRaises(OSError):
                     relocate(LocalFiles(root), 'Before.md', 'After.md')

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.typography import point_size, setting_size
-from desktop.help_guides import open_guide as open_markdown
+from desktop.shell.help_guides import open_guide as open_markdown
 from commonUtils.ui.settings.settings_sections import ScopedSettings, SettingsSection
 from .configuration import ConfigurationPanel
 from features.application import registry
@@ -45,7 +45,7 @@ class FeatureSettingsPanel(qt.QWidget):
         self.title.setSizePolicy(qt.QSizePolicy.Policy.Preferred, qt.QSizePolicy.Policy.Maximum)
         header = qt.QHBoxLayout()
         header.addWidget(self.title, 1)
-        from desktop.help_guides import feature_guide
+        from desktop.shell.help_guides import feature_guide
         self.guide, self.guide_directory = feature_guide(registry.feature_root / state.name)
         self.guide_button = qt.QPushButton('User Guide')
         self.guide_button.setAccessibleName(f'{state.label} user guide')

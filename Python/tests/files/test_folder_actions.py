@@ -23,7 +23,7 @@ from commonUtils.ui.document_host import register_document_host
 from commonUtils.ui.tasks.process_host import register_process_host
 from commonUtils.ui.tasks.process_progress import ProcessProgressWindow, open_process
 from commonUtils.ui.tasks.process_runner import ProcessResult
-from desktop.folder_actions import FolderActionsPage
+from desktop.browser.folder_actions import FolderActionsPage
 
 
 class FolderActionTests(QtTestCase):
@@ -194,7 +194,7 @@ class FolderActionTests(QtTestCase):
         self.assertEqual(self.page.unread_count, 1)
 
     def test_supported_system_notification_uses_the_actual_result_severity(self):
-        with patch('desktop.notifications.qt.QSystemTrayIcon') as tray_type:
+        with patch('desktop.notifications.routing.qt.QSystemTrayIcon') as tray_type:
             tray_type.isSystemTrayAvailable.return_value = True
             tray_type.supportsMessages.return_value = True
             FolderActionsPage.notify(self.page, 'Sync failed', 'See details', failed=True)
@@ -209,13 +209,13 @@ class FolderActionTests(QtTestCase):
         from tempfile import TemporaryDirectory
 
         from commonUtils.runtime.notifications import Completion
-        from desktop.notifications import notification_service
+        from desktop.notifications.routing import notification_service
         from features.rclone.transfers.ui.progress import open_transfer_progress
 
         center = notification_service()
         now = 0
         with TemporaryDirectory() as root, \
-                patch('desktop.transfer_notice_delivery.start_transfer_notice',
+                patch('desktop.notifications.transfer_notices.start_transfer_notice',
                       side_effect=lambda: Completion(30, clock=lambda: now)), \
                 patch.object(center, 'native_available', return_value=False), \
                 patch.object(self.app, 'applicationState', return_value=qt.Qt.ApplicationState.ApplicationActive):

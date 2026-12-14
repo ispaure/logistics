@@ -1,6 +1,6 @@
 # File browser development
 
-`Python/desktop/file_browser.py:BrowserView` installs enabled
+`Python/desktop/browser/file_browser.py:BrowserView` installs enabled
 `registry.get_browser_extensions()` on commonUtils FileBrowser. Shared APIs and
 examples live in the [feature guide](../../../Python/commonUtils/docs/development/reference/ui/features/features.md?checkout).
 Embedded and standalone Workspace hosts keep bindings with each view on detach.
@@ -21,7 +21,7 @@ partial source cleanup, only confirmed removals retire old Home references.
 
 ### Native desktop exchange
 
-`Python/desktop/browser_drop.py` recognizes local-file URLs on the same
+`Python/desktop/browser/drop_targets.py` recognizes local-file URLs on the same
 folder, tab and detached-window targets. Qt maps `text/uri-list` to file URLs
 on macOS and `CF_HDROP` on Windows. Dolphin consumes the URI list on Linux.
 The path list may contain multiple files, folders or both. Finder file promises,
@@ -40,7 +40,7 @@ Finder completes a drop. Logistics reports an unknown outcome in that case.
 
 Qt's Cocoa drag can hang when it publishes several URL items, so a Cocoa drag
 of more than one local path uses AppKit's own dragging session
-(`desktop/cocoa_file_drag.py`, a ctypes bridge). It returns at once, offers
+(`desktop/browser/cocoa_file_drag.py`, a ctypes bridge). It returns at once, offers
 Copy and Move, and lets the receiver perform the transfer. While the session
 lasts, `native_file_drag.native_session_paths` marks drops of exactly those
 URLs back into Logistics as internal moves. The session's end clears the mark,

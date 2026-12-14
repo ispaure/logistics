@@ -15,7 +15,7 @@ from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance import spacing
 from commonUtils.ui.appearance.icons import set_painted_icon
-from desktop.sidebar import DestinationGlyph, DestinationIcon
+from desktop.shell.sidebar import DestinationGlyph, DestinationIcon
 
 
 @dataclass(frozen=True)
@@ -178,7 +178,7 @@ class LandingPage(qt.QWidget):
         self._launcher_signature = None
         self._catalog_subscriptions = []
         self.saved_lists_changed.connect(self.refresh_saved_lists)
-        from .document_catalog import signals
+        from ..documents.catalog import signals
         signals.favourites_changed.connect(self.refresh_saved_lists)
         self.saved_files = qt.QWidget()
         saved_layout = qt.QVBoxLayout(self.saved_files)
@@ -240,7 +240,7 @@ class LandingPage(qt.QWidget):
         self.saved_lists_changed.emit()
 
     def refresh_saved_lists(self):
-        from .document_catalog import populate, unlocked_ciphers
+        from ..documents.catalog import populate, unlocked_ciphers
         from features.rclone import session
         for unsubscribe in self._catalog_subscriptions:
             unsubscribe()

@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / 'Python'))
 
 def render_icons():
     from commonUtils.ui import pyside as qt
-    from desktop.sidebar import DestinationIcon
+    from desktop.shell.sidebar import DestinationIcon
 
     app = qt.QApplication.instance() or qt.QApplication([])
     palette = app.palette()

@@ -17,7 +17,7 @@ from commonUtils.ui.settings.forms import settings_form
 
 from features.application import registry
 from features.contributions import UIAction
-from desktop.actions import execute_action
+from desktop.shell.actions import execute_action
 
 
 class ServersPage(pyside.QWidget):

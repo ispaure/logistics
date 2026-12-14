@@ -53,7 +53,7 @@ class LibraryModeTests(QtTestCase):
                     library.link('Vault/Home.md', 'Tech')
 
     def test_real_workspace_browser_opens_root_vault_without_prompt(self):
-        from desktop.file_browser import BrowserView
+        from desktop.browser.file_browser import BrowserView
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '.obsidian').mkdir()

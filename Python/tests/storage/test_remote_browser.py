@@ -193,7 +193,7 @@ class RemoteBrowserTests(QtTestCase):
             self.assertEqual(provider.read_bytes('nested/subfolder/note.txt'), b'nested plaintext sentinel')
 
     def test_tab_duplication_current_folder_filter_and_read_only_text(self):
-        from desktop.file_browser import FileBrowserWindow, _new_browser_tab
+        from desktop.browser.file_browser import FileBrowserWindow, _new_browser_tab
         from features.rclone.ui.remote_browser import RemoteLocation
         with self.temporary_directory() as folder:
             data = Path(folder) / 'files'
@@ -230,8 +230,8 @@ class RemoteBrowserTests(QtTestCase):
                 self.wait_until(lambda: not duplicate.file_browser.busy, timeout=15)
 
     def test_drops_upload_to_remote_tabs_and_replace_whole_items_only_when_confirmed(self):
-        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
-        from desktop.file_browser import FileBrowserWindow
+        from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
+        from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.ui.remote_browser import RemoteLocation
         with self.temporary_directory() as folder:
             root = Path(folder)
@@ -367,8 +367,8 @@ class RemoteBrowserTests(QtTestCase):
         from threading import get_ident
         from commonUtils.ui.tasks.process_host import register_process_host
         from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
-        from desktop.file_browser import BrowserView, FileBrowserWindow
-        from desktop.folder_actions import FolderActionsPage
+        from desktop.browser.file_browser import BrowserView, FileBrowserWindow
+        from desktop.browser.folder_actions import FolderActionsPage
         from features.rclone.ui.remote_browser import RemoteLocation
         from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
         from features.rclone.transfers import remote_download
@@ -537,7 +537,7 @@ class RemoteBrowserTests(QtTestCase):
                     window.grab().save(capture)
 
     def test_real_reader_menus_corrupt_files_and_recovery(self):
-        from desktop.file_browser import FileBrowserWindow
+        from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.ui.remote_browser import RemoteLocation
         from features.books.ui.reader import BookWindow
         from features.comics.ui.reader import ComicReaderWindow

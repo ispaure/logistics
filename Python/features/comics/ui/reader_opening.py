@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from ..pages import ComicPages
 from .reader import ComicReaderWindow
 from commonUtils.archives.zip_access import ArchivePasswordError
-from desktop.dialogs.archive_password import ask_password
+from desktop.documents.archive_password import ask_password
 
 _windows = []
 

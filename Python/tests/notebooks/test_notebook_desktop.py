@@ -32,7 +32,7 @@ class NotebookDesktopTests(unittest.TestCase):
         self.assertEqual(notebooks.register().file_types[0].extensions, ('rmdoc',))
 
     def test_new_creates_notebook_and_open_launches_file_picker(self):
-        from desktop.navigation.catalog import document_launchers, launch_document
+        from desktop.shell.launch_catalog import document_launchers, launch_document
         runtime = FeatureRegistry(feature_loader=lambda: [notebooks])
         launchers = document_launchers(runtime)
         window = Mock()

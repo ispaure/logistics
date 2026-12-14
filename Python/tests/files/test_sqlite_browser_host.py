@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from desktop.file_browser import FileBrowserWindow, _sqlite_readonly_paths, _sqlite_write_allowed
+from desktop.browser.file_browser import FileBrowserWindow, _sqlite_readonly_paths, _sqlite_write_allowed
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -31,7 +31,7 @@ class SQLiteHostTests(QtTestCase):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('CREATE TABLE records(id INTEGER PRIMARY KEY, name TEXT)')
             db.executemany('INSERT INTO records VALUES (?,?)', ((1, 'alpha'), (2, 'beta')))
-        self.crypt = patch('desktop.file_browser._crypt_location', return_value=(None, False)).start()
+        self.crypt = patch('desktop.browser.file_browser._crypt_location', return_value=(None, False)).start()
         patch('features.application.registry.get_browser_extensions', return_value=[]).start()
         self.addCleanup(patch.stopall)
         self.window = FileBrowserWindow(self.root)

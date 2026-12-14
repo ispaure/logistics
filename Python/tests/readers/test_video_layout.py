@@ -217,10 +217,10 @@ class DockedVideoTests(QtTestCase):
             self.assertTrue(media.closed)
 
     def test_favourite_and_panel_settings_use_existing_services(self):
-        from desktop.document_catalog import catalog
+        from desktop.documents.catalog import catalog
         from logistics_build.build_retention import scratch
         with scratch() as root, patch('commonUtils.filesystem.storage.cache_directory', return_value=root / 'state'), patch(
-                'desktop.document_catalog.cache_directory', return_value=root / 'state'):
+                'desktop.documents.catalog.cache_directory', return_value=root / 'state'):
             window = self.make_player(root)
             window.favourite_button.click()
             self.assertEqual(catalog().entries()[0]['title'], window.choice.path)
@@ -247,7 +247,7 @@ class DockedVideoTests(QtTestCase):
 
     def test_fullscreen_isolates_picture_and_restores_document_slot(self):
         from logistics_build.build_retention import scratch
-        from desktop.documents import DocumentPane
+        from desktop.documents.workspace import DocumentPane
         with scratch() as root:
             window = self.make_player(root)
             pane = DocumentPane(window)

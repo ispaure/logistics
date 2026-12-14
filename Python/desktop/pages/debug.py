@@ -16,7 +16,7 @@ from commonUtils.ui import pyside
 
 from features.application import registry
 from features.contributions import DebugActionContribution
-from desktop.actions import execute_action
+from desktop.shell.actions import execute_action
 
 
 class DebugPage(pyside.QWidget):
@@ -57,7 +57,7 @@ class DebugPage(pyside.QWidget):
         root_layout.addWidget(self.scroll, 1)
 
     def _open_file_browser(self):
-        from desktop.file_browser import open_file_browser
+        from desktop.browser.file_browser import open_file_browser
         return open_file_browser(self.window())
 
     def _open_bulk_rename(self):

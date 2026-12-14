@@ -19,7 +19,7 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
 from features.git.repository import Repository
-from desktop.sidebar import DestinationRail
+from desktop.shell.sidebar import DestinationRail
 
 
 from tests.version_control.fixtures import GitUIFixture
@@ -100,7 +100,7 @@ class GitUILifecycleTests(GitUIFixture, QtTestCase):
 
     def test_main_window_retries_close_when_git_worker_becomes_idle(self):
         from features.contributions import PageContribution, RegisteredContribution
-        from desktop import main_window
+        from desktop.shell import main_window
         # The page is separately owned by this fixture after the main window dies.
         contribution = RegisteredContribution('git', 'Git', PageContribution(
             'Git', 'git.workspace', lambda parent: self.page, navigation_icon='git'))

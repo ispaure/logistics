@@ -84,19 +84,19 @@ class HeaderMenus(qt.QObject):
 
     def guide(self, menu, title, path):
         if path.is_file():
-            from desktop.help_guides import open_guide
+            from desktop.shell.help_guides import open_guide
             menu.addAction(title, lambda checked=False: open_guide(
                 path, parent=self.owner.dlg, detached=True, allow_new_tabs=False))
 
     def update_guides(self):
         self.guides.clear()
-        self.guide(self.guides, 'Logistics Guide', Path(__file__).resolve().parents[2] / 'docs/user/user.md')
-        self.guide(self.guides, 'Bulk Rename Guide', Path(__file__).resolve().parents[2] / 'docs/features/bulk_rename/user/user.md')
+        self.guide(self.guides, 'Logistics Guide', Path(__file__).resolve().parents[3] / 'docs/user/user.md')
+        self.guide(self.guides, 'Bulk Rename Guide', Path(__file__).resolve().parents[3] / 'docs/features/bulk_rename/user/user.md')
         for state in sorted(registry.get_feature_states(), key=lambda state: state.label.casefold()):
             # External features own their documentation; keep it in their settings.
             if state.name == 'emulation':
                 continue
-            from desktop.help_guides import feature_guide
+            from desktop.shell.help_guides import feature_guide
             path, _ = feature_guide(registry.feature_root / state.name)
             self.guide(self.guides, state.label, path)
 
@@ -113,7 +113,7 @@ class HeaderMenus(qt.QObject):
         source.hide()
         source.menuBar().setNativeMenuBar(False)
         if bulk:
-            from .bulk_rename.menus import build_menus
+            from ..bulk_rename.menus import build_menus
             source.header_menus = build_menus(source, page)
         elif key == ('ide', 'ide.workspace'):
             menu = source.menuBar().addMenu('Project')

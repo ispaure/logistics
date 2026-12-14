@@ -3,7 +3,7 @@
 The PNG artwork lives in mobile/ui/assets/. Native adapters receive base64 text, so
 ICONS keeps that form. Generated files (do not edit their bitmaps by hand):
 
-- nav_*.png come from desktop.sidebar.DestinationIcon through
+- nav_*.png come from desktop.shell.sidebar.DestinationIcon through
   mobile_build/build_support/generate_navigation_icons.py.
 - folder_locked/folder_unlocked.png come from services/folders/appearance.py through
   mobile_build/build_support/generate_folder_icons.py.

@@ -27,7 +27,7 @@ class DocumentPane(qt.QWidget):
     def __init__(self, window):
         super().__init__()
         self.document = window
-        from desktop.location_context import document_title, location_catalog
+        from desktop.browser.location_context import document_title, location_catalog
         self.view_title = document_title(window)
         location_catalog().changed.connect(self.refresh_title)
         idle = getattr(window, 'idle', None)
@@ -39,11 +39,11 @@ class DocumentPane(qt.QWidget):
             window.windowIconChanged.connect(self.setWindowIcon)
         self.setMinimumSize(320, 220)
         layout = qt.QVBoxLayout(self); layout.setContentsMargins(0, 0, 0, 0)
-        from desktop.location_context import DocumentLocationRow
+        from desktop.browser.location_context import DocumentLocationRow
         # The storage identity is the tab's tooltip, not a row above the document.
         self.storage_location = DocumentLocationRow(window, self)
         self._publish_location()
-        from .document_catalog import install_favourite_menu
+        from .catalog import install_favourite_menu
         install_favourite_menu(window)
         self.workspace_controls = getattr(window, 'workspace_controls', None)
         if self.workspace_controls is None:
@@ -63,12 +63,12 @@ class DocumentPane(qt.QWidget):
         window.show()
 
     def refresh_title(self):
-        from desktop.location_context import document_title
+        from desktop.browser.location_context import document_title
         self.view_title = document_title(self.document)
         self.storage_location.refresh()
         self._publish_location()
         try:
-            from .document_catalog import remember
+            from .catalog import remember
             remember(self.document)
         except (OSError, ValueError, PermissionError):
             pass  # Unsaved, locked or unreadable history must not block a reader.
@@ -156,7 +156,7 @@ class DocumentsPage(qt.QWidget):
                 entries = getattr(window, 'document_entries', lambda: [(window.windowTitle(), None)])()
                 for title, tab in entries:
                     if tab is None:
-                        from desktop.location_context import document_title
+                        from desktop.browser.location_context import document_title
                         title = document_title(window, title)
                     yield window, title, tab, record.detached
 
@@ -230,7 +230,7 @@ class DocumentsPage(qt.QWidget):
             self.changed.emit()
 
     def document_launchers(self):
-        from .navigation.catalog import document_launchers
+        from ..shell.launch_catalog import document_launchers
         return document_launchers()
 
     def _features_changed(self):
@@ -243,7 +243,7 @@ class DocumentsPage(qt.QWidget):
                 chooser.set_document_launchers(launchers)
 
     def _make_chooser(self, workspace, window=None):
-        from .landing import DocumentChooser
+        from ..shell.landing import DocumentChooser
         chooser = DocumentChooser()
         chooser.document_requested.connect(lambda key, new: self._choose_document(workspace, window, key, new))
         chooser.set_document_launchers(self.document_launchers())

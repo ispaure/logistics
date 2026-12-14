@@ -27,7 +27,7 @@ from commonUtils.formats.markdown.wiki import MarkdownWiki, documentation_root, 
 from commonUtils.persistence.text import is_text_path
 from commonUtils.ui.native.markdown_preview import markdown_body
 from mobile_build.tools import stage_help
-from desktop.help_guides import feature_guide
+from desktop.shell.help_guides import feature_guide
 
 ROOT = Path(__file__).resolve().parents[3]
 SCOPES = [ROOT / 'docs']

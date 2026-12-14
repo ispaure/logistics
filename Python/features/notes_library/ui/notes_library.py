@@ -425,7 +425,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 change.reference_moves() if source is not None else ())
             for before, after in reference_moves:
                 try:
-                    from desktop.document_catalog import relocate
+                    from desktop.documents.catalog import relocate
                     relocate(self.provider, before, after, deleted=deleted)
                 except (OSError, ValueError, PermissionError):
                     mutation.reference_errors.append('Some saved references could not be updated.')

@@ -20,7 +20,7 @@ from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.contributions import DocumentLauncherContribution, PageContribution, RegisteredContribution
-from desktop import main_window
+from desktop.shell import main_window
 
 
 class Browser(qt.QWidget):
@@ -341,14 +341,14 @@ class LandingRenderingTests(QtTestCase):
         from types import SimpleNamespace
         from features.rclone.credential_sessions import CredentialSessions
         from services.documents.credential_state import DesktopCredentialCipher
-        from desktop.landing import LandingPage
+        from desktop.shell.landing import LandingPage
         from services.documents.catalog import DocumentCatalog
         sessions = CredentialSessions()
         context = Path('/fixture/landing.session')
         with self.temporary_directory() as directory, patch('features.rclone.session.registry', sessions), \
                 patch('features.rclone.session.paths', sessions.paths), \
                 patch('features.rclone.session.on_forget', sessions.on_forget), \
-                patch('desktop.document_catalog.cache_directory', return_value=Path(directory)):
+                patch('desktop.documents.catalog.cache_directory', return_value=Path(directory)):
             sessions.remember(context, {}, state_password='secret', state_identity='c' * 64)
             cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
             DocumentCatalog(directory).remember(dict(type='crypt', path='private.md'), 'Private favourite', {}, favourite=True, cipher=cipher)
@@ -361,7 +361,7 @@ class LandingRenderingTests(QtTestCase):
             page.close()
 
     def test_launch_cards_are_stable_from_their_first_paint(self):
-        from desktop.landing import LandingPage
+        from desktop.shell.landing import LandingPage
         page = LandingPage()
         page.set_tool_launchers([('git', 'Git', 'Inspect repositories.', 'git'),
                                  ('ide', 'IDE', 'Edit code.', 'ide')])
@@ -388,7 +388,7 @@ class LandingRenderingTests(QtTestCase):
             self.assertEqual(first[card], (card.size(), card.font().family(), card.font().pointSizeF()))
 
     def test_chooser_expands_reflows_and_scrolls_with_mouse_wheel(self):
-        from desktop.landing import DocumentChooser
+        from desktop.shell.landing import DocumentChooser
         chooser = DocumentChooser(); self.addCleanup(chooser.deleteLater)
         launchers = {f'sample_{i}': DocumentLauncherContribution(
             f'sample_{i}', f'Editor {i}', Mock(), 'text', i,
@@ -414,7 +414,7 @@ class LandingRenderingTests(QtTestCase):
     @patch('commonUtils.ui.appearance.typography.font_dpi', new=lambda: 72)
     def test_cards_grow_uniformly_for_wrapped_large_text(self):
         from commonUtils.ui.appearance.typography import point_size
-        from desktop.landing import LandingPage
+        from desktop.shell.landing import LandingPage
         page = LandingPage()
         self.addCleanup(page.deleteLater)
         page.set_tool_launchers([('short', 'Short', 'Small detail.', 'ide'),

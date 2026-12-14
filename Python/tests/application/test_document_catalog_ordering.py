@@ -12,7 +12,7 @@ __status__ = "Production"
 from types import SimpleNamespace as State
 from unittest import TestCase
 from commonUtils.testing.stages import TestStage
-from desktop.navigation.catalog import LaunchCatalog
+from desktop.shell.launch_catalog import LaunchCatalog
 
 TEST_STAGE = TestStage.REGRESSION
 

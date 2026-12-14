@@ -26,7 +26,7 @@ from features.archives.ui.page import ArchivePage
 from features.archives.ui.window import _windows
 from features.application import registry
 from features.contributions import BrowserExtensionContribution, RegisteredContribution
-from desktop.file_browser import BrowserView
+from desktop.browser.file_browser import BrowserView
 
 
 class ArchiveBrowserTests(QtTestCase):
@@ -49,7 +49,7 @@ class ArchiveBrowserTests(QtTestCase):
             kwargs['calculate_folder_sizes'] = False
             return FileBrowser(*args, **kwargs)
         with patch.object(registry, 'get_browser_extensions', return_value=[extension]), \
-             patch('desktop.file_browser.FileBrowser', side_effect=without_folder_index):
+             patch('desktop.browser.file_browser.FileBrowser', side_effect=without_folder_index):
             self.view = BrowserView(root_path=self.root)
         self.browser = self.view.file_browser
         self.binding = self.view._extensions_by_feature['archives']
@@ -246,7 +246,7 @@ class ArchiveBrowserTests(QtTestCase):
         self.assertIn('Archive Contents', titles)
 
     def test_browser_uses_registered_document_host_and_reuses_its_archive(self):
-        from desktop.documents import DocumentsPage, register_document_host
+        from desktop.documents.workspace import DocumentsPage, register_document_host
         from commonUtils.ui.document_host import document_is_open
         other = qt.QMainWindow()
         documents = DocumentsPage(lambda: None, other)

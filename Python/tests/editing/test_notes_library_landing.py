@@ -19,8 +19,8 @@ def row(root, note, updated, kind='local'):
 class RecentLibrariesTest(unittest.TestCase):
     def libraries(self, rows):
         store = SimpleNamespace(entries=lambda *args, **kwargs: rows)
-        with mock.patch('desktop.document_catalog.catalog', return_value=store), \
-                mock.patch('desktop.document_catalog.unlocked_ciphers', return_value=[]):
+        with mock.patch('desktop.documents.catalog.catalog', return_value=store), \
+                mock.patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]):
             return landing.recent_libraries()
 
     def test_one_newest_entry_per_library_and_missing_folders_skipped(self):
@@ -42,7 +42,7 @@ class RecentLibrariesTest(unittest.TestCase):
             self.assertEqual(len(self.libraries([row(root, 'n.md', 1) for root in roots])), landing.RECENT_LIMIT)
 
     def test_unreadable_catalog_shows_no_recents(self):
-        with mock.patch('desktop.document_catalog.catalog', side_effect=PermissionError):
+        with mock.patch('desktop.documents.catalog.catalog', side_effect=PermissionError):
             self.assertEqual(landing.recent_libraries(), [])
 
 if __name__ == '__main__':

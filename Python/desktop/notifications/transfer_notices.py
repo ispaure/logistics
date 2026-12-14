@@ -16,7 +16,7 @@ from shiboken6 import isValid
 
 from commonUtils.ui import pyside as qt
 from services.transfer_notices import finish_transfer_notice, start_transfer_notice
-from .notifications import notification_service
+from .routing import notification_service
 
 
 def bind_transfer_notice(host, window):

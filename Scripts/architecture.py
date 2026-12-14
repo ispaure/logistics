@@ -60,6 +60,22 @@ def references(path, source_root):
     return result
 
 
+def host_module(source_root, parts):
+    """The shell module a dotted reference names, ignoring an imported symbol.
+
+    Shell subpackages (``desktop.browser.moves``) resolve to their module file,
+    so each approval names one module however the shell groups its files. A
+    reference that names nothing on disk keeps its first two parts.
+    """
+    for end in range(1, len(parts) + 1):
+        path = source_root.joinpath(*parts[:end])
+        if path.with_suffix('.py').is_file():
+            return '.'.join(parts[:end])
+        if not (path / '__init__.py').is_file():
+            return '.'.join(parts[:max(end - 1, 2)])
+    return '.'.join(parts)
+
+
 def feature_edges(root):
     host, feature = set(), set()
     feature_root = root / 'Python/features'
@@ -74,7 +90,7 @@ def feature_edges(root):
                 parts = module.split('.')
                 if parts[0] in {'desktop', 'mobile'}:
                     # Preserve module-level approval when an imported symbol is added.
-                    host.add((source, '.'.join(parts[:2])))
+                    host.add((source, host_module(root / 'Python', parts)))
                 if parts[0] == 'features' and len(parts) > 1 and parts[1] != owner.name and parts[1] not in INFRASTRUCTURE:
                     feature.add((owner.name, parts[1]))
     return host, feature
@@ -100,7 +116,7 @@ def layer_edges(root):
                     if parts[0] == 'ui_toolkit':
                         services_toolkit.add((source, '.'.join(parts[:3])))
                 elif parts[0] in {'desktop', 'mobile'} and len(parts) > 1:
-                    toolkit.add((source, '.'.join(parts[:2])))
+                    toolkit.add((source, host_module(source_root, parts)))
                 elif parts[0] == 'features' and len(parts) > 1 and parts[1] not in INFRASTRUCTURE:
                     toolkit.add((source, 'features.' + parts[1]))
     return toolkit, services_toolkit

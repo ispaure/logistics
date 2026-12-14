@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.contributions import RegisteredContribution
-from desktop import main_window
+from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 
 
@@ -309,7 +309,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             window.dlg.close()
 
     def test_sidebar_groups_tools_and_keeps_documents_when_features_change(self):
-        from desktop.documents import show_document
+        from desktop.documents.workspace import show_document
         contribution = self.contribution('Calculator', 'calculator')
         window = self.window([contribution]); window.dlg.show(); self.app.processEvents()
         self.assertTrue(window.tabs.tabBar().isHidden())
@@ -332,7 +332,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
 
     def test_document_popup_lists_and_selects_individual_text_buffers(self):
         from features.text_editor.ui.window import EditorWindow
-        from desktop.documents import show_document
+        from desktop.documents.workspace import show_document
         window = self.browser_window(); self.wait_browser(window.tabs.widget(0))
         editor = EditorWindow(history_path=self.root/'recent.json', preferences_path=self.root/'editor.ini')
         first = editor.current
@@ -356,7 +356,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         window.dlg.close(); self.app.processEvents()
 
     def test_all_detached_documents_keep_documents_selected_and_sidebar_return_route(self):
-        from desktop.documents import show_document
+        from desktop.documents.workspace import show_document
         window = self.browser_window()
         browser = window.tabs.widget(0); self.wait_browser(browser)
         reader = qt.QMainWindow(); reader.setWindowTitle('Reader')

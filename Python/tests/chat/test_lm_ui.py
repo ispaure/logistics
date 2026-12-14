@@ -268,7 +268,7 @@ class LMUITests(LMPageFixture):
 
     def test_completed_reply_notifies_once_and_setting_can_disable_it(self):
         with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
-                patch('desktop.notifications.notify') as notify:
+                patch('desktop.notifications.routing.notify') as notify:
             self.chat()
             self.until(lambda: not self.page.client.busy)
             notify.assert_called_once_with('lm', 'LM Chat · New AI reply',
@@ -276,7 +276,7 @@ class LMUITests(LMPageFixture):
             self.page.completed('complete', '', {})
             notify.assert_called_once()
         with patch('features.lm.configuration.response_notifications_enabled', return_value=False), \
-                patch('desktop.notifications.notify') as notify:
+                patch('desktop.notifications.routing.notify') as notify:
             self.chat('Another question')
             self.until(lambda: not self.page.client.busy)
             notify.assert_not_called()
@@ -284,7 +284,7 @@ class LMUITests(LMPageFixture):
     def test_reply_notifications_follow_chat_visibility_and_window_focus(self):
         self.page.show()
         with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
-                patch('desktop.notifications.notify') as notify, \
+                patch('desktop.notifications.routing.notify') as notify, \
                 patch.object(self.page, 'isActiveWindow', return_value=True) as active, \
                 patch.object(self.page, 'isMinimized', return_value=False) as minimized:
             self.chat()
@@ -313,7 +313,7 @@ class LMUITests(LMPageFixture):
 
     def test_failed_and_cancelled_replies_do_not_notify(self):
         with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
-                patch('desktop.notifications.notify') as notify:
+                patch('desktop.notifications.routing.notify') as notify:
             self.server.mode = 'truncated'
             self.chat()
             self.until(lambda: not self.page.client.busy)

@@ -47,11 +47,11 @@ class DesktopSnowTests(unittest.TestCase):
 
     def test_overlay_tracks_size_and_never_intercepts_input(self):
         from commonUtils.configuration.layered import LayeredSettings
-        from desktop.snow import SnowOverlay, FIELD
+        from desktop.shell.snow import SnowOverlay, FIELD
         with TemporaryDirectory() as directory:
             store = LayeredSettings(Path(directory) / 'defaults.ini', Path(directory) / 'personal.ini')
-            with patch('desktop.snow.settings_store', return_value=store), \
-                    patch('desktop.snow.snow_enabled', side_effect=lambda enabled, contrast: enabled and not contrast):
+            with patch('desktop.shell.snow.settings_store', return_value=store), \
+                    patch('desktop.shell.snow.snow_enabled', side_effect=lambda enabled, contrast: enabled and not contrast):
                 window = self.qt.QWidget()
                 window.resize(640, 480)
                 overlay = SnowOverlay(window)
@@ -81,7 +81,7 @@ class DesktopSnowTests(unittest.TestCase):
     def test_appearance_switch_saves_selected_scope(self):
         from commonUtils.configuration.layered import LayeredSettings
         from desktop.pages.settings import CommonUtilsPanel
-        from desktop.snow import FIELD
+        from desktop.shell.snow import FIELD
         with TemporaryDirectory() as directory:
             store = LayeredSettings(Path(directory) / 'defaults.ini', Path(directory) / 'personal.ini')
             with patch('desktop.settings.appearance.settings_store', return_value=store), \

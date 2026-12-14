@@ -824,7 +824,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window = self.open_library(root)
             self.assertTrue({'clip.mp4', 'archive.bin', 'LICENSE'} <= window.items.keys())
             self.assertNotIn('.secret', window.items)
-            with patch('desktop.document_catalog.open_resource', side_effect=AssertionError('Must stay in library')):
+            with patch('desktop.documents.catalog.open_resource', side_effect=AssertionError('Must stay in library')):
                 window.open_note('archive.bin')
                 self.wait_until(lambda: not window.progress.busy)
                 self.assertEqual(window.history[window.index], 'archive.bin')
@@ -846,7 +846,7 @@ class NotesLibraryDesktopTests(QtTestCase):
         return window
 
     def test_favourite_keeps_library_root_and_reopens_the_note(self):
-        from desktop.document_catalog import reference, reopen
+        from desktop.documents.catalog import reference, reopen
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Home')
@@ -865,7 +865,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def test_file_menu_favourite_records_the_notes_library_context(self):
-        from desktop import document_catalog
+        from desktop.documents import catalog as document_catalog
         from services.documents.catalog import DocumentCatalog
         with self.temporary_directory() as directory, self.temporary_directory() as state:
             root = Path(directory)
@@ -1592,7 +1592,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.wait_until(lambda: not window.progress.busy)
             self.assertIsNotNone(window.canvas)
             self.assertIs(window.document_stack.currentWidget(), window.canvas)
-            from desktop.location_context import document_location
+            from desktop.browser.location_context import document_location
             self.assertEqual(document_location(window), (root / 'Drawing.rmdoc', provider))
             window.canvas.perform({'op': 'add-page'})
             self.assertTrue(window.canvas.document.dirty)
@@ -2020,7 +2020,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(window.viewer.markdown_text(), source)
             media = window.library.image_source('Home.md')
             transports = [transport for _, transport in media.videos.values()]
-            with patch('desktop.document_catalog.open_resource') as opened:
+            with patch('desktop.documents.catalog.open_resource') as opened:
                 window.open_note('Media/potato.mp4')
                 opened.assert_called_once_with(window.provider, 'Media/potato.mp4', window)
             self.assertIsNone(card.player)

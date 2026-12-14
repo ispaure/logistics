@@ -22,7 +22,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui.appearance.theme import SLATE_DARK, SLATE_LIGHT, theme_palette, theme_stylesheet
 from features.contributions import DocumentLauncherContribution
-from desktop.landing import LandingPage
+from desktop.shell.landing import LandingPage
 
 
 class LandingAppearanceTests(QtTestCase):
@@ -121,9 +121,9 @@ class LandingAppearanceTests(QtTestCase):
         title = 'A very long favourite filename ' * 15 + '.md'
         row = dict(title=title, source=dict(type='local', path=title), opener={})
         store = SimpleNamespace(entries=lambda *args, **kwargs: [row], errors=[])
-        with patch('desktop.document_catalog.catalog', return_value=store), \
-                patch('desktop.document_catalog.unlocked_ciphers', return_value=[]), \
-                patch('desktop.document_catalog.reopen') as reopen:
+        with patch('desktop.documents.catalog.catalog', return_value=store), \
+                patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]), \
+                patch('desktop.documents.catalog.reopen') as reopen:
             page = self.page(SLATE_LIGHT)
             page.resize(850, 550)
             page.show()
@@ -158,9 +158,9 @@ class LandingAppearanceTests(QtTestCase):
             for path in (plain, liked):
                 stores[True].remember(dict(type='local', path=str(path)), path.name, notes)
             stores[False].remember(dict(type='local', path=str(liked)), liked.name, notes, favourite=True)
-            with patch('desktop.document_catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
-                    patch('desktop.document_catalog.unlocked_ciphers', return_value=[]), \
-                    patch('desktop.document_catalog.reopen') as reopen:
+            with patch('desktop.documents.catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
+                    patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]), \
+                    patch('desktop.documents.catalog.reopen') as reopen:
                 page = self.page(SLATE_LIGHT)
                 page.resize(1250, 800)
                 page.show()

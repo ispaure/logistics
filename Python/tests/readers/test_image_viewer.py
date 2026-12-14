@@ -19,7 +19,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
 from features.images.ui.viewer import ImageWindow
-from desktop.documents import DocumentsPage
+from desktop.documents.workspace import DocumentsPage
 
 
 class ImageViewerTests(QtTestCase):

@@ -26,7 +26,7 @@ DESTINATION_ITEMS = (
     ('settings', 'Settings', 'gearshape', 'ic_menu_preferences'),
 )
 
-# Generated directly from desktop.sidebar.DestinationIcon; both platforms tint
+# Generated directly from desktop.shell.sidebar.DestinationIcon; both platforms tint
 # the same transparent artwork in mobile/ui/assets/. Regenerate with
 # mobile_build/build_support/generate_navigation_icons.py.
 DESTINATION_ICON_NAMES = {key: 'nav_' + key for key in DESTINATIONS}

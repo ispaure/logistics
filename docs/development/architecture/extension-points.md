@@ -4,7 +4,7 @@ Register lazy, owner-scoped declarations through [Feature](features.md#unified-f
 
 | Add | Declaration |
 | --- | --- |
-| Workflow | `WorkflowContribution` with stable ID and lazy handler. `desktop.actions.execute_action()` passes data/parent. Workflow handlers own confirmation and refresh. Destructive callbacks use host confirmation. |
+| Workflow | `WorkflowContribution` with stable ID and lazy handler. `desktop.shell.actions.execute_action()` passes data/parent. Workflow handlers own confirmation and refresh. Destructive callbacks use host confirmation. |
 | Standalone page | `PageContribution` with unique ID and parent-aware factory. `navigation_icon` opts into rail and focus chooser. `launch_description` overrides the card description. |
 | Folder source or server | `LocalFolderSourceContribution`, `RemoteFolderSourceContribution` or `ServerProviderContribution`. Keep provider context opaque. [Folder scope](features.md#remote-folder-source-context) |
 | Folder actions | `FolderFeatureContribution` with worker-safe detector/actions and optional GUI factory. Opt into private sources only with backend-aware handlers. |

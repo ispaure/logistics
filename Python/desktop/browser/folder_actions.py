@@ -12,7 +12,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from .documents import DocumentRecord, DocumentsPage
+from ..documents.workspace import DocumentRecord, DocumentsPage
 
 
 @dataclass
@@ -46,7 +46,7 @@ class FolderActionsPage(DocumentsPage):
         if fresh:
             context = window.context
             if context.get('notify_transfer'):
-                from .transfer_notice_delivery import bind_transfer_notice
+                from ..notifications.transfer_notices import bind_transfer_notice
                 bind_transfer_notice(self, window)
             source, destination = context.get('source', ''), context.get('destination', '')
             if source and destination:
@@ -89,16 +89,16 @@ class FolderActionsPage(DocumentsPage):
 
     @property
     def tray(self):
-        from .notifications import notification_service
+        from ..notifications.routing import notification_service
         return notification_service().tray
 
     @tray.setter
     def tray(self, value):
-        from .notifications import notification_service
+        from ..notifications.routing import notification_service
         notification_service().tray = value
 
     def notify(self, title, message, *, failed=False, outcome=None):
-        from .notifications import notify
+        from ..notifications.routing import notify
         return notify('folder_actions', title, message,
                       outcome=outcome or ('failure' if failed else 'success'),
                       activate=self.activate, native=True)
@@ -109,7 +109,7 @@ class FolderActionsPage(DocumentsPage):
             if record.unseen and self._viewed(window):
                 record.unseen = False
                 if record.notice_id:
-                    from .notifications import notification_service
+                    from ..notifications.routing import notification_service
                     notification_service().acknowledge(record.notice_id)
                 changed = True
         if changed:

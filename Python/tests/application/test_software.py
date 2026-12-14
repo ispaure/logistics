@@ -82,7 +82,7 @@ class SoftwareTests(QtTestCase):
             self.assertFalse((root / 'Credentials').exists())
 
     def test_location_and_connection_metadata_do_not_create_resource_directories(self):
-        from desktop.location_context import LocationCatalog
+        from desktop.browser.location_context import LocationCatalog
         from features.rclone.localcrypt.connections import storage_root
         from commonUtils.ui import pyside as qt
         self.app = qt.QApplication.instance() or qt.QApplication([])

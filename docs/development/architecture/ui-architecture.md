@@ -16,21 +16,32 @@ belong under the appropriate toolkit in commonUtils.
 
 ### Desktop
 
-`desktop/main_window.py:CORE_TABS` mounts the core pages.
-`desktop/navigation/catalog.py:LaunchCatalog` projects enabled
-`PageContribution` declarations into `desktop/landing.py` and
-`desktop/sidebar.py:DestinationRail`. For a contributed label, search for its
+The desktop shell groups its code by what you see:
+
+| Package | Holds |
+| --- | --- |
+| `desktop/shell/` | Main window, sidebar rail, landing, header menus, launch catalog, fullscreen, shortcuts, updates, Help entry points and process-wide services (indexing, narration output) |
+| `desktop/browser/` | File Browser window and its drags, drops, moves, copies, exports, header commands, location rows and folder-operation tabs |
+| `desktop/documents/` | Documents hosted in the main window (`workspace.py`), favourites and recent (`catalog.py`) and archive password dialogs |
+| `desktop/notifications/` | Application notices (`routing.py`) and transfer outcome delivery |
+| `desktop/pages/` | Core pages: Workspaces, Servers, Settings, Features and Debug |
+| `desktop/settings/` | The sections of the Settings page |
+
+`desktop/shell/main_window.py:CORE_TABS` mounts the core pages.
+`desktop/shell/launch_catalog.py:LaunchCatalog` projects enabled
+`PageContribution` declarations into `desktop/shell/landing.py` and
+`desktop/shell/sidebar.py:DestinationRail`. For a contributed label, search for its
 declaration in the feature and follow the lazy factory. Keep the reserved
 `DestinationRail.tools_menu` and its Misc icon for future nested destinations. The same page can be
 shown in a standalone window; the chooser and rail are shell presentation.
 
 | Visible label or entry point | Current owner and next edit point | Desktop check |
 | --- | --- | --- |
-| Home, File Browser | `desktop/{landing,sidebar,file_browser}.py`; core entries in `LaunchCatalog.CORE` | `test_main_window_navigation.py`, `test_file_browser_window.py` |
-| Workspaces → Sources, Info, Actions; Bulk Rename | `desktop/pages/{folders,workspace_panes,folder_controller}.py` mount provider and action contributions; `desktop/folder_actions.py` owns the workflow host and `desktop/bulk_rename/` owns the rename UI | `test_folder_sources_ui.py`, `test_main_window_navigation.py` |
-| New / Open Document, Read & edit, Open Documents | `desktop/landing.py:DocumentChooser` and the rail use `catalog.py:document_launchers` (built-in Markdown and registered `DocumentLauncherContribution` entries). `desktop/documents.py` owns retained docks; the selected feature owns the document and its controls | `test_document_launchers.py`, `test_document_hosting.py` |
+| Home, File Browser | `desktop/shell/{landing,sidebar}.py`, `desktop/browser/file_browser.py`; core entries in `LaunchCatalog.CORE` | `test_main_window_navigation.py`, `test_file_browser_window.py` |
+| Workspaces → Sources, Info, Actions; Bulk Rename | `desktop/pages/{folders,workspace_panes,folder_controller}.py` mount provider and action contributions; `desktop/browser/folder_actions.py` owns the workflow host and `desktop/bulk_rename/` owns the rename UI | `test_folder_sources_ui.py`, `test_main_window_navigation.py` |
+| New / Open Document, Read & edit, Open Documents | `desktop/shell/landing.py:DocumentChooser` and the rail use `catalog.py:document_launchers` (built-in Markdown and registered `DocumentLauncherContribution` entries). `desktop/documents/workspace.py` owns retained docks; the selected feature owns the document and its controls | `test_document_launchers.py`, `test_document_hosting.py` |
 | Settings sidebar groups: General (Appearance, Workspaces, Reader history, File indexing, Privacy & Security), Accounts & connections (Cloud credentials, Servers, reMarkable; shown with rclone/Notebooks), Features (a checkable row per feature) and Advanced (Feature overrides, Configuration, Open-source licenses) | `desktop/pages/settings.py:SettingsPage` → `desktop/settings/{appearance,configuration,feature_settings,accounts}.py`. Sidebar checkboxes call `registry.set_feature_enabled` (or `set_feature_default` in software scope). `desktop/pages/features.py` owns Feature overrides; settings sibling modules own the other built-in panels. A registered `SettingsContribution` owns its feature widget and scope | `test_settings_page.py` |
-| Logistics → Tool Settings; Help / Guides | `desktop/header_menus.py` routes to `SettingsPage.show_feature` or `desktop/help_guides.py:open_guide` | `test_settings_page.py`, `test_documentation_viewer.py` |
+| Logistics → Tool Settings; Help / Guides | `desktop/shell/header_menus.py` routes to `SettingsPage.show_feature` or `desktop/shell/help_guides.py:open_guide` | `test_settings_page.py`, `test_documentation_viewer.py` |
 | IDE, Links, Smart Home | `features/{ide,links,smart_home}/ui/page.py`; each declares its page in `declaration.py` | `test_ide.py`, `test_smart_home.py`, `test_main_window_navigation.py` |
 | Git; Git preferences | `features/git/declaration.py:declare` → `ui/page.py:GitPage` or `ui/application_settings.py:GitPreferencesPanel` | `test_git_ui_actions.py`, `test_git_preferences.py` |
 | Blender → Settings → Presets | `features/blender/settings.py:BlenderSettings` mounts `ui/page.py:BlenderPage` in settings mode; `ui/addon_panels.py` presents preset add-ons and `addons/ui/page.py` owns the Addon Library | `test_blender_page.py`, `test_blender_settings.py` |
@@ -240,4 +251,4 @@ Browsing a child keeps Actions scoped to the selected workspace root.
 
 Shared Qt initialization owns hover recovery. `services.seasonal.snow_enabled`
 owns the December 15–January 2 season and high-contrast exclusion.
-`desktop.snow.SnowOverlay` stops drawing for inactive/minimized windows.
+`desktop.shell.snow.SnowOverlay` stops drawing for inactive/minimized windows.

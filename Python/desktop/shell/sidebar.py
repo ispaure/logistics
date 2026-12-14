@@ -13,7 +13,7 @@ from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance import spacing
 from commonUtils.ui.appearance.icons import set_painted_icon
-from .navigation.catalog import rail_entries
+from .launch_catalog import rail_entries
 
 
 class DestinationIcon(qt.QIconEngine):
@@ -466,12 +466,12 @@ class DestinationRail(qt.QWidget):
         self.document_tree.setFocus()
 
     def _refresh_editors(self, catalog=None):
-        from .navigation.catalog import document_launchers
+        from .launch_catalog import document_launchers
         self.launchers = catalog.documents if catalog is not None else document_launchers()
 
     def _launch_editor(self, key, *, new=False):
         self.document_overlay.hide()
-        from .navigation.catalog import launch_document
+        from .launch_catalog import launch_document
         launch_document(self.launchers, key, self.documents, new=new)
         self._populate_document_tree()
 

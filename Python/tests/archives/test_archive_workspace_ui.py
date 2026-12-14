@@ -106,7 +106,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.page.open_archive(encrypted)
         self.wait()
         with patch('features.archives.ui.session.ask_password', return_value=None), \
-             patch('desktop.notifications.notify') as notification:
+             patch('desktop.notifications.routing.notify') as notification:
             self.page.test()
             self.wait()
         notification.assert_called_once()

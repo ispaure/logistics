@@ -14,7 +14,7 @@ from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
 from ui_toolkit.qt.prompts import show_error
 from commonUtils.ui.document_host import register_document_host
-from desktop.documents import DocumentsPage
+from desktop.documents.workspace import DocumentsPage
 
 
 def library_identity(provider, root):
@@ -61,7 +61,7 @@ class NotesLibraryPage(DocumentsPage):
         from features.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
-        from desktop.document_catalog import reopen
+        from desktop.documents.catalog import reopen
         with self.creation_scope(workspace):
             return reopen(row, self.window())
 

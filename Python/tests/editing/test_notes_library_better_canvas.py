@@ -513,7 +513,7 @@ class StandaloneTests(QtTestCase):
             window.close()
 
     def test_desktop_dispatch_routes_structured_documents(self):
-        from desktop import document_catalog
+        from desktop.documents import catalog as document_catalog
         with patch("features.notes_library.ui.standalone_document.open_standalone_document",
                    return_value="window") as opened, \
                 patch("features.application.registry.is_feature_enabled", return_value=True):

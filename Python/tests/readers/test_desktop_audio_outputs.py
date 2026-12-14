@@ -17,7 +17,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.readers.read_aloud import ReadAloud
-from desktop.speech_outputs import monitor_private_speech
+from desktop.shell.speech_outputs import monitor_private_speech
 from features.lm.ui.answer_speech import AnswerSpeech
 from features.video.ui.lifecycle import DesktopLifecycle
 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
@@ -86,7 +86,7 @@ class DesktopAudioOutputTests(QtTestCase):
         answer, answer_engine = self.start(self.window, AnswerSpeech)
         token = answer.token
         self.devices.visible.clear()  # Qt can briefly retain the old default ID.
-        with patch('desktop.speech_outputs.session_contexts', return_value=('fixture.session',)):
+        with patch('desktop.shell.speech_outputs.session_contexts', return_value=('fixture.session',)):
             self.devices.audioOutputsChanged.emit()
         self.assertEqual((reader.state, answer.state), ('stopped', 'stopped'))
         reader.resume()

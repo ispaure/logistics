@@ -15,7 +15,7 @@ from pathlib import Path
 def feature_guide(owner):
     """Open built-in guides in the root wiki; preserve external feature help."""
     owner = Path(owner)
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     if owner.parent == root / 'Python/features' and not owner.is_symlink():
         guide = root / 'docs/features' / owner.name / 'user/user.md'
     elif owner == root / 'Python/desktop/bulk_rename':

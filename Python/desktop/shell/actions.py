@@ -13,7 +13,7 @@ from collections.abc import Callable
 
 from commonUtils import ui
 from features.contributions import DebugActionContribution, UIAction
-from desktop import workflows
+from desktop.shell import workflows
 
 
 def execute_action(

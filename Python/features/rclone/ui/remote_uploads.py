@@ -154,7 +154,7 @@ class RemoteUploads(qt.QObject):
                 return self._done('Nothing to upload.')
             self.operation.start(self._upload(paths, folder, replace), message='Uploading…')
             if native:
-                from desktop.browser_transfer_view import present_browser_transfer
+                from desktop.browser.transfer_view import present_browser_transfer
                 present_browser_transfer(self.operation, 'Upload files', provider=self.provider)
             return
         if isinstance(result, UploadResult):

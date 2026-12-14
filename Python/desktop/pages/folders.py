@@ -26,7 +26,7 @@ from desktop.pages.folder_workspaces import SOURCE_NAMES, source_category, works
 from desktop.pages.workspace_panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
 from desktop.pages.workspace_tree import WorkspaceTree
 from ui_toolkit.qt.workspace_visibility import workspace_visibility
-from desktop.actions import execute_action
+from desktop.shell.actions import execute_action
 from services.workflow_host import StateAttribute
 from .folder_controller import FolderController
 
@@ -318,7 +318,7 @@ class FoldersPage(pyside.QWidget):
         selected_source_key = self._source_key(self.source_tabs.currentIndex())
         selected_credential = self.credential_combo.currentData()
         self._sources = sources
-        from desktop.location_context import location_catalog
+        from desktop.browser.location_context import location_catalog
         location_catalog().publish(sources)
         self._remote_sources = workspace_remote_sources(sources)
         self._local_folders = sources.local_folders
@@ -541,7 +541,7 @@ class FoldersPage(pyside.QWidget):
             from features.rclone.ui.remote_browser import RemoteLocation
             location = RemoteLocation(Path(entry.remote_context), entry.remote_name)
         elif getattr(entry.local, 'private', False):
-            from desktop.file_browser import _PrivateBrowserLocation
+            from desktop.browser.file_browser import _PrivateBrowserLocation
             location = _PrivateBrowserLocation(entry.local.connection, entry.local.path)
         elif entry.local is not None:
             location = entry.local.path
@@ -567,7 +567,7 @@ class FoldersPage(pyside.QWidget):
         return view
 
     def _create_browser(self, location, *, package=None):
-        from desktop.file_browser import _browser_view
+        from desktop.browser.file_browser import _browser_view
         from features.rclone.desktop_smb import record_for
         from features.rclone.ui.smb_connection import ServerReconnectView
         from features.rclone.ui.workspace_unlock import unlock_target, WorkspaceUnlockView
@@ -619,7 +619,7 @@ class FoldersPage(pyside.QWidget):
     def _entry_unlock_target(entry):
         from features.rclone.ui.workspace_unlock import unlock_target
         from features.rclone.ui.remote_browser import RemoteLocation
-        from desktop.file_browser import _PrivateBrowserLocation
+        from desktop.browser.file_browser import _PrivateBrowserLocation
         if getattr(entry.local, 'private', False):
             return unlock_target(_PrivateBrowserLocation(entry.local.connection, entry.local.path))
         if entry.remote_source == 'rclone' and entry.remote_context is not None:

@@ -65,8 +65,8 @@ class BrowserMenus(qt.QObject):
         return action
 
     def guide(self):
-        from desktop.help_guides import open_guide
-        open_guide(Path(__file__).resolve().parents[2] / 'docs/user/files-and-documents.md',
+        from desktop.shell.help_guides import open_guide
+        open_guide(Path(__file__).resolve().parents[3] / 'docs/user/files-and-documents.md',
                       parent=self.view.window(), detached=True, allow_new_tabs=False)
 
     def workspace(self):
@@ -114,7 +114,7 @@ class BrowserMenus(qt.QObject):
         self.pause.setText('Resume Indexing' if self.browser._index_paused else 'Pause Indexing')
         self.selection.setEnabled(bool(self.browser.selected_objects()))
         from commonUtils.ui.file_browser.file_actions import clipboard_files
-        from .browser_moves import PrivateMoveMime
+        from .moves import PrivateMoveMime
         selected = self.browser.selected_objects()
         idle = not self.browser.file_actions.busy and not self.view.move_actions.busy and not self.browser.stopping
         self.copy.setEnabled(bool(selected) and not self.browser.stopping)

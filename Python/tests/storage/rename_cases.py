@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.catalog import DocumentCatalog
-from desktop.document_catalog import source_reference
+from desktop.documents.catalog import source_reference
 from features.rclone import executable
 from tests.local_crypt_fixture import crypt_fixture
 
@@ -29,7 +29,7 @@ from tests.local_crypt_fixture import crypt_fixture
 class RenameCase(QtTestCase):
     def exercise_renames(self, root, *, fixture=None, notes=False):
         root = root.resolve()
-        from desktop.file_browser import BrowserView
+        from desktop.browser.file_browser import BrowserView
         from features.notes_library.ui.notes_library import NotesLibraryWindow
         from features.rclone.localcrypt.ui.views import CryptBrowserView
         from features.rclone.localcrypt.backend import CryptResources
@@ -42,7 +42,7 @@ class RenameCase(QtTestCase):
         for recent, store in stores.items():
             store.remember(source, 'Private note.md', opener, favourite=not recent, cipher=cipher)
         factory = (lambda: CryptResources(fixture.item, binary=provider.binary)) if fixture else lambda: LocalFiles(root)
-        with patch('desktop.document_catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
+        with patch('desktop.documents.catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
                 patch('features.application.registry.get_browser_extensions', return_value=[]), \
                 (patch('features.rclone.executable.get_rclone_path', return_value=provider.binary) if fixture else nullcontext()):
             view = (NotesLibraryWindow(factory, 'Rename test') if notes else

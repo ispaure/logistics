@@ -46,7 +46,7 @@ def main():
             from commonUtils.ui.appearance.styling import apply_styling
             from features.settings import initialize_settings
             from features.application import registry
-            from desktop import main_window
+            from desktop.shell import main_window
             phase('create QApplication')
             app = qt.initialize_q_app()
             phase('initialize isolated settings and styling')

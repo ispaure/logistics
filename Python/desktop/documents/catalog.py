@@ -54,7 +54,7 @@ def source_reference(path, provider=None):
 
 
 def reference(window):
-    from .location_context import document_location
+    from ..browser.location_context import document_location
     path, provider = document_location(window)
     if not path:
         raise ValueError('Save or open a file before adding it to favourites.')
@@ -139,7 +139,7 @@ def install_favourite_menu(window):
     menu = next((action.menu() for action in bar.actions()
                  if action.menu() is not None and action.text().replace('&', '') == 'File'), None)
     if menu is None:
-        from .location_context import document_location
+        from ..browser.location_context import document_location
         if not getattr(window, 'document_editor_id', None) and not document_location(window)[0]:
             return None
         menu = qt.QMenu('File', bar)

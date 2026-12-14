@@ -223,7 +223,7 @@ class BrowserLocationRow(qt.QWidget):
 def install_browser_location(browser, provider=None):
     if provider is not None and hasattr(browser, 'renamed'):
         def relocated(source, destination):
-            from desktop.document_catalog import relocate
+            from desktop.documents.catalog import relocate
             try:
                 relocate(provider, source, destination)
             except (OSError, ValueError, PermissionError):

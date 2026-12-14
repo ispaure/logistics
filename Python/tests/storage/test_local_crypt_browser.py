@@ -74,7 +74,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
 
     def test_browser_move_verifies_localcrypt_and_preserves_source_on_locked_destination(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from desktop.browser_moves import MoveSource, move_selection
+        from desktop.browser.moves import MoveSource, move_selection
         from features.rclone import session
 
         with self.temporary_directory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
@@ -82,7 +82,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
             source.write_bytes(b'Generated LocalCrypt move fixture')
             state = f.root / 'state'
             state.mkdir()
-            with patch('desktop.document_catalog.cache_directory', return_value=state):
+            with patch('desktop.documents.catalog.cache_directory', return_value=state):
                 result = move_selection((MoveSource.local(source),), f.provider, '', state,
                                         cancelled=lambda: False, report=lambda *args: None)
                 self.assertEqual(len(result.completed), 1, result.issues)
@@ -114,7 +114,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.assertIn('locked', '\n'.join(result.issues).lower())
 
     def test_regular_browser_routes_navigation_and_reuses_private_tab(self):
-        from desktop.file_browser import FileBrowserPage, _browser_view, _new_browser_tab, _crypt_location
+        from desktop.browser.file_browser import FileBrowserPage, _browser_view, _new_browser_tab, _crypt_location
         from features.rclone.localcrypt.ui.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.application.registry.get_browser_extensions', return_value=[]), \
@@ -131,8 +131,8 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.assertEqual(private.file_browser.tree.topLevelItemCount(), 5)
                 self.assertIn('note.md', [private.file_browser.tree.topLevelItem(i).text(0) for i in range(5)])
                 self.assertEqual(browser.navigation.directory, f.root)
-                with patch('desktop.file_browser.time.monotonic', return_value=123), \
-                     patch('desktop.file_browser._crypt_location', return_value=(f.item, True)) as resolve, \
+                with patch('desktop.browser.file_browser.time.monotonic', return_value=123), \
+                     patch('desktop.browser.file_browser._crypt_location', return_value=(f.item, True)) as resolve, \
                      patch.object(copy_mapping, 'storage_root', return_value=f.item.root) as root_lookup:
                     for _ in range(1000):
                         self.assertTrue(original._directory_boundary(f.item.data))
@@ -192,9 +192,9 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 page.close()
 
     def test_session_only_private_tab_drags_to_and_from_regular_tabs_and_ignores_its_own_folder(self):
-        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
-        from desktop.browser_moves import MoveSource, PrivateMoveMime
-        from desktop.file_browser import FileBrowserPage, _PrivateBrowserLocation
+        from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
+        from desktop.browser.moves import MoveSource, PrivateMoveMime
+        from desktop.browser.file_browser import FileBrowserPage, _PrivateBrowserLocation
         from features.rclone.localcrypt.ui.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.application.registry.get_browser_extensions', return_value=[]), \
@@ -252,7 +252,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.wait(lambda: not private.file_browser.busy and not regular.file_browser.busy)
                 for host in (private, regular):
                     host.move_actions.operation.hide()
-                with patch('desktop.browser_moves.BrowserMoves.start') as start:
+                with patch('desktop.browser.moves.BrowserMoves.start') as start:
                     viewport = private.file_browser.views.navigation_views[0].viewport()
                     corner = viewport.rect().bottomRight() - qt.QPoint(2, 2)
                     mime = PrivateMoveMime((MoveSource(private.provider, 'outgoing.txt'),))
@@ -358,7 +358,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
 
     def test_regular_and_private_file_passwords_retry_in_the_same_prompt(self):
         from PySide6.QtTest import QTest
-        from desktop.dialogs.archive_password import ask_password, ValidatedPasswordDialog
+        from desktop.documents.archive_password import ask_password, ValidatedPasswordDialog
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             for source, path in ((None, f.plain / 'encrypted.cbz'), (f.provider, f.item.data / 'encrypted.cbz')):
                 state = {'phase': 0, 'checks': [], 'timeout': time.monotonic() + 10}

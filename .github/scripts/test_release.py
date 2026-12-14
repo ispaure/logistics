@@ -44,7 +44,7 @@ class PackageTests(unittest.TestCase):
                 '.testflight-keys/upload.p8', '.tools/test-devices.json',
                 '.android-beta/signing.json', '.deploy-workspaces/ios/pyproject.toml'))
         public = ['mobile_build/pyproject.toml', 'mobile_build/resources/logistics.png',
-                  'Python/mobile/mobile_sources.json', 'Python/desktop/main_window.py',
+                  'Python/mobile/mobile_sources.json', 'Python/desktop/shell/main_window.py',
                   'Python/tests/fixtures/tmp/example.json', 'tmp_helpers/source.py']
         # Test tracked ignore policy independently of private runtime symlinks
         # in captured manager checkouts. Git refuses pathspecs below symlinks.

@@ -23,7 +23,7 @@ with [your first contribution](../development.md#make-your-first-contribution).
 
 | Task | Start here |
 | --- | --- |
-| Start desktop or change the rail, chooser or tabs | `Python/launch.py`, `Python/desktop/{main_window,sidebar,landing,documents}.py` |
+| Start desktop or change the rail, chooser or tabs | `Python/launch.py`, `Python/desktop/shell/{main_window,sidebar,landing}.py`, `Python/desktop/documents/workspace.py` |
 | Find the owner of a named screen | [Screen map](ui-architecture.md) |
 | Add an action, file type or panel | `Python/features/<id>/`, [feature declarations](features.md) and [browser wiring](file-browser.md) |
 | Change folder sources or document policy | `Python/{models,services}/`, [host services](services.md) |
@@ -40,7 +40,7 @@ declaration and follow the registered handler. If it changes what the host
 shows, start with the corresponding desktop or mobile entry point above.
 For example, the plain text file opened in the
 [first document walkthrough](../setup/getting-started.md) enters through
-`Python/desktop/file_browser.py`. Text Editor's browser declaration lives in
+`Python/desktop/browser/file_browser.py`. Text Editor's browser declaration lives in
 `Python/features/text_editor/declaration.py`; its handler calls the editor
 service under `Python/features/text_editor/ui/`. That service keeps the
 editor available even after the file browser is closed. The

@@ -80,8 +80,8 @@ class DocumentationViewerTests(QtTestCase):
 
     def test_header_menu_browser_and_bulk_help_open_their_real_scopes(self):
         from types import MethodType
-        from desktop.header_menus import HeaderMenus
-        from desktop.browser_menus import BrowserMenus
+        from desktop.shell.header_menus import HeaderMenus
+        from desktop.browser.header_commands import BrowserMenus
         from desktop.bulk_rename import BulkRenameWindow
         host = qt.QMainWindow()
         menu = qt.QMenu(host)
@@ -96,7 +96,7 @@ class DocumentationViewerTests(QtTestCase):
                          for state in states})
         # Verify every route, but render one representative header action.
         # The exhaustive feature-button render sweep remains extended coverage.
-        with patch('desktop.help_guides.open_guide') as open_guide:
+        with patch('desktop.shell.help_guides.open_guide') as open_guide:
             with patch.object(registry, 'get_feature_states', return_value=states):
                 HeaderMenus.update_guides(harness)
             for action in menu.actions():

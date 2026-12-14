@@ -31,7 +31,7 @@ class ApplicationNotifications(NotificationCenter):
         if not notice.native or not self.native_available():
             return
         if self.tray is None:
-            from .sidebar import DestinationIcon
+            from ..shell.sidebar import DestinationIcon
             from commonUtils.ui.appearance.icons import set_painted_icon
             self.tray = qt.QSystemTrayIcon(self)
             set_painted_icon(self.tray, DestinationIcon, 'actions')

@@ -22,7 +22,7 @@ os.environ['COMMONUTILS_STORAGE_ROOT'] = str(workspace / 'isolated')
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from commonUtils.ui import pyside as qt
-from desktop.file_browser import FileBrowserWindow
+from desktop.browser.file_browser import FileBrowserWindow
 from features.application import registry
 
 from commonUtils.ui.file_browser import model as models

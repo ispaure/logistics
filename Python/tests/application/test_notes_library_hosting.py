@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.contributions import RegisteredContribution
-from desktop import main_window
+from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 
 
@@ -27,13 +27,13 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
     def test_notes_library_disabled_at_startup_rejects_saved_reference_before_provider_open(self):
         from commonUtils.ui.document_host import current_document_host
         from features.notes_library.ui.notes_library import open_notes
-        from desktop.document_catalog import reopen
+        from desktop.documents.catalog import reopen
         window = self.window(); window.dlg.show()
         # A disabled-at-startup feature has no constructed destination host.
         with patch.dict(self.app._commonutils_document_hosts, {'notes_library': lambda: None}), patch.object(
                 main_window.registry, 'is_feature_enabled', return_value=False), patch(
                 'features.notes_library.ui.library_workspace.TabbedNotesLibrary') as constructor, patch(
-                'desktop.document_catalog.provider_for') as provider, patch.object(qt.QMessageBox, 'warning') as warning:
+                'desktop.documents.catalog.provider_for') as provider, patch.object(qt.QMessageBox, 'warning') as warning:
             self.assertIsNone(current_document_host(destination='notes_library'))
             factory = Mock()
             with self.assertRaisesRegex(ValueError, 'Enable Notes Library'):
@@ -94,7 +94,7 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
 
     def test_notes_favourite_waits_for_a_busy_retained_library(self):
         from types import SimpleNamespace
-        from desktop.document_catalog import reopen
+        from desktop.documents.catalog import reopen
         class Library(qt.QWidget):
             idle = qt.Signal()
         owner = Library()
@@ -230,7 +230,7 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
         from commonUtils.ui.document_host import close_document
         from features.notes_library import register
         from features.notes_library.ui.notes_library import open_notes
-        from desktop.document_catalog import reopen
+        from desktop.documents.catalog import reopen
         entry = RegisteredContribution('notes_library', 'Notes Library', register().pages[0])
         with TemporaryDirectory() as directory, patch.object(main_window.registry, 'get_pages', return_value=[entry]):
             root = Path(directory); (root / 'note.md').write_text('# Hello')

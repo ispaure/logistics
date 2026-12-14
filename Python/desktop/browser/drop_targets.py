@@ -20,7 +20,7 @@ from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser.drag_drop import MIME, SESSION
 from commonUtils.ui.workspaces.workspace import WorkspaceDock
-from .browser_moves import BrowserMoves, MoveSource, PrivateMoveMime
+from .moves import BrowserMoves, MoveSource, PrivateMoveMime
 from .native_file_drag import (LocalFileDrag, handoff_message, local_drag_paths, native_drop_action,
                                native_session_paths, start_file_drag)
 

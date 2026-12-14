@@ -32,7 +32,7 @@ def ensure_session(config_path, *, package=None, parent=None):
     if package is None:
         qt.QMessageBox.warning(parent, 'Unlock credentials', 'Select and unlock the matching credential ZIP in Settings first.')
         return False
-    from desktop.dialogs.archive_password import ask_validated_password
+    from desktop.documents.archive_password import ask_validated_password
     from features.rclone.desktop_credentials import DesktopCredentialLoad
     values = ask_validated_password(package, 'Unlock the crypt settings and cloud credentials in this ZIP.',
                                     lambda password: service.credentials.prepare_load(DesktopCredentialLoad(package, path), password), parent)
@@ -105,7 +105,7 @@ class CryptBrowserView(qt.QMainWindow):
             ('Edit EPUB metadata…', lambda row: not row['directory'] and Path(row['path']).suffix.lower() == '.epub', self.edit_epub_metadata),))
         self.centralWidget().layout().addWidget(self.file_browser)
         self.centralWidget().layout().addWidget(self.open_operation)
-        from desktop.browser_moves import install_private_browser_moves
+        from desktop.browser.moves import install_private_browser_moves
         self.move_actions = install_private_browser_moves(self, self.centralWidget().layout())
         self._private_view_guard.revoked.connect(self._thumbnail_passwords.clear)
         self._private_view_guard.revoked.connect(self.move_actions.clear_private_cut)
@@ -120,7 +120,7 @@ class CryptBrowserView(qt.QMainWindow):
         self.file_browser.activated.connect(self.open_document)
         self.file_browser.directory_changed.connect(self._folder_loaded)
         self.file_browser.idle.connect(self.idle)
-        from desktop.location_context import install_browser_location
+        from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
         from features.application import registry
         self.notes_offer = None
@@ -139,7 +139,7 @@ class CryptBrowserView(qt.QMainWindow):
         self.folder_sizes.hide()
         file_menu = self.menuBar().addMenu('File')
         file_menu.addAction('Close', self._close_tab, qt.QKeySequence(qt.QKeySequence.StandardKey.Close))
-        from desktop.browser_export import BrowserExport
+        from desktop.browser.export import BrowserExport
         self.browser_export = BrowserExport(self, self.centralWidget().layout(), file_menu)
         edit = self.menuBar().addMenu('Edit')
         edit.addAction('Cut Selected Items', self.move_actions.cut_selected)
@@ -236,7 +236,7 @@ class CryptBrowserView(qt.QMainWindow):
             return ()
 
     def import_item(self, folder=False):
-        from desktop.browser_moves import MoveSource
+        from desktop.browser.moves import MoveSource
         from features.rclone.localcrypt.mapping import for_path, storage_root
         if self.file_browser.operation.busy:
             return
@@ -252,7 +252,7 @@ class CryptBrowserView(qt.QMainWindow):
         self.move_actions.start((MoveSource.local(path),), self.file_browser.navigation.directory)
 
     def move_item(self, path):
-        from desktop.browser_moves import MoveSource
+        from desktop.browser.moves import MoveSource
         selected = choose_destination(self, self.provider, Path(path).name, 'Move')
         if selected is None:
             return
@@ -369,7 +369,7 @@ class CryptBrowserView(qt.QMainWindow):
             if error or result is None:
                 from services.documents.zip_passwords import is_password_error
                 if is_password_error(error):
-                    from desktop.dialogs.archive_password import ask_password
+                    from desktop.documents.archive_password import ask_password
                     password = ask_password(path, error, self, source=self.provider)
                     if password:
                         self.open_document(path, fragment, password=password)

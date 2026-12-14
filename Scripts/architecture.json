@@ -11,39 +11,39 @@
   "host_adapters": [
     [
       "Python/features/lm/ui/page.py",
-      "desktop.notifications"
+      "desktop.notifications.routing"
     ],
     [
       "Python/features/archives/ui/page.py",
-      "desktop.notifications"
+      "desktop.notifications.routing"
     ],
     [
       "Python/features/archives/ui/session.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/blender/ui/layout.py",
-      "desktop.landing"
+      "desktop.shell.landing"
     ],
     [
       "Python/features/blender/ui/page.py",
-      "desktop.landing"
+      "desktop.shell.landing"
     ],
     [
       "Python/features/books/ui/metadata_window.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/books/ui/reader.py",
-      "desktop.notifications"
+      "desktop.notifications.routing"
     ],
     [
       "Python/features/comics/ui/reader_opening.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/comics/ui/browser_services.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/comics/ui/library.py",
@@ -51,87 +51,87 @@
     ],
     [
       "Python/features/comics/ui/metadata_editor.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/comics/ui/reader.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/git/ui/application_settings.py",
-      "desktop.settings"
+      "desktop.settings.window"
     ],
     [
       "Python/features/rclone/localcrypt/ui/views.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/features/rclone/localcrypt/ui/views.py",
-      "desktop.location_context"
+      "desktop.browser.location_context"
     ],
     [
       "Python/features/rclone/localcrypt/ui/views.py",
-      "desktop.browser_moves"
+      "desktop.browser.moves"
     ],
     [
       "Python/features/rclone/localcrypt/ui/views.py",
-      "desktop.browser_export"
+      "desktop.browser.export"
     ],
     [
       "Python/features/rclone/ui/remote_browser.py",
-      "desktop.file_browser"
+      "desktop.browser.file_browser"
     ],
     [
       "Python/features/rclone/ui/remote_browser.py",
-      "desktop.location_context"
+      "desktop.browser.location_context"
     ],
     [
       "Python/features/rclone/ui/remote_browser.py",
-      "desktop.browser_export"
+      "desktop.browser.export"
     ],
     [
       "Python/features/rclone/ui/remote_browser.py",
-      "desktop.browser_drop"
+      "desktop.browser.drop_targets"
     ],
     [
       "Python/features/rclone/ui/remote_uploads.py",
-      "desktop.browser_transfer_view"
+      "desktop.browser.transfer_view"
     ],
     [
       "Python/features/rclone/ui/workspace_unlock.py",
-      "desktop.file_browser"
+      "desktop.browser.file_browser"
     ],
     [
       "Python/features/text_editor/ui/editing.py",
-      "desktop.settings"
+      "desktop.settings.window"
     ],
     [
       "Python/features/notes_library/ui/page.py",
-      "desktop.documents"
+      "desktop.documents.workspace"
     ],
     [
       "Python/features/notes_library/ui/notes_library.py",
-      "desktop.document_catalog"
+      "desktop.documents.catalog"
     ],
     [
       "Python/features/notes_library/ui/landing.py",
-      "desktop.document_catalog"
+      "desktop.documents.catalog"
     ],
     [
       "Python/features/notes_library/ui/landing.py",
-      "desktop.pages"
+      "desktop.pages.workspace_icons"
     ],
     [
       "Python/features/notes_library/ui/landing.py",
-      "desktop.sidebar"
+      "desktop.shell.sidebar"
     ],
     [
       "Python/features/notes_library/ui/page.py",
-      "desktop.document_catalog"
+      "desktop.documents.catalog"
     ],
     [
       "Python/features/notes_library/ui/standalone_document.py",
-      "desktop.document_catalog"
+      "desktop.documents.catalog"
     ]
   ],
   "feature_dependencies": [
@@ -260,7 +260,7 @@
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/editors.py",
-      "desktop.document_catalog"
+      "desktop.documents.catalog"
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/editors.py",
@@ -280,7 +280,7 @@
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/readers.py",
-      "desktop.dialogs"
+      "desktop.documents.archive_password"
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/readers.py",

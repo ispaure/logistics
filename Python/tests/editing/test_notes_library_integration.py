@@ -170,7 +170,7 @@ class NotesLibraryIntegrationTests(QtTestCase):
                 player.show()
                 players.append(player)
                 return player
-            with patch('desktop.document_catalog.open_resource', side_effect=open_player):
+            with patch('desktop.documents.catalog.open_resource', side_effect=open_player):
                 window.open_note('Media/potato.mp4')
             player = players[0]
             self.assertTrue(player.speed_button.isVisible())
@@ -224,7 +224,7 @@ class NotesLibraryIntegrationTests(QtTestCase):
                     lookup.assert_called_once()
                     self.assertEqual(lookup.call_args.args, ('note.md', 'Clip.mp4'))
                     self.assertEqual(list(window.library.image_source('note.md').videos), ['Media/Clip.mp4'])
-                with patch('desktop.document_catalog.open_resource') as opened:
+                with patch('desktop.documents.catalog.open_resource') as opened:
                     window.open_note('Clip.mp4', resolve_link=True)
                     self.wait_for_provider(window)
                     opened.assert_called_once_with(provider, 'Media/Clip.mp4', window)

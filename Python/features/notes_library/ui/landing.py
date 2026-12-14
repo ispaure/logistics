@@ -40,7 +40,7 @@ def recent_libraries(limit=RECENT_LIMIT):
     Encrypted catalogs contribute only while their session is unlocked. Local
     libraries whose folder no longer exists are left out.
     """
-    from desktop.document_catalog import catalog, unlocked_ciphers
+    from desktop.documents.catalog import catalog, unlocked_ciphers
     try:
         rows = catalog(recent=True).entries('recent', ciphers=unlocked_ciphers(), strict=False)
     except (OSError, ValueError, PermissionError):
@@ -133,7 +133,7 @@ class NotesLibraryLanding(qt.QWidget):
 
         glyph = qt.QLabel()
         glyph.setObjectName('notesLandingGlyph')
-        from desktop.sidebar import DestinationIcon
+        from desktop.shell.sidebar import DestinationIcon
         glyph.setPixmap(qt.QIcon(DestinationIcon('notes_library')).pixmap(qt.QSize(36, 36)))
         glyph.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
         glyph.setFixedSize(72, 72)

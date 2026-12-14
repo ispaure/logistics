@@ -1,6 +1,6 @@
 # Desktop startup, navigation and shutdown
 
-Follow `Python/launch.py` into `desktop/main_window.py:MainWindow` to
+Follow `Python/launch.py` into `desktop/shell/main_window.py:MainWindow` to
 trace startup and window ownership. For a particular panel, use the
 [screen map](ui-architecture.md). For save and close decisions in a document
 window, see [document sessions](document-storage.md#independent-text-documents).
@@ -26,7 +26,7 @@ checking the current selection and credential. Explicit refresh rereads sources.
 
 ## Desktop launch and destination projection
 
-`desktop.navigation.catalog.LaunchCatalog` projects core and enabled contributions
+`desktop.shell.launch_catalog.LaunchCatalog` projects core and enabled contributions
 to landing cards, rail targets and document choosers. Full hub shows the rail.
 File Browser, Git (`git.workspace`) and IDE (`ide.workspace`) reuse their pages in
 the per-window rail-free mode. Disabling the active standalone feature returns
@@ -44,7 +44,7 @@ The active workspace supplies `workspace_menu_document` to commonUtils' menu
 router. Test visible menu updates when switching docked tabs on macOS. Detached
 docks are regular native windows with cooperative close. Workflow tabs and
 metadata dialogs retain their own owners. Main-window F11 belongs to
-`desktop.fullscreen.WindowFullscreen`.
+`desktop.shell.fullscreen.WindowFullscreen`.
 
 Check chooser changes with `python3 dev.py test desktop test_document_launchers.py`
 and `python3 dev.py test desktop test_landing_appearance.py`. Expect enabled
@@ -66,7 +66,7 @@ current archive, retain completed items and report per-item failures.
 
 ## Desktop notifications
 
-`desktop.notifications.notification_service()` retains the QApplication's
+`desktop.notifications.routing.notification_service()` retains the QApplication's
 bounded NotificationCenter. Publish a stable ID, source, title, message and
 outcome. Acknowledgement clears unread state. Details actions that refer to a
 widget check that it is still live. Toast/native delivery is optional and
@@ -84,7 +84,7 @@ Keep the macOS launcher compatible with system Bash 3.2.
 ## Application update handoff
 
 `services.updates` owns channels, protected roots and verified staging.
-`desktop.updater.UpdateController` checks on a worker; the landing page offers
+`desktop.shell.updater.UpdateController` checks on a worker; the landing page offers
 the update. A close veto aborts handoff. After Qt exits and indexing stops, the
 copied commonUtils helper revalidates, applies and restarts. Failed preparation
 reports any staging cleanup failure. The helper retains recovery staging after

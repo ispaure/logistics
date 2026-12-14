@@ -24,7 +24,7 @@ from features.rclone.localcrypt import mapping as copy_mapping
 
 class LocalCryptNamingTests(unittest.TestCase):
     def test_browser_recognizes_relocated_copy_and_external_aliases(self):
-        from desktop.file_browser import _crypt_location
+        from desktop.browser.file_browser import _crypt_location
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             item = copy_mapping.Connection(root / 'one.zip', 'Secret', root / 'LocalCrypt')

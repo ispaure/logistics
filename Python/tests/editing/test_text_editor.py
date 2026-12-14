@@ -76,10 +76,10 @@ class TextEditorTests(QtTestCase):
         return path, self.window.current
 
     def test_browser_rename_cannot_recreate_an_old_file_when_saving_an_open_draft(self):
-        from desktop.file_browser import BrowserView
+        from desktop.browser.file_browser import BrowserView
         from services.documents.catalog import DocumentCatalog
         store = DocumentCatalog(self.root / 'rename-catalog')
-        with patch('desktop.document_catalog.catalog', return_value=store), \
+        with patch('desktop.documents.catalog.catalog', return_value=store), \
                 patch('features.application.registry.get_browser_extensions', return_value=[]):
             for folder in (False, True):
                 with self.subTest(folder=folder):
@@ -604,7 +604,7 @@ class TextEditorTests(QtTestCase):
         from features.text_editor.ui.service import EditorService
         from commonUtils.filesystem.files import File
         from commonUtils.formats.markdown.file import MarkdownFile
-        from desktop.file_browser import FileBrowserWindow
+        from desktop.browser.file_browser import FileBrowserWindow
         from features.application import registry
 
         service = self.window.service

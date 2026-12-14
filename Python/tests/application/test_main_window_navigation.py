@@ -20,7 +20,7 @@ from shiboken6 import isValid
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.contributions import PageContribution, RegisteredContribution
-from desktop import main_window
+from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 
 
@@ -121,7 +121,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
             self.assertEqual([a.text() for a in window.dlg.menuBar().actions()], ['Logistics'])
 
     def test_notification_footer_releases_space_when_empty(self):
-        from desktop.notifications import notify
+        from desktop.notifications.routing import notify
         from uuid import uuid4
         window = self.window(); window.dlg.show(); self.app.processEvents()
         self.assertTrue(window.dlg.statusBar().isHidden())
@@ -207,14 +207,14 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         window.dlg.show()
         key = window._launch_key('feature', 'example.page')
         for enabled in (True, False):
-            with patch('desktop.main_window.get_setting', return_value=enabled) as setting:
+            with patch('desktop.shell.main_window.get_setting', return_value=enabled) as setting:
                 window._launch(key)
             self.app.processEvents()
             setting.assert_called_once_with('Menus', 'launch_with_sidebar_bool', True)
             self.assertEqual(window.sidebar.isVisible(), enabled)
             self.assertEqual(window.settings_button.isVisible(), not enabled)
             self.assertIs(window.tabs.currentWidget(), window._feature_pages[('feature', 'example.page')])
-        with patch('desktop.main_window.get_setting', return_value=False):
+        with patch('desktop.shell.main_window.get_setting', return_value=False):
             window._launch('hub')
         self.app.processEvents()
         self.assertTrue(window.sidebar.isVisible())
@@ -291,8 +291,8 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
                         return unsubscribe
                     return subscribe(callback)
 
-                target = {'menus': 'desktop.header_menus.HeaderMenus',
-                          'snow': 'desktop.snow.SnowOverlay'}.get(failure_stage)
+                target = {'menus': 'desktop.shell.header_menus.HeaderMenus',
+                          'snow': 'desktop.shell.snow.SnowOverlay'}.get(failure_stage)
                 fail = patch(target, side_effect=failure) if target else nullcontext()
                 entry = RegisteredContribution('test', 'Test', PageContribution(
                     'Working feature', 'working.page', working))
@@ -337,7 +337,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         with patch.object(main_window, 'CORE_TABS', ((0, 'Working core', working),)), \
                 patch.object(main_window.registry, 'get_pages', return_value=[]), \
                 patch.object(main_window.registry, 'subscribe', side_effect=observe), \
-                patch('desktop.snow.SnowOverlay', side_effect=RuntimeError('snow failed')):
+                patch('desktop.shell.snow.SnowOverlay', side_effect=RuntimeError('snow failed')):
             with self.assertRaisesRegex(RuntimeError, 'snow failed'):
                 main_window.MainWindow()
         self.assertEqual(len(subscriptions), 1)
@@ -346,7 +346,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
     def test_launch_failure_drains_updater_and_blocks_queued_poll_and_close_retries(self):
         window = self.window()
         window.dlg.show()
-        from desktop.updater import UpdateController
+        from desktop.shell.updater import UpdateController
         updater = _PendingWorkerPage(window.dlg)
         updater.owner = window
         updater.progress = Mock(busy=False)
@@ -364,7 +364,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
             finish()
         updater._finish_worker = finish_worker
         with patch.object(window.dlg, 'close', closing), \
-                patch('desktop.updater.updates.choice') as choice:
+                patch('desktop.shell.updater.updates.choice') as choice:
             window._cleanup_failed_startup()
         self.assertTrue(updater.stop_requested)
         self.assertFalse(updater.worker_running)
@@ -622,7 +622,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         import time
         window = self.browser_window()
         self.wait_browser(window.tabs.widget(0))
-        with patch('desktop.main_window.get_setting', return_value=False):
+        with patch('desktop.shell.main_window.get_setting', return_value=False):
             window._launch('browser')
         renamer = window._show_bulk_rename(self.root)
         deadline = time.monotonic() + 8

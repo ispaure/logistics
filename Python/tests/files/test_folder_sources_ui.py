@@ -29,7 +29,7 @@ from features.contributions import (
 )
 from models.folder_entry import FolderEntry
 from models.local_folder import LocalFolder
-from desktop.main_window import MainWindow
+from desktop.shell.main_window import MainWindow
 from desktop.pages.folders import FoldersPage
 from desktop.pages.folder_sources import discover_folder_sources
 from ui_toolkit.qt.workspace_visibility import WorkspaceVisibility, workspace_visibility
@@ -507,7 +507,7 @@ class FolderSourceTests(QtTestCase):
         self.assertFalse(icon_item.icon(0).isNull())
         self.assertEqual(icon_item.data(0, qt.Qt.ItemDataRole.AccessibleDescriptionRole), 'Encrypted Copy, locked')
         page.folder_tree.setCurrentItem(icon_item)
-        from desktop.file_browser import _PrivateBrowserLocation
+        from desktop.browser.file_browser import _PrivateBrowserLocation
         self.assertEqual(self.browser_factory.call_args.args, (_PrivateBrowserLocation(connection, cipher),))
         page.source_tabs.setCurrentIndex(self.tab(page, 'Cloud'))
         self.wait(page)
@@ -781,7 +781,7 @@ class FolderSourceTests(QtTestCase):
         page._folder_features = [RegisteredContribution('test', 'Test', FolderFeatureContribution(
             'Test', available, get_actions=lambda entry: [], supports_private_folders=True))]
         with patch('features.application.registry.get_folder_features', return_value=page._folder_features), patch(
-                'desktop.file_browser._browser_view', return_value=opened) as factory, patch(
+                'desktop.browser.file_browser._browser_view', return_value=opened) as factory, patch(
                 'features.rclone.localcrypt.ui.views.ensure_session', side_effect=AssertionError('Popup requested')), patch(
                 'features.rclone.session.read_package', side_effect=[ValueError('bad password'), {'Private': {'type': 'crypt'}}]):
             self.select_first(page)
@@ -837,7 +837,7 @@ class FolderSourceTests(QtTestCase):
             get_actions=lambda entry: [UIAction('Fixture action', callback=lambda: None)],
             supports_private_folders=True)
         with patch('features.application.registry.get_folder_features', return_value=[RegisteredContribution('test', 'Test', tool)]), patch(
-                'desktop.file_browser._browser_view', side_effect=OSError('synthetic browser failure')), patch(
+                'desktop.browser.file_browser._browser_view', side_effect=OSError('synthetic browser failure')), patch(
                 'features.rclone.session.read_package', return_value={name: {'type': 'crypt'} for name in ('One', 'Two')}):
             page = self.page()
             page.show()

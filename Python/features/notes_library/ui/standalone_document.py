@@ -66,7 +66,7 @@ class StandaloneDocumentWindow(qt.QMainWindow):
         return not self.closing
 
     def open_note(self, path, fragment="", **kwargs):
-        from desktop.document_catalog import open_resource
+        from desktop.documents.catalog import open_resource
         open_resource(self.library.provider, path, self)
 
     def closeEvent(self, event):

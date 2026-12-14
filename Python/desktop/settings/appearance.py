@@ -20,7 +20,7 @@ class AppearanceSettingsPanel(ConfigurationPanel):
 
     def __init__(self, parent=None, *, layered=False, scope='application'):
         super().__init__([settings_path()], parent, layered=layered, scope=scope, scoped=not layered)
-        from desktop.snow import CONFIG, FIELD
+        from desktop.shell.snow import CONFIG, FIELD
         self._snow_store = settings_store(CONFIG)
         self.snow_choice = qt.QCheckBox('Seasonal snow')
         self.snow_choice.setToolTip('Snow from December 15 through January 2, inclusive. Disabled in high-contrast mode. Saved immediately.')

@@ -57,14 +57,14 @@ class PrivateMoveMime(qt.QMimeData):
 
 
 def install_private_browser_moves(host, layout):
-    from .browser_drop import BrowserDropTargets
+    from .drop_targets import BrowserDropTargets
 
     BrowserDropTargets.instance()
     return BrowserMoves(host, layout)
 
 
 def move_selection(sources, destination, folder, state_root, *, cancelled, report, name_override=None):
-    from desktop.document_catalog import relocate_reference, source_reference
+    from desktop.documents.catalog import relocate_reference, source_reference
     from services.documents.progress import prepare_local_progress_move
     from services.documents.progress_identity import ordinary_local_provider
 
@@ -136,7 +136,7 @@ def move_selection(sources, destination, folder, state_root, *, cancelled, repor
 
 
 def copy_selection(sources, destination, folder, *, cancelled, report):
-    from .browser_copy import copy_item
+    from .copy_items import copy_item
 
     completed, issues = [], []
     paths = {item.physical for item in sources}
@@ -281,7 +281,7 @@ class BrowserMoves(qt.QObject):
             self._release()
             raise
         if native:
-            from .browser_transfer_view import present_browser_transfer
+            from .transfer_view import present_browser_transfer
             present_browser_transfer(self.operation, 'Copy files' if copy else 'Move files', provider=provider)
         return True
 

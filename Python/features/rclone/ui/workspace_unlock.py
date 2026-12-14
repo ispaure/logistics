@@ -21,7 +21,7 @@ from features.rclone.credential_loading import CredentialContext
 
 
 def unlock_target(location, *, package=None):
-    from desktop.file_browser import _PrivateBrowserLocation
+    from desktop.browser.file_browser import _PrivateBrowserLocation
     from features.rclone.ui.remote_browser import RemoteLocation
     if isinstance(location, _PrivateBrowserLocation):
         config, package = Path(location.item.context), Path(location.item.package)

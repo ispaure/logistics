@@ -17,11 +17,11 @@ from features.application import registry
 from desktop.pages.debug import DebugPage
 from desktop.pages.folders import FoldersPage
 from desktop.pages.settings import SettingsPage
-from desktop.file_browser import FileBrowserPage
-from desktop.documents import DocumentsPage, register_document_host
-from desktop.sidebar import DestinationRail
-from desktop.landing import LandingPage, LaunchSurface
-from desktop.folder_actions import FolderActionsPage
+from desktop.browser.file_browser import FileBrowserPage
+from desktop.documents.workspace import DocumentsPage, register_document_host
+from desktop.shell.sidebar import DestinationRail
+from desktop.shell.landing import LandingPage, LaunchSurface
+from desktop.browser.folder_actions import FolderActionsPage
 from commonUtils.ui.tasks.process_host import register_process_host
 
 
@@ -125,7 +125,7 @@ class MainWindow(pyside.Window):
             register_document_host(self.actions, destination='workspace-actions')
             from desktop.bulk_rename import register_bulk_rename_host
             register_bulk_rename_host(self._show_bulk_rename)
-            from .notifications import notification_service, Toast
+            from ..notifications.routing import notification_service, Toast
             self.toast = Toast(notification_service(), self.dlg, queue=True,
                 accepts=lambda notice: notice.source != 'transfer' or not notice.native)
             self.dlg.statusBar().addWidget(self.toast, 1)
@@ -214,13 +214,13 @@ class MainWindow(pyside.Window):
 
     @staticmethod
     def _launch_key(feature, page_id):
-        from .navigation.catalog import launch_key
+        from .launch_catalog import launch_key
         return launch_key(feature, page_id)
 
     def _launch_catalog(self, *, refresh=False):
         if not refresh and hasattr(self, 'launch_catalog'):
             return self.launch_catalog
-        from .navigation.catalog import LaunchCatalog
+        from .launch_catalog import LaunchCatalog
         catalog = LaunchCatalog(core_types={'browser': FileBrowserPage, 'folders': FoldersPage,
                                             'settings': SettingsPage, 'debug': DebugPage})
         self.launch_catalog = catalog.snapshot(self._core_pages, self._feature_pages,
@@ -276,7 +276,7 @@ class MainWindow(pyside.Window):
             self.tabs.setCurrentWidget(settings)
 
     def _launch_document(self, key, new=False):
-        from .navigation.catalog import launch_document
+        from .launch_catalog import launch_document
         # Successful openers reveal the existing document host. Cancellation
         # preserves the current chooser and standalone/hub presentation.
         return launch_document(self._launch_catalog().documents, key, self.documents, new=new)

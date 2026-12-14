@@ -12,7 +12,7 @@ __status__ = "Production"
 from unittest.mock import Mock, patch
 from commonUtils.ui import pyside as qt
 from features.contributions import PageContribution, RegisteredContribution
-from desktop import main_window
+from desktop.shell import main_window
 
 
 class MainWindowFixture:
@@ -60,7 +60,7 @@ class MainWindowFixture:
 
     def browser_window(self, extensions=()):
         from pathlib import Path
-        from desktop.file_browser import FileBrowserPage
+        from desktop.browser.file_browser import FileBrowserPage
         self._window_contributions = ()
         self._browser_extensions = extensions
         self.temporary = self.temporary_directory()
