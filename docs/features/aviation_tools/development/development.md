@@ -17,6 +17,6 @@ reference (about 60.04046 NM), invalid input and retry without needing a service
 python3 dev.py test desktop --exact-file Python/tests/integrations/test_aviation_tools.py
 ```
 
-`mathUtils/flightUtils.py` owns navigation and wind math. The KIAS chart interpolates flaps-up data and rejects out-of-chart speeds. KTAS → KIAS supports 2,000 ft. The cruise chart selects the closest altitude, adjusts temperature by 2 °C per 1,000 ft, then looks up the closest chart temperature and RPM. Missing combinations fail. These are historical data and approximations.
+`navigation/flight.py` owns navigation and wind math (`navigation/vectors.py` and `navigation/weather.py` hold the vector and ISA temperature helpers). `airports/catalog.py` reads the airport list, and `aircraft/fleet.py` with `aircraft/cruise_performance.py` and `aircraft/airspeed_calibration.py` reads the aircraft charts. The KIAS chart interpolates flaps-up data and rejects out-of-chart speeds. KTAS → KIAS supports 2,000 ft. The cruise chart selects the closest altitude, adjusts temperature by 2 °C per 1,000 ft, then looks up the closest chart temperature and RPM. Missing combinations fail. These are historical data and approximations.
 
-Import `DatasetBrowser` from `ui.dataset_browser`. Its old `ui.page` import warns and still resolves. CSV resources use package-relative paths. See the [desktop controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
+Import `DatasetBrowser` from `desktop.dataset_browser`. Its old `desktop.page` import warns and still resolves. The CSV datasets live in `datasets/`, located through `datasets.DATA_DIR`. See the [desktop controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).

@@ -9,7 +9,7 @@ __status__ = "Production"
 
 import math
 from commonUtils.runtime.diagnostics import log, Severity
-from features.aviation_tools.mathUtils.mathStuff import (Vector2D, calculate_net_vector_2d_direction, calculate_net_vector2d_magnitude, invert_direction)
+from features.aviation_tools.navigation.vectors import (Vector2D, calculate_net_vector_2d_direction, calculate_net_vector2d_magnitude, invert_direction)
 
 
 class Coordinate:

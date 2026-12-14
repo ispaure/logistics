@@ -23,10 +23,10 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from feature_registry.application import registry
 from features import aviation_tools
-from features.aviation_tools.location import locationUtils
-from features.aviation_tools.plane import planeUtils
-from features.aviation_tools.mathUtils import flightUtils
-from features.aviation_tools.resources import DATA_DIR
+from features.aviation_tools.airports import catalog as airport_catalog
+from features.aviation_tools.aircraft import fleet
+from features.aviation_tools.navigation import flight
+from features.aviation_tools.datasets import DATA_DIR
 from features.aviation_tools.desktop.dataset_browser import DatasetBrowser
 from features.aviation_tools.desktop.page import AviationToolsPage, Calculator
 from desktop.shell import main_window
@@ -99,7 +99,7 @@ class AviationToolsTests(QtTestCase):
         calibration.run()
         self.assertIn('outside', calibration.result.text())
         with self.assertRaises(ValueError):
-            flightUtils.magnetic_course(30, flightUtils.MagneticDeviation(10, 'invalid'))
+            flight.magnetic_course(30, flight.MagneticDeviation(10, 'invalid'))
 
     def test_legacy_dataset_browser_import_returns_the_same_widget_class(self):
         with self.assertWarnsRegex(
@@ -112,11 +112,11 @@ class AviationToolsTests(QtTestCase):
             original = Path.cwd()
             try:
                 os.chdir(directory)
-                airports = locationUtils.get_airport_dict()
+                airports = airport_catalog.get_airport_dict()
                 self.assertIn('CSU3', {airport.iata for airport in airports.values()})
                 self.assertTrue(all(airport.name and airport.iata for airport in airports.values()))
-                self.assertIn('C-GUCH', planeUtils.get_aircraft_dict())
-                aircraft = planeUtils.Aircraft('c-guch')
+                self.assertIn('C-GUCH', fleet.get_aircraft_dict())
+                aircraft = fleet.Aircraft('c-guch')
                 self.assertEqual(aircraft.model.model, 'C172N')
                 self.assertGreater(aircraft.model.airspeed_calibration_chart.get_kcas(107), 0)
                 page = self.page()
@@ -132,9 +132,9 @@ class AviationToolsTests(QtTestCase):
             finally:
                 os.chdir(original)
         with self.assertRaisesRegex(ValueError, 'Unknown aircraft'):
-            planeUtils.Aircraft('../outside')
+            fleet.Aircraft('../outside')
         with self.assertRaisesRegex(ValueError, 'Unknown airport'):
-            locationUtils.get_airport_from_iata('unknown')
+            airport_catalog.get_airport_from_iata('unknown')
 
     def test_popup_buttons_reuse_windows_and_preserve_inputs(self):
         page = self.page()
@@ -158,9 +158,9 @@ class AviationToolsTests(QtTestCase):
 
 class AviationCalculationTests(unittest.TestCase):
     def test_reference_outputs(self):
-        a = flightUtils.Coordinate(0, 0)
-        b = flightUtils.Coordinate(0, 1)
-        self.assertAlmostEqual(flightUtils.distance_from_coords(a, b), 60.04046, places=4)
-        self.assertAlmostEqual(flightUtils.true_course_from_coords(a, b), 90)
-        self.assertAlmostEqual(flightUtils.ground_speed(0, 100, 0, 10), 90)
-        self.assertAlmostEqual(flightUtils.ktas_to_kias(111, 2000), 108.30324, places=4)
+        a = flight.Coordinate(0, 0)
+        b = flight.Coordinate(0, 1)
+        self.assertAlmostEqual(flight.distance_from_coords(a, b), 60.04046, places=4)
+        self.assertAlmostEqual(flight.true_course_from_coords(a, b), 90)
+        self.assertAlmostEqual(flight.ground_speed(0, 100, 0, 10), 90)
+        self.assertAlmostEqual(flight.ktas_to_kias(111, 2000), 108.30324, places=4)

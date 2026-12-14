@@ -11,10 +11,10 @@ from typing import *
 from pathlib import Path
 from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
-from features.aviation_tools.resources import DATA_DIR
+from features.aviation_tools.datasets import DATA_DIR
 from commonUtils.runtime.diagnostics import log, Severity
-from features.aviation_tools.plane import planeCruisePerformance
-from features.aviation_tools.plane import planeAirspeedCalibration
+from features.aviation_tools.aircraft import cruise_performance
+from features.aviation_tools.aircraft import airspeed_calibration
 
 
 class Aircraft:
@@ -59,9 +59,9 @@ class Airplane:
         if model not in {path.name for path in (DATA_DIR / 'airplane').iterdir() if path.is_dir()}:
             raise ValueError(f'Unknown airplane model: {model}')
         self.cfg_folder = self.get_cfg_folder()
-        self.cruise_performance_chart: Union[None, planeCruisePerformance.CruisePerformanceChart] = None
+        self.cruise_performance_chart: Union[None, cruise_performance.CruisePerformanceChart] = None
         self.set_cruise_performance_chart()
-        self.airspeed_calibration_chart: Union[None, planeAirspeedCalibration.AirspeedCalibrationChart] = None
+        self.airspeed_calibration_chart: Union[None, airspeed_calibration.AirspeedCalibrationChart] = None
         self.set_airspeed_calibration_chart()
 
     def get_cfg_folder(self):
@@ -69,11 +69,11 @@ class Airplane:
 
     def set_cruise_performance_chart(self):
         cruise_perf_chart_path = Path(self.cfg_folder, 'cruise_performance_chart.csv')
-        self.cruise_performance_chart = planeCruisePerformance.CruisePerformanceChart(cruise_perf_chart_path)
+        self.cruise_performance_chart = cruise_performance.CruisePerformanceChart(cruise_perf_chart_path)
 
     def set_airspeed_calibration_chart(self):
         airspeed_chart_path = Path(self.cfg_folder, 'airspeed_calibration_normal_static_source.csv')
-        self.airspeed_calibration_chart = planeAirspeedCalibration.AirspeedCalibrationChart(airspeed_chart_path)
+        self.airspeed_calibration_chart = airspeed_calibration.AirspeedCalibrationChart(airspeed_chart_path)
 
 
 def get_aircraft_dict() -> Dict[str, Aircraft]:

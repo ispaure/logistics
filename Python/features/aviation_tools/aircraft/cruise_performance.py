@@ -10,8 +10,8 @@ __status__ = "Production"
 from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
 from commonUtils.runtime.diagnostics import log, Severity
-from features.aviation_tools.mathUtils import weatherUtils
-from features.aviation_tools.mathUtils import mathStuff
+from features.aviation_tools.navigation import weather
+from features.aviation_tools.navigation import vectors
 
 
 class CruisePerformanceChartEntry:
@@ -54,7 +54,7 @@ class CruisePerformanceChart:
                 continue
 
             # Get the chart's temperature reading and convert to Celsius
-            temp = weatherUtils.convert_isa_str_to_temp(row.get_cell(2).txt)
+            temp = weather.convert_isa_str_to_temp(row.get_cell(2).txt)
 
             # Create Cruise Performance Chart Entry
             entry_cls = CruisePerformanceChartEntry(pressure_altitude=float(row.get_cell(0).txt),
@@ -72,7 +72,7 @@ class CruisePerformanceChart:
         true_air_speed = row.get_cell(4).txt
         cons_gallons_per_hour = row.get_cell(5).txt
         # Make sure values that will be output are digits
-        if mathStuff.is_number(percent_bhp) and mathStuff.is_number(true_air_speed) and mathStuff.is_number(cons_gallons_per_hour):
+        if vectors.is_number(percent_bhp) and vectors.is_number(true_air_speed) and vectors.is_number(cons_gallons_per_hour):
             return True
         else:
             return False
@@ -94,7 +94,7 @@ class CruisePerformanceChart:
             closest_pressure_altitude = min(pressure_altitude_lst, key=lambda x: abs(x - pressure_altitude))
             log(Severity.DEBUG, 'Aviation', f'Closest Pressure Altitude: {closest_pressure_altitude}')
             # Temperature
-            temp_at_altitude = weatherUtils.get_temperature_at_altitude(ground_temp, closest_pressure_altitude)
+            temp_at_altitude = weather.get_temperature_at_altitude(ground_temp, closest_pressure_altitude)
             temp_lst = self.get_entry_temperature_lst()
             closest_temp = min(temp_lst, key=lambda x: abs(x-temp_at_altitude))
             log(Severity.DEBUG, 'Aviation', f'Closest Ground Temperature: {closest_temp}')

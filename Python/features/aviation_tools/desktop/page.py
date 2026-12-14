@@ -16,10 +16,10 @@ from PySide6.QtWidgets import (
     QLabel, QDialog, QGridLayout,
 )
 from commonUtils.ui.settings.forms import settings_form
-from ..mathUtils import flightUtils as flight
-from ..plane import planeUtils
-from ..location import locationUtils
-from ..resources import DATA_DIR
+from ..navigation import flight
+from ..aircraft import fleet
+from ..airports import catalog as airport_catalog
+from ..datasets import DATA_DIR
 from . import dataset_browser
 
 
@@ -99,7 +99,7 @@ def course(deviation, direction, **values):
 def headings(airport, **values):
     correction = flight.wind_correction_angle(**values)
     true = flight.true_heading(**values)
-    magnetic = flight.magnetic_heading(true, locationUtils.get_airport_from_iata(airport).magnetic_deviation)
+    magnetic = flight.magnetic_heading(true, airport_catalog.get_airport_from_iata(airport).magnetic_deviation)
     return f'Wind correction angle: {correction:.2f}°\nTrue heading: {true:.2f}°\nMagnetic heading: {magnetic:.2f}°'
 
 
@@ -112,14 +112,14 @@ def indicated_speed(ktas, altitude):
 
 
 def calibrated_speed(registration, kias):
-    result = planeUtils.Aircraft(registration).model.airspeed_calibration_chart.get_kcas(kias)
+    result = fleet.Aircraft(registration).model.airspeed_calibration_chart.get_kcas(kias)
     if result is None:
         raise ValueError('Airspeed is outside the supplied flaps-up calibration chart.')
     return f'Calibrated airspeed: {result:.2f} KCAS'
 
 
 def cruise(registration, **values):
-    entry = planeUtils.Aircraft(registration).model.cruise_performance_chart.get_cruise_performance(**values)
+    entry = fleet.Aircraft(registration).model.cruise_performance_chart.get_cruise_performance(**values)
     if entry is None:
         raise ValueError('No chart row matches the nearest altitude, temperature and RPM.')
     return (f'Power: {entry.percent_bhp:.2f}% BHP\nTrue airspeed: {entry.true_air_speed:.2f} KTAS\n'
@@ -157,7 +157,7 @@ class AviationToolsPage(QWidget):
         ]
         registrations = tuple(sorted((path.stem for path in (DATA_DIR / 'aircraft').glob('*.csv')),
                                      key=lambda name: (name != 'C-GUCH', name)))
-        airports = tuple(airport.iata for airport in locationUtils.get_airport_dict().values())
+        airports = tuple(airport.iata for airport in airport_catalog.get_airport_dict().values())
         aircraft_field = ('registration', 'Aircraft registration', registrations, text)
         definitions = [
             ('Distance', 'Great-circle distance between two decimal-degree coordinates.', coordinate_fields, distance),

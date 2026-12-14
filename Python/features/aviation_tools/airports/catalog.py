@@ -11,8 +11,8 @@ from typing import *
 from pathlib import Path
 from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
-from features.aviation_tools.mathUtils.flightUtils import *
-from features.aviation_tools.resources import DATA_DIR
+from features.aviation_tools.navigation.flight import *
+from features.aviation_tools.datasets import DATA_DIR
 from commonUtils.runtime.diagnostics import log, Severity
 
 

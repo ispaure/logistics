@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from ..resources import DATA_DIR
+from ..datasets import DATA_DIR
 
 
 class DatasetBrowser(QWidget):

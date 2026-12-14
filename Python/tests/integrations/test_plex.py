@@ -28,7 +28,8 @@ from unittest.mock import ANY, Mock, patch
 from zipfile import ZipFile
 
 from commonUtils.runtime.platform import OS
-from features.plex import database, packages, actions, detection
+from features.plex.database import queries as database
+from features.plex.pms_data import packages, actions, detection
 
 
 class PlexDatabaseTests(unittest.TestCase):
@@ -383,7 +384,7 @@ class PlexDialogTests(QtTestCase):
         self.assertEqual(dialog.windowTitle(), 'Manage PMS - Library')
         self.assertIs(dialog.folder, folder)
         self.assertTrue(any(label.text() == str(Path('/local/Library-PMSDATA')) for label in dialog.findChildren(qt.QLabel)))
-        from features.plex.package_publication import PackageRecoveryRequired
+        from features.plex.pms_data.package_publication import PackageRecoveryRequired
         recovery_message = f'Plex package recovery remains at {local.path}/.logistics-plex-recovery-test.'
         with patch.object(actions.ui, 'display_msg_box_ok_cancel', return_value=True), \
                 patch.object(actions.ui, 'display_msg_box_ok') as display:

@@ -11,7 +11,7 @@ __status__ = "Production"
 
 import unittest
 from commonUtils.testing.stages import TestStage
-from features.aviation_tools.mathUtils.flightUtils import Coordinate, MagneticDeviation, distance_from_coords, magnetic_course
+from features.aviation_tools.navigation.flight import Coordinate, MagneticDeviation, distance_from_coords, magnetic_course
 
 TEST_STAGE = TestStage.REGRESSION
 

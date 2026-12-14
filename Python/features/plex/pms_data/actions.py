@@ -26,9 +26,9 @@ from commonUtils.persistence.publication import mutation_lock
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 
-from features.plex import detection as plex_detection
-from features.plex import folders as plex_folders
-from features.plex.package_publication import require_package_ready
+from features.plex.pms_data import detection as plex_detection
+from features.plex.pms_data import folders as plex_folders
+from features.plex.pms_data.package_publication import require_package_ready
 from features.rclone.transfers.workflow import reviewed_sync
 
 
@@ -127,7 +127,7 @@ def _seven_zip(platform):
 
 def unpackage_pms(remote_cls) -> bool:
     """Restore staged data; failed extraction leaves the installation intact."""
-    from features.plex import packages
+    from features.plex.pms_data import packages
     tool = 'Unpackage Plex Media Server'
     try:
         package = Path(get_local_cls_pmsdata(remote_cls).path)
@@ -156,7 +156,7 @@ def unpackage_pms(remote_cls) -> bool:
 
 def package_pms(remote_cls) -> bool:
     """Build the complete package before replacing previous archive files."""
-    from features.plex import packages
+    from features.plex.pms_data import packages
     tool = 'Package Plex Media Server'
     try:
         source = plex_detection.get_pms_data_path()

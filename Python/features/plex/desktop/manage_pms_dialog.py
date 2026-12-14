@@ -19,8 +19,8 @@ from commonUtils.runtime.platform import OS, get_os
 from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
-from features.plex import actions, detection
-from features.plex.package_publication import PackageRecoveryRequired
+from features.plex.pms_data import actions, detection
+from features.plex.pms_data.package_publication import PackageRecoveryRequired
 from services.folders.managed_folders import FolderEntry
 
 

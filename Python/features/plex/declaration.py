@@ -20,7 +20,8 @@ from feature_registry.contributions import (
     UIAction,
     WorkflowContribution,
 )
-from features.plex import database, detection
+from features.plex.database import queries as database
+from features.plex.pms_data import detection
 from features.rclone.config import rclone_conf
 from services.folders.managed_folders import FolderEntry
 

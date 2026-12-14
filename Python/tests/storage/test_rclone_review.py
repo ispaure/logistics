@@ -125,7 +125,7 @@ class ReviewTests(unittest.TestCase):
     def test_plex_gui_actions_review_both_directions(self):
         from types import SimpleNamespace
         from unittest.mock import ANY, patch
-        from features.plex import actions
+        from features.plex.pms_data import actions
         remote = SimpleNamespace(name='Movies-PMSDATA')
         local = SimpleNamespace(name='Movies-PMSDATA', path=Path('/local/Movies-PMSDATA'))
         with patch.object(actions, 'get_remote_cls_pmsdata', return_value=remote), patch.object(

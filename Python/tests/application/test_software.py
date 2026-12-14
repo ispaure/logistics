@@ -113,8 +113,8 @@ class SoftwareTests(QtTestCase):
             self.assertFalse((root / 'Credentials').exists())
 
     def test_plex_and_mount_path_queries_create_no_resource_folders(self):
-        from features.plex.folders import get_local_pms_data_folder, get_remote_pms_data_folder, get_pms_data_name
-        from features.fuse.mounts import get_remote_mount_path
+        from features.plex.pms_data.folders import get_local_pms_data_folder, get_remote_pms_data_folder, get_pms_data_name
+        from features.fuse.mounts.manager import get_remote_mount_path
         from services.folders.managed_folders import LocalFolder
         with self.resource_config() as (root, home):
             folder = LocalFolder(home / 'Example')
@@ -249,7 +249,7 @@ class SoftwareTests(QtTestCase):
                 self.assertEqual(credentials.get_loaded_credential_config_paths(), [path])
 
     def test_declining_fuse_installer_does_not_launch_it(self):
-        from features.fuse import actions
+        from features.fuse.mounts import actions
         with patch.object(actions.detection, 'get_installer_path', return_value=Path('/missing.msi')), patch.object(actions, 'get_os', return_value=OS.WIN), patch.object(actions.software, 'ensure_software', return_value=None), patch.object(actions.subprocess, 'Popen') as launch:
             self.assertFalse(actions.launch_installer())
         launch.assert_not_called()

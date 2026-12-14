@@ -16,7 +16,7 @@ from feature_registry.contributions import (
     FolderFeatureContribution,
     UIAction,
 )
-from features.fuse import actions
+from features.fuse.mounts import actions
 from services.folders.managed_folders import FolderEntry
 
 
@@ -64,7 +64,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
 def initialize() -> None:
     """Initialize local mount housekeeping without mounting any remotes."""
-    from features.fuse import mounts
+    from features.fuse.mounts import manager as mounts
     mounts.initialize()
 
 

@@ -19,7 +19,7 @@ from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 from services.folders.managed_folders import RemoteFolder
 
-from features.fuse import detection, mounts
+from features.fuse.mounts import detection, manager as mounts
 from services import software
 
 

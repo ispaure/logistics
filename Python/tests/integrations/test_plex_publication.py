@@ -19,8 +19,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from features.plex.package_publication import PackagePublication
-import features.plex.package_publication as publication
+from features.plex.pms_data.package_publication import PackagePublication
+import features.plex.pms_data.package_publication as publication
 
 
 class PlexPublicationTests(unittest.TestCase):
