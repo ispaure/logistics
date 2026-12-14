@@ -20,6 +20,8 @@ from threading import Event, Lock, Thread
 from time import monotonic
 from unittest.mock import patch
 
+from suite_roots import display_name
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORTED_WORKERS = (1, 2, 4, 8)
@@ -29,7 +31,7 @@ RESERVATION_ENV = 'BUILD_MANAGER_RESERVED_TEST_WORKERS'
 # The macOS browser files that require real file watchers run alone because
 # their filesystem notifications have timed out during pooled execution.
 QT_GROUPS = {
-    'Python/tests/version_control': (
+    'Python/features/git/tests/desktop': (
         'test_git_backend.py',
         'test_git_commands.py',
         'test_git_diff_view.py',
@@ -50,24 +52,40 @@ QT_GROUPS = {
         'test_git_ui_presentation.py',
         'test_git_watchers.py',
     ),
-    'Python/tests/editing': (
+    'Python/features/notes_library/tests/desktop': (
+        'test_notes_library_navigation.py',
+        'test_notes_link_cache_policy.py',
+    ),
+    'Python/features/notes_library/tests/desktop/browser': (
+        'test_markdown_library_modes.py',
+        'test_notes_library_desktop.py',
+    ),
+    'Python/features/notes_library/tests/desktop/document': (
+        'test_notes_breadcrumbs.py',
+    ),
+    'Python/features/notes_library/tests/desktop/files': (
+        'test_notes_library_folders.py',
+    ),
+    'Python/features/notes_library/tests/desktop/links': (
+        'test_notes_library_connections.py',
+    ),
+    'Python/features/notes_library/tests/desktop/obsidian_compat': (
+        'test_notes_library_obsidian_vaults.py',
+    ),
+    'Python/features/notes_library/tests/desktop/playlists': (
+        'test_notes_playlists.py',
+    ),
+    'Python/features/text_editor/tests/desktop': (
+        'test_text_editor.py',
+        'test_text_editor_extensions.py',
+        'test_text_editor_recovery.py',
+    ),
+    'Python/tests/ui_toolkit': (
         'test_code_font.py',
         'test_document_launchers.py',
         'test_editor_changes.py',
         'test_editor_hunks.py',
         'test_editor_resource_picker.py',
-        'test_markdown_library_modes.py',
-        'test_notes_breadcrumbs.py',
-        'test_notes_library_connections.py',
-        'test_notes_library_desktop.py',
-        'test_notes_library_folders.py',
-        'test_notes_library_navigation.py',
-        'test_notes_link_cache_policy.py',
-        'test_notes_playlists.py',
-        'test_notes_library_obsidian_vaults.py',
-        'test_text_editor.py',
-        'test_text_editor_extensions.py',
-        'test_text_editor_recovery.py',
     ),
     'Python/commonUtils/tests/browser': (
         'test_browser_index_policy.py',
@@ -138,7 +156,7 @@ WINDOWS_GROUPS = {
         'test_browser_size_sort.py', 'test_file_browser.py', 'test_search.py', 'test_search_columns.py',
         'test_search_delay.py', 'test_sqlite_browser.py', 'test_sqlite_browser_integration.py',
     ),
-    'Python/tests/version_control': (
+    'Python/features/git/tests/desktop': (
         'test_git_backend.py', 'test_git_commands.py', 'test_git_diff_view.py', 'test_git_hunk_layout.py',
         'test_git_menu_retirement.py', 'test_git_merge.py', 'test_git_models.py', 'test_git_preferences.py',
         'test_git_repository_tabs.py', 'test_git_ui_actions.py', 'test_git_ui_actions_2.py',
@@ -146,10 +164,18 @@ WINDOWS_GROUPS = {
         'test_git_ui_lifecycle.py', 'test_git_ui_operations.py', 'test_git_ui_operations_2.py',
         'test_git_ui_presentation.py', 'test_git_watchers.py',
     ),
-    'Python/tests/editing': (
-        'test_code_font.py', 'test_editor_changes.py', 'test_editor_hunks.py', 'test_editor_resource_picker.py',
-        'test_notes_library_folders.py', 'test_notes_playlists.py',
+    'Python/features/notes_library/tests/desktop/files': (
+        'test_notes_library_folders.py',
+    ),
+    'Python/features/notes_library/tests/desktop/playlists': (
+        'test_notes_playlists.py',
+    ),
+    'Python/features/text_editor/tests/desktop': (
         'test_text_editor.py', 'test_text_editor_extensions.py', 'test_text_editor_recovery.py',
+    ),
+    'Python/tests/ui_toolkit': (
+        'test_code_font.py', 'test_editor_changes.py', 'test_editor_hunks.py',
+        'test_editor_resource_picker.py',
     ),
 }
 WINDOWS_FILES = frozenset(directory + '/' + name for directory, names in WINDOWS_GROUPS.items() for name in names)
@@ -164,11 +190,12 @@ PORTABLE_GROUPS = {
 }
 PORTABLE_FILES = frozenset(directory + '/' + name for directory, names in PORTABLE_GROUPS.items() for name in names)
 MOBILE_GROUPS = {
-    'mobile_build/tests/documents': ('test_editor_picker.py', 'test_notebook_storage.py'),
-    'mobile_build/tests/editing': ('test_notes_library_panels.py',),
-    'mobile_build/tests/native': ('test_android_back.py',),
-    'mobile_build/tests/storage': ('test_storage_reader_opening.py',),
-    'mobile_build/tests/workspace': ('test_hub_documents.py', 'test_workspace_navigation.py'),
+    'Python/features/notebooks/tests/mobile': ('test_notebook_storage.py',),
+    'Python/features/notes_library/tests/mobile/files': ('test_notes_library_panels.py',),
+    'Python/features/text_editor/tests/mobile': ('test_editor_picker.py',),
+    'mobile_build/tests/mobile_host/native': ('test_android_back.py',),
+    'mobile_build/tests/mobile_host/workspace': ('test_hub_documents.py', 'test_workspace_navigation.py'),
+    'mobile_build/tests/mobile_storage': ('test_storage_reader_opening.py',),
 }
 MOBILE_FILES = frozenset(directory + '/' + name for directory, names in MOBILE_GROUPS.items() for name in names)
 
@@ -320,7 +347,7 @@ def schedule(plan, execute, report, directory, *, workers, mode, fail_fast, canc
     def mark(indices, why):
         for index in indices:
             stage, row = plan[index]
-            unstarted[index] = dict(file=row.path.relative_to(directory).as_posix(), stage=stage.value,
+            unstarted[index] = dict(file=display_name(row.path, directory), stage=stage.value,
                 cases=[case for case in row.inventory() if case['stage'] == stage.value], reason=why)
 
     def save(*, compact=False):

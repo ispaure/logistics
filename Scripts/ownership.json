@@ -8,11 +8,12 @@
       "guide": "docs/features/archives/development/development.md",
       "tests": {
         "desktop": [
-          "test_feature_registry.py",
-          "test_archive*.py"
+          "Python/features/archives/tests/desktop",
+          "Python/tests/feature_registry/test_feature_registry.py",
+          "Python/tests/ui_toolkit/test_archive*.py"
         ],
         "mobile": [
-          "test_mobile_archives.py"
+          "Python/features/archives/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/archives/mobile_sources.json"
@@ -24,7 +25,7 @@
       "guide": "docs/features/aviation_tools/development/development.md",
       "tests": {
         "desktop": [
-          "test_aviation_tools*.py"
+          "Python/features/aviation_tools/tests/desktop"
         ]
       }
     },
@@ -35,7 +36,7 @@
       "guide": "docs/features/blender/development/development.md",
       "tests": {
         "desktop": [
-          "test_blender*.py"
+          "Python/features/blender/tests/desktop"
         ]
       }
     },
@@ -46,20 +47,15 @@
       "guide": "docs/features/books/development/development.md",
       "tests": {
         "desktop": [
-          "test_books*.py",
-          "test_reading_feature.py",
-          "test_reading_parity.py"
+          "Python/features/books/tests/desktop"
         ],
         "mobile": [
-          "test_epub_navigation.py",
-          "test_reader_formats.py",
-          "test_epub*.py",
-          "test_chapter_drawer.py",
-          "test_contents_hierarchy.py",
-          "test_reading_publication.py",
-          "test_collection_parity.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py"
+          "Python/features/books/tests/mobile",
+          "Python/features/comics/tests/mobile/test_reader_formats.py",
+          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
+          "Python/features/comics/tests/mobile/test_collection_parity.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
         ]
       },
       "mobile_manifest": "Python/features/books/mobile_sources.json"
@@ -71,8 +67,7 @@
       "guide": "docs/features/bulk_rename/development/development.md",
       "tests": {
         "desktop": [
-          "files/test_bulk_rename_host.py",
-          "files/test_bulk_rename_ui.py"
+          "Python/features/bulk_rename/tests/desktop"
         ]
       }
     },
@@ -83,7 +78,7 @@
       "guide": "docs/features/calibre/development/development.md",
       "tests": {
         "desktop": [
-          "test_calibre*.py"
+          "Python/features/calibre/tests/desktop"
         ]
       }
     },
@@ -94,20 +89,13 @@
       "guide": "docs/features/comics/development/development.md",
       "tests": {
         "desktop": [
-          "test_comic*.py",
-          "test_async_comic_operations.py",
-          "test_viewer_page_progress.py",
-          "test_encrypted_comics.py"
+          "Python/features/comics/tests/desktop"
         ],
         "mobile": [
-          "test_comic_split.py",
-          "test_reader_formats.py",
-          "test_reader_parity.py",
-          "test_comic*.py",
-          "test_collection_parity.py",
-          "test_reading_publication.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py"
+          "Python/features/comics/tests/mobile",
+          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
         ]
       },
       "mobile_manifest": "Python/features/comics/mobile_sources.json"
@@ -119,7 +107,7 @@
       "guide": "docs/features/dropbox/development/development.md",
       "tests": {
         "desktop": [
-          "test_dropbox*.py"
+          "Python/features/dropbox/tests/desktop"
         ]
       }
     },
@@ -130,7 +118,7 @@
       "guide": "docs/features/file_tools/development/development.md",
       "tests": {
         "desktop": [
-          "test_file_tools*.py"
+          "Python/features/file_tools/tests/desktop"
         ]
       }
     },
@@ -141,7 +129,7 @@
       "guide": "docs/features/flight_sim/development/development.md",
       "tests": {
         "desktop": [
-          "test_flight_sim*.py"
+          "Python/features/flight_sim/tests/desktop"
         ]
       }
     },
@@ -152,7 +140,7 @@
       "guide": "docs/features/fuse/development/development.md",
       "tests": {
         "desktop": [
-          "test_fuse*.py"
+          "Python/features/fuse/tests/desktop"
         ]
       }
     },
@@ -163,7 +151,7 @@
       "guide": "docs/features/git/development/development.md",
       "tests": {
         "desktop": [
-          "test_git*.py"
+          "Python/features/git/tests/desktop"
         ]
       }
     },
@@ -174,8 +162,8 @@
       "guide": "docs/features/ide/development/development.md",
       "tests": {
         "desktop": [
-          "test_ide*.py",
-          "test_editor_changes.py"
+          "Python/features/ide/tests/desktop",
+          "Python/tests/ui_toolkit/test_editor_changes.py"
         ]
       }
     },
@@ -186,9 +174,11 @@
       "guide": "docs/features/images/development/development.md",
       "tests": {
         "desktop": [
-          "test_feature_registry.py",
-          "test_image*.py",
-          "test_viewer_orientation.py"
+          "Python/features/images/tests/desktop",
+          "Python/tests/feature_registry/test_feature_registry.py"
+        ],
+        "mobile": [
+          "Python/features/images/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/images/mobile_sources.json"
@@ -200,7 +190,7 @@
       "guide": "docs/features/links/development/development.md",
       "tests": {
         "desktop": [
-          "test_feature_registry.py"
+          "Python/tests/feature_registry/test_feature_registry.py"
         ]
       }
     },
@@ -211,13 +201,11 @@
       "guide": "docs/features/lm/development/development.md",
       "tests": {
         "desktop": [
-          "test_lm*.py",
-          "test_mobile_chat.py"
+          "Python/features/lm/tests/desktop",
+          "Python/tests/mobile_runtime/test_mobile_chat.py"
         ],
         "mobile": [
-          "test_chat*.py",
-          "test_deferred_chat.py",
-          "test_on_device.py"
+          "Python/features/lm/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/lm/mobile_sources.json"
@@ -229,8 +217,7 @@
       "guide": "docs/features/media/development/development.md",
       "tests": {
         "desktop": [
-          "test_mka_renames.py",
-          "test_integration_workers.py"
+          "Python/features/media/tests/desktop"
         ]
       }
     },
@@ -241,7 +228,7 @@
       "guide": "docs/features/minecraft/development/development.md",
       "tests": {
         "desktop": [
-          "test_minecraft*.py"
+          "Python/features/minecraft/tests/desktop"
         ]
       }
     },
@@ -252,14 +239,13 @@
       "guide": "docs/features/pdf/development/development.md",
       "tests": {
         "desktop": [
-          "test_pdf*.py",
-          "test_formats_progress.py"
+          "Python/features/pdf/tests/desktop",
+          "Python/tests/documents/test_formats_progress.py"
         ],
         "mobile": [
-          "test_pdf_reader.py",
-          "test_remote_readers.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py"
+          "Python/features/pdf/tests/mobile",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
         ]
       },
       "mobile_manifest": "Python/features/pdf/mobile_sources.json"
@@ -271,7 +257,7 @@
       "guide": "docs/features/perforce/development/development.md",
       "tests": {
         "desktop": [
-          "test_perforce*.py"
+          "Python/features/perforce/tests/desktop"
         ]
       }
     },
@@ -282,7 +268,7 @@
       "guide": "docs/features/plex/development/development.md",
       "tests": {
         "desktop": [
-          "test_plex*.py"
+          "Python/features/plex/tests/desktop"
         ]
       }
     },
@@ -293,37 +279,13 @@
       "guide": "docs/features/rclone/development/development.md",
       "tests": {
         "desktop": [
-          "test_rclone*.py",
-          "test_localcrypt*.py",
-          "test_local_crypt*.py",
-          "test_remote_browser.py",
-          "test_download_recovery.py",
-          "test_credential*.py",
-          "test_review_session.py",
-          "test_transfer_adapters.py",
-          "test_transfer_service.py",
-          "test_remote_bridge_native.py"
+          "Python/features/rclone/tests/desktop",
+          "Python/tests/documents/test_credential*.py",
+          "Python/tests/ui_toolkit/test_credential*.py"
         ],
         "mobile": [
-          "test_cloud_restore.py",
-          "test_localcrypt_ui.py",
-          "test_bridge_protocol.py",
-          "test_cloud*.py",
-          "test_credential*.py",
-          "test_localcrypt*.py",
-          "test_mirror*.py",
-          "test_background_credential_refresh.py",
-          "test_connection_settings.py",
-          "test_multi_credentials.py",
-          "test_remote_activity.py",
-          "test_smb_ui.py",
-          "test_transfer_execution.py",
-          "test_transfer_feedback.py",
-          "test_native_credential_service.py",
-          "test_native_transfer_service.py",
-          "test_home_unlock.py",
-          "test_connection_packages.py",
-          "test_remote_service.py"
+          "Python/features/rclone/tests/mobile",
+          "mobile_build/tests/mobile_storage/test_credential*.py"
         ]
       },
       "mobile_manifest": "Python/features/rclone/mobile_sources.json"
@@ -335,7 +297,7 @@
       "guide": "docs/features/smart_home/development/development.md",
       "tests": {
         "desktop": [
-          "test_smart_home*.py"
+          "Python/features/smart_home/tests/desktop"
         ]
       }
     },
@@ -346,7 +308,7 @@
       "guide": "docs/features/system_tools/development/development.md",
       "tests": {
         "desktop": [
-          "test_system_tools*.py"
+          "Python/features/system_tools/tests/desktop"
         ]
       }
     },
@@ -357,18 +319,16 @@
       "guide": "docs/features/text_editor/development/development.md",
       "tests": {
         "desktop": [
-          "test_text_editor*.py",
-          "test_editor*.py",
-          "test_document_launchers.py",
-          "test_formats_progress.py"
+          "Python/features/text_editor/tests/desktop",
+          "Python/features/notes_library/tests/desktop/obsidian_compat/test_text_editor*.py",
+          "Python/tests/ui_toolkit/test_editor*.py",
+          "Python/tests/ui_toolkit/test_document_launchers.py",
+          "Python/tests/documents/test_formats_progress.py"
         ],
         "mobile": [
-          "test_editor_picker.py",
-          "test_source_editor.py",
-          "test_markdown_editor.py",
-          "test_provider_markdown.py",
-          "test_provider_opening.py",
-          "test_mobile_provider_checkpoints.py"
+          "Python/features/text_editor/tests/mobile",
+          "mobile_build/tests/mobile_host/documents/test_provider_opening.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
         ]
       },
       "mobile_manifest": "Python/features/text_editor/mobile_sources.json"
@@ -380,8 +340,7 @@
       "guide": "docs/features/youtube_downloader/development/development.md",
       "tests": {
         "desktop": [
-          "test_youtube_downloader*.py",
-          "test_youtube_worker_ui.py"
+          "Python/features/youtube_downloader/tests/desktop"
         ]
       }
     },
@@ -392,13 +351,13 @@
       "guide": "docs/development/architecture/feature-infrastructure.md",
       "tests": {
         "desktop": [
-          "test_feature_registry.py",
-          "test_feature_runtime.py",
-          "test_optional_feature_discovery.py",
-          "test_feature_group_transactions.py",
-          "test_architecture_contracts.py",
-          "test_portable_imports.py",
-          "test_document_architecture.py"
+          "Python/tests/feature_registry/test_feature_registry.py",
+          "Python/tests/feature_registry/test_feature_runtime.py",
+          "Python/tests/feature_registry/test_optional_feature_discovery.py",
+          "Python/tests/feature_registry/test_feature_group_transactions.py",
+          "Python/tests/tooling/test_architecture_contracts.py",
+          "Python/tests/tooling/test_portable_imports.py",
+          "Python/tests/tooling/test_document_architecture.py"
         ]
       }
     },
@@ -409,16 +368,16 @@
       "guide": "docs/development/architecture/ui-architecture.md",
       "tests": {
         "desktop": [
-          "test_main_window_navigation.py",
-          "test_document_hosting.py",
-          "test_notes_library_hosting.py",
-          "test_reader_host_integration.py",
-          "test_document_workspace.py",
-          "test_document_catalog_ordering.py",
-          "test_folder_controller.py",
-          "test_folder_sources_ui.py",
-          "test_folder_entry_identity.py",
-          "test_screen_index.py"
+          "Python/tests/desktop_shell/test_main_window_navigation.py",
+          "Python/tests/desktop_shell/test_document_hosting.py",
+          "Python/tests/desktop_shell/test_notes_library_hosting.py",
+          "Python/tests/desktop_shell/test_reader_host_integration.py",
+          "Python/tests/desktop_shell/test_document_workspace.py",
+          "Python/tests/desktop_shell/test_document_catalog_ordering.py",
+          "Python/tests/desktop_shell/browser/test_folder_controller.py",
+          "Python/tests/desktop_shell/browser/test_folder_sources_ui.py",
+          "Python/tests/desktop_shell/browser/test_folder_entry_identity.py",
+          "Python/tests/tooling/test_screen_index.py"
         ]
       }
     },
@@ -429,23 +388,23 @@
       "guide": "docs/development/architecture/ui-toolkit.md",
       "tests": {
         "desktop": [
-          "test_architecture_contracts.py",
-          "test_desktop_clipboard.py",
-          "test_code_font.py",
-          "test_editor_changes.py",
-          "test_editor_hunks.py",
-          "test_editor_controls.py",
-          "test_document_launchers.py",
-          "test_editor_resource_picker.py",
-          "test_page_transitions.py",
-          "test_paper_appearance_choices.py",
-          "test_desktop_audio_outputs.py",
-          "test_legacy_visibility.py",
-          "test_document_protection.py",
-          "test_notes_library_drops.py",
-          "test_standalone_save.py",
-          "test_archive_password_ui.py",
-          "test_credential_unlock_ui.py"
+          "Python/tests/tooling/test_architecture_contracts.py",
+          "Python/tests/ui_toolkit/test_desktop_clipboard.py",
+          "Python/tests/ui_toolkit/test_code_font.py",
+          "Python/tests/ui_toolkit/test_editor_changes.py",
+          "Python/tests/ui_toolkit/test_editor_hunks.py",
+          "Python/tests/ui_toolkit/test_editor_controls.py",
+          "Python/tests/ui_toolkit/test_document_launchers.py",
+          "Python/tests/ui_toolkit/test_editor_resource_picker.py",
+          "Python/tests/ui_toolkit/test_page_transitions.py",
+          "Python/tests/ui_toolkit/test_paper_appearance_choices.py",
+          "Python/tests/ui_toolkit/test_desktop_audio_outputs.py",
+          "Python/tests/ui_toolkit/test_legacy_visibility.py",
+          "Python/tests/documents/test_document_protection.py",
+          "Python/tests/ui_toolkit/test_notes_library_drops.py",
+          "Python/tests/ui_toolkit/test_standalone_save.py",
+          "Python/tests/ui_toolkit/test_archive_password_ui.py",
+          "Python/tests/ui_toolkit/test_credential_unlock_ui.py"
         ]
       }
     },
@@ -459,24 +418,24 @@
       "guide": "docs/development/architecture/services.md",
       "tests": {
         "desktop": [
-          "test_document_protection.py",
-          "test_document_storage*.py",
-          "test_document_preparation.py",
-          "test_desktop_video_privacy.py",
-          "test_mobile_packaging.py",
-          "test_unified_progress_core.py",
-          "test_credential_reader_state.py",
-          "test_formats_progress.py",
-          "test_unified_video_progress_acceptance.py"
+          "Python/tests/documents/test_document_protection.py",
+          "Python/tests/documents/test_document_storage*.py",
+          "Python/tests/documents/test_document_preparation.py",
+          "Python/tests/documents/test_desktop_video_privacy.py",
+          "Python/tests/tooling/test_mobile_packaging.py",
+          "Python/tests/documents/test_unified_progress_core.py",
+          "Python/tests/documents/test_credential_reader_state.py",
+          "Python/tests/documents/test_formats_progress.py",
+          "Python/tests/documents/test_unified_video_progress_acceptance.py"
         ],
         "mobile": [
-          "test_protection_scope.py",
-          "test_screen_privacy.py",
-          "test_audio_output.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py",
-          "test_reader_history_controls.py",
-          "test_notebook_page_progress.py"
+          "mobile_build/tests/documents/test_protection_scope.py",
+          "mobile_build/tests/documents/test_screen_privacy.py",
+          "mobile_build/tests/documents/test_audio_output.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py",
+          "mobile_build/tests/documents/test_reader_history_controls.py",
+          "mobile_build/tests/documents/test_notebook_page_progress.py"
         ]
       },
       "mobile_manifest": "Python/services/mobile_sources.json"
@@ -487,26 +446,26 @@
       ],
       "guide": "docs/development/architecture/mobile-runtime.md",
       "tests": {
-        "mobile": [
-          "test_packaged_startup.py",
-          "test_reader_lifecycle.py",
-          "test_workspace_navigation.py",
-          "test_document_dialogs.py",
-          "test_reader_sessions.py",
-          "test_screen_privacy.py",
-          "test_application_lifecycle.py",
-          "test_session_transitions.py",
-          "test_document_navigation.py",
-          "test_provider_opening.py",
-          "test_reading_publication.py",
-          "test_locations.py",
-          "test_composition_contracts.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py",
-          "test_notebook_page_progress.py"
-        ],
         "desktop": [
-          "test_workspace_policy.py"
+          "Python/tests/mobile_host/test_workspace_policy.py"
+        ],
+        "mobile": [
+          "mobile_build/tests/tooling/test_packaged_startup.py",
+          "mobile_build/tests/mobile_host/reading/test_reader_lifecycle.py",
+          "mobile_build/tests/mobile_host/workspace/test_workspace_navigation.py",
+          "mobile_build/tests/documents/test_document_dialogs.py",
+          "mobile_build/tests/mobile_host/reading/test_reader_sessions.py",
+          "mobile_build/tests/documents/test_screen_privacy.py",
+          "mobile_build/tests/mobile_host/workspace/test_application_lifecycle.py",
+          "mobile_build/tests/mobile_host/workspace/test_session_transitions.py",
+          "mobile_build/tests/mobile_host/documents/test_document_navigation.py",
+          "mobile_build/tests/mobile_host/documents/test_provider_opening.py",
+          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
+          "mobile_build/tests/mobile_host/browser/test_locations.py",
+          "mobile_build/tests/mobile_host/workspace/test_composition_contracts.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py",
+          "mobile_build/tests/documents/test_notebook_page_progress.py"
         ]
       }
     },
@@ -520,18 +479,18 @@
       "guide": "docs/development/architecture/mobile-runtime.md",
       "tests": {
         "mobile": [
-          "test_private_sessions.py",
-          "test_storage_ui.py",
-          "test_app_reset.py",
-          "test_storage_location.py",
-          "test_android_storage.py",
-          "test_storage_reader_opening.py",
-          "test_credential_document_lists.py",
-          "test_file_operations.py",
-          "test_storage_independence.py",
-          "test_document_reading.py",
-          "test_unified_progress_acceptance.py",
-          "test_mobile_provider_checkpoints.py"
+          "mobile_build/tests/mobile_storage/test_private_sessions.py",
+          "mobile_build/tests/mobile_storage/test_storage_ui.py",
+          "mobile_build/tests/mobile_storage/test_app_reset.py",
+          "mobile_build/tests/mobile_storage/test_storage_location.py",
+          "mobile_build/tests/mobile_storage/test_android_storage.py",
+          "mobile_build/tests/mobile_storage/test_storage_reader_opening.py",
+          "mobile_build/tests/mobile_storage/test_credential_document_lists.py",
+          "mobile_build/tests/mobile_storage/test_file_operations.py",
+          "mobile_build/tests/mobile_storage/test_storage_independence.py",
+          "mobile_build/tests/mobile_storage/test_document_reading.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
         ]
       }
     },
@@ -547,16 +506,16 @@
       "guide": "docs/development/testing/testing.md",
       "tests": {
         "desktop": [
-          "test_dev_commands.py",
-          "test_regression_runner.py",
-          "test_parallel_regressions.py",
-          "test_architecture_contracts.py",
-          "test_document_architecture.py",
-          "test_documentation_layout.py",
-          "test_source_hygiene.py"
+          "Python/tests/tooling/test_dev_commands.py",
+          "Python/tests/tooling/test_regression_runner.py",
+          "Python/tests/tooling/test_parallel_regressions.py",
+          "Python/tests/tooling/test_architecture_contracts.py",
+          "Python/tests/tooling/test_document_architecture.py",
+          "Python/tests/tooling/test_documentation_layout.py",
+          "Python/tests/tooling/test_source_hygiene.py"
         ],
         "mobile": [
-          "test_unified_progress_driver.py"
+          "mobile_build/tests/tooling/test_unified_progress_driver.py"
         ]
       }
     },
@@ -568,7 +527,7 @@
       "guide": "docs/development/build-release/mobile-preparation.md",
       "tests": {
         "desktop": [
-          "test_mobile_packaging.py"
+          "Python/tests/tooling/test_mobile_packaging.py"
         ]
       }
     },
@@ -583,18 +542,18 @@
       "guide": "docs/development/build-release/build-manager.md",
       "tests": {
         "desktop": [
-          "test_build_*.py",
-          "test_manager_*.py",
-          "test_guest_*.py",
-          "test_ios_runtime.py",
-          "test_android_runtime_prepare.py",
-          "test_continuation_inputs.py",
-          "test_validation_plans.py",
-          "test_platform_checks.py",
-          "test_platform_entrypoint.py",
-          "test_evidence_reuse.py",
-          "test_release_test_evidence.py",
-          "test_mobile_build_cache.py"
+          "Python/tests/tooling/test_build_*.py",
+          "Python/tests/tooling/test_manager_*.py",
+          "Python/tests/tooling/test_guest_*.py",
+          "Python/tests/tooling/test_ios_runtime.py",
+          "Python/tests/tooling/test_android_runtime_prepare.py",
+          "Python/tests/tooling/test_continuation_inputs.py",
+          "Python/tests/tooling/test_validation_plans.py",
+          "Python/tests/tooling/test_platform_checks.py",
+          "Python/tests/tooling/test_platform_entrypoint.py",
+          "Python/tests/tooling/test_evidence_reuse.py",
+          "Python/tests/tooling/test_release_test_evidence.py",
+          "Python/tests/tooling/test_mobile_build_cache.py"
         ]
       }
     },
@@ -605,13 +564,13 @@
       "guide": "docs/features/video/development/development.md",
       "tests": {
         "desktop": [
-          "test_feature_registry.py",
-          "test_video*.py",
-          "test_unified_video_progress_acceptance.py",
-          "test_formats_progress.py"
+          "Python/features/video/tests/desktop",
+          "Python/tests/feature_registry/test_feature_registry.py",
+          "Python/tests/documents/test_unified_video_progress_acceptance.py",
+          "Python/tests/documents/test_formats_progress.py"
         ],
         "mobile": [
-          "test_video_player.py"
+          "Python/features/video/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/video/mobile_sources.json"
@@ -623,14 +582,12 @@
       "guide": "docs/features/notebooks/development/development.md",
       "tests": {
         "desktop": [
-          "notebooks/test_*.py",
-          "storage/test_notebook_resources.py"
+          "Python/features/notebooks/tests/desktop",
+          "Python/features/pdf/tests/desktop/test_pdf_annotation.py"
         ],
         "mobile": [
-          "documents/test_notebook_*.py",
-          "native/test_notebook_*.py",
-          "native/test_native_notebook_image_entry.py",
-          "tooling/test_notebook_sampling_package.py"
+          "Python/features/notebooks/tests/mobile",
+          "mobile_build/tests/documents/test_notebook_page_progress.py"
         ]
       },
       "mobile_manifest": "Python/features/notebooks/mobile_sources.json"
@@ -642,14 +599,12 @@
       "guide": "docs/features/notes_library/development/development.md",
       "tests": {
         "desktop": [
-          "test_notes_library*.py",
-          "test_markdown_library_modes.py",
-          "test_text_editor_dataview.py"
+          "Python/features/notes_library/tests/desktop",
+          "Python/tests/desktop_shell/test_notes_library*.py",
+          "Python/tests/ui_toolkit/test_notes_library*.py"
         ],
         "mobile": [
-          "test_notes_library*.py",
-          "test_markdown_library_workflow.py",
-          "test_mobile_features.py"
+          "Python/features/notes_library/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/notes_library/mobile_sources.json"

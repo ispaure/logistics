@@ -12,7 +12,7 @@ when exploring the UI. The synthetic SQLite fixtures cover movie/episode
 matching, missing relationships and supported schema differences:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_plex.py
+python3 dev.py test desktop --exact-file Python/features/plex/tests/desktop/test_plex.py
 ```
 
 `database/queries.py` opens SQLite read-only, defaults missing optional columns to null and rejects missing structural columns. `database/comparison.py` pairs movies by GUID and episodes by series identity, season and index. Optional hash matching still pairs each duplicate at most once.
@@ -28,7 +28,7 @@ Stage and verify before publication. Unreadable source directories fail. `Packag
 Restore to a sibling staging directory. Reject overlap, links and ZIP entries outside `Plex Media Server/`. Keep legacy macOS archives readable. Unix restores modes without special bits. Keep logged `Plex Media Server.previous-<id>` until the server checks out. If final move fails, attempt to restore the original. Preferences and registry imports occur separately.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_plex_publication.py
+python3 dev.py test desktop --exact-file Python/features/plex/tests/desktop/test_plex_publication.py
 ```
 
 Expect promotion and rollback retries to preserve originals and concurrent changes. Native registry, 7-Zip and Linux service ownership require host checks. See [operator workflows](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).

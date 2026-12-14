@@ -196,15 +196,21 @@ def _parallel_selection(phase, groups):
     """Read the captured allowlist without importing fixtures or Qt."""
     if groups is None:
         return phase.argv[2] == 'Python/tests'  # Earlier Git-only runner capability.
-    root = (Path(phase.cwd) / phase.argv[2]).resolve()
+    from logistics_build.suite_structure import suite_roots
+    layout = suite_roots()
+    repository = Path(phase.cwd).resolve()
+    root = (repository / phase.argv[2]).resolve()
+    # A central root also runs its colocated feature tests, named by repository path.
+    folders = [Path(folder).resolve() for folder in layout.suite_directories(root, repository)]
     patterns = [phase.argv[i + 1] for i, arg in enumerate(phase.argv[:-1])
                 if arg in {'--pattern', '--include-pattern'}] or ['test*.py']
     exact = {phase.argv[i + 1] for i, arg in enumerate(phase.argv[:-1]) if arg == '--exact-file'}
     for directory, names in groups.items():
         for name in names:
-            path = (Path(phase.cwd) / directory / name).resolve()
-            if (path.is_relative_to(root) and all(fnmatchcase(name, pattern) for pattern in patterns)
-                    and (not exact or path.relative_to(root).as_posix() in exact)):
+            path = (repository / directory / name).resolve()
+            if (any(path.is_relative_to(folder) for folder in folders)
+                    and all(fnmatchcase(name, pattern) for pattern in patterns)
+                    and (not exact or layout.display_name(path, root, repository) in exact)):
                 return True
     return False
 

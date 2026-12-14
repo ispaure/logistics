@@ -14,7 +14,7 @@ explicit values, disabled guides and updates to split views. The Markdown
 tests cover the related shared-document lifecycle.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/ide/test_ide.py --exact-file Python/tests/ide/test_ide_markdown.py
+python3 dev.py test desktop --exact-file Python/features/ide/tests/desktop/test_ide.py --exact-file Python/features/ide/tests/desktop/test_ide_markdown.py
 ```
 
 ## Owners

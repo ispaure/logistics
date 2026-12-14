@@ -351,7 +351,7 @@ class LogisticsProject:
                 raise ValueError('Desktop Build is not implemented by the existing source-package workflow; select Test or GitHub release.')
             commands = [('focused', ['dev.py', 'test', 'desktop', pattern, '--python', python], 600)] if pattern else desktop_checks(expected_system, workspace / 'reports', snapshot)
             if suite in {'portable.contracts', 'desktop.ui'}:
-                directory = 'Python/tests/tooling' if suite == 'portable.contracts' else 'Python/tests/application'
+                directory = 'Python/tests/tooling' if suite == 'portable.contracts' else 'Python/tests/desktop_shell'
                 commands = [(suite, ['Python/tests/run_regressions.py', directory, '--isolate-modules',
                                      '--pattern', pattern or 'test*.py'], 900)]
             if not pattern and not suite:

@@ -94,7 +94,8 @@ def route_ids(paths=None):
     if paths is None:
         paths = [path for path in PYTHON.rglob('*.py')
                  if (rel := path.relative_to(ROOT).as_posix()).startswith(ROUTE_SOURCES)
-                 or re.match(r'Python/features/(?!emulation/).*/mobile/', rel)]
+                 or re.match(r'Python/features/(?!emulation/).*/mobile/', rel)
+                 and 'tests' not in path.relative_to(ROOT).parts]
     found = set()
     for path in paths:
         tree = ast.parse(path.read_text(encoding='utf-8'))

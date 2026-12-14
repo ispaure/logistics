@@ -60,7 +60,8 @@ class ArchitectureTests(unittest.TestCase):
     def test_mobile_feature_adapters_do_not_import_application_host(self):
         for owner in ('rclone', 'lm', 'text_editor', 'notes_library', 'notebooks'):
             for path in (ROOT / 'Python/features' / owner).rglob('*.py'):
-                if 'mobile' not in path.relative_to(ROOT / 'Python/features').parts:
+                parts = path.relative_to(ROOT / 'Python/features').parts
+                if 'mobile' not in parts or 'tests' in parts:  # Feature tests drive the host on purpose.
                     continue
                 with self.subTest(source=path.relative_to(ROOT)):
                     found = references(path, ROOT / 'Python')

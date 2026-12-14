@@ -13,7 +13,7 @@ selected channel. The synthetic fixtures check that URLs, quoted filters
 and template percent signs reach yt-dlp intact.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_youtube_downloader.py
+python3 dev.py test desktop --exact-file Python/features/youtube_downloader/tests/desktop/test_youtube_downloader.py
 ```
 
 ## Configuration, execution and sync

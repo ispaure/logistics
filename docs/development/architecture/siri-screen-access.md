@@ -95,9 +95,9 @@ Use the mobile host tests for the app's protection contract.
 
 ```sh
 python3 dev.py test mobile \
-  --exact-file mobile_build/tests/workspace/test_protection_scope.py \
-  --exact-file mobile_build/tests/workspace/test_screen_privacy.py \
-  --exact-file mobile_build/tests/workspace/test_trusted_wifi.py
+  --exact-file mobile_build/tests/documents/test_protection_scope.py \
+  --exact-file mobile_build/tests/documents/test_screen_privacy.py \
+  --exact-file mobile_build/tests/mobile_host/workspace/test_trusted_wifi.py
 ```
 
 These tests exercise credential and window lifetimes with synthetic accounts

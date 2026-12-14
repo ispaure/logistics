@@ -14,8 +14,8 @@ Flush Formatted DOM before mode changes, save or close. One source draft serves 
 `services/documents/access.py:can_write` admits local and unlocked LocalCrypt writes. Cloud readers stay read-only through persistence. Lock retires private memory-only views. [Notes Library lifecycle](../../notes_library/development/development.md#mobile-browsing-and-document-lifecycle)
 
 ```sh
-python3 dev.py test mobile --exact-file mobile_build/tests/editing/test_provider_markdown.py
-python3 dev.py test desktop --exact-file Python/tests/test_mobile_markdown_editing_dom.py
+python3 dev.py test mobile --exact-file Python/features/text_editor/tests/mobile/test_provider_markdown.py
+python3 dev.py test desktop --exact-file Python/tests/mobile_host/test_mobile_markdown_editing_dom.py
 ```
 
 Expect guarded publication and production DOM undo/composition. Check native caret, selection and reachable controls through `editor-keyboard`, iOS `markdown-typography` and `notes-markdown-feedback`. [Mobile commands](../../../development/build-release/mobile-launchers.md)

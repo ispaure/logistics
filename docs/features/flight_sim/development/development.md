@@ -14,7 +14,7 @@ missing key preserves the original file and that a failed second write
 restores the graphics settings.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_flight_sim.py
+python3 dev.py test desktop --exact-file Python/features/flight_sim/tests/desktop/test_flight_sim.py
 ```
 
 ## Preference publication

@@ -24,7 +24,7 @@ change and compare those values. The portable tests check constant Fineliner
 widths and verify that thickness is written once and survives reopening.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/notebooks/test_brush_calibration.py
+python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_brush_calibration.py
 ```
 
 ## Find the owner of a change

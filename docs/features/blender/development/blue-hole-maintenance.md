@@ -13,7 +13,7 @@ fails validation instead of silently updating.
 From the repo root, run:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/blender/test_blender_bluehole.py
+python3 dev.py test desktop --exact-file Python/features/blender/tests/desktop/test_blender_bluehole.py
 ```
 
 `test_blender_library.py` covers rollback, fallback, disabled updates, branch/source changes and retained Deluxe payloads. `test_blender_page.py` checks the source picker, GitHub-only update control and per-preset persistence. Native registration and export acceptance on 5.2.2 remains incomplete. See [controls and recovery](../user/user.md).

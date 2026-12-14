@@ -1,0 +1,1 @@
+"""feature_registry tests."""

@@ -55,7 +55,7 @@
     },
     {
       "id": "desktop-ui",
-      "directory": "Python/tests/application",
+      "directory": "Python/tests/desktop_shell",
       "groups": [
         "mobile-host"
       ],

@@ -33,7 +33,7 @@ ORCHESTRATION = frozenset({
 
 # Fixture-only changes cannot change native application inputs, but must receive
 # fresh desktop validation before any retained desktop coverage is accepted.
-DESKTOP_FIXTURES = frozenset({'Python/tests/ide/test_ide_drag.py'})
+DESKTOP_FIXTURES = frozenset({'Python/features/ide/tests/desktop/test_ide_drag.py'})
 
 
 def inventory(root, revision):

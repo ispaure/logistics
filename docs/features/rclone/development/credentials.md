@@ -17,7 +17,7 @@ Native `credentials/mobile/loading.py` adapts ZIP, vault and SMB admission. Acti
 Lock retires access and keeps saved credentials and ZIPs. Native lock covers all loaded packages. Forget serializes with publication. Desktop selected-package Forget removes both saved and live credentials; Clear All removes directly contained saved configs, including legacy `rclone.conf`, while preserving session-only packages. Preserve source ZIPs and offline copies. Native Forget erases live credentials, vault, retained ZIPs and encrypted lists across scenes. Continue independent cleanup after failures, enumerate owned blobs even with a damaged index, keep the index for retry if cleanup fails, and report partial erasure. Navigation waits for worker retirement.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_service.py
+python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/credentials/test_credential_service.py
 ```
 
 ## Remembered desktop session destinations
@@ -47,7 +47,7 @@ grant and retire dependent browsers, readers and transfers. Reconnect admits a
 new generation. Forget also removes the connection record.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/storage/test_desktop_smb.py
+python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/smb/test_desktop_smb.py
 ```
 
 ## Mobile credential import

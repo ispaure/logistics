@@ -12,7 +12,7 @@ launcher fixtures to inspect normalized drive arguments and rejected input
 without running CHKDSK or other maintenance commands:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/application/test_system_tools.py
+python3 dev.py test desktop --exact-file Python/features/system_tools/tests/desktop/test_system_tools.py
 ```
 
 The Debug host confirms destructive actions and callbacks recheck the OS. `[Windows] ntfs_drive` in `config/config.ini` defaults to `D:`; `config/settings.py:ntfs_drive` normalizes it and rejects anything but a drive letter. Repairs launch elevated PowerShell. **Repair system files** runs DISM ScanHealth, DISM RestoreHealth, SFC and AppX re-registration in order.

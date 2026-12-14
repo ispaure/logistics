@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from regression_timing import TimedResult, TimingReport, default_report, timestamp, emit_progress
 from regression_timeout import CAPTURE_DIRECTORY, child_checkpoints, monitored_child, output_root
 from runner_settings import ISOLATED_FILE_TIMEOUT, PROGRESS_INTERVAL
+from suite_roots import display_name, resolve_name, suite_directories
 from commonUtils.testing.stages import TestStage, STAGE_ORDER, PROFILES, validate
 
 
@@ -60,20 +61,19 @@ def reordered(rows, order, seed, *, group=None):
 
 
 def matching_sources(directory, pattern, include_patterns, exact_files=()):
+    """Select from the root and, for a central suite, its colocated feature tests."""
     if exact_files:
         paths = []
         for name in exact_files:
-            relative = Path(name)
-            path = directory / relative
-            if (relative.is_absolute() or '..' in relative.parts or relative.as_posix() != name
-                    or path.suffix != '.py' or not path.stem.isidentifier() or not path.is_file()
-                    or path.resolve() != directory.resolve() / relative):
+            path = resolve_name(name, directory)
+            if (path is None or path.suffix != '.py' or not path.stem.isidentifier()
+                    or path.is_symlink() or display_name(path, directory) != name):
                 raise ValueError(f'Invalid exact test file: {name!r}')
             paths.append(path)
         if len(set(paths)) != len(paths):
             raise ValueError('Duplicate --exact-file selection.')
         return sorted(paths)
-    return sorted(path for path in directory.rglob(pattern)
+    return sorted(path for root in suite_directories(directory) for path in root.rglob(pattern)
                   if path.is_file() and all(fnmatchcase(path.name, extra) for extra in include_patterns))
 
 
@@ -218,13 +218,13 @@ def run_isolated(directory, pattern, interval, include_patterns=(), report=None,
             durations[Path(row['path']).as_posix(), row.get('stage')] = seconds
     plan = [(level, row) for level in stages for row in reordered(
                 sorted((r for r, levels in selected if level in levels), key=lambda r: (
-                    durations.get((r.path.relative_to(directory).as_posix(), level.value), 0), str(r.path))),
+                    durations.get((display_name(r.path, directory), level.value), 0), str(r.path))),
                 order, seed)]
     if report is not None:
         report.data.update(stages=[s.value for s in stages], mode=mode, fail_fast=fail_fast,
                            order=order, seed=seed,
-                           planned_modules=[dict(path=r.path.relative_to(directory).as_posix(), stage=s.value) for s, r in plan],
-                           classified_files=[dict(path=r.path.relative_to(directory).as_posix(), **source_inventory(r, levels))
+                           planned_modules=[dict(path=display_name(r.path, directory), stage=s.value) for s, r in plan],
+                           classified_files=[dict(path=display_name(r.path, directory), **source_inventory(r, levels))
                                              for r, levels in selected], not_run=[], coverage_complete=True)
     if workers > 1:
         from parallel_regressions import cancellation, eligible, schedule
@@ -234,7 +234,7 @@ def run_isolated(directory, pattern, interval, include_patterns=(), report=None,
                 local = TimingReport(Path(temporary) / f'{index}.json', directory, pattern, True)
                 code = run_isolated(directory, pattern, interval, report=local, stages=(level,),
                     mode=mode, fail_fast=fail_fast, order=order, seed=seed,
-                    exact_files=[row.path.relative_to(directory).as_posix()],
+                    exact_files=[display_name(row.path, directory)],
                     cancelled=cancel_event if eligible(row.path) else None, scheduler_cancelled=cancel_event)
                 local.save(complete=True, exit_code=code)
                 return code, local.data
@@ -251,7 +251,7 @@ def run_isolated(directory, pattern, interval, include_patterns=(), report=None,
         active_stage = level
         if stop_reason:
             if report is not None:
-                report.data['not_run'].extend(dict(file=p.path.relative_to(directory).as_posix(), stage=s.value,
+                report.data['not_run'].extend(dict(file=display_name(p.path, directory), stage=s.value,
                                                    cases=[case for case in p.inventory() if case['stage'] == s.value],
                                                    reason=stop_reason) for s, p in plan[index:])
                 report.data.update(stopped_early=True, coverage_complete=False)
@@ -260,7 +260,7 @@ def run_isolated(directory, pattern, interval, include_patterns=(), report=None,
         path = row.path
         started_at = timestamp()
         started = monotonic()
-        relative_file = path.relative_to(directory).as_posix()
+        relative_file = display_name(path, directory)
         print(f'Running isolated test file: {relative_file} [stage={level.value}]', flush=True)
         emit_progress('file_started', name=relative_file, stage=level.value)
         command = [sys.executable, str(Path(__file__).resolve()), str(path.parent),
@@ -423,7 +423,7 @@ def main():
             rows = select_sources(paths, args.stages)
         except (ValueError, OSError, SyntaxError) as error:
             parser.error(str(error))
-        print(json.dumps([dict(file=r.path.relative_to(args.directory).as_posix(), **source_inventory(r, levels))
+        print(json.dumps([dict(file=display_name(r.path, args.directory), **source_inventory(r, levels))
                           for r, levels in rows], indent=2))
         return 0
     report = TimingReport(args.report or default_report(args.directory), args.directory,
@@ -448,7 +448,7 @@ def main():
         else:
             code = run_with_report(args, report)
     except ValueError as error:
-        requested = exact_files or [p.relative_to(args.directory).as_posix()
+        requested = exact_files or [display_name(p, args.directory)
                                        for p in matching_sources(args.directory, args.pattern, args.include_pattern)]
         report.data.update(preflight_error=str(error), coverage_complete=False,
                            not_run=[dict(file=name, reason='Preflight failed') for name in requested])

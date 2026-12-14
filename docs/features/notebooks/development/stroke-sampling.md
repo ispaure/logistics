@@ -9,7 +9,7 @@ The [calibration worksheet](brush-calibration.md#measured-widths-and-colors) has
 From the configured checkout root:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/notebooks/test_stroke_sampling.py
+python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_stroke_sampling.py
 ```
 
 Expect both reconstruction parameterizations, stationary dynamics and codec-rounding checks to pass.

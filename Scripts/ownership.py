@@ -25,18 +25,33 @@ def _selected_test_files(root, owner):
     groups = owners(root)
     if owner not in groups:
         raise ValueError('Unknown owner. Choose: ' + ', '.join(sorted(groups)))
+    from logistics_build.suite_structure import suite_roots
+    roots = suite_roots()
     selected = set()
     for suite, patterns in groups[owner]['tests'].items():
-        folders = {'desktop': 'Python/tests', 'mobile': 'mobile_build/tests'}
-        if suite not in folders:
+        central = {'desktop': 'Python/tests', 'mobile': 'mobile_build/tests'}
+        if suite not in central:
             raise ValueError(f'{owner}: unknown test suite {suite!r}')
-        folder = root / folders[suite]
+        folders = roots.suite_directories(root / central[suite], root)
         for pattern in patterns:
-            matches = sorted(path for path in folder.rglob(pattern) if path.is_file())
+            if pattern.startswith(('Python/', 'mobile_build/')):
+                # A repository path: a test file, a filename glob in a folder, or every test file in a folder.
+                target = root / pattern
+                if any(character in pattern for character in '*?['):
+                    matches = sorted(path for path in root.glob(pattern) if path.is_file())
+                else:
+                    matches = sorted(target.rglob('test*.py')) if target.is_dir() else [target] if target.is_file() else []
+                scope = target if target.is_dir() else target.parent
+                if not any(scope.resolve().is_relative_to(folder.resolve()) for folder in folders):
+                    raise ValueError(f'{owner}: {pattern} is outside the {suite} suite')
+            else:
+                # A filename glob, or a glob relative to the central suite root.
+                matches = sorted(path for path in folders[0].glob(pattern) if path.is_file()) if '/' in pattern else \
+                    sorted(path for folder in folders for path in folder.rglob(pattern) if path.is_file())
             if not matches:
                 raise ValueError(f'{owner}: no {suite} tests match {pattern}')
             for path in matches:
-                if path.resolve() != folder.resolve() / path.relative_to(folder):
+                if path.resolve() != root.resolve() / path.relative_to(root):
                     raise ValueError(f'{owner}: linked test source: {path}')
                 selected.add((suite, path.relative_to(root).as_posix()))
     return sorted(selected)

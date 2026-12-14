@@ -30,7 +30,7 @@ SAMPLE_LEAD = 5
 
 
 def output_root(path, stage):
-    target = Path(__file__).parent / 'editing/test_notes_library_tabs.py'
+    target = Path(__file__).parents[1] / 'features/notes_library/tests/desktop/obsidian_compat/test_notes_library_tabs.py'
     results = os.environ.get('LOGISTICS_PLATFORM_RESULTS')
     if (sys.platform == 'darwin' and os.environ.get('GITHUB_ACTIONS') == 'true'
             and os.environ.get('QT_QPA_PLATFORM') == 'offscreen' and results

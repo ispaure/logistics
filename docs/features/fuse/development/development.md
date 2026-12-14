@@ -12,7 +12,7 @@ The focused fixtures check that discovery does not mount anything and that
 invocation captures the intended remote and configuration:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_fuse.py
+python3 dev.py test desktop --exact-file Python/features/fuse/tests/desktop/test_fuse.py
 ```
 
 `mounts/` holds the FUSE code: `detection.py` (platform dependencies), `commands.py` (mount arguments and probes), `bindings.py`, `manager.py` (mounting and unmounting) and `actions.py` (the folder actions). Mount only on invocation. macOS needs macFUSE, Windows WinFsp and Linux `/dev/fuse` plus fusermount. Pinned installers require consent; retry after OS installation. [Software manifest](../../../../Python/software_manifest.json?checkout)

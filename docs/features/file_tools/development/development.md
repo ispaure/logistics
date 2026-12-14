@@ -12,7 +12,7 @@ presents the matches from `maintenance/filesystem.py`, which checks full paths a
 directory links. The fixtures verify the Unicode result and preserved files:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/files/test_file_tools.py
+python3 dev.py test desktop --exact-file Python/features/file_tools/tests/desktop/test_file_tools.py
 ```
 
 ## Reviewed deletion boundary

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import argparse
 from collections import Counter
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -36,6 +37,14 @@ def _classify_go(path):
     return Classification(path, default, {}, cases)
 
 
+def suite_roots():
+    """The runner's own root rules, loaded from this checkout without importing tests."""
+    spec = importlib.util.spec_from_file_location('logistics_suite_roots', ROOT / 'Python/tests/suite_roots.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def inventory(root=ROOT):
     root = Path(root).resolve()
     sys.path.insert(0, str(root / 'Python'))
@@ -44,20 +53,28 @@ def inventory(root=ROOT):
     if (not isinstance(declaration, dict) or declaration.get('schema') != 1
             or not isinstance(declaration.get('roots'), list) or not declaration['roots']):
         raise ValueError('Expected test structure schema 1 and nonempty roots')
+    roots = suite_roots()
     owners = {}
     for row in declaration['roots']:
-        if (not isinstance(row, dict) or set(row) != {'owner', 'directory', 'patterns'}
+        if (not isinstance(row, dict) or not {'owner', 'directory', 'patterns'} <= set(row)
+                or not set(row) <= {'owner', 'directory', 'patterns', 'feature_tests'}
+                or row.get('feature_tests', roots.PLATFORMS[0]) not in roots.PLATFORMS
                 or not isinstance(row['owner'], str) or not row['owner']
                 or not isinstance(row['directory'], str) or not row['directory']
                 or Path(row['directory']).is_absolute()
                 or not isinstance(row['patterns'], list) or not row['patterns']
                 or any(not isinstance(pattern, str) or not pattern or '/' in pattern or '\\' in pattern
                        for pattern in row['patterns'])):
-            raise ValueError('Each test root requires an owner, relative directory and filename patterns')
+            raise ValueError('Each test root requires an owner, relative directory and filename patterns; '
+                             'feature_tests, when present, names desktop or mobile')
         directory = root / row['directory']
         if not directory.is_dir() or not directory.resolve().is_relative_to(root):
             raise ValueError('Missing or escaping test root: ' + row['directory'])
-        selected = sorted({p for pattern in row['patterns'] for p in directory.rglob(pattern) if p.is_file()})
+        directories = [directory]
+        if 'feature_tests' in row:
+            directories.extend(roots.feature_test_directories(root, row['feature_tests']))
+        selected = sorted({p for folder in directories for pattern in row['patterns']
+                           for p in folder.rglob(pattern) if p.is_file()})
         if not selected:
             raise ValueError('Empty declared test root: ' + row['directory'])
         for path in selected:

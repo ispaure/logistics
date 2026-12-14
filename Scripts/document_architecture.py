@@ -16,9 +16,10 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import ast
+from fnmatch import fnmatchcase
 import importlib.util
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 BACKENDS = ('features.rclone', 'commonUtils.runtime.resources.local',
@@ -41,6 +42,22 @@ MEMORY_CODEC_METHODS = {
     'features.notebooks.ink._vendor.rmscene.tagged_block_writer.TaggedBlockWriter': 'write_bytes',
 }
 MEMORY_CODEC_MARKER = '@typed-memory-codec:'
+
+
+# Feature tests sit beside the code they cover (``features/<feature>/tests/``).
+# They may import their own feature, other features, the shells and test
+# fixtures, so the product boundaries apply only outside these folders.
+DEFAULT_TEST_PATHS = ('features/*/tests',)
+
+
+def is_test_source(relative, patterns=DEFAULT_TEST_PATHS):
+    """Whether a path relative to Python/ lies inside a declared test folder."""
+    parts = PurePosixPath(relative).parts
+    for pattern in patterns:
+        folder = pattern.split('/')
+        if len(parts) > len(folder) and all(fnmatchcase(part, glob) for part, glob in zip(parts, folder)):
+            return True
+    return False
 
 
 def prefix(name, prefixes):
@@ -257,7 +274,8 @@ def document_errors(root, policy, sources, references):
         if prefix(package, packages) or prefix(package, workflows):
             continue
         for path in sorted(owner.rglob('*.py')):
-            if path.is_symlink() or any(part.startswith('_') for part in path.relative_to(owner).parts[:-1]):
+            if (path.is_symlink() or any(part.startswith('_') for part in path.relative_to(owner).parts[:-1])
+                    or is_test_source(path.relative_to(source_root), policy.get('test_paths', DEFAULT_TEST_PATHS))):
                 continue
             visitor = StorageVisitor(path, source_root)
             visitor.visit(ast.parse(path.read_text(encoding='utf-8')))

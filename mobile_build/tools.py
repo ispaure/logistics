@@ -26,16 +26,17 @@ SOURCE_OWNERS = (
     'features/notebooks', 'features/images', 'features/lm', 'features/rclone', 'features/text_editor', 'features/notes_library', 'features/video',
 )
 BASE_DOCUMENT_MODULES = ('features/__init__.py', 'configFile.ini')
+# Paths below Python/tests; the testbed payload stores each file flat by name.
 PORTABLE_TEST_FIXTURES = (
-    'portable_documents.py',
-    'books_fixture.py',
-    'test_mobile_documents.py',
-    'test_mobile_hub.py',
-    'test_mobile_readers.py',
-    'test_mobile_chat.py',
-    'test_mobile_cloud.py',
-    'test_mobile_vault.py',
-    'test_mobile_localcrypt.py',
+    'mobile_runtime/portable_documents.py',
+    'mobile_runtime/books_fixture.py',
+    'mobile_runtime/test_mobile_documents.py',
+    'mobile_runtime/test_mobile_hub.py',
+    'mobile_runtime/test_mobile_readers.py',
+    'mobile_runtime/test_mobile_chat.py',
+    'mobile_runtime/test_mobile_cloud.py',
+    'mobile_runtime/test_mobile_vault.py',
+    'mobile_runtime/test_mobile_localcrypt.py',
     'mobile_runtime_smoke.py',
 )
 
@@ -61,6 +62,9 @@ def load_source_modules(repo):
             source = path.suffix in {'.py', '.java', '.m', '.swift', '.js', '.css', '.html'} or path.name == 'keymaps.ini'
             if path.is_absolute() or '..' in path.parts or path.as_posix() != name or not (source or asset):
                 raise ValueError('Invalid mobile source path in ' + owner)
+            if 'tests' in path.parts:
+                # Feature tests sit beside the code but never ship in the app payload.
+                raise ValueError('Mobile source manifests must not list test folders: ' + owner + '/' + name)
             if name in selected:
                 raise ValueError('Duplicate mobile source path in ' + owner)
             selected.append(name)
@@ -421,7 +425,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     copy(repo / 'Python/configFile.ini', Path('services/configFile.ini'))
     if testbed:
         for name in PORTABLE_TEST_FIXTURES:
-            copy(repo / 'Python/tests' / name, Path(name))
+            copy(repo / 'Python/tests' / name, Path(PurePosixPath(name).name))
     manifest = json.loads((destination / 'source.json').read_text())
     manifest['commonUtils_dirty'] = manifest.get('commonUtils_dirty', False) or new_shared
     manifest.update(logistics_commit=subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip(),

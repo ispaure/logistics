@@ -12,7 +12,7 @@ when changing this path. They check group validation and combining power,
 brightness and color into one call without controlling real lights:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_smart_home.py
+python3 dev.py test desktop --exact-file Python/features/smart_home/tests/desktop/test_smart_home.py
 ```
 
 `config/settings.py` prefers `[PhilipsHue] bridge_address_str` and falls back to `bridge_address` when absent. The API validates before connecting, requires one exact group name with a positive ID, and submits combined properties once. `desktop/page.py` serializes commands off-thread and defers close until idle. In-flight bridge calls finish.

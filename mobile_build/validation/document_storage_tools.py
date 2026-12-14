@@ -267,7 +267,7 @@ def copy_payload(payload, target, *, entry_point='tests.logisticsmobile.document
         shutil.copytree(yaml.locate_file('ruamel/yaml'), target / 'ruamel/yaml',
                         ignore=shutil.ignore_patterns('__pycache__'), dirs_exist_ok=True)
     if entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY):
-        from tests.readers.video_fixtures import bundled_movie, multitrack_movie
+        from features.video.tests.desktop.video_fixtures import bundled_movie, multitrack_movie
         fixtures = target / 'tests/logisticsmobile/video-fixtures'
         source = bundled_movie('h264-aac.mp4', fixtures)
         long_source = fixtures / 'long.mp4'
@@ -286,10 +286,10 @@ def copy_payload(payload, target, *, entry_point='tests.logisticsmobile.document
         for temporary in (source, long_source, fixtures / 'tracks.srt'):
             temporary.unlink()
     if entry_point.endswith('.video_chapters_probe'):
-        from tests.readers.video_fixtures import chapter_playback_fixtures
+        from features.video.tests.desktop.video_fixtures import chapter_playback_fixtures
         chapter_playback_fixtures(target / 'tests/logisticsmobile/chapter-fixtures', android_emulator=android)
     if entry_point.endswith(('.viewer_layout_probe', '.control_center_probe')):
-        from tests.readers.video_fixtures import codec_matrix
+        from features.video.tests.desktop.video_fixtures import codec_matrix
         codec_matrix(target / 'tests/logisticsmobile/video-fixtures', duration=60)
     (target / 'logisticsmobile/__main__.py').write_text(
         f'from {entry_point} import main\nmain().main_loop()\n')

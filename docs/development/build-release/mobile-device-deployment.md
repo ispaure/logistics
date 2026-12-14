@@ -55,7 +55,7 @@ Check unified logs for Python exceptions and stale requirements. From the root:
 ```sh
 python3 dev.py test desktop test_mobile_packaging.py
 python3 dev.py test mobile test_packaged_startup.py
-python3 dev.py test mobile --exact-file mobile_build/tests/workspace/test_appearance.py
+python3 dev.py test mobile --exact-file Python/features/lm/tests/mobile/test_appearance.py
 ```
 
 These exercise the payload and host UI. Verify the affected native window and existing groups on the target OS.

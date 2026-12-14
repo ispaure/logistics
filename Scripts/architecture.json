@@ -1,5 +1,7 @@
 {
   "schema": 1,
+  "test_paths_policy": "Feature tests sit beside the code they cover and may import their feature, other features, the shells and test fixtures; the boundaries below apply to product code only. Paths are relative to Python/.",
+  "test_paths": ["features/*/tests"],
   "backend_neutral_modules": [
     "services.protection",
     "services.documents.protection",

@@ -25,7 +25,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from build_manager.android_emulators import AndroidEmulator
 from logistics_build.build_retention import scratch
 from mobile_build.deployment.android_deploy import deployment_environment, tools_environment, build_tools
-from tests.readers.video_fixtures import codec_matrix, hdr_movies, multitrack_movie, orientation_fixtures
+from features.video.tests.desktop.video_fixtures import codec_matrix, hdr_movies, multitrack_movie, orientation_fixtures
 from mobile_build.tools import stage
 
 ROOT = Path(__file__).resolve().parents[2]

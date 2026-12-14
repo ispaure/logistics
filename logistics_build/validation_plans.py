@@ -97,18 +97,29 @@ def inventory(root):
         (root / 'test-structure.json').read_text(encoding='utf-8'))['roots']}
     sources = {}
     suites = []
+    from logistics_build.suite_structure import suite_roots
+    roots = suite_roots()
+    colocated = {row['directory']: row['feature_tests'] for row in declared_roots.values() if 'feature_tests' in row}
+
+    def folders(directory):
+        # A central suite root also owns its platform's colocated feature tests.
+        platform = colocated.get(directory)
+        extra = roots.feature_test_directories(root, platform) if platform else []
+        return [root / directory, *extra]
+
     for name, contract in SUITES.items():
         owner = root / contract['owner']
         files = sorted(str(p.relative_to(root)).replace('\\', '/')
-                       for p in owner.rglob('test*.py')) if owner.is_dir() else []
+                       for folder in folders(contract['owner'])
+                       for p in folder.rglob('test*.py')) if owner.is_dir() else []
         row = dict(name=name, **contract, test_files=files, file_count=len(files))
         source_owner = contract.get('source_owner')
         if source_owner is not None:
             if source_owner not in sources:
                 declaration = declared_roots[source_owner]
-                directory = root / declaration['directory']
                 sources[source_owner] = sorted({
                     path.relative_to(root).as_posix()
+                    for directory in folders(declaration['directory'])
                     for pattern in declaration['patterns']
                     for path in directory.rglob(pattern) if path.is_file()
                 })
@@ -130,7 +141,7 @@ def inventory(root):
         suites.append(row)
     return dict(schema=1, suites=suites,
                 inventory_fields={
-                    'file_count': 'Legacy count of test*.py paths under the suite owner.',
+                    'file_count': 'Legacy count of test*.py paths under the suite owner and its colocated feature tests.',
                     'source_count': 'Files matching the declared test-structure root and patterns. '
                                     'Omitted for unenumerated layers. Native platforms share a source root.',
                     'standalone_files': 'Declared host drivers outside test*.py discovery.',

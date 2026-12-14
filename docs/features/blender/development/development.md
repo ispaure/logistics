@@ -14,7 +14,7 @@ cancellation, plus the already-installed path. Use their mocked installation
 work when changing this flow:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/blender/test_blender_page.py
+python3 dev.py test desktop --exact-file Python/features/blender/tests/desktop/test_blender_page.py
 ```
 
 ## Owners and contracts

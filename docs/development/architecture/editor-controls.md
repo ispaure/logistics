@@ -228,9 +228,9 @@ and drop any fill or border the page gave those rows.
 - `tests/editing/test_editor_chrome.py` reads each assembled page and fails if a
   docked row gets a fill, trim line or shadow.
 - `tests/editing/test_editor_controls.py` covers `place()` and `commands_from`.
-- `mobile_build/tests/native/test_document_chrome.py` covers the native adapter
+- `mobile_build/tests/mobile_host/native/test_document_chrome.py` covers the native adapter
   with stand-in buttons and menus.
-- `mobile_build/tests/native/test_document_area.py` covers which routes reach the
+- `mobile_build/tests/mobile_host/native/test_document_area.py` covers which routes reach the
   display edge and the insets their surfaces receive.
 - The Notes Library row placement is covered by `test_notes_library_tabs.py`
   (desktop), `test_notes_library_host.py` and `test_neural_view_mobile.py` (mobile).

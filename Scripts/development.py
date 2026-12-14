@@ -101,8 +101,10 @@ def _host_test_group(root, rows, pattern, args, parser):
     suite = root / ('mobile_build/tests' if mobile else 'Python/tests')
     extra = []
     if args.exact_file:
+        # The suite's root and the feature tests colocated with it.
         prefix = suite.relative_to(root).as_posix() + '/'
-        declared = {row['path'] for row in rows if row['path'].startswith(prefix)}
+        owner = 'mobile-host' if mobile else 'logistics'
+        declared = {row['path'] for row in rows if row['path'].startswith(prefix) or row.get('owner') == owner}
         if len(set(args.exact_file)) != len(args.exact_file):
             parser.error('Duplicate --exact-file selection.')
         for path in args.exact_file:
@@ -124,8 +126,11 @@ def run_python_tests(root, rows, pattern, args, parser, environment_python):
     else:
         groups = [_host_test_group(root, rows, pattern, args, parser)]
     selection_root = groups[0][2]
-    if not args.exact_file and not any(path.is_file() for path in selection_root.rglob(pattern)):
-        parser.error(f'No test files match {pattern!r} in {selection_root.relative_to(root)}.')
+    from logistics_build.suite_structure import suite_roots
+    folders = suite_roots().suite_directories(selection_root, root)
+    if not args.exact_file and not any(path.is_file() for folder in folders for path in folder.rglob(pattern)):
+        parser.error(f'No test files match {pattern!r} in {selection_root.relative_to(root)}'
+                     + (' or its colocated feature tests.' if len(folders) > 1 else '.'))
 
     checks = []
     for label, mobile, suite, group_pattern, extra in groups:

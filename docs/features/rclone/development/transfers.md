@@ -220,9 +220,9 @@ Use `rclone-transfer` to check rendering and selected crypt downloads.
 ## Checks for a change
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/storage/test_transfer_adapters.py
-python3 dev.py test mobile --exact-file mobile_build/tests/transfers/test_mirror_ui.py
-python3 dev.py test mobile --exact-file mobile_build/tests/tooling/test_bridge_protocol.py
+python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/transfers/test_transfer_adapters.py
+python3 dev.py test mobile --exact-file Python/features/rclone/tests/mobile/transfers/test_mirror_ui.py
+python3 dev.py test mobile --exact-file Python/features/rclone/tests/mobile/remote/test_bridge_protocol.py
 ```
 
 Expect captured-option, revocation, incomplete-approval and wire-validation checks. Mobile Pull can replace an open file while retaining its draft; later save detects conflict. Push requires save or close. Use Go fixtures for engine behavior and the managed native probes for rendering.

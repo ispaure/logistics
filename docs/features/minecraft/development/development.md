@@ -12,7 +12,7 @@ the platform binary and permissions. On Linux, a readable but nonexecutable
 server markers and executables without starting a real server:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/integrations/test_minecraft_platforms.py
+python3 dev.py test desktop --exact-file Python/features/minecraft/tests/desktop/test_minecraft_platforms.py
 ```
 
 `detection.get_servers()` scans local Workspaces one to three levels deep for regular `server.properties`. Private LocalCrypt copies skip local discovery. Legacy `get_minecraft_server_lst()` looks at immediate children, skips `*Backups` and accepts missing markers.

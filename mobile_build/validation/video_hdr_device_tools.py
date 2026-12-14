@@ -24,7 +24,7 @@ import time
 from uuid import uuid4
 
 from logistics_build.build_retention import scratch
-from tests.readers.video_fixtures import hdr_movies
+from features.video.tests.desktop.video_fixtures import hdr_movies
 
 ROOT = Path(__file__).resolve().parents[2]
 

@@ -24,7 +24,7 @@ Use the [compression contract](compression.md) for archive verification,
 batch handling of `CompressionLog.txt` and rebuilding ComicRack page records.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/comics/test_comics.py
+python3 dev.py test desktop --exact-file Python/features/comics/tests/desktop/test_comics.py
 ```
 
 ## Find the desktop edit point
@@ -43,7 +43,7 @@ Readers prompt when needed and cache unlocks in memory. Batch compression uses t
 
 `reader/pages.py` sorts decimal runs naturally. `reader/reading_state.py` restores by member name then clamped index. `reader/mobile/navigation.py:ComicNavigation` prepares page, spread and half before commit. Failed composition or sibling opening preserves the current view. Follow the [publication contract](../../../development/architecture/mobile-runtime.md#reader-publication-boundary).
 
-Wide pages default to split in portrait, with 8% overlap and manga traversal. Older checkpoints start at the first half. The RAM-only spread caps at 16 megapixels and 8192 per side. Preserve the selected page through hinge relayout. Run `python3 dev.py test mobile --exact-file mobile_build/tests/reading/test_comic_split.py`. For sibling traversal and corrupt-target recovery, see `test_comic_file_navigation.py`.
+Wide pages default to split in portrait, with 8% overlap and manga traversal. Older checkpoints start at the first half. The RAM-only spread caps at 16 megapixels and 8192 per side. Preserve the selected page through hinge relayout. Run `python3 dev.py test mobile --exact-file Python/features/comics/tests/mobile/test_comic_split.py`. For sibling traversal and corrupt-target recovery, see `test_comic_file_navigation.py`.
 
 At the first or last page, `reader/mobile/boundary_feedback.py` shows a direction hint and opens the neighbouring volume only on a deliberate repeat swipe within 2.5 seconds. `reader/mobile/boundary_cue.py` draws that hint as a passive native overlay on iOS and Android. It stays outside page and export surfaces, avoids the fold through `app.presentation.fold_division` and stays over the page canvas through `app.presentation.comic_canvas`. The feedback registers relayout through `app.presentation.register_layout`. Check `test_comic_feedback.py` and the native `comic_guidance_probe.py`. `reader/mobile/password_archive.py` reads password-protected ordinary local CBZ/ZIP files through the host's native descriptor decoder. The caller supplies that decoder as `archive_client`.
 

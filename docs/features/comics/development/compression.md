@@ -22,5 +22,5 @@ Cancel after the current comic, including verification and replacement. Report f
 Run the [compression regression](development.md#check-a-compression-decision) for thresholds and manifests. Check dialog handoff and partial failure from the checkout root:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/comics/test_comic_compression_dialog.py
+python3 dev.py test desktop --exact-file Python/features/comics/tests/desktop/test_comic_compression_dialog.py
 ```

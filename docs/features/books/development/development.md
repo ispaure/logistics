@@ -21,7 +21,7 @@ chapter read through Contents and other navigation controls, then verifies
 that a retry reaches the intended chapter.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/readers/test_books_reader.py
+python3 dev.py test desktop --exact-file Python/features/books/tests/desktop/test_books_reader.py
 ```
 
 ## Format, rendering and navigation
@@ -36,7 +36,7 @@ Under `Python/features/books/`, `epub/` holds the format (package, locations, XH
 | Mobile view | `reader/mobile/presentation.py:ChapterBridge` accepts its native blank bootstrap and rejects stale callbacks and external navigation. Boundary turns wait for position writes. Columns preserve the passage through delayed loads and geometry changes. Paired pages honor physical folds. Follow the [publication boundary](../../../development/architecture/mobile-runtime.md#reader-publication-boundary) and update `mobile_sources.json` for new imports. |
 | Speech | `speech/desktop/read_aloud.py` and `speech/mobile/view.py` adapt commonUtils. `speech/mobile/markdown.py:MarkdownSpeech` reuses the same read-aloud panel for rendered Markdown in notes, help and managed text documents; it takes its button from `app.speech_presentation` and the shell stops it on navigation and privacy changes. Natural completion can advance with a fresh provider grant. Stop, failure and stale callbacks cannot advance. See [audio playback](../../../development/architecture/audio-playback.md). |
 
-For format changes, run `python3 dev.py test desktop --exact-file Python/tests/readers/test_books_epub.py` for EPUB 2/3 fixtures, resource limits and rewrite failures. Mobile load-policy checks use `mobile_build/tests/reading/test_epub_load_policy.py`. Native layout, folds and speech require platform checks.
+For format changes, run `python3 dev.py test desktop --exact-file Python/features/books/tests/desktop/test_books_epub.py` for EPUB 2/3 fixtures, resource limits and rewrite failures. Mobile load-policy checks use `Python/features/books/tests/mobile/test_epub_load_policy.py`. Native layout, folds and speech require platform checks.
 
 Mobile EPUB reserves one top gutter inside the page. On iOS the page can use
 the clear strip above the progress track. The controls keep their placement and

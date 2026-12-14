@@ -15,6 +15,11 @@ import json
 from pathlib import Path
 import re
 
+if __package__:
+    from .document_architecture import DEFAULT_TEST_PATHS, is_test_source
+else:
+    from document_architecture import DEFAULT_TEST_PATHS, is_test_source
+
 ROOT = Path(__file__).resolve().parents[1]
 # The feature registry is application infrastructure: a valid dependency of any
 # feature, not another feature. Still scan it below as an owner so its outgoing
@@ -77,8 +82,18 @@ def host_module(source_root, parts):
     return '.'.join(parts)
 
 
+def test_paths(root):
+    """Folders of tests that sit beside product code, relative to Python/."""
+    try:
+        policy = json.loads((Path(root) / 'Scripts/architecture.json').read_text())
+    except (OSError, ValueError):
+        policy = {}
+    return tuple(policy.get('test_paths', DEFAULT_TEST_PATHS))
+
+
 def feature_edges(root):
     host, feature = set(), set()
+    tests = test_paths(root)
     feature_root = root / 'Python/features'
     owners = sorted(feature_root.iterdir()) if feature_root.is_dir() else []
     infrastructure = root / 'Python' / INFRASTRUCTURE
@@ -86,7 +101,8 @@ def feature_edges(root):
         if not owner.is_dir() or owner.is_symlink() or owner.name.startswith('_') or owner.name == 'emulation':
             continue
         for path in owner.rglob('*.py'):
-            if '__pycache__' in path.parts or path.is_symlink():
+            if ('__pycache__' in path.parts or path.is_symlink()
+                    or is_test_source(path.relative_to(root / 'Python'), tests)):
                 continue
             source = path.relative_to(root).as_posix()
             for module in references(path, root / 'Python'):
@@ -128,6 +144,7 @@ def layer_edges(root):
 def portable_sources(root, policy):
     """Resolve reviewed modules/packages deterministically; never follow source links."""
     source_root = root / 'Python'
+    tests = tuple(policy.get('test_paths', test_paths(root)))
     found = {}
     def linked(path):
         current = source_root
@@ -148,7 +165,7 @@ def portable_sources(root, policy):
                 raise ValueError(f'Portable source does not exist: {name}')
             paths = sorted(target.rglob('*.py')) if package else [target]
             for path in paths:
-                if '__pycache__' in path.parts:
+                if '__pycache__' in path.parts or is_test_source(path.relative_to(source_root), tests):
                     continue
                 if linked(path):
                     raise ValueError(f'Portable source cannot traverse links: {path.relative_to(source_root)}')
@@ -179,11 +196,13 @@ def cipher_errors(root):
     store. Only listed always-sealed stores take a key with ``cipher_for``.
     """
     source_root = root / 'Python'
+    tests = test_paths(root)
     errors = []
     for path in sorted(source_root.rglob('*.py')):
         relative = path.relative_to(source_root)
         if (relative == CIPHER_OWNER or relative.parts[0] in {'tests', 'commonUtils'}
-                or relative.parts[:2] == ('features', 'emulation') or path.is_symlink()):
+                or relative.parts[:2] == ('features', 'emulation') or path.is_symlink()
+                or is_test_source(relative, tests)):
             continue
         try:
             tree = ast.parse(path.read_text(encoding='utf-8'))

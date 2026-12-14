@@ -98,7 +98,7 @@ jobs:
       - name: Check portable document core without desktop dependencies
         env:
           PYTHONPATH: Python
-        run: python Python/tests/portable_documents.py
+        run: python Python/tests/mobile_runtime/portable_documents.py
       - name: Check Unix launcher syntax
         run: bash -n LaunchLogistics_MAC.command LaunchLogistics_LINUX_UV.sh Python/commonUtils/launchers/LaunchPythonProject_LINUX_UV.sh
 

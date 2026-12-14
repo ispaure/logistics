@@ -3,7 +3,7 @@
 The desktop **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…** browser shows the current folder under **My files** and keeps **Retrieve…** available for selected notebooks. `remarkable_ssh.list_snapshot` builds the display tree from native UUID metadata. `export_document` streams opaque members unchanged. `remarkable/desktop/destination.py` uses native Save mode, sets the suffix before confirmation and checks destination revision. See [streaming local exports](../../../development/architecture/document-storage.md#streaming-local-exports).
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/notebooks/test_remarkable_retrieval.py
+python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_remarkable_retrieval.py
 ```
 
 ## Mobile browsing and retrieval
@@ -14,7 +14,7 @@ The Server tab in Workspaces opens Computer first. The reMarkable tab uses the m
 
 Both hosts use `remarkable_archive` for metadata and archive checks and `TabletSnapshot` for folder membership. Metadata listings return through JSON with a 16 MiB limit. `TabletSession.receive` passes a pipe’s write end as `output_fd`; Go streams the tar (up to 320 MiB, 256 MiB of members) into it while a reader thread builds the RMDOC, then drains the pipe so Go never blocks. Tablet bytes reach storage only through the destination provider, so a LocalCrypt destination never receives plaintext. The constructed RMDOC stays in memory up to `TABLET_MAX_ARCHIVE` (128 MiB), matching desktop sends. The destination picker dispatches a single retrieval through Transfers. `DocumentResource.publish` creates an exclusive copy, verifies staged bytes and verifies the reopened destination. Ordinary and unlocked LocalCrypt destinations retain their provider policies.
 
-The host regression in `mobile_build/tests/storage/test_remarkable_workspace.py` checks ordinary and encrypted destinations with generated records. The Go tests in `mobile_build/rclone_bridge/remarkable_test.go` use temporary loopback SSH identities. A disposable Android guest exercised phone and tablet layouts, declined trust, a failed login, reconnect in a nested folder and a Local retrieval. All five notebook members matched the synthetic peer after reopening the saved archive. The iPhone and iPad runtime, native LocalCrypt retrieval and physical tablet compatibility still require separate checks.
+The host regression in `Python/features/notebooks/tests/mobile/test_remarkable_workspace.py` checks ordinary and encrypted destinations with generated records. The Go tests in `mobile_build/rclone_bridge/remarkable_test.go` use temporary loopback SSH identities. A disposable Android guest exercised phone and tablet layouts, declined trust, a failed login, reconnect in a nested folder and a Local retrieval. All five notebook members matched the synthetic peer after reopening the saved archive. The iPhone and iPad runtime, native LocalCrypt retrieval and physical tablet compatibility still require separate checks.
 
 ## Mobile Send
 
@@ -30,7 +30,7 @@ The Go bridge action `remarkable_send` accepts only a pipe descriptor, streams i
 
 Refusals exit with status 3 and one stderr line. Any error is followed by `remarkable_send_status`; `absent` (no running unit, no metadata, stale stage removed) turns it into `SendRejected` with the tablet’s reason. `busy` and `present` leave settlement to readback. Each send restarts Xochitl once, which is why the restart guard exists (see the 3.29.1.0 start-limit note below). Desktop still ships without a qualified route.
 
-`TabletSendTests` in `mobile_build/tests/storage/test_remarkable_workspace.py` cover fresh IDs, metadata, Keep both, declined and non-RMDOC picks, a tablet refusal, an interrupted send resolved by status without resubmission, and unsafe paths. The Go script is not covered by an SSH shell fixture and has not run on hardware.
+`TabletSendTests` in `Python/features/notebooks/tests/mobile/test_remarkable_workspace.py` cover fresh IDs, metadata, Keep both, declined and non-RMDOC picks, a tablet refusal, an interrupted send resolved by status without resubmission, and unsafe paths. The Go script is not covered by an SSH shell fixture and has not run on hardware.
 
 The Server source tab appears whenever Notebooks is on; its Computer sub-tab additionally needs rclone (`WorkspacesScreen.server_groups`). The tablet uses the native engine through `prepare_cloud`, which does not depend on the rclone feature.
 
@@ -64,7 +64,7 @@ The connected browser can preview a local folder against its current tablet snap
 
 The desktop launcher supplies no batch writer. Its **Upload** confirmation requires an independently qualified `QualifiedFolderRoute` for the same tablet. A single-send route alone enables no batch publication. The batch route must enforce create-only UUID, ancestry and name checks at commit and return authoritative readback and settlement. Only the in-memory fixture implements folder creation here.
 
-Run the generated-tree and desktop browser checks with `python3 dev.py test desktop --exact-file Python/tests/notebooks/test_remarkable_upload.py`. They exercise empty folders, repeated names and source IDs, invalid and unrelated files, links, late conflicts, archive changes, cancellation after notebook creation, and a lost folder acknowledgement across browser windows. Independent tablet qualification still requires collection creation and indexing, a supported folder-targeting notebook import, a pen edit and verified re-export, and interrupted batch recovery without duplicate IDs. Direct publication also requires a qualified service restart strategy and verified service health on the target firmware.
+Run the generated-tree and desktop browser checks with `python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_remarkable_upload.py`. They exercise empty folders, repeated names and source IDs, invalid and unrelated files, links, late conflicts, archive changes, cancellation after notebook creation, and a lost folder acknowledgement across browser windows. Independent tablet qualification still requires collection creation and indexing, a supported folder-targeting notebook import, a pen edit and verified re-export, and interrupted batch recovery without duplicate IDs. Direct publication also requires a qualified service restart strategy and verified service health on the target firmware.
 
 ## Local preparation and recovery
 

@@ -13,7 +13,7 @@ unchanged. `preview.py:change_formats` marks changed spans using UTF-16 offsets.
 The UI fixtures check those spans, including emoji, and the surrounding controls:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/files/test_bulk_rename_ui.py
+python3 dev.py test desktop --exact-file Python/features/bulk_rename/tests/desktop/test_bulk_rename_ui.py
 ```
 
 ## Feature layout and entry points

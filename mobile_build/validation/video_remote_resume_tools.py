@@ -23,7 +23,7 @@ from features.rclone.credentials import application_session as session
 from features.rclone.remote.resources import RemoteResources
 from features.video.playback.content import VideoContent
 from features.video.playback.transport import VideoTransport
-from tests.local_crypt_fixture import crypt_fixture
+from tests.support.local_crypt_fixture import crypt_fixture
 
 
 def exercise(framework, output, *, unknown_duration=False):

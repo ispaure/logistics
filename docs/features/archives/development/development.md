@@ -14,7 +14,7 @@ checks preserved source bytes, successful refreshes, and failure/cancellation.
 Run from the checkout root after [desktop setup](../../../development/setup/setup.md):
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/archives/test_archive_browser.py
+python3 dev.py test desktop --exact-file Python/features/archives/tests/desktop/test_archive_browser.py
 ```
 
 ## Routing and lifecycle

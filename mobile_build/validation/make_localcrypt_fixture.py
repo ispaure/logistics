@@ -40,8 +40,8 @@ def stage_encrypted_package(source, destination, password):
 def generate(destination):
     from features.rclone.remote import executable
     from features.rclone.credentials import application_session as session
-    from local_crypt_fixture import crypt_fixture
-    from books_fixture import make_book
+    from tests.support.local_crypt_fixture import crypt_fixture
+    from tests.mobile_runtime.books_fixture import make_book
 
     with TemporaryDirectory() as directory, crypt_fixture(directory, executable.get_rclone_path()) as fixture:
         settings = dict(session.credentials(fixture.context)['Secret'], remote='Cloud:native-fixture')

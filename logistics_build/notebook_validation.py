@@ -19,7 +19,7 @@ import sys
 import tarfile
 import zipfile
 
-from Python.tests.notebooks.notebook_platform_probe import CORE_PROBES, PROBES
+from Python.features.notebooks.tests.desktop.validation.notebook_platform_probe import CORE_PROBES, PROBES
 
 
 def arguments(parser, *, windows=False):
@@ -100,7 +100,7 @@ def guest_go():
 
 
 def main():
-    from Python.tests.notebooks.notebook_platform_probe import main as run
+    from Python.features.notebooks.tests.desktop.validation.notebook_platform_probe import main as run
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)

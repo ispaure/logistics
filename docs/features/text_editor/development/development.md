@@ -17,7 +17,7 @@ into a single undo step. The extensions suite checks formatting, Undo and
 preservation of the buffer on invalid input.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_extensions.py
+python3 dev.py test desktop --exact-file Python/features/text_editor/tests/desktop/test_text_editor_extensions.py
 ```
 
 ## Find the owner

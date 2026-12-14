@@ -157,7 +157,7 @@ then the most recently modified existing registry; without either it prefers Fla
 Snap, then native.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library_obsidian_vaults.py
-python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library_dataview_query.py \
-  --exact-file Python/tests/editing/test_notes_library_dataview_worker.py
+python3 dev.py test desktop --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_obsidian_vaults.py
+python3 dev.py test desktop --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_dataview_query.py \
+  --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_dataview_worker.py
 ```

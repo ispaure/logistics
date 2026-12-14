@@ -59,7 +59,7 @@ conflict reports its path.
 Run from the repo root.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/ide/test_ide_find_files.py
+python3 dev.py test desktop --exact-file Python/features/ide/tests/desktop/test_ide_find_files.py
 ```
 
-Expect live-buffer navigation, shared-index reuse, retry, stale-result suppression and close cancellation. Shared `test_search.py` covers changed-folder fallback, exclusions, links and result limits. For other changes, use `Python/tests/ide/test_ide_browser.py`, `test_ide_markdown.py`, `test_ide_links.py`, `test_ide_usages.py` or `test_ide_drag.py`. Use `Python/tests/ide/test_ide_external_edits.py` for watcher and save-race coverage. Shared markers and autosave use `Python/tests/editing/test_editor_changes.py`.
+Expect live-buffer navigation, shared-index reuse, retry, stale-result suppression and close cancellation. Shared `test_search.py` covers changed-folder fallback, exclusions, links and result limits. For other changes, use `Python/features/ide/tests/desktop/test_ide_browser.py`, `test_ide_markdown.py`, `test_ide_links.py`, `test_ide_usages.py` or `test_ide_drag.py`. Use `Python/features/ide/tests/desktop/test_ide_external_edits.py` for watcher and save-race coverage. Shared markers and autosave use `Python/tests/ui_toolkit/test_editor_changes.py`.

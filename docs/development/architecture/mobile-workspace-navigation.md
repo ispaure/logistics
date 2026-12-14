@@ -225,15 +225,15 @@ close before revealing its entry. On Android it records a one-use return
 action on the browser for the same folder. The return action reopens through
 the provider and the original destination. The browser's parent button
 continues to use folder ancestry. Verify this path with
-`mobile_build/tests/storage/test_folder_navigation.py` and
-`mobile_build/tests/documents/test_document_menus.py`.
+`mobile_build/tests/mobile_host/browser/test_folder_navigation.py` and
+`Python/features/rclone/tests/mobile/remote/test_document_menus.py`.
 
 For a Back change on Android, start at Workspaces → Local in a disposable
 folder. Open a child folder, enter Search, then dispatch Back through
 `MobileRoutes`. Run from the repository root:
 
 ```sh
-python3 dev.py test mobile --exact-file mobile_build/tests/native/test_android_back.py
+python3 dev.py test mobile --exact-file mobile_build/tests/mobile_host/native/test_android_back.py
 ```
 
 Expect search and folder return to consume separate steps, the source route to

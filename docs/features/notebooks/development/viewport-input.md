@@ -20,7 +20,7 @@ On Android, the WebView listener groups move samples by frame and includes any r
 
 ## Native iOS Pencil transport
 
-Pencil double-tap and Apple Pencil Pro squeeze use the shared `features/notebooks/ink/mobile/pencil/actions.py` bridge, which `mobile/panel.py` attaches beside the hover recognizer and closes with the canvas. It reads UIKit's `preferredTapAction` or `preferredSqueezeAction` and calls `window.notebookPencilAction` in `ink/assets/mobile.js`: `switchEraser` toggles the eraser and the tool before it, `switchPrevious` swaps with the previous tool (`pencilTools`, refreshed by `sync()`; capture counts as select), and palette actions open **Writing tools**. Active strokes, busy, read-only, warning and password states ignore it. `Python/tests/notebooks/test_notebook_pencil_actions.py` drives the mobile page headlessly.
+Pencil double-tap and Apple Pencil Pro squeeze use the shared `features/notebooks/ink/mobile/pencil/actions.py` bridge, which `mobile/panel.py` attaches beside the hover recognizer and closes with the canvas. It reads UIKit's `preferredTapAction` or `preferredSqueezeAction` and calls `window.notebookPencilAction` in `ink/assets/mobile.js`: `switchEraser` toggles the eraser and the tool before it, `switchPrevious` swaps with the previous tool (`pencilTools`, refreshed by `sync()`; capture counts as select), and palette actions open **Writing tools**. Active strokes, busy, read-only, warning and password states ignore it. `Python/features/notebooks/tests/desktop/test_notebook_pencil_actions.py` drives the mobile page headlessly.
 
 `LogisticsNotebookInputWindow` forwards system events once and sends transient packets only to the bound WKWebView. Normal release checks require compiled transport and matching canvas nonce at open and reload. DOM input is the usability fallback. Bounded serialized requests preserve coalesced order. While a WK completion is pending, queued move packets for the same contact and view size are sent together as one ordered batch, and a following pen-up joins them. This keeps a slow completion from adding a round trip of lag per packet. Only the newest prediction travels with the batch. Overflow, focus loss and retirement cancel submitted contacts and discard unsubmitted starts. Save and ordinary close flush native packets before waiting for JavaScript idle. UIKit force uses a constant fallback when unusable.
 
@@ -33,9 +33,9 @@ From the configured checkout root, put Node on PATH and run:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/notebooks/test_touch_navigation.py
-python3 dev.py test desktop --exact-file Python/tests/notebooks/test_native_pen_transport.py
-PYTHONPATH=Python:. .venv/bin/python Python/tests/notebooks/notebook_viewport_probe.py --output tmp/evidence/RUN_ID/notebook-viewport
+python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_touch_navigation.py
+python3 dev.py test desktop --exact-file Python/features/notebooks/tests/desktop/test_native_pen_transport.py
+PYTHONPATH=Python:. .venv/bin/python Python/features/notebooks/tests/desktop/validation/notebook_viewport_probe.py --output tmp/evidence/RUN_ID/notebook-viewport
 ```
 
 Expect independent swipe, link tap and pinch routes, valid FIFO/nonce handling and stable zoom through relayout. The physical rapid-tap loss report remains open. Use [hardware acceptance](hardware-acceptance.md) for pen delivery, palm, hinge and optical checks.

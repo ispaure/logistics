@@ -14,13 +14,13 @@ or `dev.py test mobile --inventory`.
 ## Worked example: preserve files during image compression
 
 Use `test_batch_continues_after_bad_image_and_preserves_unrelated_outputs`
-in `Python/tests/images/test_image_folder_tool.py` as a model. It puts a
+in `Python/features/images/tests/desktop/test_image_folder_tool.py` as a model. It puts a
 valid PNG, broken PNG and pre-existing WebP in a temporary directory,
 invokes the folder action, then checks the converted dimensions, the
 reported failure and the untouched files.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/images/test_image_folder_tool.py
+python3 dev.py test desktop --exact-file Python/features/images/tests/desktop/test_image_folder_tool.py
 python3 dev.py test-structure
 ```
 

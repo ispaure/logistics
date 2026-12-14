@@ -19,7 +19,7 @@ movie name and short caption fixture to exercise the old saved path and the new
 location. Run the portable contracts from the repository root:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/readers/test_video_player.py
+python3 dev.py test desktop --exact-file Python/features/video/tests/desktop/test_video_player.py
 ```
 
 Expect the moved-folder check to admit `captions.srt`, and the range, revision,

@@ -18,7 +18,7 @@ client to check the order and to make sure a failed save leaves the draft
 editable. A failed client start leaves the saved turn available to retry.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_generation.py
+python3 dev.py test desktop --exact-file Python/features/lm/tests/desktop/test_lm_generation.py
 ```
 
 ## Desktop conversation and context
@@ -35,7 +35,7 @@ composer again. The appearance suite checks this behavior and transcript
 padding without a model connection.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_appearance.py
+python3 dev.py test desktop --exact-file Python/features/lm/tests/desktop/test_lm_appearance.py
 ```
 
 ## Mobile ownership
@@ -83,7 +83,7 @@ It checkpoints each write with before/after digests and uses LM Chat's
 reverse patch matching for undo. A retry reconciles an interrupted save
 only when one of those byte revisions still matches.
 
-Run `python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_delegation.py`
+Run `python3 dev.py test desktop --exact-file Python/features/lm/tests/desktop/test_lm_delegation.py`
 for subprocess checks with generated home directories, profiles, credentials,
 project registrations, files and a loopback HTTP peer. The suite also injects
 a publication failure to exercise checkpoint recovery. See the

@@ -56,7 +56,7 @@ class GuestToolPreparationTests(unittest.TestCase):
         self.assertIn('full', argv)
         self.assertEqual(argv[argv.index('--go') + 1], 'C:\\Tools\\go.exe')
         self.assertEqual(argv[argv.index('--latency-mode') + 1], 'enforce')
-        from Python.tests.notebooks.notebook_platform_probe import PROBES
+        from Python.features.notebooks.tests.desktop.validation.notebook_platform_probe import PROBES
         self.assertEqual(timeout, sum(limit * (4 if renderer else 1)
                                       for _, limit, renderer in PROBES.values()) + 30)
 

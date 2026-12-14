@@ -1,7 +1,7 @@
 # Read-only notebook corpus validation
 
 Use the corpus harness to verify inventory, export and desktop reader
-behavior with generated notebooks. `Python/tests/notebooks/corpus_receipts.py`
+behavior with generated notebooks. `Python/features/notebooks/tests/desktop/validation/corpus_receipts.py`
 owns the report, `corpus_prepare.py` runs the rehearsal and
 `corpus_calibration.py` measures PDF geometry. The command-line transport
 provides synthetic TAR streams to the normal export path.
@@ -15,7 +15,7 @@ Build Manager. From the snapshot root, substitute a fresh run ID.
 BUILD_MANAGER_DEPENDENCIES=project PYTHONDONTWRITEBYTECODE=1 \
 PYTHONPATH="$PWD/Python:$PWD" .venv/bin/python \
   -m logistics_build.build_retention --scratch \
-  "$PWD/.venv/bin/python" -m tests.notebooks.corpus_prepare --conservative \
+  "$PWD/.venv/bin/python" -m features.notebooks.tests.desktop.validation.corpus_prepare --conservative \
   --output "$PWD/tmp/evidence/RUN_ID/corpus-conservative"
 ```
 

@@ -89,12 +89,15 @@ class ManagerSuiteTests(unittest.TestCase):
             test_workers.configure(dict(per_platform=4, host=8), directory)
             for root, extra, count in (
                     ('Python/commonUtils/tests/index', (), 4),
-                    ('Python/tests/editing', (), 4),
+                    ('Python/features/notes_library/tests/desktop/browser', (), 4),
                     ('Python/tests/tooling', (), 1),
                     ('Python/tests', ('--pattern', 'test_video*'), 1),
                     ('Python/commonUtils/tests', ('--pattern', 'test_markdown*', '--include-pattern', '*speech*'), 4),
-                    ('Python/tests', ('--exact-file', 'editing/test_notes_library_desktop.py'), 4),
-                    ('Python/tests', ('--exact-file', 'editing/test_text_editor_dataview.py'), 1)):
+                    ('Python/tests', ('--exact-file', 'ui_toolkit/test_code_font.py'), 4),
+                    ('Python/tests', ('--exact-file',
+                                      'Python/features/notes_library/tests/desktop/browser/test_notes_library_desktop.py'), 4),
+                    ('Python/tests', ('--exact-file',
+                                      'Python/features/notes_library/tests/desktop/obsidian_compat/test_text_editor_dataview.py'), 1)):
                 with self.subTest(root=root, extra=extra):
                     phase = Phase('tests', (sys.executable, 'Python/tests/run_regressions.py', root,
                         '--isolate-modules', *extra), str(ROOT), environment={'QT_QPA_PLATFORM': 'offscreen'})
@@ -393,7 +396,7 @@ class ManagerSuiteTests(unittest.TestCase):
             self.assertEqual(rows['android-native'].dependencies, (*host_gates, 'native-prerequisites'))
             self.assertEqual(rows['android-runtime'].dependencies, (*host_gates, 'native-prerequisites'))
             self.assertIn('Python/tests/tooling', rows['portable-contracts'].argv)
-            self.assertIn('Python/tests/application', rows['desktop-ui'].argv)
+            self.assertIn('Python/tests/desktop_shell', rows['desktop-ui'].argv)
             self.assertIn('mobile_build/tests', rows['mobile-host'].argv)
             for name in ('commonutils', 'portable-contracts', 'desktop-ui', 'mobile-host'):
                 broad, smoke = rows[name], rows[name + '.smoke']

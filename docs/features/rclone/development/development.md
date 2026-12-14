@@ -15,7 +15,7 @@ desktop tests exercise import without unlocking, identical reimport, and
 preservation of existing bytes when a different package has the same name.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_import_ui.py
+python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/credentials/test_credential_import_ui.py
 ```
 
 ## Find the owner

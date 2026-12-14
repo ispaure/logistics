@@ -14,7 +14,7 @@ combines book metadata into the proposed name. The fixture suite covers series
 names, volume normalization and avoiding duplicate volume labels:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/calibre/test_calibre.py
+python3 dev.py test desktop --exact-file Python/features/calibre/tests/desktop/test_calibre.py
 ```
 
 ## Discovery and publication

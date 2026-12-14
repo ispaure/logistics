@@ -14,7 +14,7 @@ different formatted presentations, while **Raw** retains Git's original patch.
 Use the synthetic diff fixtures to check that distinction:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/version_control/test_git_diff_view.py
+python3 dev.py test desktop --exact-file Python/features/git/tests/desktop/test_git_diff_view.py
 ```
 
 | Change | Owner under `Python/features/git/` |

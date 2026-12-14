@@ -14,7 +14,7 @@ return to the previous page; an explicit navigation clears it. The linked-PDF
 fixtures exercise the real click path and return behavior:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/readers/test_pdf_links.py
+python3 dev.py test desktop --exact-file Python/features/pdf/tests/desktop/test_pdf_links.py
 ```
 
 ## Open or render a PDF
@@ -30,8 +30,8 @@ Desktop `reader/desktop/reader_view.py:PDFReaderView` is the reader: page field,
 Desktop `reader/desktop/continuous.py:ContinuousPDFView` and mobile `reader/mobile/continuous.py:PDFScroll` rasterize around the viewport. Mobile rejects stale work and evicts distant pixels. Observed scroll updates controls without seeking. Checkpoints support within-page offsets and older page-only records. Paged mobile layout is in `reader/mobile/canvas.py`. See [reader state](../../../development/architecture/reader-state.md).
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/readers/test_pdf_reader.py
-python3 dev.py test mobile --exact-file mobile_build/tests/reading/test_pdf_scroll.py
+python3 dev.py test desktop --exact-file Python/features/pdf/tests/desktop/test_pdf_reader.py
+python3 dev.py test mobile --exact-file Python/features/pdf/tests/mobile/test_pdf_scroll.py
 ```
 
 Use the managed `pdf_probe.py` for native raster and viewport acceptance.
@@ -43,7 +43,7 @@ Use the managed `pdf_probe.py` for native raster and viewport acceptance.
 Dark PDF paper is the notebook editor's PDF-background inversion (`invertPaper`, a white `difference` pass). `ContinuousPDFView.paintEvent` paints that pass over what QPdfView drew and pre-inverts the gutter colour so it looks unchanged; `PDFReaderView.paper_commands()` adds **View → Paper Appearance**. On mobile, `reader/mobile/scroll_script.py` inverts `.sheet` and the magnifier with a CSS filter; `PDFScroll` seeds the choice into the page and sends changes with `window.pdf.paper()`. `reader/mobile/paper.py` asks for the choice from **⋯ → Appearance…** (Notes Library reaches it through `NotesHost.choose_pdf_paper`). Mobile thumbnails draw dark pages with `reader/thumbnail.py:pdf_thumbnail`: pypdf copies the page between white paper and a white `Difference` fill, which the native renderer draws, as notebook thumbnails do; `mobile/files/browser_preview.py:dark_paper_thumbnails` resolves both choices for Files, Favourites and Recent. Board cards: see the [Notes Library guide](../../notes_library/development/development.md).
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/readers/test_paper_appearance_choices.py
+python3 dev.py test desktop --exact-file Python/tests/ui_toolkit/test_paper_appearance_choices.py
 ```
 
 ## Links, search and annotation

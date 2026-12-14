@@ -73,7 +73,7 @@ class ContinuationInputsTests(unittest.TestCase):
 
 
     def test_desktop_fixture_changes_require_fresh_validation_without_changing_native_inputs(self):
-        name='Python/tests/ide/test_ide_drag.py'
+        name='Python/features/ide/tests/desktop/test_ide_drag.py'
         self.write(name,'# changed fixture')
         report=assess(self.root,self.before,self.commit())
         self.assertTrue(report['application_inputs_equal'])

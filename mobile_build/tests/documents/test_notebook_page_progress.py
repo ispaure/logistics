@@ -21,7 +21,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from features.notebooks.documents.notebook import Notebook
 from features.notebooks.ink.mobile.brush_presets import PREFERENCE, change_preset, read_presets
 from mobile_build.tests.support.app import mobile_app
-from Python.tests.notebooks.image_fixtures import paste_action
+from Python.features.notebooks.tests.desktop.image_fixtures import paste_action
 from mobile_build.tests.support.notebooks import create_storage_notebook_app
 from services.documents.mobile_storage import open_provider_document
 

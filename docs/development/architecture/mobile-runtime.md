@@ -65,7 +65,7 @@ registry and application services, with independent navigation and document stat
 - **List:** `FolderListing.begin` retires the previous request. `capture` freezes provider and location. `read` checks `accepts` around worker I/O. To change listing cancellation, run the following from the repository root. Expect an old read or error to leave the newer rows intact and unrelated credential changes to preserve ordinary Local reads.
 
   ```sh
-  python3 dev.py test mobile --exact-file mobile_build/tests/storage/test_folder_listing.py
+  python3 dev.py test mobile --exact-file mobile_build/tests/mobile_host/browser/test_folder_listing.py
   ```
 
 - **Cancel a transfer:** the transfer controller owns its event and review close callback. Host Cancel also reaches independent file/cloud work. Review approval remains tied to its captured session.
