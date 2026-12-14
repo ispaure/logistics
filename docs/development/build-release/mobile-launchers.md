@@ -75,6 +75,8 @@ mobile_build/.venv/bin/python -m mobile_build.deployment.device_tools deploy --d
 
 Use the existing team; the helper records its identity privately in `mobile_build/.device.json`. Status should show `localNetwork` or `wireless`. Use `--allow-wired` to permit USB. `build` prepares without installing. `deploy-all --allow-wired` uses the saved target list. First launch may require developer trust in Settings → General → VPN & Device Management; rerun `launch` afterward. See [identity checks and recovery](mobile-device-deployment.md).
 
+These direct commands, like the Android helper above, build the Go bridge with the project's pinned Go. Prepare it once with **Update project tooling** in Build Manager. The bridge build then puts that toolchain first on `PATH`, so no shell setup is needed. Without a prepared toolchain the build uses any `go` already on `PATH` and stops with "Install the pinned Go 1.26.9 toolchain first" if there is none.
+
 ## Host validation
 
 From the repository root with the [development environments](../testing/testing.md#run-everyday-checks) prepared:

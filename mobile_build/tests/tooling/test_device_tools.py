@@ -24,11 +24,28 @@ import unittest
 from unittest.mock import patch
 
 from mobile_build.deployment import device_tools
-from mobile_build.cloud_build import ios_compiler
+from mobile_build.cloud_build import ios_compiler, pinned_go_environment
 from mobile_build.deployment.device_tools import BUNDLE, normal_launcher, select_device, signing_settings
 
 
 class DeviceDeploymentTests(unittest.TestCase):
+    def test_direct_commands_find_the_prepared_pinned_go(self):
+        repository = Path(__file__).resolve().parents[3]
+        with tempfile.TemporaryDirectory() as directory:
+            tools = Path(directory)
+            with patch.dict(os.environ, LOGISTICS_TOOLS_DIRECTORY=str(tools)):
+                environ = dict(PATH='/usr/bin', OTHER='kept')
+                # Not prepared yet: unchanged, so the missing-Go message still applies.
+                self.assertEqual(pinned_go_environment(environ, repository), environ)
+                go = tools / 'go/bin' / ('go.exe' if os.name == 'nt' else 'go')
+                go.parent.mkdir(parents=True)
+                go.write_text('')
+                prepared = pinned_go_environment(environ, repository)
+                self.assertEqual(prepared['PATH'], str(go.parent) + os.pathsep + '/usr/bin')
+                self.assertEqual(prepared['OTHER'], 'kept')
+                self.assertEqual(pinned_go_environment(prepared, repository), prepared)
+                self.assertEqual(pinned_go_environment({}, repository)['PATH'], str(go.parent))
+                self.assertEqual(pinned_go_environment(environ, tools), environ)  # No locations module there.
     def test_ios_declares_all_four_orientations_for_phone_and_tablet(self):
         info = device_tools.configured_ios_info()
         expected = {'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown',

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -37,6 +38,28 @@ FLAGS = '-s -w -X github.com/rclone/rclone/fs.Version=v1.74.1'
 def ios_compiler(target, sdk_path):
     # Go parses CC into arguments; the SDK may live in "Xcode 27.1.app".
     return shlex.join(['clang', '-target', target, '-isysroot', sdk_path])
+
+
+def pinned_go_environment(environ, root=ROOT.parent):
+    """The environment with the project's prepared Go first on PATH.
+
+    Build Manager adds the pinned Go to PATH for its own runs; direct commands
+    such as ``python -m mobile_build.deployment.device_tools deploy`` find the
+    same toolchain here. Without a prepared toolchain the environment is
+    unchanged, so the missing-Go message still applies.
+    """
+    locations = Path(root) / 'logistics_build/locations.py'
+    if not locations.is_file():
+        return dict(environ)
+    spec = importlib.util.spec_from_file_location('logistics_pinned_locations', locations)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not module.go_executable().is_file():
+        return dict(environ)
+    folder, path = str(module.go_bin()), environ.get('PATH', '')
+    if folder in path.split(os.pathsep):
+        return dict(environ)
+    return dict(environ, PATH=folder + os.pathsep + path if path else folder)
 
 
 def run(*args, env=None, cwd=ROOT / 'rclone_bridge'):
@@ -302,6 +325,7 @@ def main():
     parser.add_argument('--platform', choices=['android', 'ios', 'host'], default='host')
     parser.add_argument('--skip-tests', action='store_true', help='Compile the bridge without running its Go tests')
     args = parser.parse_args()
+    os.environ.update(pinned_go_environment(os.environ))
     if not shutil.which('go'):
         parser.error('Install the pinned Go 1.26.9 toolchain first.')
     if args.target == 'licenses':
