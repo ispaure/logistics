@@ -18,6 +18,7 @@ import shutil
 import sys
 
 from commonUtils.runtime.platform import OS, get_os
+from commonUtils.filesystem.names import filename_error
 
 DEFAULT_ARGUMENTS = (
     '--write-info-json', '--write-thumbnail', '--add-metadata', '--no-overwrites',
@@ -29,12 +30,9 @@ DEFAULT_ARGUMENTS = (
 
 def _folder_component(value: str, label: str) -> str:
     value = value.strip()
-    if not value or value in ('.', '..') or any(c in value for c in '/\\<>:"|?*'):
-        raise ValueError(f'{label} must be a single folder name.')
-    if value.endswith('.') or any(ord(c) < 32 for c in value):
-        raise ValueError(f'{label} contains unsupported filename characters.')
-    if value.split('.')[0].upper() in {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}:
-        raise ValueError(f'{label} is a reserved filename.')
+    error = filename_error(value)
+    if error:
+        raise ValueError(f'{label} must be a single folder name ({error.lower()}).')
     return value
 
 

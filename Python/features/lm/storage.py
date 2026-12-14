@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
+from commonUtils.filesystem.names import filename_error
 from commonUtils.runtime.streams import read_up_to
 from .screenshots import image_url
 from .domain import base_url, identity, now, validate_conversation
@@ -34,11 +35,8 @@ def folder_name(value):
         raise ValueError('Invalid conversation folder.')
     if value == '':
         return ''
-    reserved = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}
     for part in value.split('/'):
-        if (not part or part in ('.', '..') or part.endswith((' ', '.')) or
-                len(part.encode('utf-8')) > 255 or any(ord(c) < 32 or c in '<>:"\\|?*' for c in part) or
-                part.split('.')[0].upper() in reserved):
+        if filename_error(part):
             raise ValueError('Use relative folder names separated by /, without .., reserved names or special path characters.')
     return value
 

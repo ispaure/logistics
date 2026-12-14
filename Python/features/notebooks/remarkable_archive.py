@@ -7,6 +7,7 @@ import tarfile
 import unicodedata
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from commonUtils.filesystem.names import sanitize_filename
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import iter_chunks
 
@@ -14,19 +15,10 @@ UUID = re.compile(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
 MAX_SIDECAR = 16 * 1024 * 1024
 
 
-_INVALID = re.compile(r'[\\/:*?"<>|]')
-_DEVICES = {'CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$',
-            *(f'{prefix}{number}' for prefix in ('COM', 'LPT') for number in range(10))}
-
-
 def safe_stem(title, directory):
-    title = unicodedata.normalize('NFKC', title)
-    stem = _INVALID.sub('_', title)
-    stem = ''.join('_' if unicodedata.category(char).startswith('C') else char for char in stem)
-    stem = stem.strip(' .') or ('Folder' if directory else 'Notebook')
-    if stem.split('.', 1)[0].rstrip(' ').upper() in _DEVICES:
-        stem = '_' + stem
-    return stem.encode('utf-8')[:100].decode('utf-8', errors='ignore').rstrip(' .')
+    """A portable file or folder stem (at most 100 UTF-8 bytes) for a tablet document title."""
+    return sanitize_filename(unicodedata.normalize('NFKC', title), fallback='Folder' if directory else 'Notebook',
+                             max_bytes=100)
 
 
 def _json_member(stream, size):

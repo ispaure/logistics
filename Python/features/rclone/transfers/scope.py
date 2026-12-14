@@ -9,12 +9,11 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from commonUtils.filesystem.names import filename_error
+
 
 def folder_name(name):
-    if (not isinstance(name, str) or not name or name.startswith('.') or name.endswith((' ', '.'))
-            or any(ord(c) < 32 or c in '<>:"/\\|?*' for c in name)
-            or name.split('.')[0].upper() in {'CON', 'PRN', 'AUX', 'NUL',
-                *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}):
+    if not isinstance(name, str) or name.startswith('.') or filename_error(name):
         raise ValueError('Choose a valid local folder name.')
     return name
 

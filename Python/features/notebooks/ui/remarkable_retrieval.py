@@ -11,11 +11,11 @@ __status__ = "Production"
 
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
+from ..remarkable_archive import safe_stem
 from ..remarkable_download import MAX_ENTRIES, DownloadBatch, DownloadOutcome, plan_download
 from ..remarkable_send import (QualifiedSendRoute, SendDestination, SendResult, SendTarget, prepare_file,
                               reconcile_send, send_notebook)
@@ -227,7 +227,7 @@ class RetrievalDialog(qt.QDialog):
         snapshot = self.browser.snapshot
         identity = self.browser.selected()
         document = snapshot.entries[identity]
-        name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '_', document.title).strip(' .')[:100] or 'Notebook'
+        name = safe_stem(document.title, directory=False)
         downloads = qt.QStandardPaths.writableLocation(qt.QStandardPaths.StandardLocation.DownloadLocation)
         host, port = self.connected_endpoint
         from .remarkable_destination import choose_destination

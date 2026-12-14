@@ -18,6 +18,7 @@ import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from commonUtils.persistence.atomic import atomic_write_bytes
+from commonUtils.filesystem.names import filename_error
 from features.preferences import preferences_path
 from commonUtils.persistence.publication import rename_exclusive
 from commonUtils.runtime.operations import check_cancelled
@@ -28,11 +29,7 @@ from features.blender.installation.releases import relative_path
 
 def preset_name(value):
     value = value.strip()
-    if (not value or len(value) > 80 or value.startswith('.') or value.endswith(('.', ' '))
-            or re.search(r'[<>:"/\\|?*\x00-\x1f]', value)
-            or value.split('.')[0].upper() in {'CON', 'PRN', 'AUX', 'NUL',
-                                              *(f'COM{i}' for i in range(1, 10)),
-                                              *(f'LPT{i}' for i in range(1, 10))}):
+    if len(value) > 80 or value.startswith('.') or filename_error(value):
         raise ValueError('Use a preset name without path separators, reserved names or special filename characters')
     return value
 

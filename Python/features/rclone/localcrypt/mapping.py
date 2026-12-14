@@ -21,6 +21,7 @@ from pathlib import Path
 import stat
 
 from commonUtils.persistence import atomic_write_json
+from commonUtils.filesystem.names import filename_error
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.persistence.publication import serialize_mutation
 from features.rclone import configuration, session
@@ -75,10 +76,7 @@ class Connection:
     def data(self):
         # Keep the actual remote spelling; never silently map two names together.
         name = self.remote
-        if (not name or name.startswith('.') or name.endswith((' ', '.'))
-                or any(ord(c) < 32 or c in '<>:"/\\|?*' for c in name)
-                or name.split('.')[0].upper() in {'CON', 'PRN', 'AUX', 'NUL',
-                    *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}):
+        if not name or name.startswith('.') or filename_error(name):
             raise ValueError('The crypt remote name must be a valid folder name. Rename the remote before pulling.')
         return self.root / name
 
