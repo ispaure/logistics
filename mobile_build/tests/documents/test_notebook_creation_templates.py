@@ -117,8 +117,9 @@ class NotebookCreationTemplateTests(unittest.TestCase):
     def test_disabled_or_transient_native_events_do_not_reenable_controls(self):
         from unittest.mock import Mock
         from features.notebooks.mobile.setup import NotebookTemplateChoices
+        from mobile.composition.notebooks import style_template_row
         changed = Mock()
-        controls = NotebookTemplateChoices(changed)
+        controls = NotebookTemplateChoices(changed, style_row=style_template_row)
         controls.set_enabled(False)
         changed.reset_mock()
         controls.template.value = CATALOG['Logistics Checklist']

@@ -32,9 +32,11 @@ def preview_png(template, paper_format):
 
 
 class NotebookTemplateChoices(toga.Box):
-    def __init__(self, changed):
+    def __init__(self, changed, *, style_row):
+        """``style_row(row, *, selected=None)`` is the host's template row styling."""
         super().__init__(style=Pack(direction=COLUMN, margin_top=12))
         self.changed = changed
+        self.style_row = style_row
         self._width = None
         self._enabled = True
         self._preview_active = False
@@ -44,12 +46,11 @@ class NotebookTemplateChoices(toga.Box):
         self.template = toga.Selection(items=list(CATALOG.values()), style=Pack(height=BUTTON_HEIGHT))
         self.template_rows = {}
         rows = toga.Box(style=Pack(direction=COLUMN, gap=4))
-        from services.documents.mobile_notebooks import style_notebook_template_row
         for key, label in CATALOG.items():
             def select(widget, label=label, **kwargs):
                 self.template.value = label
             row = toga.Button(label, on_press=select, style=Pack(height=BUTTON_HEIGHT))
-            style_notebook_template_row(row)
+            style_row(row)
             self.template_rows[key] = row
             rows.add(row)
         self.template_list = toga.ScrollContainer(content=rows, horizontal=False, style=Pack(height=260))
@@ -92,11 +93,10 @@ class NotebookTemplateChoices(toga.Box):
             return
         self.description.text = description(template)
         if template != self._highlighted:
-            from services.documents.mobile_notebooks import style_notebook_template_row
             for key in (self._highlighted, template):
                 if key is not None:
                     row = self.template_rows[key]
-                    style_notebook_template_row(row, selected=key == template)
+                    self.style_row(row, selected=key == template)
             self._highlighted = template
         self.changed(template, paper_format)
         self.update_preview(template, paper_format)
@@ -188,7 +188,7 @@ class NotebookTemplateChoices(toga.Box):
 async def choose_new_notebook(panel, *, name='Notebook'):
     """Mount the shared form in the notebook library until Create or Cancel."""
     decision = asyncio.get_running_loop().create_future()
-    controls = NotebookTemplateChoices(lambda *_: None)
+    controls = NotebookTemplateChoices(lambda *_: None, style_row=panel.app.notebook_host.style_template_row)
 
     def finish(widget, **kwargs):
         if decision.done():

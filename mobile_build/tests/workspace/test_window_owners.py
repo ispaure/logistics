@@ -561,7 +561,7 @@ class WindowOwnerTests(unittest.TestCase):
         from mobile.document_sources import open_local_document
         from features.notes_library.mobile.library_sessions import open_vault_note
         from mobile_build.tests.support.app import mobile_app
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         from services.documents.locations import collection_path
         with mobile_app(retire_documents=True) as app:
             manager = app.scene_manager
@@ -596,7 +596,7 @@ class WindowOwnerTests(unittest.TestCase):
                 self.assertTrue(await open_notebook(app, path=book))
                 session = app.notebook_panel.session
                 before = child.workspace.active, child.body
-                with patch('services.documents.mobile_notebooks.prompt_message', new_callable=AsyncMock) as notice:
+                with patch('features.notebooks.mobile.documents.prompt_message', new_callable=AsyncMock) as notice:
                     self.assertFalse(await open_notebook(child, key=session.resource))
                     self.assertFalse(await open_notebook(child, path=book))
                     self.assertEqual(notice.await_count, 2)

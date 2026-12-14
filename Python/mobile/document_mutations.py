@@ -117,8 +117,8 @@ class DocumentMutation:
         self.progress = progress
         self.bindings = []
         self.locations = ExitStack()
-        from .notebook_mutations import NotebookMutations
-        self.notebooks = NotebookMutations(app, request)
+        from features.notebooks.mobile.mutations import NotebookMutations
+        self.notebooks = NotebookMutations(app, request, relative_path=path_relative_to_mutation)
         manager = app.provider_sessions()
         owners = getattr(app.workspace, 'window_owners', None)
         hosts = list(owners.hosts.values()) if owners is not None else [app]

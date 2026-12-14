@@ -15,7 +15,7 @@ from types import ModuleType, SimpleNamespace as NS
 import sys
 import unittest
 from unittest.mock import Mock, patch
-from mobile import ios_notebook_window as factory
+from features.notebooks.mobile import ios_input_window as factory
 from features.notebooks.mobile import ios_native_pen as feed
 
 
@@ -217,7 +217,7 @@ class NativeNotebookLifecycleTests(unittest.IsolatedAsyncioTestCase):
             host.close_session.assert_called_once_with(session.id, choice='discard')
 
     async def test_direct_discard_drops_pending_transport_but_normal_close_is_vetoed(self):
-        from services.documents import mobile_notebooks as module
+        from features.notebooks.mobile import documents as module
         panel = NS(busy=False, native_input_pending=True, document=NS(dirty=False, recovery_deleted=False), dispose=Mock())
         host = NS(_notebook_views={'key': panel}, workspace=NS(close=Mock()), save_workspace=Mock(), reader_closed=Mock(), refresh_document_list=Mock())
         self.assertFalse(module.close_notebook(host, 'key', 'keep'))
@@ -248,7 +248,7 @@ class NativeNotebookLifecycleTests(unittest.IsolatedAsyncioTestCase):
         from unittest.mock import AsyncMock
         from mobile.workspace import Workspace
         from mobile.session_workflows.transitions import SessionTransitions
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from uuid import uuid4
@@ -289,7 +289,7 @@ class NativeNotebookCloseFactoryTests(unittest.TestCase):
         from unittest.mock import AsyncMock
         from mobile_build.tests.support.app import create_app
         from mobile.session_workflows.transitions import SessionTransitions
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         app = create_app(self)
         session = app.workspace.open('notebook', 'f' * 32, 'notebook')
         query = app.loop.create_future()
@@ -343,7 +343,7 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_stalled_response_releases_busy_and_explicit_discard_closes_without_second_flush(self):
         import asyncio
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         panel=self.panel();query=asyncio.get_running_loop().create_future()
         panel.web.evaluate_javascript=Mock(return_value=query)
         panel.dispose=Mock();panel.busy=True
@@ -362,7 +362,7 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
     async def test_actual_page_preview_response_stall_discards_and_ignores_late_retired_result(self):
         import asyncio
         from functools import partial
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         panel=self.panel();query=asyncio.get_running_loop().create_future()
         entered=asyncio.Event()
         def evaluate(script):
@@ -504,7 +504,7 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
     async def test_active_persistence_worker_keeps_busy_and_vetoes_discard_until_finished(self):
         import asyncio
         import threading
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         panel=self.panel();panel.view.children=[]
         entered,release=threading.Event(),threading.Event()
         def save():
@@ -551,7 +551,7 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
     async def test_save_as_failure_after_early_ack_does_not_ack_or_unblock_queued_worker(self):
         import asyncio
         import threading
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         panel=self.panel();panel.document.dirty=True
         entered,release=threading.Event(),threading.Event()
         workers=[]
@@ -684,7 +684,7 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
         from uuid import uuid4
         from mobile.workspace import Workspace
         from mobile.session_workflows.transitions import SessionTransitions
-        from services.documents import mobile_notebooks as documents
+        from features.notebooks.mobile import documents
         panel=self.panel();web=panel.web
         panel.pen_input=NS(owns_native_transport=True,pending=False)
         panel.document.dirty=True

@@ -36,7 +36,6 @@
     "documents/metadata.py",
     "documents/mobile_collections.py",
     "documents/mobile_formats.py",
-    "documents/mobile_notebooks.py",
     "documents/mobile_reading.py",
     "documents/migrations/__init__.py",
     "documents/migrations/ios_storage.py",

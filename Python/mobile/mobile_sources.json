@@ -4,7 +4,6 @@
     "__init__.py",
     "__main__.py",
     "action_menu.py",
-    "remarkable_panel.py",
     "remarkable_credentials.py",
     "adaptive_workspace.py",
     "android/io/github/ispaure/logistics/audio/AudioOutputs.java",
@@ -35,6 +34,7 @@
     "composition/__init__.py",
     "composition/archives.py",
     "composition/assembly.py",
+    "composition/notebooks.py",
     "composition/notes.py",
     "composition/presentation.py",
     "control_icons.py",
@@ -148,7 +148,6 @@
     "native/ios_clipboard.py",
     "native/media_picker_ios.py",
     "navigation.py",
-    "notebook_mutations.py",
     "notes_actions.py",
     "notes_discovery.py",
     "outbound_share.py",
@@ -237,7 +236,6 @@
     "workspace.py",
     "workspace_navigation.py",
     "workspace_policy.py",
-    "workspaces_screen.py",
-    "ios_notebook_window.py"
+    "workspaces_screen.py"
   ]
 }

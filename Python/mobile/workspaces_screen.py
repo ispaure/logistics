@@ -347,12 +347,12 @@ class WorkspacesScreen:
                      if self.app.feature_enabled(feature))
 
     def _mount_tablet_source(self, panel):
-        from .remarkable_panel import TabletPanel
+        from .composition.notebooks import new_tablet_panel
         if self.app.cloud_client is None:
             # The tablet SSH client lives in the native engine; rclone need not be on.
             self.app.prepare_cloud()
         if panel is None:
-            panel = self.tablet_panel = TabletPanel(self.app)
+            panel = self.tablet_panel = new_tablet_panel(self.app)
         elif panel.view.parent is not self.folder_list:
             panel.render()
         if panel.view.parent is not None and panel.view.parent is not self.folder_list:

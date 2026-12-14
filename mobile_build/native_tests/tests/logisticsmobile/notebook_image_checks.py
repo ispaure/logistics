@@ -375,7 +375,7 @@ def verify_native_image_view(panel, provider):
 
 def _cleanup_image_run(app, run):
     """Synchronous teardown also runs during timeout/cancellation; never own credentials."""
-    from services.documents.mobile_notebooks import close_notebook, panels
+    from features.notebooks.mobile.documents import close_notebook, panels
     from commonUtils.persistence import atomic_write_json
     cleanup=run['report']['cleanup']
     errors=cleanup['errors']
@@ -490,7 +490,7 @@ async def exercise_notebook_images(app, *, output=None):
     from features.notebooks.notebook import Notebook, MAX_ARCHIVE
     from features.rclone.localcrypt.mobile.resources import CryptFiles
     from services.documents.storage import DocumentResource
-    from services.documents.mobile_notebooks import open_notebook,close_notebook,panels
+    from features.notebooks.mobile.documents import open_notebook,close_notebook,panels
     from .fixtures import capture_window
     from .timings import measure
     import base64

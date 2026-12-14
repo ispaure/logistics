@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app, draw_stroke
-from services.documents.mobile_notebooks import install_notebook_controls, show_notebook_in_folder
+from features.notebooks.mobile.documents import install_notebook_controls, show_notebook_in_folder
 
 
 class NotebookHostStorageTests(unittest.TestCase):
@@ -44,7 +44,7 @@ class NotebookHostStorageTests(unittest.TestCase):
         from mobile.browser_preview import PaperThumbnails, dark_paper_thumbnails
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=False))
         with patch('services.mobile_prompts.choose', AsyncMock(return_value='dark')), \
-                patch('services.documents.mobile_notebooks.refresh_notebook_previews') as refresh:
+                patch('features.notebooks.mobile.documents.refresh_notebook_previews') as refresh:
             self.assertTrue(self.app.loop.run_until_complete(choose_paper_appearance(self.app)))
         refresh.assert_called_once_with(self.app)
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=True))
@@ -54,7 +54,7 @@ class NotebookHostStorageTests(unittest.TestCase):
 
     def test_canvas_html_loads_after_host_attachment_on_open_and_reopen(self):
         import toga
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         attached = []
         original = toga.WebView.set_content
         def load(web, *args, **kwargs):
@@ -200,8 +200,11 @@ class NotebookHostStorageTests(unittest.TestCase):
         native = type('Native', (), {'__module__': 'toga_iOS.fixture'})()
         class Panel(SimpleNamespace):
             pass  # Match real notebook owners, which support native-tool weakrefs.
+        from mobile.composition.notebooks import notebook_host
+        app = SimpleNamespace(active_host=True)
+        app.notebook_host = notebook_host(app)
         panel = Panel(view=SimpleNamespace(_impl=native), closed=False,
-            app=SimpleNamespace(active_host=True), web=Mock(evaluate_javascript=AsyncMock()))
+            app=app, web=Mock(evaluate_javascript=AsyncMock()))
         controls = []
         def button(icon, label, **kwargs):
             control = Mock(icon=icon, label=label, **kwargs)

@@ -49,7 +49,7 @@ def notes_host(app):
     from features.notes_library.mobile.notes_library import NotesHost
     from ..documentation_ui import open_external_source
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
-    from services.documents.mobile_notebooks import notes_editor
+    from features.notes_library.mobile.notebook_editor import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
     from .. import preview as markdown
     from ..action_menu import FeatureCommands, file_command_groups

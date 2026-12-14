@@ -24,7 +24,7 @@ from mobile.app import LogisticsMobile
 from mobile.preferences import Preferences
 from mobile.document_choices import available_choices
 from services.mobile_features import FEATURES, enabled
-from services.documents.mobile_notebooks import open_notebook
+from features.notebooks.mobile.documents import open_notebook
 
 
 class MobileFeatureTests(unittest.TestCase):

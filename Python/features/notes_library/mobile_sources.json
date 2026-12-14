@@ -84,6 +84,7 @@
     "mobile/autosave.py",
     "mobile/library_tools.py",
     "mobile/library_tree.py",
+    "mobile/notebook_editor.py",
     "mobile/notes_library.py",
     "mobile/notes_swipe.py",
     "mobile/playlist_panel.py",

@@ -148,6 +148,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self._presentation = mobile_presentation(self)
         return self._presentation
 
+    @property
+    def notebook_host(self):
+        if not hasattr(self, '_notebook_host'):
+            from .composition.notebooks import notebook_host
+            self._notebook_host = notebook_host(self)
+        return self._notebook_host
+
     def notes_host(self):
         """Compose fresh host services for one Notes Library owner."""
         from .composition.notes import notes_host
@@ -364,7 +371,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             body._notebook_thumbnail_appearance_changed = self.schedule_notebook_thumbnail_refresh
         self.body = self.routes.body()
         if not hasattr(self, '_startup_window'):
-            from .ios_notebook_window import main_window_class
+            from features.notebooks.mobile.ios_input_window import main_window_class
             window_class = getattr(self, 'window_class', None) or main_window_class(self)
             self.main_window = window_class(title='Logistics', content=self.navigation)
         self.main_window.on_lose_focus = self.checkpoint

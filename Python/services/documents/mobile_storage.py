@@ -48,7 +48,7 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         from features.notes_library.mobile.library_sessions import open_vault_note
         return await open_vault_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         from features.notebooks.notebook import MAX_ARCHIVE
         if getattr(provider, 'remote_storage', False):
             raise ValueError('Cloud notebooks are read-only. Create a local copy before opening.')

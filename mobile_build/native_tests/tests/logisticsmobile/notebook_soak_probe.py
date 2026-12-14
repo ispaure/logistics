@@ -26,7 +26,7 @@ from .fixtures import capture_window
 class NotebookSoakProbe(NotebookProbe):
     async def check(self, app):
         from java import jclass
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         from features.notebooks.notebook import Notebook
         from features.notebooks.editor import Editor
         output = Path(self.paths.cache)

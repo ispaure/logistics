@@ -18,7 +18,8 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
 from features.notebooks.mobile.tablet import TabletSession, TabletSetupError, connect_saved
 from features.notebooks.mobile.tablet_credentials import SavedTablet, TabletSettings, open_sealed, seal, decode, encode
-from mobile.remarkable_panel import RetrieveNotebook
+from features.notebooks.mobile.remarkable_panel import RetrieveNotebook
+from mobile.composition.notebooks import download_outcome, new_tablet_panel
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.localcrypt import CreationClient
@@ -161,10 +162,9 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             self.assertIn(app.folder_add_share_button, app.folder_source_actions.children)
 
     def test_unavailable_and_empty_views(self):
-        from mobile.remarkable_panel import TabletPanel
         with mobile_app() as app:
             app.cloud_client = None
-            panel = TabletPanel(app)
+            panel = new_tablet_panel(app)
             self.assertIn('unavailable', panel.view.children[0].text)
             client = app.cloud_client = Fixture()
             client.inventory.clear()
@@ -176,7 +176,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
         with TemporaryDirectory() as root:
             client = Fixture()
             session = TabletSession(client, ('synthetic.invalid','22'), PIN, 'fixture')
-            action = RetrieveNotebook(session, BOOK, 'Notebook')
+            action = RetrieveNotebook(session, BOOK, 'Notebook', download_outcome)
             provider = CryptFiles(Path(root)/'encrypted', client, 'Secret')
             def retrieve(destination, target='copy.rmdoc'):
                 return action.execute(client, destination, target, lambda: False, lambda **_: None)
@@ -205,7 +205,6 @@ class RemarkableWorkspaceTests(unittest.TestCase):
         import os
         import select
         from threading import Event
-        from mobile.remarkable_panel import TabletPanel
         with mobile_app() as app:
             started = Event()
             ended = Event()
@@ -220,7 +219,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
                     return super().request(action, **values)
 
             app.cloud_client = PausedFixture()
-            panel = TabletPanel(app)
+            panel = new_tablet_panel(app)
 
             async def interrupt():
                 task = asyncio.create_task(panel.connect())
@@ -242,7 +241,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             provider.mkdir('Projects')
             client = Fixture()
             session = TabletSession(client, ('synthetic.invalid', '22'), PIN, 'fixture')
-            action = RetrieveNotebook(session, BOOK, 'Notebook')
+            action = RetrieveNotebook(session, BOOK, 'Notebook', download_outcome)
             target = 'Projects/copied.rmdoc'
             def perform():
                 return action.execute(client, provider, target, lambda: False, lambda **_: None)
@@ -380,11 +379,11 @@ class PickedDocument:
 
 class TabletSendTests(unittest.TestCase):
     def connected(self, app, client):
-        from mobile.remarkable_panel import TabletPanel, _pending_sends
+        from features.notebooks.mobile.remarkable_panel import _pending_sends
         _pending_sends.clear()
         self.addCleanup(_pending_sends.clear)
         app.cloud_client = client
-        panel = TabletPanel(app)
+        panel = new_tablet_panel(app)
         with saved_tablets(VERIFIED):
             app.loop.run_until_complete(panel.connect())
         panel.navigate(FOLDER)
@@ -564,7 +563,7 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(large, book.members[book.id + '/opaque/large.bin'])
 
     def test_refusal_is_settled_and_interruption_requires_status_check(self):
-        from mobile.remarkable_panel import _pending_sends
+        from features.notebooks.mobile.remarkable_panel import _pending_sends
         from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
         source = upload_fixture().to_bytes()
         with mobile_app() as app:

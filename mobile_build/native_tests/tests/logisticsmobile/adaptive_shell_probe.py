@@ -114,7 +114,7 @@ class ShellProbe(ToolbarProbe):
         for title in self.settings_navigation.sections:
             self.settings_navigation.choose(title)
             await self.record(phase + '-settings-' + title.lower().replace(' ', '-'))
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         self.set_feature_enabled('notebooks', True, refresh=False)
         for repeat in range(2):
             self.show_home()

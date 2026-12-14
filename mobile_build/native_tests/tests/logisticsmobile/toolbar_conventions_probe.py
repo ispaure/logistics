@@ -267,7 +267,7 @@ class ConventionsProbe(ToolbarProbe):
         if not self.extended:
             return
         self.set_feature_enabled('notebooks', True, refresh=False)
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         from .rotation_checks import assert_visible_controls
         self.show_home()
         assert self.create_chosen_document('txt', name='Conventions.txt', content='Synthetic search fixture')

@@ -13,12 +13,12 @@ from hashlib import sha256
 from pathlib import Path
 
 from services.documents.storage import DocumentResource
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+from ..notebook import Notebook, MAX_ARCHIVE
 
 
 class NotebookMutations:
-    def __init__(self, app, request):
-        from .document_mutations import path_relative_to_mutation
+    def __init__(self, app, request, *, relative_path):
+        """``relative_path(provider, key, source, path)`` locates an open notebook inside the mutation."""
         self.app, self.bindings = app, []
         owners = getattr(app.workspace, 'window_owners', None)
         hosts = list(owners.hosts.values()) if owners else [app]
@@ -28,7 +28,7 @@ class NotebookMutations:
                 resource = document.resource if document else None
                 if resource is None:
                     continue
-                relative = path_relative_to_mutation(resource.provider, resource.path, request.provider, request.path)
+                relative = relative_path(resource.provider, resource.path, request.provider, request.path)
                 if relative is None:
                     continue
                 if host is not app or panel.busy:
@@ -73,10 +73,9 @@ class NotebookMutations:
             raise
 
     def apply(self, updated):
-        from features.notebooks.mobile.documents import adopt_notebook_document, repository
-        from features.notebooks.storage import NotebookDocument
+        from .documents import adopt_notebook_document, remember_notebook, repository
+        from ..storage import NotebookDocument
         from services.documents.mobile_storage import remember_notebook_resource
-        from services.documents.mobile_notebooks import remember_notebook
         for panel, previous, resource, token in updated:
             if not self.app.active_host or not self.app.workspace.accepts(token) or panel.document is not previous:
                 resource.close()

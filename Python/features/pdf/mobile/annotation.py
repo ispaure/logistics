@@ -33,7 +33,7 @@ async def annotate_pdf(owner, reader):
         if not owner.active_host or app.navigation_generation != generation:
             return False
         resource = DocumentResource(source.provider, destination, max_bytes=MAX_ARCHIVE)
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         transferred, resource = resource, None
         return await open_notebook(app, resource=transferred)
     except Exception as error:

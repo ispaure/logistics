@@ -231,7 +231,7 @@ class NotebookPanel:
         self.view = toga.Box(style=Pack(direction=COLUMN, flex=1))
         self.view._canvas_document_title = True
         self.view._notebook_dom_toolbar_contract = app.presentation.notebook_toolbar_clearance
-        from services.documents.mobile_notebooks import install_notebook_controls
+        from features.notebooks.mobile.documents import install_notebook_controls
         if native_backend(self.view).startswith('toga_iOS.'):
             install_notebook_controls(self)
         self._release_protection = app.protection.register(self, self.privacy_gates)
@@ -406,7 +406,7 @@ class NotebookPanel:
         state['brush_preset_limit'] = TOOLBAR_PRESET_LIMIT
         state['brush_presets'] = read_presets(self.app.preferences.values.get(BRUSH_PRESETS, '[]'))
         if self.document is not None and self.document.resource is not None:
-            from services.documents.mobile_notebooks import notebook_title
+            from features.notebooks.mobile.documents import notebook_title
             state['display_name'] = notebook_title(self)
         band = getattr(self.view, '_reader_top_band_state', None)
         state['native_top_band'] = bool(band is not None and band.get('notebook_candidate') is not None)
@@ -415,7 +415,7 @@ class NotebookPanel:
         state['canvas_header'] = True
         state['notebook_title_layout'] = getattr(self.view, '_notebook_title_layout', 'auto')
         state['paper_appearance'] = self.paper_appearance
-        from services.documents.mobile_notebooks import notebook_storage_identity
+        from features.notebooks.mobile.documents import notebook_storage_identity
         state['storage_status'], state['storage_icons'] = notebook_storage_identity(self)
         state['notebook_viewport_insets'] = getattr(self.view, '_notebook_viewport_insets', (0, 0, 0))
         state['native_pen'] = self.pen_input is not None and bool(getattr(self.pen_input, 'enabled', True))
@@ -815,7 +815,7 @@ class NotebookPanel:
                 command.error = str(failure)
             appearance = self.paper_appearance
             if appearance != previous:
-                from services.documents.mobile_notebooks import refresh_notebook_previews
+                from features.notebooks.mobile.documents import refresh_notebook_previews
                 refresh_notebook_previews(self.app)
                 # Boards with notebook cards redraw them on the new paper.
                 from services.documents.paper_appearance import notify
@@ -888,14 +888,14 @@ class NotebookPanel:
                 self.library()
             return True
         if op == 'document-location':
-            from services.documents.mobile_notebooks import notebook_location
+            from features.notebooks.mobile.documents import notebook_location
             window = self.view.window
             location = notebook_location(self)
             if window is not None and location:
                 await canvas.wait(prompt_message(window, 'Document location', location))
         elif op == 'show-in-folder':
             self.busy = True
-            from services.documents.mobile_notebooks import show_notebook_in_folder
+            from features.notebooks.mobile.documents import show_notebook_in_folder
             await canvas.wait(show_notebook_in_folder(self))
         elif op == 'delete-file':
             self.busy = True
@@ -982,7 +982,7 @@ class NotebookPanel:
                 return True
         await command.canvas.wait(asyncio.to_thread(command.editor.apply, command.action))
         if hasattr(self, 'session') and op == 'rename':
-            from services.documents.mobile_notebooks import notebook_title
+            from features.notebooks.mobile.documents import notebook_title
             self.session.title = notebook_title(self)
             self.app.refresh_document_list()
             self.app.adaptive.render()
@@ -1063,7 +1063,7 @@ class NotebookPanel:
                         self.status.text = 'Notebook saved. Reopen it to resume: ' + str(failure)
 
     async def delete_document(self):
-        from services.documents.mobile_notebooks import delete_notebook
+        from features.notebooks.mobile.documents import delete_notebook
         return await delete_notebook(self)
 
     async def confirm_export(self):
@@ -1077,7 +1077,7 @@ class NotebookPanel:
         await self.app.editor_picker().show_notebook_destination(self)
 
     async def copy_page_to(self, key):
-        from services.documents.mobile_notebooks import panels
+        from features.notebooks.mobile.documents import panels
         from ..protocol import page_appended_script
         from ..source_binding import copy_page_to_draft
         source = self.editor

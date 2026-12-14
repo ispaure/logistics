@@ -19,7 +19,8 @@ from commonUtils.testing.stages import TestStage
 from features.notebooks.editor import Editor
 from features.notebooks.notebook import Notebook
 from features.notebooks.mobile.panel import NotebookPanel
-from services.documents.mobile_notebooks import open_notebook, notes_editor
+from features.notebooks.mobile.documents import open_notebook
+from features.notes_library.mobile.notebook_editor import notes_editor
 from mobile_build.tests.support.notebooks import create_template_notebook_app
 
 TEST_STAGE = TestStage.REGRESSION

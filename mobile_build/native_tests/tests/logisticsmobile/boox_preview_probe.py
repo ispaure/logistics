@@ -43,7 +43,7 @@ class BooxPreviewProbe(NotebookProbe):
             if task is not None:
                 await task
             from features.notebooks.notebook import Notebook
-            from services.documents.mobile_notebooks import open_notebook
+            from features.notebooks.mobile.documents import open_notebook
             source = self.private_root / 'preview-check.rmdoc'
             book = Notebook.new('Native preview check')
             book.add_page()

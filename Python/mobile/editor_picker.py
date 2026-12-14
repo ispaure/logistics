@@ -759,7 +759,7 @@ class EditorPicker(DestinationForm):
             return await self.complete_move()
 
     async def complete_tablet_move(self, folders):
-        from .remarkable_panel import tablet_panel
+        from .composition.notebooks import tablet_panel
         action = self.operation.destination_action
         item = self.tablet_move_item(action)
         work = self._begin_work()
@@ -1171,7 +1171,7 @@ class EditorPicker(DestinationForm):
             return await self.unlock_picker_storage(label)
         tablet = None
         if label == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action) is not None:
-            from .remarkable_panel import tablet_panel
+            from .composition.notebooks import tablet_panel
             tablet = tablet_panel(self.app)
         work = self._begin_work()
         previous_destination = self.picker_destination.text

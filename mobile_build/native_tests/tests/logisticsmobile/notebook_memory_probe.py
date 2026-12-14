@@ -25,7 +25,7 @@ from .web_checks import wait_for_text
 class NotebookMemoryProbe(NotebookProbe):
     async def check(self, app):
         from java import jclass
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
         from features.notebooks.notebook import Notebook
         from .fixtures import capture_window
         output = Path(self.paths.cache)

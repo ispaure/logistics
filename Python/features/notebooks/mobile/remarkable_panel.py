@@ -3,15 +3,16 @@
 import asyncio
 from dataclasses import dataclass
 import tarfile
+from typing import Callable
 
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel
-from features.notebooks.remarkable_archive import safe_stem
-from features.notebooks.remarkable_store import ROOT
-from features.notebooks.mobile.tablet import SETTINGS_HINT, TabletSession, TabletSetupError, connect_saved
+from ..remarkable_archive import safe_stem
+from ..remarkable_store import ROOT
+from .tablet import SETTINGS_HINT, TabletSession, TabletSetupError, connect_saved
 
 PAGE_SIZE = 40
 # Unresolved sends survive reconnecting and reopening the tab in this process.
@@ -19,11 +20,28 @@ PAGE_SIZE = 40
 _pending_sends = {}
 
 
+@dataclass(frozen=True)
+class TabletPanelHost:
+    """Application services the tablet panel uses; composed by the mobile app."""
+    open_settings: Callable        # () shows Settings → reMarkable
+    credential_store: Callable     # () -> the host's sealed store of saved tablets
+    delete_source: Callable        # (provider, path, *, cancelled, expected) removes a moved file
+    retiring_work: Callable        # async (work, cancel) runs one mutation to completion
+    list_button: Callable          # (button) -> list-styled button
+    icon_button: Callable          # (name, label, *, on_press=None) -> button
+    file_menu: Callable            # (button, load_actions) installs the native file menu
+    folder_row: Callable           # (row) -> row styled like a Workspaces folder
+    folder_name: Callable          # (button) -> button styled as a folder name
+    compact_icon: Callable         # (button, *, width) -> compact icon button
+    row_height: int                # Workspaces folder row height
+    download_outcome: Callable     # () -> the completed download result for the transfer list
+
+
 class TabletPanel:
     """Connect with Settings → reMarkable; this panel never asks for secrets."""
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, host):
+        self.app, self.host = app, host
         self.view = toga.Box(style=Pack(direction=COLUMN))
         self.menus = []
         self.status = FittedLabel('Disconnected')
@@ -45,8 +63,7 @@ class TabletPanel:
         self.render()
 
     def open_settings(self, widget=None, **kwargs):
-        from .settings.remarkable import show_tablets
-        show_tablets(self.app)
+        self.host.open_settings()
 
     def connect_automatically(self):
         """Connect once when the tab first opens and a tablet is saved."""
@@ -71,14 +88,13 @@ class TabletPanel:
         session = None
         self.needs_settings = False
         try:
-            from mobile.remarkable_credentials import TabletCredentialStore
             previous = self.session
             if previous is not None:
                 previous.close()
             self.session = self.snapshot = None
             self.status.text = 'Connecting to tablet…'
             self.render()
-            settings = await asyncio.to_thread(TabletCredentialStore.for_app(self.app).load)
+            settings = await asyncio.to_thread(self.host.credential_store().load)
             if not current():
                 return
             def attempt(candidate):
@@ -225,9 +241,7 @@ class TabletPanel:
             self.render()
 
     async def move_notebook(self, folders, folder, item, *, cancel, valid, report):
-        from commonUtils.runtime.resources.mutations import delete_resource
         from services.documents.storage import document_operation
-        from .file_operations import retiring_work
 
         session, snapshot = folders.session, folders.snapshot
         if self.sending or _pending_sends.get(self.send_key()):
@@ -251,9 +265,9 @@ class TabletPanel:
                     return cancelled() or session.retired.is_set() or not valid()
                 session.verify_moved_notebook(target, receipt, stopped)
                 with document_operation(item.provider, stopped):
-                    delete_resource(item.provider, item.path, cancelled=stopped, expected={'': selected})
+                    self.host.delete_source(item.provider, item.path, cancelled=stopped, expected={'': selected})
 
-            await retiring_work(remove_source, cancel)
+            await self.host.retiring_work(remove_source, cancel)
             return True, f'Moved “{target.title}” to {destination.label}.'
         finally:
             self.sending = False
@@ -387,10 +401,7 @@ class TabletPanel:
         return result
 
     def add_entry(self, entry):
-        from .appearance import list_button
-        from .control_icons import icon_button
-        from .file_items import native_menu
-        from .folder_hub_style import compact_icon, folder_name, folder_row, ROW_HEIGHT
+        host = self.host
 
         def visible():
             return (self.app.active_host and self.snapshot is not None and entry.parent == self.folder
@@ -402,32 +413,21 @@ class TabletPanel:
             if entry.directory:
                 self.navigate(entry.id)
             else:
-                action = RetrieveNotebook(self.session, entry.id, entry.title)
+                action = RetrieveNotebook(self.session, entry.id, entry.title, host.download_outcome)
                 name = safe_stem(entry.title, False) + '.rmdoc'
                 await self.app.editor_picker().show_destination(name, action)
 
-        title = folder_name(list_button(toga.Button(entry.title, on_press=open_entry,
-                                                     style=Pack(height=ROW_HEIGHT, flex=1))))
-        icon = icon_button('folder_hub' if entry.directory else 'books', entry.title, on_press=open_entry)
+        title = host.folder_name(host.list_button(toga.Button(entry.title, on_press=open_entry,
+                                                               style=Pack(height=host.row_height, flex=1))))
+        icon = host.icon_button('folder_hub' if entry.directory else 'books', entry.title, on_press=open_entry)
         row = toga.Box(children=[icon, title], style=Pack(direction=ROW))
         if not entry.directory:
-            menu = icon_button('more', 'Notebook actions for ' + entry.title)
-            compact_icon(menu, width=ROW_HEIGHT)
-            native_menu(self.app, menu, lambda: [('Retrieve…', open_entry)] if visible() else [])
+            menu = host.icon_button('more', 'Notebook actions for ' + entry.title)
+            host.compact_icon(menu, width=host.row_height)
+            host.file_menu(menu, lambda: [('Retrieve…', open_entry)] if visible() else [])
             self.menus.append(menu.document_actions)
             row.add(menu)
-        self.view.add(folder_row(row))
-
-
-def tablet_panel(app):
-    """Get the window's tablet connection for the Move destination picker."""
-    folder = app.folder_controller()
-    panel = getattr(folder, 'tablet_panel', None)
-    if panel is None:
-        if getattr(app, 'cloud_client', None) is None:
-            app.prepare_cloud()
-        panel = folder.tablet_panel = TabletPanel(app)
-    return panel
+        self.view.add(host.folder_row(row))
 
 
 def read_item(item, cancelled):
@@ -453,17 +453,17 @@ class RetrieveNotebook:
     session: TabletSession
     identity: str
     name: str
+    download_outcome: Callable     # () -> the completed download result
     kind = 'download'
     title = 'Retrieve notebook'
     primary = 'Retrieve here'
     directory = False
 
     def execute(self, client, destination, target, cancelled, progress):
-        from features.rclone.transfers.mobile.models import TransferOutcome
         if client is not self.session.client:
             raise ValueError('Reconnect and select the notebook again.')
         self.session.retrieve(self.identity, destination, target, cancelled, progress)
-        return TransferOutcome('download', status='complete')
+        return self.download_outcome()
 
     async def complete(self, app, destination, target):
         def work(client, cancelled, progress):

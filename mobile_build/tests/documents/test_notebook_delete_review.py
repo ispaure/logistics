@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
 from features.notebooks.storage import NotebookDocument
-from services.documents.mobile_notebooks import open_notebook, retarget_notebook
+from features.notebooks.mobile.documents import open_notebook, retarget_notebook
 from services.documents.storage import local_document_resource
 
 

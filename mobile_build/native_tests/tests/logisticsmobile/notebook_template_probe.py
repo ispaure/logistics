@@ -138,7 +138,7 @@ class Probe(LogisticsMobile):
     async def matrix(self, cases):
         from features.notebooks.notebook import Notebook
         from features.notebooks.templates import view_bounds
-        from services.documents.mobile_notebooks import close_notebook
+        from features.notebooks.mobile.documents import close_notebook
 
         for orientation in ('portrait', 'landscape-left'):
             await rotate(self, orientation)
@@ -249,7 +249,7 @@ class Probe(LogisticsMobile):
 
     async def unavailable(self, cases, directory):
         from features.notebooks.notebook import Notebook
-        from services.documents.mobile_notebooks import close_notebook, open_notebook
+        from features.notebooks.mobile.documents import close_notebook, open_notebook
         self.show_home()
         book = Notebook.new('Generated imported template')
         reference = 'Synthetic unavailable restaurant card'
@@ -276,7 +276,7 @@ class Probe(LogisticsMobile):
 
     async def save_reopen(self, panel, path):
         from features.notebooks.notebook import Notebook
-        from services.documents.mobile_notebooks import close_notebook, open_notebook
+        from features.notebooks.mobile.documents import close_notebook, open_notebook
         await self.command(panel, dict(op='save'))
         assert not panel.document.dirty
         original = Notebook.read(path.read_bytes())
@@ -300,7 +300,7 @@ class Probe(LogisticsMobile):
         from features.notebooks.editor import Editor
         from features.notebooks.notebook import Notebook
         from features.notebooks.remarkable_export import export_rmdoc
-        from services.documents.mobile_notebooks import open_notebook
+        from features.notebooks.mobile.documents import open_notebook
 
         book = Notebook.new('PDF highlighter')
         editor = Editor(book)
