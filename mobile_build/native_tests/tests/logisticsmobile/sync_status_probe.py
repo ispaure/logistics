@@ -61,7 +61,7 @@ def progress_geometry(app, fallback):
         assert left - 1 <= rect['x'] and rect['x'] + rect['width'] <= right + 1, (left, right, rect)
     assert abs(fallback._fitted_width - (right - left)) <= 1
 
-    from mobile.fold_layout import division
+    from mobile.ui.fold_layout import division
     columns = getattr(app.adaptive, 'file_columns', None)
     fold = division(app, app.main_window)
     if columns is not None:

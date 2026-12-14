@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from mobile.preferences import Preferences
-from mobile.preview import markdown_preview
+from mobile.ui.markdown_preview import markdown_preview
 
 
 class MobileHubTests(unittest.TestCase):

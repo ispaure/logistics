@@ -21,7 +21,7 @@ from commonUtils.ui.native.presentation import HierarchyList
 from features.pdf.contents import contents
 from features.pdf.mobile.contents import PDFContents
 from features.books.mobile.navigation import ChapterList
-from mobile.appearance import hierarchy_row_style
+from mobile.ui.appearance import hierarchy_row_style
 
 
 def fixture(outline=True):

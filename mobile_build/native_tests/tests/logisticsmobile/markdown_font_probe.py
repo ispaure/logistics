@@ -40,7 +40,7 @@ async def evaluate(view, script):
 
 class MarkdownFontProbe(toga.App):
     def startup(self):
-        from mobile.appearance import install_appearance
+        from mobile.ui.appearance import install_appearance
         install_appearance(self)
         self.label = toga.Label(SAMPLE)
         self.web = toga.WebView(style=Pack(flex=1))
@@ -55,7 +55,7 @@ class MarkdownFontProbe(toga.App):
         from android.graphics import Paint, Typeface
         from android.graphics.text import TextRunShaper
         from mobile.native import android_markdown_font as bridge
-        from mobile.preview import markdown_preview
+        from mobile.ui.markdown_preview import markdown_preview
         from services.documents.authoring.markdown_editor import editor_html
         from features.books.mobile.private_view import PrivateWebView
         report = dict(success=False, samples=[])

@@ -32,7 +32,7 @@ class DocumentLocationTests(unittest.TestCase):
         controller = NS(view=NS(bounds=NS(size=size)), navigationItem=NS(titleView=None))
         placeholder = object()
         with patch('mobile.document_location.empty_bar_title', return_value=placeholder), \
-                patch('mobile.fold_layout.is_iphone_duo') as duo, \
+                patch('mobile.ui.fold_layout.is_iphone_duo') as duo, \
                 patch('mobile.ios_toolbar.vertical_edge') as edge, \
                 patch('mobile.folder_title.storage_title', return_value=object()) as native_title:
             for is_duo, width, height, rail, layout in (

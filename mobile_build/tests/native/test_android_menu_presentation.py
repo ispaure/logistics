@@ -18,9 +18,9 @@ from unittest.mock import Mock, patch
 
 import toga
 from travertino.layout import Viewport
-from mobile.action_menu import NativeMenu
+from mobile.ui.action_menu import NativeMenu
 from mobile.browser_ui import FolderLocationHeader
-from mobile.control_icons import icon_button
+from mobile.ui.control_icons import icon_button
 from mobile_build.tests.support import notes as fixtures
 
 
@@ -40,8 +40,8 @@ class AndroidPopupTests(TestCase):
                 'android.os': NS(Build=NS(VERSION=NS(SDK_INT=35))),
                 'android.view': NS(ContextThemeWrapper=wrapper),
                 'java': NS(dynamic_proxy=lambda interface: object)}), \
-                patch('mobile.palette.eink_enabled', side_effect=[False, True]), \
-                patch('mobile.action_menu.menu_drawable') as icon:
+                patch('mobile.ui.palette.eink_enabled', side_effect=[False, True]), \
+                patch('mobile.ui.action_menu.menu_drawable') as icon:
             menu = NativeMenu(NS(_impl=impl), [('Open', callback)],
                 invoke=lambda action: action(), context=lambda: context, fallback=Mock())
             menu.show()

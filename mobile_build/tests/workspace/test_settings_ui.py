@@ -100,7 +100,7 @@ class SettingsUITests(unittest.TestCase):
 
     def test_android_drag_tints_existing_sliders_without_rebuilding_artwork(self):
         from mobile.settings.accent import AccentControls
-        from mobile.palette import accent_colors
+        from mobile.ui.palette import accent_colors
         class AndroidImpl:
             __module__ = 'toga_android.app'
         sliders = [SimpleNamespace(value=value, _impl=SimpleNamespace(native=Mock()))
@@ -140,7 +140,7 @@ class SettingsUITests(unittest.TestCase):
             refresh.assert_called_once_with(app)
 
     def test_accent_drag_previews_release_persists_and_reset_restores_blue(self):
-        from mobile.palette import LIGHT, set_accent, accent_colors
+        from mobile.ui.palette import LIGHT, set_accent, accent_colors
         from mobile.preferences import Preferences
         self.addCleanup(set_accent)
         app = self.make_app()
@@ -459,7 +459,7 @@ class SettingsUITests(unittest.TestCase):
 
     def test_wide_menu_opens_app_and_defers_other_pages(self):
         from collections import Counter
-        from mobile import appearance
+        from mobile.ui import appearance
         app = self.make_app()
         paints = Counter()
         original = appearance._surface_painter.paint

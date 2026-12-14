@@ -116,7 +116,7 @@ class DocumentCreationTests(unittest.TestCase):
         self.assertIsNot(app.body, origin)
 
     def test_wide_layout_keeps_edits_folder_and_route_across_width_changes(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         app = self.app
         origin = app.body
         with patch.object(app.adaptive, 'content_width', return_value=810) as width:
@@ -327,7 +327,7 @@ class DocumentCreationTests(unittest.TestCase):
         picker.show_creation_name()
         field, location = picker.save_as_name, picker.editor_picker_location
         picker.fit_keyboard(True)
-        with patch('mobile.keyboard.dismiss_picker_keyboard') as dismiss:
+        with patch('mobile.ui.keyboard.dismiss_picker_keyboard') as dismiss:
             picker.creation_formats.change.on_press()
         dismiss.assert_called_once_with(picker)
         self.assertIs(picker.save_as_name, field)
@@ -406,7 +406,7 @@ class DocumentCreationTests(unittest.TestCase):
         picker.show_creation_name()
         name, parent, location = picker.save_as_name, picker.save_as_name.parent, picker.editor_picker_location
         picker.fit_keyboard(True)
-        with patch('mobile.keyboard.dismiss_picker_keyboard') as dismiss:
+        with patch('mobile.ui.keyboard.dismiss_picker_keyboard') as dismiss:
             picker.creation_formats.tab_buttons['Markdown (.md)'].on_press()
         dismiss.assert_not_called()
         self.assertTrue(picker._compact_keyboard)

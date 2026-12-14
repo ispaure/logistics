@@ -60,9 +60,9 @@ class DocumentChrome:
     def __init__(self, view, app, controls, *, more_label='Document actions', fallback=None,
                  max_trailing=MAX_TRAILING, icon_button=None, menu=None):
         if icon_button is None:
-            from .control_icons import icon_button
+            from .ui.control_icons import icon_button
         if menu is None:
-            from .action_menu import FeatureCommands as menu
+            from .ui.action_menu import FeatureCommands as menu
         self.view, self.app, self.fallback = view, app, fallback or (lambda: None)
         self.max_trailing, self.more_label = max_trailing, more_label
         self._icon_button, self._menu_type = icon_button, menu

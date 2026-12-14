@@ -221,7 +221,7 @@ class EditorPickerTests(unittest.TestCase):
         backend = type('IOSApp', (), {'__module__': 'toga_iOS.app', 'loop': self.app.loop})()
         adapter = SimpleNamespace(keyboard_inset=236)
         with patch.object(self.app, '_impl', backend), patch.object(self.app.native_host, 'adapter', adapter), \
-                patch('mobile.keyboard.reveal_picker_input') as reveal:
+                patch('mobile.ui.keyboard.reveal_picker_input') as reveal:
             picker.fit_keyboard(True)
             first = picker._keyboard_reveal
             picker.fit_keyboard(True)
@@ -239,7 +239,7 @@ class EditorPickerTests(unittest.TestCase):
             reveal.assert_not_called()
 
     def test_apple_keyboard_reveal_uses_current_first_responder_after_layout(self):
-        from mobile.keyboard import reveal_picker_input
+        from mobile.ui.keyboard import reveal_picker_input
         events = []
         scroll = Mock()
         name, folder = Mock(), Mock()
@@ -272,7 +272,7 @@ class EditorPickerTests(unittest.TestCase):
         self.assertEqual(events, [])
 
     def test_apple_keyboard_reveal_accounts_for_actual_occluded_scroll_bounds(self):
-        from mobile.keyboard import reveal_picker_input, reset_picker_keyboard_insets
+        from mobile.ui.keyboard import reveal_picker_input, reset_picker_keyboard_insets
         def rect(x, y, width, height):
             return SimpleNamespace(origin=SimpleNamespace(x=x, y=y),
                                    size=SimpleNamespace(width=width, height=height))

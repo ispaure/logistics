@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from mobile.app import LogisticsMobile
 from commonUtils.ui.native.markdown import MarkdownWikiView
-from mobile.preview import markdown_preview
+from mobile.ui.markdown_preview import markdown_preview
 
 
 def widgets(root):

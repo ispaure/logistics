@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.native.icons import IconRenderer, IconSpec
 import toga
 from toga.style import Pack
-from .ui_metrics import TOUCH_TARGET
+from .metrics import TOUCH_TARGET
 
 # Paths use a shared 24-point grid. Keep the fallback readable on desktop/test hosts.
 ICONS = {

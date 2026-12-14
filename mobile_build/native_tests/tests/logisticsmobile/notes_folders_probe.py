@@ -22,7 +22,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.notes_library.mobile.library_sessions import open_vault
-from mobile import appearance
+from mobile.ui import appearance
 from .document_workspace_probe import DocumentWorkspaceProbe
 
 TEST_STAGE = TestStage.EXTENDED

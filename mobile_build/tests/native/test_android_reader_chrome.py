@@ -206,7 +206,7 @@ class AndroidReaderChromeTests(unittest.TestCase):
     def test_back_button_is_preserved_with_drawer_and_document_actions(self):
         back = widget()
         self.app.routes.screens['documents'] = [('reader',)]
-        with patch('mobile.control_icons.icon_button', return_value=back) as create:
+        with patch('mobile.ui.control_icons.icon_button', return_value=back) as create:
             sync(self.app, self.view, 'documents')
         self.assertEqual(self.adapter._reader_action_bar_buttons, [back, self.menu, self.action])
         self.app.routes.back = Mock()

@@ -67,5 +67,5 @@ def participants(app):
 
 
 def reflow_settings_section(owner, frame):
-    from .settings.forms import fit_section
+    from ..settings.forms import fit_section
     fit_section(owner, max(280, frame.content_width('settings')))

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from mobile.ui_metrics import SECTION_GAP
+from mobile.ui.metrics import SECTION_GAP
 from contextlib import contextmanager
 from pathlib import Path
 from services.documents.mobile_reading import reading_capabilities
@@ -161,7 +161,7 @@ def opening_status(app, source, *, destination=None):
     else:
         routes.show(panel, destination=destination, route=route, title=name)
     progress.start()
-    from .loading_progress import OpeningProgress, current_progress
+    from .ui.loading_progress import OpeningProgress, current_progress
     reporter = OpeningProgress(app, state, progress, status)
     state['progress'] = reporter
     token = current_progress.set(reporter)

@@ -14,7 +14,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 import asyncio
 from pathlib import Path
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN
@@ -98,7 +98,7 @@ class StorageUI:
 
     def _storage_button(self, title, callback, *, primary=False, destructive=False):
         from .settings.forms import OPTION_FONT_SIZE
-        from .appearance import surface
+        from .ui.appearance import surface
         button = toga.Button(title, on_press=callback,
                              style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE, margin_bottom=8))
         if destructive:
@@ -115,7 +115,7 @@ class StorageUI:
     def _storage_disclosure(self, title, children):
         from commonUtils.ui.native.forms import collapsible
         from .settings.forms import fit_section, OPTION_FONT_SIZE
-        from .appearance import surface
+        from .ui.appearance import surface
         def changed(box):
             section = box
             while isinstance(section.parent, toga.Box):
@@ -128,8 +128,8 @@ class StorageUI:
 
     def _show_storage_page(self, box, title, route, *, footer=None):
         from .settings.forms import fit_section
-        from .appearance import surface
-        from .layout_participants import participants, reflow_settings_section
+        from .ui.appearance import surface
+        from .ui.layout_participants import participants, reflow_settings_section
         surface(box, radius=0, background='settings_background')
         self.collection_storage_page = box
         view = toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1))
@@ -175,7 +175,7 @@ class StorageUI:
                            route='collection-storage-progress', title='File storage progress')
             return
         from .settings.forms import OPTION_FONT_SIZE, group_rows
-        from .appearance import surface
+        from .ui.appearance import surface
         self._collection_target_box = None
         raw_drives = android_drives(self)
         # Paths belong in details, not in the location picker. Keep duplicate
@@ -496,7 +496,7 @@ class StorageUI:
             done_button.enabled = False
             progress_box.add(self.collection_storage_status, progress_bar, details, current_file, done_button)
             self.collection_storage_page = progress_box
-            from .layout_participants import participants, reflow_settings_section
+            from .ui.layout_participants import participants, reflow_settings_section
             participants(self.app).register('collection_storage_page', progress_box, reflow_settings_section)
             fit_section(progress_box, width)
             self.collection_storage_progress_view = toga.ScrollContainer(horizontal=False, content=progress_box, style=Pack(flex=1))

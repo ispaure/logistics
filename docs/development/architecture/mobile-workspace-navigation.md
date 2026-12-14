@@ -277,7 +277,7 @@ Check `test_document_navigation.py`, `test_file_loading.py` and
 
 ## Content geometry across themes
 
-`scroll_edges.py` keeps final-row clearance inside the scrolling viewport using
+`mobile/ui/scroll_edges.py` keeps final-row clearance inside the scrolling viewport using
 measured iOS insets or Android internal padding. On iOS, a route whose bottom
 is occupied by vertical scrollers extends to the host edge so content can
 scroll behind a floating destination bar. The final row can scroll clear of
@@ -359,7 +359,7 @@ On iPad, active documents temporarily use tab-only mode with the destination
 bar hidden, restoring the prior mode/sidebar on return. Android hides the
 redundant compact activity bar except when mounting native reader chrome.
 Bundled destination artwork comes from desktop `DestinationIcon` through
-`mobile_build/build_support/generate_navigation_icons.py` into `Python/mobile/assets/`. Retain
+`mobile_build/build_support/generate_navigation_icons.py` into `Python/mobile/ui/assets/`. Retain
 `DestinationRail.tools_menu` and the Misc glyph for nested destinations.
 
 ## System occlusion clearance

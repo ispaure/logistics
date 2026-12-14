@@ -53,7 +53,7 @@ class Control:
     kind: Kind = Kind.DOCUMENT
     # A zero-argument callable; it may return an awaitable on mobile.
     run: Callable[[], Any] | None = None
-    # A ``mobile/control_icons.py`` name for native buttons, or the page's own icon name.
+    # A ``mobile/ui/control_icons.py`` name for native buttons, or the page's own icon name.
     icon: str = ''
     # Adjacent controls with the same group share one glass capsule or sit between dividers.
     group: str = ''

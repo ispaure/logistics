@@ -14,15 +14,15 @@ from functools import partial
 from pathlib import Path
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT, ROW_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, ROW_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW, NONE
 
-from .control_icons import ICONS, button_icons, icon_button
+from .ui.control_icons import ICONS, button_icons, icon_button
 from .destination_controls import (DestinationActions, DestinationMessage, destination_button, destination_label,
                                    fit_destination_text)
-from .ui_metrics import DESTINATION_GAP, DESTINATION_PADDING
+from .ui.metrics import DESTINATION_GAP, DESTINATION_PADDING
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,7 @@ class DestinationForm:
             open_folder=self.browser_editor_folder, navigate=self.browser_editor_location,
             open_file=self.browser_editor_file, contextual_selection=False, preview=False,
             inline_search=self._folder_move)
-        from .filename_input import FilenameInput
+        from .ui.filename_input import FilenameInput
         directory = mode in ('open', 'folder') or getattr(destination_action, 'kind', '') in (
             'archive-create', 'archive-extract', 'archive-add')
         self.save_as_name = FilenameInput(value=name, directory=directory,
@@ -114,7 +114,7 @@ class DestinationForm:
             self.picker_new_folder = button_icons(destination_button('New folder', self.toggle_editor_new_folder),
                                                   [('folder_add', '')])
         self.new_folder_name = toga.TextInput(placeholder='New folder name', style=Pack(height=BUTTON_HEIGHT, flex=0 if creation is not None else 1))
-        from .keyboard import prepare_picker_input
+        from .ui.keyboard import prepare_picker_input
         for control in (self.save_as_name, self.new_folder_name):
             prepare_picker_input(control)
         self.new_folder_actions = DestinationActions(
@@ -272,7 +272,7 @@ class DestinationForm:
         self.creation_layout.reflow()
 
     def show_location_step(self):
-        from .keyboard import dismiss_picker_keyboard
+        from .ui.keyboard import dismiss_picker_keyboard
         self.fit_keyboard(False)
         self.panel = self.location_panel
         dismiss_picker_keyboard(self)
@@ -282,7 +282,7 @@ class DestinationForm:
         """Keep naming and completion usable without reparenting the focused input."""
         if self.panel is None or not hasattr(self, 'picker_form') or getattr(self, '_fitting_keyboard', False):
             return
-        from .keyboard import _tuck_control, picker_visible_height, reset_picker_keyboard
+        from .ui.keyboard import _tuck_control, picker_visible_height, reset_picker_keyboard
         self._fitting_keyboard = True
         try:
             self._compact_keyboard = compact
@@ -374,7 +374,7 @@ class DestinationForm:
         finally:
             self._fitting_keyboard = False
         if not compact and apple:
-            from .keyboard import reset_picker_keyboard_insets
+            from .ui.keyboard import reset_picker_keyboard_insets
             reset_picker_keyboard_insets(self)
         pending = getattr(self, '_keyboard_reveal', None)
         if pending is not None:
@@ -387,7 +387,7 @@ class DestinationForm:
             def reveal():
                 self._keyboard_reveal = None
                 if self.panel is panel and self._compact_keyboard and self.active_host and self.visible():
-                    from .keyboard import reveal_picker_input
+                    from .ui.keyboard import reveal_picker_input
                     reveal_picker_input(self)
             self._keyboard_reveal = self.app.loop.call_soon(reveal)
 
@@ -472,7 +472,7 @@ class DestinationForm:
 
     def present_picker_location(self, label, folder, *, has_parent, private, suggest_creation):
         if self.creation is not None:
-            from .control_icons import apply_icon
+            from .ui.control_icons import apply_icon
             apply_icon(self.picker_parent, 'up', 'Parent folder')
         self.picker_parent.enabled = has_parent
         privacy = 'Encrypted' if private else 'Plaintext'
@@ -545,7 +545,7 @@ class DestinationForm:
             if entering_folder:
                 if self._work is not None:
                     return
-                from .keyboard import dismiss_picker_keyboard
+                from .ui.keyboard import dismiss_picker_keyboard
                 dismiss_picker_keyboard(self, self.new_folder_name)
             self.save_as_view.remove(self.new_folder_form)
             if entering_folder:

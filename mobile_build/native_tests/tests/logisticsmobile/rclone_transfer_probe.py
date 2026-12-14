@@ -273,8 +273,8 @@ class RcloneTransferProbe(LogisticsMobile):
                 await task
 
     async def sample_android_contrast(self, report, evidence):
-        from mobile.appearance import configure_android_eink
-        from mobile.palette import argb
+        from mobile.ui.appearance import configure_android_eink
+        from mobile.ui.palette import argb
         from toga.style.pack import ROW
 
         def set_contrast(enabled):
@@ -497,7 +497,7 @@ class RcloneTransferProbe(LogisticsMobile):
 
         if sys.platform == 'ios':
             from rubicon.objc import ObjCClass
-            from mobile.fold_layout import is_iphone_duo
+            from mobile.ui.fold_layout import is_iphone_duo
             expect_wide = int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 1 or is_iphone_duo()
         else:
             expect_wide = self._impl.native.getResources().getConfiguration().smallestScreenWidthDp >= 600

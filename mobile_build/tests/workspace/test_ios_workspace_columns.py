@@ -56,7 +56,7 @@ class WorkspaceColumnsTests(TestCase):
         app = NS(_impl=native_impl, native_host=NS(adapter=NS(navigation=[])), routes=NS(roots={'files': root}), main_window=Mock())
         app.main_window.size = NS(width=900, height=600)
         workspace = NS(app=app, content_width=Mock(return_value=900))
-        with patch('mobile.fold_layout.division', return_value=None), \
+        with patch('mobile.ui.fold_layout.division', return_value=None), \
                 patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
             create.return_value.master = master
             sync(workspace)
@@ -84,7 +84,7 @@ class WorkspaceColumnsTests(TestCase):
                  main_window=NS(size=NS(width=900, height=600)))
         retired = Mock(master=previous)
         workspace = NS(app=app, content_width=lambda *_args, **_kwargs: 900, file_columns=retired)
-        with patch('mobile.fold_layout.division', return_value=None), \
+        with patch('mobile.ui.fold_layout.division', return_value=None), \
                 patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
             sync(workspace)
         retired.close.assert_called_once()
@@ -114,7 +114,7 @@ class WorkspaceColumnsTests(TestCase):
         columns.closed = False
         columns.master = NS()
         columns.app, columns.sidebar_box = Mock(), Mock()
-        with patch('mobile.appearance.reserve_navigation') as reserve, \
+        with patch('mobile.ui.appearance.reserve_navigation') as reserve, \
                 patch('mobile.destination_actions.compact_content_top') as project_header, \
                 patch('mobile.folder_hub_ui.reflow_folder_notice') as notice:
             columns.layout_sidebar(container)
@@ -164,8 +164,8 @@ class WorkspaceColumnsTests(TestCase):
         def rect(origin, size):
             return NS(origin=NS(x=origin[0], y=origin[1]), size=NS(width=size[0], height=size[1]))
         with patch.dict('sys.modules', {'rubicon.objc': NS(CGRect=rect)}), \
-                patch('mobile.fold_layout.division', return_value=None), \
-                patch('mobile.fold_layout.has_fold', return_value=False):
+                patch('mobile.ui.fold_layout.division', return_value=None), \
+                patch('mobile.ui.fold_layout.has_fold', return_value=False):
             columns.layout()
         self.assertIs(native.frame, bounds)
         self.assertEqual(native.bounds.size.height, 402)
@@ -204,11 +204,11 @@ class WorkspaceColumnsTests(TestCase):
                              content=NS(interface=NS(refresh=refresh)))
         bridge = NS(CGRect=rect, SEL=lambda value: value)
         with patch.dict('sys.modules', {'rubicon.objc': bridge}), \
-                patch('mobile.fold_layout.division', return_value=None), \
-                patch('mobile.fold_layout.has_fold', return_value=True), \
+                patch('mobile.ui.fold_layout.division', return_value=None), \
+                patch('mobile.ui.fold_layout.has_fold', return_value=True), \
                 patch('ctypes.CDLL') as library, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
-                patch('mobile.appearance.reserve_navigation'), \
+                patch('mobile.ui.appearance.reserve_navigation'), \
                 patch('mobile.folder_hub_ui.reflow_folder_notice'), \
                 patch('mobile.ios_system_occlusions.reserve_bar_clearance'), \
                 patch('mobile.ios_reader_chrome.occlusion_geometry') as regions:
@@ -293,8 +293,8 @@ class WorkspaceColumnsTests(TestCase):
         columns.master.mount_native_folder_prompt.side_effect = mount_prompt
         columns.layout_sidebar = Mock()
         with patch.dict('sys.modules', {'rubicon.objc': NS(CGRect=rect)}), \
-                patch('mobile.fold_layout.division', return_value=None), \
-                patch('mobile.fold_layout.has_fold', return_value=False), \
+                patch('mobile.ui.fold_layout.division', return_value=None), \
+                patch('mobile.ui.fold_layout.has_fold', return_value=False), \
                 patch('ctypes.CDLL'):
             columns.layout()
             columns.master.mount_native_folder_prompt.assert_not_called()
@@ -340,7 +340,7 @@ class WorkspaceColumnsTests(TestCase):
                  native_host=NS(adapter=NS(navigation=[])),
                  routes=NS(roots={'files': toga.Box(children=[view])}), main_window=Mock())
         workspace = NS(app=app, content_width=Mock(return_value=600))
-        with patch('mobile.fold_layout.division', return_value=object()), \
+        with patch('mobile.ui.fold_layout.division', return_value=object()), \
                 patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
             sync(workspace)
             self.assertIs(workspace.file_columns, create.return_value)

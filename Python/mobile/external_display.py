@@ -131,7 +131,7 @@ class ExternalComicDisplay:
         if current is previous:
             return
         self._sharing_host = weakref.ref(current) if current is not None else None
-        from .layout_events import notify_layout
+        from .ui.layout_events import notify_layout
         for host in (previous, current):
             if host is not None:
                 notify_layout(host)

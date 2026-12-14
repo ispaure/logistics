@@ -16,7 +16,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 

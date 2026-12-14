@@ -48,7 +48,7 @@ class AccentProbe(LogisticsMobile):
         try:
             if getattr(self, 'startup_task', None) is not None:
                 await asyncio.shield(self.startup_task)
-            from mobile.palette import LIGHT, DARK
+            from mobile.ui.palette import LIGHT, DARK
             before = [dict(colors) for colors in (LIGHT, DARK)]
             self.show_settings()
             self.settings_navigation.choose('Appearance')

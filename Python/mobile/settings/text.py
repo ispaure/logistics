@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
 from ..preferences import DEFAULTS
@@ -21,7 +21,7 @@ def text_size(app, title, key, *, register=True, status=None):
     box = page(title)
     if status is None:
         status = app.settings_status
-    from ..control_icons import icon_button
+    from ..ui.control_icons import icon_button
     box.add(SettingsLabel(title + ' font size', style=Pack(font_weight='bold')))
     choice = toga.Selection(items=[str(size) for size in range(12, 33)],
         value=app.preferences.values[key], style=Pack(height=BUTTON_HEIGHT))

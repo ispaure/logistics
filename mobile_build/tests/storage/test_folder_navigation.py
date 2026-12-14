@@ -360,7 +360,7 @@ class ShowInFolderTests(TestCase):
             entry.snapshot = snapshot = Mock()
             nav = host.adapter.navigation_for('files')
             nav.transitionCoordinator = None
-            with patch('mobile.appearance.apple_color', return_value='window'):
+            with patch('mobile.ui.appearance.apple_color', return_value='window'):
                 for mode, listing in (('Tiles', preview.browser._tile_scroll),
                                       ('List', preview.browser.native_list),
                                       ('Tiles', preview.browser._tile_scroll)):

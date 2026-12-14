@@ -15,12 +15,12 @@ TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
-from mobile import appearance
+from mobile.ui import appearance
 
 
 class WorkspaceSurfacesTests(TestCase):
     def test_ios_icon_refresh_and_repaint_keep_disclosure_space(self):
-        from mobile.control_icons import button_icons
+        from mobile.ui.control_icons import button_icons
         class Impl:
             __module__ = 'toga_iOS.widgets.button'
         impl = Impl()
@@ -91,14 +91,14 @@ class WorkspaceSurfacesTests(TestCase):
         self.assertEqual(row.title_button.style.font_weight, 'bold')
 
     def test_selected_template_icon_repaint_uses_white_for_semantic_icon_roles(self):
-        from mobile.control_icons import tint_android
-        from mobile.palette import LIGHT, argb
+        from mobile.ui.control_icons import tint_android
+        from mobile.ui.palette import LIGHT, argb
         native = MagicMock()
         native.getResources.return_value.getConfiguration.return_value.uiMode = 0
         impl = NS(native=native, _surface_roles=('transparent', 'folder_locked', False),
                   _surface_eink_selected=True, _control_drawable=MagicMock())
-        with patch('mobile.palette.eink_enabled', return_value=True), patch(
-                'mobile.palette.android_palette', return_value=LIGHT), patch(
+        with patch('mobile.ui.palette.eink_enabled', return_value=True), patch(
+                'mobile.ui.palette.android_palette', return_value=LIGHT), patch(
                 'commonUtils.ui.native.appearance.android_color_states') as colors:
             tint_android(impl)
         colors.assert_called_once_with(argb('#ffffff'), argb('#ffffff'))

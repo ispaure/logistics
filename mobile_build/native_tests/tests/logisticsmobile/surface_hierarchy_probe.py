@@ -38,8 +38,8 @@ class Probe(LogisticsMobile):
             self.loop.create_task(self.probe())
 
     async def probe(self):
-        from mobile.appearance import hierarchy_row_style
-        from mobile.control_icons import icon_button
+        from mobile.ui.appearance import hierarchy_row_style
+        from mobile.ui.control_icons import icon_button
         from mobile.documentation_ui import show_documentation
         from features.books.mobile.navigation import ChapterList
         from features.pdf.mobile.contents import PDFContents

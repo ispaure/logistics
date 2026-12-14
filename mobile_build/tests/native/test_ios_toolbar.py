@@ -30,7 +30,7 @@ class Button:
 
 class ToolbarTests(TestCase):
     def setUp(self):
-        color = patch('mobile.appearance.apple_color', return_value='accent')
+        color = patch('mobile.ui.appearance.apple_color', return_value='accent')
         color.start(); self.addCleanup(color.stop)
         self.items, self.groups = [], []
         def item_factory(*args, **kwargs):
@@ -79,11 +79,11 @@ class ToolbarTests(TestCase):
                 self.assertEqual(leading.call_count, 0 if flexible else 1)
 
     def test_retained_prominent_action_repaints_after_accent_change(self):
-        from mobile.palette import LIGHT, set_accent
+        from mobile.ui.palette import LIGHT, set_accent
         button = Button(None, 'Move here')
         button._toolbar_prominent = True
         self.addCleanup(set_accent)
-        with patch('mobile.appearance.apple_color', side_effect=lambda role: LIGHT[role]):
+        with patch('mobile.ui.appearance.apple_color', side_effect=lambda role: LIGHT[role]):
             mount_actions(self.controller, self.owner, [button])
             item = button._ios_action_item
             set_accent(120, 100)

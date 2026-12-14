@@ -40,8 +40,8 @@ class NavigationContrastTests(unittest.TestCase):
             rail.setMenuGravity.assert_called_once_with(48)
 
     def test_rail_created_after_theme_application_inverts_only_the_checked_icon(self):
-        from mobile.appearance import refresh_android_navigation
-        from mobile.palette import argb, set_eink_enabled
+        from mobile.ui.appearance import refresh_android_navigation
+        from mobile.ui.palette import argb, set_eink_enabled
 
         class Colors:
             def __init__(self, states, colors):
@@ -128,7 +128,7 @@ class NavigationContrastTests(unittest.TestCase):
         host = NS(adapter=adapter, window=self.window, destinations=['documents', 'chat'],
                   root=NS(content=[NS(enabled=True), NS(enabled=False)]))
         with patch.dict('sys.modules', {'android.view': NS(Gravity=NS(TOP=48))}), patch(
-                'mobile.appearance.refresh_android_navigation'):
+                'mobile.ui.appearance.refresh_android_navigation'):
             install_android_navigation_appearance(host)
             bottom.setVisibility.assert_called_with(8)
             adapter.set_mode('rail')

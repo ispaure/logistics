@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.layout_events import native_resize_changed
+from mobile.ui.layout_events import native_resize_changed
 
 
 class NativeResizeTests(unittest.TestCase):
@@ -53,10 +53,10 @@ class NativeResizeTests(unittest.TestCase):
         from mobile.app import LogisticsMobile
         app = self.app
         native_resize_changed(app, app.main_window)
-        with patch('mobile.keyboard.fit_editors') as fit:
+        with patch('mobile.ui.keyboard.fit_editors') as fit:
             LogisticsMobile.resize_workspace(app, app.main_window)
             fit.assert_not_called()
         self.native.getHeight.return_value = 1400
-        with patch('mobile.keyboard.fit_editors', side_effect=RuntimeError('entered reflow')):
+        with patch('mobile.ui.keyboard.fit_editors', side_effect=RuntimeError('entered reflow')):
             with self.assertRaisesRegex(RuntimeError, 'entered reflow'):
                 LogisticsMobile.resize_workspace(app, app.main_window)

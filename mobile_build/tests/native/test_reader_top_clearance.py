@@ -94,7 +94,7 @@ class ReaderTopClearanceTests(unittest.TestCase):
                ('split window leading',1,102,84,0,((0,0,84,102),),0),
                ('side bar unreported regions',2,102,0,84,(),102))
         with patch.dict(sys.modules, {'rubicon.objc':NS(SEL=lambda selector:selector)}), patch(
-                'mobile.appearance.reserve_navigation'), patch(
+                'mobile.ui.appearance.reserve_navigation'), patch(
                 'mobile.ios_toolbar.vertical_edge') as edge, patch(
                 'mobile.ios_reader_chrome.occlusion_geometry') as regions:
             for name,bar,top,left,right,occlusions,expected in cases:

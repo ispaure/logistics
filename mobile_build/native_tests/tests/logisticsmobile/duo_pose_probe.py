@@ -64,7 +64,7 @@ class DuoPoseProbe(ToolbarProbe):
         return first
 
     def check_panes(self, sample):
-        from mobile.fold_layout import division
+        from mobile.ui.fold_layout import division
         body = self.body.children[0] if self.body.children else None
         frame = getattr(body, '_workspace_frame', None)
         if frame is None or len(frame.row.children) != 2 or frame.compact_open:

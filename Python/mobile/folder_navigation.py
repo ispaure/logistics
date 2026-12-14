@@ -137,7 +137,7 @@ class FolderPreview:
             if self.sidebar_snapshot is not None:
                 left._impl.native.addSubview(self.sidebar_snapshot)
                 self.sidebar_snapshot.frame = left._impl.native.bounds
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(self.view, self.browser.native_list, self.browser._tile_scroll)
         self.task = None
         self.cancelled = Event()
@@ -298,7 +298,7 @@ class FolderNavigation:
         routes = self.routes
         if not routes.apple or not type(getattr(routes.app, '_impl', None)).__module__.startswith('toga_iOS.'):
             return
-        from .appearance import apple_color
+        from .ui.appearance import apple_color
 
         color = apple_color('window')
         adapter = routes.host.adapter
@@ -342,7 +342,7 @@ class FolderNavigation:
                     self.prepare_preview(entry, panel)
                 break
         from commonUtils.ui.native.keyboard import native_value
-        from .appearance import apple_color
+        from .ui.appearance import apple_color
         color = apple_color('window')
         native_value(controller.view).backgroundColor = color
         coordinator = (native_value(navigation.transitionCoordinator)

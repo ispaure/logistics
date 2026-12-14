@@ -210,8 +210,8 @@ class NotebookHostStorageTests(unittest.TestCase):
             control = Mock(icon=icon, label=label, **kwargs)
             controls.append(control)
             return control
-        with patch('mobile.control_icons.icon_button', side_effect=button), \
-                patch('mobile.action_menu.FeatureCommands') as menu, patch('toga.Box'):
+        with patch('mobile.ui.control_icons.icon_button', side_effect=button), \
+                patch('mobile.ui.action_menu.FeatureCommands') as menu, patch('toga.Box'):
             install_notebook_controls(panel)
         self.assertIs(panel.view._reader_close_button, controls[0])
         self.assertEqual([b.label for b in panel.view._native_reader_buttons()],

@@ -77,7 +77,7 @@ class FileLoadingTests(TestCase):
 
     def test_real_byte_counts_switch_from_percentage_to_preparing(self):
         from mobile.document_sources import opening_status
-        from mobile.loading_progress import reading_stream
+        from mobile.ui.loading_progress import reading_stream
         self.path.write_bytes(b'x' * (256 * 1024))
         started, release = Event(), Event()
         def read():
@@ -114,7 +114,7 @@ class FileLoadingTests(TestCase):
 
     def test_unknown_size_and_stale_loading_updates_never_show_fake_percent(self):
         from mobile.document_sources import opening_status
-        from mobile.loading_progress import reading_stream
+        from mobile.ui.loading_progress import reading_stream
         from io import BytesIO
         async def exercise():
             self.app.show_home()

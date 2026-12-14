@@ -80,7 +80,7 @@ class NotesLibraryModeTests(unittest.TestCase):
 
     def test_root_vault_choice_and_bare_wiki_link_to_unloaded_subfolder(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.preview import markdown_preview
+        from mobile.ui.markdown_preview import markdown_preview
         (self.vault / 'Home.md').write_text('# **[[Tech]]**')
         (self.vault / 'Projects/Tech.md').write_text('# Tech')
         async def exercise():

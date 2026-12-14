@@ -13,7 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm
 
 import asyncio
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from commonUtils.filesystem import format_size
 from services.workflow_host import HostService
@@ -44,7 +44,7 @@ class SavedFilesController:
         from .cached_documents import inventory
         from .settings.forms import (ConnectionSettingsPage, connection_group, connection_heading,
                                      connection_note, credential_package_row)
-        from .appearance import surface
+        from .ui.appearance import surface
         items, failures = inventory(self.app)
         total = sum(item['size'] for item in items)
         self.saved_files_summary = connection_note(

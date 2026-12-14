@@ -16,7 +16,7 @@ import asyncio
 import gc
 from types import SimpleNamespace
 import unittest
-from mobile.layout_events import defer_host_resize, layout_waiter, notify_layout
+from mobile.ui.layout_events import defer_host_resize, layout_waiter, notify_layout
 
 
 class LayoutEventTests(unittest.TestCase):

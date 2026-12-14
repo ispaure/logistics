@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.action_menu import BrowserActions
+from mobile.ui.action_menu import BrowserActions
 
 
 class BrowserActionSheetTests(unittest.TestCase):
@@ -58,8 +58,8 @@ class BrowserActionSheetTests(unittest.TestCase):
                    'android.widget': NS(TextView=Mock(return_value=title)),
                    'android.view': NS(View=NS(OnLongClickListener=object)),
                    'java': NS(dynamic_proxy=lambda interface: object)}
-        with patch.dict('sys.modules', modules), patch('mobile.action_menu.android_menu_context', return_value=context), \
-                patch('mobile.action_menu.android_command_label', side_effect=lambda title, **kwargs: title) as format_label:
+        with patch.dict('sys.modules', modules), patch('mobile.ui.action_menu.android_menu_context', return_value=context), \
+                patch('mobile.ui.action_menu.android_command_label', side_effect=lambda title, **kwargs: title) as format_label:
             self.menu.show()
         title.setText.assert_called_once_with(self.filename)
         listener = title.setOnLongClickListener.call_args.args[0]

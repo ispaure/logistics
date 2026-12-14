@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 from .forms import page, switch_row, page_button

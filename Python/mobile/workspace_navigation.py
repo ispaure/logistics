@@ -17,22 +17,22 @@ from typing import NamedTuple
 import weakref
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
-from .appearance import list_button
+from .ui.appearance import list_button
 from .adaptive_workspace import AdaptiveWorkspace
 from .file_drawer import FileDrawer, detach
-from .fold_layout import Division
+from .ui.fold_layout import Division
 from .navigation import DESTINATION_ITEMS
-from .ui_metrics import TOUCH_TARGET
+from .ui.metrics import TOUCH_TARGET
 from .workspace_policy import WorkspaceSelection, session_view
 
 DESTINATION_LABELS = {key: label for key, label, *_ in DESTINATION_ITEMS}
 
 
 def menu_button(callback, label='Browse files'):
-    from .control_icons import apply_icon
+    from .ui.control_icons import apply_icon
     button = toga.Button(on_press=callback, style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET))
     button._workspace_menu_label = label
     if type(button._impl).__module__.startswith('toga_iOS.'):
@@ -41,7 +41,7 @@ def menu_button(callback, label='Browse files'):
         # A scroll starting on this control must not open a drawer on touch-down.
         native.removeTarget(native, action=SEL('onPress:'), forControlEvents=1)
         native.addTarget(native, action=SEL('onPress:'), forControlEvents=1 << 6)
-        from .appearance import surface
+        from .ui.appearance import surface
         button._impl._native_glass_control = True
         surface(button, radius=0, background='transparent', foreground='text', outlined=False)
     return apply_icon(button, 'menu', label)
@@ -508,7 +508,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             self._sync_native_allocation(destination)
             self.layout_width = self.width()
             self.wide = self.layout_width >= 640
-            from .action_menu import refresh_document_menus
+            from .ui.action_menu import refresh_document_menus
             refresh_document_menus(self.app)
             self.selection.retire_unavailable(self.session_view)
             target = destination or self.app.native_host.state.destination
@@ -541,13 +541,13 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             rail.layout()
 
     def _measure_workspace(self, frame):
-        from .fold_layout import division, has_fold
+        from .ui.fold_layout import division, has_fold
         fold = division(self.app, frame.row) if frame is not None else None
         foldable = has_fold(self.app, frame.row) if frame is not None else False
         self.wide = self.wide or fold is not None
         if frame is not None and frame.destination == 'files':
             minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
-            from .fold_layout import browser_columns
+            from .ui.fold_layout import browser_columns
             self.wide = browser_columns(self.content_width('files', margin=0),
                 self.app.main_window.size.height, minimum=minimum, fold=fold,
                 allow_portrait=minimum == 516)
@@ -606,7 +606,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         self.update_destination_bar(destination or self.app.native_host.state.destination)
         if hasattr(self.app, 'home_sections'):
             self.app.reflow_home()
-        from .appearance import reserve_navigation
+        from .ui.appearance import reserve_navigation
         reserve_navigation(self.app)
         from .transfer_status import refresh as refresh_sync_status
         refresh_sync_status(self.app, destination)
@@ -708,7 +708,7 @@ class WorkspaceFrame:
             # Reader projection owns Close and Browse as one leading group.
             # Assigning a standalone leftBarButtonItem here removes Close;
             # its unchanged projection cache cannot then restore it.
-            from .appearance import accessible_name
+            from .ui.appearance import accessible_name
             accessible_name(self.menu, 'Close file browser' if
                 self.navigation.menu_open[self.destination] else 'Browse files')
             return
@@ -853,7 +853,7 @@ class WorkspaceFrame:
         if (type(self.row._impl).__module__.startswith('toga_android.')
                 and self.navigation.app.preferences.values.get('android_eink') == 'true'):
             if not hasattr(self, 'drawer_separator'):
-                from .appearance import surface
+                from .ui.appearance import surface
                 self.drawer_separator = surface(toga.Box(style=Pack(width=1)), radius=0,
                     background='transparent', outlined=False, eink_outlined=True)
             self.row.insert(1, self.drawer_separator)
@@ -935,8 +935,8 @@ class WorkspaceFrame:
         view = self.view()
         margin = view.style.margin_left + view.style.margin_right if destination == 'files' else 24
         available = navigation.content_width(destination, margin=margin)
-        from .fold_layout import division, has_fold
-        from .fold_layout import panes
+        from .ui.fold_layout import division, has_fold
+        from .ui.fold_layout import panes
         fold = division(navigation.app, self.row)
         foldable = has_fold(navigation.app, self.row)
         priority = (destination == 'files' or opened) and (

@@ -365,7 +365,7 @@ class AcceptanceProbe(DestinationProbe):
 
     async def layout_matrix(self):
         from tests.logisticsmobile.rotation_checks import rotate, assert_visible_controls
-        from mobile.appearance import refresh_appearance
+        from mobile.ui.appearance import refresh_appearance
         picker = self.editor_picker()
         apple = type(self._impl).__module__.startswith('toga_iOS.')
         for theme in ('light', 'dark'):

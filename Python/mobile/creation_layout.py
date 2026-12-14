@@ -10,12 +10,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT, ROW_GAP, SECTION_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, ROW_GAP, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, NONE
 
-from .fold_layout import division
-from .layout_participants import participants
+from .ui.fold_layout import division
+from .ui.layout_participants import participants
 
 
 def pane_sizes(width, height, fold):
@@ -135,7 +135,7 @@ class CreationFormats:
         self.tabs = toga.Box(style=Pack(direction=COLUMN, height=52, margin_left=12, margin_right=12))
         self.tab_rows = []
         self.label = toga.Label('Format', style=Pack(font_size=13, margin_top=SECTION_GAP, margin_bottom=8))
-        from .appearance import described_button
+        from .ui.appearance import described_button
         for title, extension in picker.creation_choices:
             def select(widget, label=title, **kwargs):
                 if not picker.cloud_busy:
@@ -154,7 +154,7 @@ class CreationFormats:
         self.update()
 
     def update(self):
-        from .appearance import surface, accessible_name
+        from .ui.appearance import surface, accessible_name
         title = self.picker.creation_type.value
         extension = dict(self.picker.creation_choices)[title]
         self.summary.text = self.summaries[extension] + ' · .' + extension
@@ -254,7 +254,7 @@ class CreationFormats:
     def expand(self, widget=None, **kwargs):
         if self.picker.cloud_busy:
             return
-        from .keyboard import dismiss_picker_keyboard
+        from .ui.keyboard import dismiss_picker_keyboard
         dismiss_picker_keyboard(self.picker)
         self.picker.fit_keyboard(False)
 

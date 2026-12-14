@@ -77,7 +77,7 @@ class MarkdownGifProbe(toga.App):
     async def probe(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from commonUtils.formats.markdown.image_sources import folder_image_source
-        from mobile.preview import markdown_preview
+        from mobile.ui.markdown_preview import markdown_preview
         from services.documents.authoring.markdown_editor import FormattedMarkdownInput
         result = dict(success=False, backend=type(self.web._impl).__module__, samples=[])
         try:

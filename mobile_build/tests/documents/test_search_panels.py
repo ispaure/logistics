@@ -122,7 +122,7 @@ class SearchPanelTests(TestCase):
         from mobile.documents_hub import library_folder_button, library_folder_row
         app = self.app
         with patch.object(app.adaptive, 'content_width', return_value=640) as width, \
-                patch('mobile.fold_layout.division', return_value=None):
+                patch('mobile.ui.fold_layout.division', return_value=None):
             app.show_documents_hub()
             hub = app.hub_controller()
             app.loop.run_until_complete(hub.browse_document_library(

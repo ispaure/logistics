@@ -213,7 +213,7 @@ async def exercise_loading_progress(app):
     from pathlib import Path
     from threading import Event
     from mobile.document_sources import opening_status
-    from mobile.loading_progress import reading_stream
+    from mobile.ui.loading_progress import reading_stream
     path = Path(app.paths.cache) / 'opening-progress-fixture.bin'
     path.write_bytes(b'x' * (256 * 1024))
     started, released = [Event() for _ in range(4)], [Event() for _ in range(4)]

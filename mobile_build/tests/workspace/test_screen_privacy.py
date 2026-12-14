@@ -78,7 +78,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         app, owner = Host(), Host()
         app.loop = asyncio.new_event_loop()
         app._impl, app.active_host = SimpleNamespace(), True
-        from mobile.layout_participants import participants
+        from mobile.ui.layout_participants import participants
         app.presentation = SimpleNamespace(register_layout=lambda *args, **kwargs: participants(app).register(*args, **kwargs))
         owner.app, owner.session = app, SimpleNamespace(id='ordinary-comic', kind='comic')
         owner.resume_suspended_page = Mock()

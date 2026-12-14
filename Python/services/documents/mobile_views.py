@@ -218,7 +218,7 @@ def document_webview(resource=None, *, inline_video=False, **options):
     """
     import toga
     from toga.platform import get_factory
-    from mobile.keyboard import install_editor_accessory_policy
+    from mobile.ui.keyboard import install_editor_accessory_policy
     install_editor_accessory_policy()
     private = resource is not None and not resource.policy.persistent
     backend = get_factory().WebView.__module__ if inline_video else ''
@@ -264,7 +264,7 @@ def document_webview(resource=None, *, inline_video=False, **options):
         view_type = InlineVideoView
     options['on_webview_load'] = _keyboard_on_load(options.get('on_webview_load'))
     view = view_type(**options)
-    from mobile.appearance import paint_webview_background
+    from mobile.ui.appearance import paint_webview_background
     paint_webview_background(view)
     if inline_video and backend.startswith('toga_android.'):
         view._impl.settings.setMediaPlaybackRequiresUserGesture(False)

@@ -38,7 +38,7 @@ class Probe(LogisticsMobile):
         output.mkdir(exist_ok=True)
         try:
             from features.notebooks.mobile.documents import open_notebook
-            from mobile.fold_layout import Division, division
+            from mobile.ui.fold_layout import Division, division
             from .web_checks import wait_for_text
             self.set_feature_enabled('notebooks', True, refresh=False)
             assert await open_notebook(self, name='Laptop notebook')
@@ -49,12 +49,12 @@ class Probe(LogisticsMobile):
             bounds = native.bounds.size
             report['actual_region'] = repr(division(self, panel.web))
             region = Division(0, float(bounds.height)*.48, float(bounds.width), float(bounds.height)*.04)
-            with patch('mobile.fold_layout.division', return_value=region):
+            with patch('mobile.ui.fold_layout.division', return_value=region):
                 panel.refresh_fold()
                 await asyncio.sleep(.4)
                 report['layout'] = json.loads(await panel.web.evaluate_javascript(LAPTOP_CHECKS))
                 await capture_window(self, output / 'laptop.png')
-            with patch('mobile.fold_layout.division', return_value=None):
+            with patch('mobile.ui.fold_layout.division', return_value=None):
                 panel.refresh_fold()
                 await asyncio.sleep(.3)
                 assert await panel.web.evaluate_javascript("$('laptopTools').hidden && $('viewport').clientHeight===innerHeight")

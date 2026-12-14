@@ -12,7 +12,7 @@ __status__ = "Production"
 import json
 
 from services.mobile_features import FEATURES, BY_NAME, enabled, group_enabled, disabled_features, document_feature, selection_preferences
-from .ui_metrics import TOUCH_TARGET
+from .ui.metrics import TOUCH_TARGET
 
 
 def hosts(app):

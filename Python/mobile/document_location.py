@@ -16,8 +16,8 @@ from services.mobile_prompts import message as prompt_message
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
-from .appearance import surface, template_icon, accessible_name
-from .hub_icons import icon
+from .ui.appearance import surface, template_icon, accessible_name
+from .ui.bundled_icons import icon
 from .browser_ui import BrowserStatusLabel
 
 
@@ -189,7 +189,7 @@ def bind_android_hold(view, label, callback=show_document_path):
 
 def notebook_title_layout(controller):
     """Keep the canvas title on the two Duo displays with side actions."""
-    from .fold_layout import is_iphone_duo
+    from .ui.fold_layout import is_iphone_duo
     from .ios_toolbar import vertical_edge
     if not is_iphone_duo() or not vertical_edge(controller):
         return 'native'
@@ -434,7 +434,7 @@ def mount_android_subtitle(view, status, *, dark):
     from android.view import Gravity, View
     from android.widget import LinearLayout, ImageView, TextView
     from android.graphics import Color
-    from .palette import android_palette
+    from .ui.palette import android_palette
     parent = status.getParent()
     previous = getattr(view, '_android_storage_subtitle', None)
     state = (status, view._document_storage_status, tuple(view._document_storage_kinds), dark)

@@ -136,7 +136,7 @@ class NativeSpeechOverlayTests(TestCase):
             overlay.panel.hide.assert_called_once()
 
     def test_android_modal_drawer_dims_window_and_restores_on_dismiss(self):
-        from mobile.palette import argb
+        from mobile.ui.palette import argb
         overlay = self.overlay()
         overlay.dim = True
         container = MagicMock()
@@ -158,7 +158,7 @@ class NativeSpeechOverlayTests(TestCase):
             'toga_android.container': SimpleNamespace(Container=lambda: container),
             'java': SimpleNamespace(dynamic_proxy=lambda interface: object),
         }
-        with patch.dict('sys.modules', modules), patch('mobile.palette.eink_enabled', return_value=True):
+        with patch.dict('sys.modules', modules), patch('mobile.ui.palette.eink_enabled', return_value=True):
             overlay.android(owner)
         root.setForeground.assert_called_once_with(edge)
         edge.setStroke.assert_called_once_with(1, argb('#000000'))

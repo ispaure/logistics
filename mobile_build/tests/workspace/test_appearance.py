@@ -14,8 +14,8 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import unittest
 from commonUtils.ui.appearance.colors import contrast_ratio
-from mobile.palette import LIGHT, DARK, argb, themed_chapter, css_variables
-from mobile.preview import markdown_preview
+from mobile.ui.palette import LIGHT, DARK, argb, themed_chapter, css_variables
+from mobile.ui.markdown_preview import markdown_preview
 from features.lm.mobile.presentation import transcript_document
 
 
@@ -24,7 +24,7 @@ class AppearanceTests(unittest.TestCase):
         import re
         from features.rclone.transfers.mobile.surface import surface_html
         from mobile.destination_controls import DestinationMessage
-        from mobile.palette import EINK
+        from mobile.ui.palette import EINK
 
         status = DestinationMessage(250)
         status.value = 'Loading folders…'
@@ -42,7 +42,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_confirmation_commands_use_accent_and_delete_keeps_danger(self):
         import toga
-        from mobile.appearance import action_button
+        from mobile.ui.appearance import action_button
         primary = action_button(toga.Button('Move here'))
         delete = action_button(toga.Button('Delete'), destructive=True)
         self.assertEqual(primary._impl._surface_roles[1], 'accent')
@@ -52,7 +52,7 @@ class AppearanceTests(unittest.TestCase):
         import toga
         from unittest.mock import patch
         from mobile.reading.reader_progress import style_slider, refresh_progress
-        from mobile.palette import accent_colors, set_eink_enabled, EINK
+        from mobile.ui.palette import accent_colors, set_eink_enabled, EINK
         slider = toga.Slider()
         slider._accent_preview = accent_colors(150, 60)
         self.addCleanup(set_eink_enabled, False)
@@ -74,13 +74,13 @@ class AppearanceTests(unittest.TestCase):
         from types import SimpleNamespace as NS
         from unittest.mock import patch
         import toga
-        from mobile.appearance import paint_accent_control
+        from mobile.ui.appearance import paint_accent_control
         class Impl:
             __module__ = 'toga_iOS.widgets.switch'
         impl = Impl()
         impl.interface = toga.Switch('Accent')
         impl.native, impl.native_switch = NS(), NS()
-        with patch('mobile.appearance.apple_color', return_value='chosen'):
+        with patch('mobile.ui.appearance.apple_color', return_value='chosen'):
             paint_accent_control(impl)
         self.assertEqual(impl.native_switch.onTintColor, 'chosen')
         self.assertFalse(hasattr(impl.native, 'onTintColor'))
@@ -88,7 +88,7 @@ class AppearanceTests(unittest.TestCase):
     def test_accent_spectrum_preserves_selected_saturation_and_semantic_roles(self):
         import colorsys
         from commonUtils.ui.appearance.colors import argb, contrast_ratio
-        from mobile.palette import set_accent, EINK
+        from mobile.ui.palette import set_accent, EINK
         before = [dict(colors) for colors in (LIGHT, DARK, EINK)]
         self.addCleanup(set_accent)
         for hue in range(0, 360, 7):
@@ -106,7 +106,7 @@ class AppearanceTests(unittest.TestCase):
                 self.assertEqual(EINK, before[2])
         set_accent()
         self.assertEqual(LIGHT['accent'], '#3363cc')
-        from mobile.palette import accent_colors
+        from mobile.ui.palette import accent_colors
         from services.appearance_palette import DARK as DESKTOP_DARK
         self.assertEqual(accent_colors(), ('#3363cc', '#86aaff'))
         self.assertEqual(DARK['primary'], DARK['accent'])
@@ -119,7 +119,7 @@ class AppearanceTests(unittest.TestCase):
         self.assertEqual(LIGHT['notes_selection'], default_selection)
 
     def test_full_saturation_violet_is_not_lightened_in_either_mode(self):
-        from mobile.palette import accent_colors
+        from mobile.ui.palette import accent_colors
         self.assertEqual(accent_colors(249, 100), ('#2600ff', '#2600ff'))
 
     def test_accent_preferences_persist_and_reject_invalid_values(self):
@@ -155,9 +155,9 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.appearance import paint_surface
+        from mobile.ui.appearance import paint_surface
         from mobile.browser_ui import browser_command
-        from mobile.palette import EINK, set_eink_enabled
+        from mobile.ui.palette import EINK, set_eink_enabled
 
         class Impl:
             __module__ = 'toga_android.widgets.button'
@@ -197,9 +197,9 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.appearance import outline_command, paint_surface
+        from mobile.ui.appearance import outline_command, paint_surface
         from commonUtils.ui.native.appearance import clear_surface_caches
-        from mobile.palette import EINK, set_eink_enabled
+        from mobile.ui.palette import EINK, set_eink_enabled
 
         class Impl:
             __module__ = 'toga_android.widgets.button'
@@ -260,7 +260,7 @@ class AppearanceTests(unittest.TestCase):
     def test_eink_surface_defaults_keep_passive_surfaces_and_list_rows_flat(self):
         import toga
         from unittest.mock import patch
-        from mobile import appearance
+        from mobile.ui import appearance
 
         label, wrapper, button = toga.Label('Status'), toga.Box(), toga.Button('Open')
         with patch.object(appearance._surface_painter, 'paint') as painter:
@@ -294,8 +294,8 @@ class AppearanceTests(unittest.TestCase):
         import toga
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, call, patch
-        from mobile.appearance import paint_accent_control
-        from mobile.palette import set_eink_enabled
+        from mobile.ui.appearance import paint_accent_control
+        from mobile.ui.palette import set_eink_enabled
 
         class Impl:
             __module__ = 'toga_android.widgets.progressbar'
@@ -328,7 +328,7 @@ class AppearanceTests(unittest.TestCase):
         ])
 
     def test_command_boundaries_contrast_with_light_dark_and_chat_surfaces(self):
-        from mobile.palette import EINK
+        from mobile.ui.palette import EINK
         for colors in (LIGHT, DARK, EINK):
             for background in ('surface', 'window', 'alternate', 'chat_background', 'chat_input'):
                 if background in colors:
@@ -340,7 +340,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, patch
-        from mobile.appearance import show_android_dialog
+        from mobile.ui.appearance import show_android_dialog
         events = []
         window = NS(addFlags=lambda value: events.append(('flags', value)),
                     setDimAmount=lambda value: events.append(('dim', value)))
@@ -362,8 +362,8 @@ class AppearanceTests(unittest.TestCase):
             fallback.assert_called_once_with(impl, host, future)
 
     def test_folder_states_have_distinct_shapes_and_readable_light_dark_colors(self):
-        from mobile.control_icons import ICONS
-        from mobile.palette import EINK
+        from mobile.ui.control_icons import ICONS
+        from mobile.ui.palette import EINK
         self.assertNotEqual(ICONS['folder_locked'][2], ICONS['folder_unlocked'][2])
         for colors in (LIGHT, DARK):
             self.assertEqual(colors['folder'], colors['folder_unlocked'])
@@ -378,7 +378,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, patch
-        from mobile.appearance import paint_surface
+        from mobile.ui.appearance import paint_surface
 
         class Impl:
             __module__ = 'toga_iOS.widgets.button'
@@ -392,7 +392,7 @@ class AppearanceTests(unittest.TestCase):
         impl.native = NS(layer=NS(), traitCollection=object())
         impl._surface_roles = ('transparent', None, False)
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=factory)}), patch.dict(
-                'mobile.appearance._apple_palette.colors', border=border):
+                'mobile.ui.appearance._apple_palette.colors', border=border):
             paint_surface(impl, 0)
         factory.assert_called_once_with('UIColor')
         self.assertIs(impl.native.backgroundColor, clear)
@@ -403,8 +403,8 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.appearance import paint_surface
-        from mobile.palette import set_eink_enabled
+        from mobile.ui.appearance import paint_surface
+        from mobile.ui.palette import set_eink_enabled
         class Impl:
             __module__ = 'toga_android.widgets.button'
         impl = Impl()
@@ -435,7 +435,7 @@ class AppearanceTests(unittest.TestCase):
     def test_reader_footer_reserves_floating_tab_bar_without_accumulating_padding(self):
         from types import SimpleNamespace as NS
         from toga.style import Pack
-        from mobile.appearance import reserve_navigation
+        from mobile.ui.appearance import reserve_navigation
         def rect(y, height, width=400):
             return NS(origin=NS(y=y), size=NS(height=height, width=width))
         native = NS(bounds=rect(0, 800), convertRect=lambda *a, **kw: rect(0, 800))
@@ -534,7 +534,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_user_picker_selection_closes_field_before_dispatching_change(self):
         from types import SimpleNamespace
-        from mobile.appearance import commit_apple_selection
+        from mobile.ui.appearance import commit_apple_selection
         calls = []
         native = SimpleNamespace(text='Old choice',
                                  resignFirstResponder=lambda: calls.append('dismiss'))
@@ -554,7 +554,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_apple_picker_reloads_native_rows_before_selecting_replaced_items(self):
         from types import SimpleNamespace
-        from mobile.appearance import select_apple_item
+        from mobile.ui.appearance import select_apple_item
         calls = []
         class Picker:
             count = 1

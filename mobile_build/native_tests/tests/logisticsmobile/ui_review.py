@@ -383,7 +383,7 @@ async def exercise_ui_review(app):
         if get_os() is OS.IOS:
             traits = native.traitCollection
             actual = native.textColor.resolvedColorWithTraitCollection(traits)
-            from mobile.appearance import apple_color
+            from mobile.ui.appearance import apple_color
             expected = apple_color('text').resolvedColorWithTraitCollection(traits)
             background = apple_color('surface').resolvedColorWithTraitCollection(traits)
             assert actual.isEqual(expected), 'Editor uses a fixed foreground colour'

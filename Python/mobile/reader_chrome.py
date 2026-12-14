@@ -14,11 +14,11 @@ from dataclasses import dataclass
 from services.mobile_prompts import message as prompt_message
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
-from .control_icons import icon_button
+from mobile.ui.metrics import BUTTON_HEIGHT
+from .ui.control_icons import icon_button
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .action_menu import FeatureCommands
+from .ui.action_menu import FeatureCommands
 from .reader_controls import ReadingFrame, PageFooter, ComicHeader, comic_actions, comic_pages
 
 
@@ -295,7 +295,7 @@ class ReaderChrome:
             await self.open_reader_destination(entry.index)
         def activate(entry):
             return self.loop.create_task(choose(entry))
-        from .appearance import hierarchy_row_style
+        from .ui.appearance import hierarchy_row_style
         self.chapter_tree = ChapterList(entries, activate, row_style=hierarchy_row_style,
                                        current=self.book_record['position'])
         self.chapter_rows.clear()
@@ -363,7 +363,7 @@ class ReaderChrome:
             view = self.book_content.children[0]
             if hasattr(view, 'fit_page'):
                 view.fit_page()
-        from .layout_events import notify_layout
+        from .ui.layout_events import notify_layout
         notify_layout(self.app)
 
     def swipe_book_page(self, direction):

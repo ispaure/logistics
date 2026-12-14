@@ -13,7 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 import asyncio
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from .forms import SettingsLabel

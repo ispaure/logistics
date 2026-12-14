@@ -15,7 +15,7 @@ from services.documents.locations import CollectionFiles, collection_path
 import asyncio
 from pathlib import Path
 import toga
-from .control_icons import icon_button
+from .ui.control_icons import icon_button
 from services.workflow_host import OwnedAttribute
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -41,12 +41,12 @@ class FileSelectionUI:
     selection_destination_finished = None
 
     def build_file_selection(self):
-        from .appearance import accessible_name, action_button, surface
+        from .ui.appearance import accessible_name, action_button, surface
 
         self.file_browser.finish_selection = self.end_file_selection
         self.file_checked = {}
         self.file_selection_count = toga.Label('0 selected', style=Pack(flex=1, font_size=14, margin_left=8))
-        from .control_icons import button_icons
+        from .ui.control_icons import button_icons
         self.file_move_button = button_icons(action_button(toga.Button(
             'Move…', on_press=self.move_checked_files, style=Pack(height=48))), [('move_file', '')])
         self.file_archive_button = action_button(toga.Button('Archive', on_press=self.create_file_archive,
@@ -226,7 +226,7 @@ class ScopedFileActions(FileSelectionUI):
         return True
 
     def name_form(self, kind, row=None):
-        from .filename_input import FilenameInput
+        from .ui.filename_input import FilenameInput
         from .routes import dismiss_scoped_form
         app, provider = self.app, self.file_provider
         title = 'New folder' if kind == 'new' else 'Rename'
@@ -495,7 +495,7 @@ class FilesUI(FileSelectionUI):
 
         install(self.file_browser, file_key)
         self.file_browser.navigation_controls.remove(self.file_browser.back_button)
-        from .filename_input import FilenameInput
+        from .ui.filename_input import FilenameInput
         self.file_name = FilenameInput(placeholder='New name / folder name', style=Pack(height=48))
         self.file_destination = toga.Selection(items=list(self.file_roots), style=Pack(height=48))
         self.file_target = toga.TextInput(placeholder='Destination path including name', style=Pack(height=48))
@@ -527,7 +527,7 @@ class FilesUI(FileSelectionUI):
         operation_box.remove(buttons[1])
         operation_box.remove(buttons[2])
         operation_box.remove(self.file_storage)
-        from .action_menu import FeatureCommands
+        from .ui.action_menu import FeatureCommands
         self.file_actions_button = icon_button('overflow', 'File and folder actions')
         self.file_actions_button.style.update(display='none', visibility='hidden')
         self.file_actions = FeatureCommands(self.file_actions_button, self,
@@ -545,7 +545,7 @@ class FilesUI(FileSelectionUI):
             self.file_browser.scroll_container()],
             style=Pack(direction=COLUMN, margin=12, flex=1))
         self.files_view._refresh_file_listing = lambda: self.browse_files(preserve_listing=True)
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(self.files_view, self.file_browser.native_list, self.file_browser._tile_scroll)
         self.files_view._folder_entry_location = location or (self.local_browser_root(), '')
 

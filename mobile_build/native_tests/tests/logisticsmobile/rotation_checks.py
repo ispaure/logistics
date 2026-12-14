@@ -73,7 +73,7 @@ def pose_snapshot(app):
     if sys.platform != 'ios':
         return dict(duo_capable=False)
     from dataclasses import asdict
-    from mobile.fold_layout import reserved_divisions
+    from mobile.ui.fold_layout import reserved_divisions
     regions = reserved_divisions(app.main_window)
     all_regions = reserved_divisions(app.main_window, include_inactive=True)
     status = getattr(app, '_hinge_status', 0)

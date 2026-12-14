@@ -26,7 +26,7 @@ def download_navigation_state(app, source, tokens):
     picker = getattr(app, '_editor_picker', None)
     document = getattr(app, 'current', None)
     destination = app.native_host.state.destination
-    from mobile.keyboard import picker_keyboard_visible
+    from mobile.ui.keyboard import picker_keyboard_visible
     adapter = app.native_host.adapter
     keyboard = dict(adapter_visible=bool(getattr(adapter, 'keyboard_visible', False)))
     try:

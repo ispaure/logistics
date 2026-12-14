@@ -26,7 +26,7 @@ from mobile.document_sources import folder_action, show_in_folder
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.pdf import PDF, native_pdf
 from mobile_build.tests.support.readers import RemoteClient
-from mobile.action_menu import DocumentNativeMenu
+from mobile.ui.action_menu import DocumentNativeMenu
 
 
 class NativeDocumentMenuTests(TestCase):
@@ -102,7 +102,7 @@ class NativeDocumentMenuTests(TestCase):
         controller_factory.alloc.return_value.initWithActivityItemsConfiguration.assert_called_once_with(configuration)
 
     def test_apple_item_share_menu_uses_system_sharing_glyph(self):
-        from mobile.action_menu import ios_menu_actions
+        from mobile.ui.action_menu import ios_menu_actions
         from mobile.outbound_share import SEND
         image = Mock()
         action = SimpleNamespace(actionWithTitle=lambda title, **kwargs: SimpleNamespace(title=title, **kwargs))
@@ -146,7 +146,7 @@ class NativeDocumentMenuTests(TestCase):
         self.assertIsNone(native.menu)
 
     def test_file_rows_divide_open_organise_share_archive_and_delete(self):
-        from mobile.action_menu import file_command_groups
+        from mobile.ui.action_menu import file_command_groups
         from mobile.outbound_share import SEND
         titles = ['Open', 'Details', 'Rename…', 'Move…', 'Duplicate', SEND, 'Mark as Read',
                   'Manage archive…', 'Create archive…', 'Delete…']
@@ -160,7 +160,7 @@ class NativeDocumentMenuTests(TestCase):
                          [['Browse Cloud', 'Pull…'], ['Delete local folder…']])
 
     def test_apple_deferred_file_menu_uses_inline_sections_and_destructive_delete(self):
-        from mobile.action_menu import ios_menu_sections
+        from mobile.ui.action_menu import ios_menu_sections
         menu_class = SimpleNamespace(menuWithTitle=lambda title, **kwargs: SimpleNamespace(**kwargs))
         action_class = SimpleNamespace(actionWithTitle=lambda title, **kwargs: SimpleNamespace(title=title, **kwargs))
         classes = {'UIMenu': menu_class, 'UIAction': action_class,
@@ -195,8 +195,8 @@ class NativeDocumentMenuTests(TestCase):
         }
         modules['android.widget'].PopupMenu.OnMenuItemClickListener = object
         with patch.dict('sys.modules', modules), \
-                patch('mobile.action_menu.android_menu_context', side_effect=lambda context: context), \
-                patch('mobile.action_menu.menu_drawable', side_effect=lambda name, context: name):
+                patch('mobile.ui.action_menu.android_menu_context', side_effect=lambda context: context), \
+                patch('mobile.ui.action_menu.menu_drawable', side_effect=lambda name, context: name):
             menu = DocumentNativeMenu(SimpleNamespace(_impl=impl), actions,
                 invoke=lambda callback: callback(), context=lambda: object(), fallback=Mock())
             menu.show()

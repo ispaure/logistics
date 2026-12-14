@@ -538,7 +538,7 @@ class MobileRoutes(Routes):
         if destination is None or destination in ('home', 'files'):
             return
         from commonUtils.ui.native.keyboard import native_value
-        from .appearance import apple_color
+        from .ui.appearance import apple_color
         color = apple_color('window')
         adapter.outer_navigation.view.backgroundColor = color
         adapter.controller.view.backgroundColor = color

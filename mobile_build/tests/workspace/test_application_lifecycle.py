@@ -310,7 +310,7 @@ class HostLifecycleTests(unittest.TestCase):
         content = object()
         host = NS(active_host=False, _reset_scheduled=True,
                   main_window=NS(content=content, size=NS(width=640)))
-        with patch('mobile.layout_events.native_resize_changed', return_value=True), \
-                patch('mobile.keyboard.fit_editors'), patch('mobile.settings.forms.fit_section') as fit:
+        with patch('mobile.ui.layout_events.native_resize_changed', return_value=True), \
+                patch('mobile.ui.keyboard.fit_editors'), patch('mobile.settings.forms.fit_section') as fit:
             LogisticsMobile.resize_workspace(host)
         fit.assert_called_once_with(content, 640)

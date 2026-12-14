@@ -1594,7 +1594,7 @@ class NotesLibraryTests(unittest.TestCase):
             owner = await open_vault(self.app, PrivateFiles(self.root), 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             history = list(owner.history)
-            with patch('mobile.preview.markdown_preview', return_value='x' * (MAX_PREVIEW_HTML + 1)), \
+            with patch('mobile.ui.markdown_preview.markdown_preview', return_value='x' * (MAX_PREVIEW_HTML + 1)), \
                     patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                 self.assertFalse(await owner.open_note('Vault/Projects/Plan.MD'))
                 dialog.assert_awaited_once()

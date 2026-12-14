@@ -1,6 +1,6 @@
 """Small bundled line icons; decoded by native Toga images, with no runtime imaging dependency.
 
-The PNG artwork lives in mobile/assets/. Native adapters receive base64 text, so
+The PNG artwork lives in mobile/ui/assets/. Native adapters receive base64 text, so
 ICONS keeps that form. Generated files (do not edit their bitmaps by hand):
 
 - nav_*.png come from desktop.sidebar.DestinationIcon through

@@ -17,8 +17,8 @@ from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from mobile.control_icons import ICONS, icon_button, refresh_icons
-from mobile.appearance import install_appearance
+from mobile.ui.control_icons import ICONS, icon_button, refresh_icons
+from mobile.ui.appearance import install_appearance
 from tests.logisticsmobile.fixtures import capture_window
 
 from mobile.app import LogisticsMobile
@@ -80,7 +80,7 @@ class Probe(LogisticsMobile):
             await asyncio.sleep(.5)
             await capture_window(self, output / 'dark-disabled.png')
             if backend.startswith('toga_android.'):
-                from mobile.appearance import configure_android_eink
+                from mobile.ui.appearance import configure_android_eink
                 self.preferences.values['android_eink'] = 'true'
                 configure_android_eink(self)
                 self.refresh_native_theme()

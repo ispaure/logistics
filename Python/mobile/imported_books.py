@@ -15,7 +15,7 @@ from copy import deepcopy
 from threading import RLock
 from commonUtils.runtime.resources.archives import LocalArchiveSource
 from commonUtils.runtime.streams import iter_chunks
-from .loading_progress import file_sha256, reading_stream
+from .ui.loading_progress import file_sha256, reading_stream
 import json
 import os
 from pathlib import Path

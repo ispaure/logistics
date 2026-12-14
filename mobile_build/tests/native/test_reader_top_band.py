@@ -79,7 +79,7 @@ class NativeBandContentInsetsTests(unittest.TestCase):
                 reader._document_title_header=NS(parent=reader)
                 container=NS(native=native,top_inset=148,bottom_inset=34,left_inset=0,right_inset=0,
                     content=NS(interface=NS(app=NS(),children=[reader])))
-                with patch('mobile.appearance.reserve_navigation'):
+                with patch('mobile.ui.appearance.reserve_navigation'):
                     self.assertTrue(compact_apple_reader(container))
                 self.assertEqual(container.top_inset,expected)
                 self.assertEqual(reader._reader_top_band_state['geometry']['reserve'],90)

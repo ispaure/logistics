@@ -29,7 +29,7 @@ class Host:
 
 def layout_presentation(app):
     """The application's layout registration, as composed for feature presentation."""
-    from mobile.layout_participants import participants
+    from mobile.ui.layout_participants import participants
     return NS(register_layout=lambda *args, **kwargs: participants(app).register(*args, **kwargs))
 
 

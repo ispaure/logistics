@@ -37,7 +37,7 @@ STEPS = ('Preparing private storage…', 'Loading preferences…', 'Restoring do
 
 class StartupScreen:
     def __init__(self):
-        from .appearance import surface
+        from .ui.appearance import surface
         self.status = surface(toga.Label(STEPS[0], style=Pack(text_align=CENTER, margin_bottom=16)),
                               radius=0, background='transparent', foreground='text', outlined=False, eink_outlined=False)
         self.progress = busy_bar(max=len(STEPS))

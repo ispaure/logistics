@@ -29,7 +29,7 @@ from features.notebooks.notebook import Notebook
 from features.notebooks.ui.workspace import NotebookWorkspace
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import composited_image, javascript, wait_until
-from mobile.palette import DARK, LIGHT, css_variables
+from mobile.ui.palette import DARK, LIGHT, css_variables
 
 
 CHECKS = r'''(()=>{try{

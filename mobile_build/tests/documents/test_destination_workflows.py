@@ -376,7 +376,7 @@ class DestinationWorkflowTests(unittest.TestCase):
     def test_workspace_move_menu_accepts_scheduled_picker_for_root_and_nested_files(self):
         from features.rclone.localcrypt.mobile.resources import CryptFiles
         from mobile_build.tests.transfers.test_localcrypt_access import Client
-        from mobile.action_menu import BrowserActions
+        from mobile.ui.action_menu import BrowserActions
 
         async def exercise():
             provider = CryptFiles(Path(self.temp.name) / 'ciphertext', Client(), 'Secret')

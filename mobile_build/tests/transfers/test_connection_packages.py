@@ -105,7 +105,7 @@ class ConnectionPackageTests(unittest.TestCase):
 
     def test_storage_cards_fit_phone_and_choose_directly_with_separate_cancel(self):
         from mobile.settings.forms import CredentialStorageContent
-        from mobile.palette import set_eink_enabled
+        from mobile.ui.palette import set_eink_enabled
         self.addCleanup(set_eink_enabled, False)
         for high_contrast in (False, True):
             set_eink_enabled(high_contrast)

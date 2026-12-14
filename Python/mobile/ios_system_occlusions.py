@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from weakref import ref
-from mobile.ui_metrics import ROW_GAP
+from mobile.ui.metrics import ROW_GAP
 
 
 def native_geometry(native):

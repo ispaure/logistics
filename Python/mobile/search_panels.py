@@ -11,11 +11,11 @@ from collections import OrderedDict
 from pathlib import PurePosixPath
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from .control_icons import icon_button
+from .ui.control_icons import icon_button
 from .files_ui import ScopedFileActions
 
 
@@ -74,7 +74,7 @@ class FileSearchRoute(SearchRoute):
             self.parent.remove(browser.widget)
         browser.on_open_folder = self.visit_folder
         super().__init__(app, browser.widget, retire=self.restore)
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(self.view, browser.native_list, browser._tile_scroll)
         browser._search_navigation = self
         browser._open_inline_search(standalone=True)
@@ -115,7 +115,7 @@ class SearchFolder(ScopedFileActions):
         from .file_browser_view import LocalFileBrowser
         from .file_items import native_menu
         from .folder_listing import FolderListing
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
 
         self.app, self.file_provider, self.file_path = app, provider, path
         self.destination, self.open_file, self.release = destination, open_file, release
@@ -344,12 +344,12 @@ class DocumentSearchView:
             self.publish(hits, (), finished=False)
 
     def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
-        from .appearance import list_button
+        from .ui.appearance import list_button
         from .browser_ui import entry_icon, wrapped_filename
         from .document_completion import reference_target
         from .file_items import native_menu, reference_actions
         from .hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
-        from .ui_metrics import WRAPPED_FILENAME_ROW_HEIGHT
+        from .ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT
 
         target = self.results
         if self._media is None:
@@ -424,8 +424,8 @@ class DocumentSearchView:
 
 def row_actions_button(label):
     """The file list's accent ⋯ row accessory, rather than a circled overflow icon."""
-    from .appearance import surface
-    from .control_icons import apply_icon
+    from .ui.appearance import surface
+    from .ui.control_icons import apply_icon
     button = surface(toga.Button(), radius=0, background='transparent', foreground='accent',
                      outlined=False, eink_outlined=False)
     return apply_icon(button, 'row_actions', label)

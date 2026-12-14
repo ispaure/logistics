@@ -51,7 +51,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Fail if generated indicators are stale.')
     args = parser.parse_args()
-    assets = ROOT / 'Python/mobile/assets'
+    assets = ROOT / 'Python/mobile/ui/assets'
     rendered = {assets / f'{name}.png': render(name) for name in ('folder_locked', 'folder_unlocked')}
     stale = [path for path, data in rendered.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:

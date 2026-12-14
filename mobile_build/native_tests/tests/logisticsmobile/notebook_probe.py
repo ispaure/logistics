@@ -68,7 +68,7 @@ class NotebookProbe(LogisticsMobile):
             pointer = await exercise_notebooks(app, return_to_home=False)
             from .notebook_chrome_checks import CHROME_CHECKS
             from .fixtures import capture_window
-            from mobile.palette import EINK_CSS
+            from mobile.ui.palette import EINK_CSS
             panel = app.notebook_panel
             captures = Path(self.paths.cache) / 'notebook-ui'
             captures.mkdir(exist_ok=True)

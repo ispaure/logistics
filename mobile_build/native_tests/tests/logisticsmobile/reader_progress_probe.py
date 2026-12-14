@@ -99,7 +99,7 @@ class ReaderProgressProbe(LogisticsMobile):
                     from rubicon.objc import Block, objc_id, ObjCClass
                     from toga_iOS.libs import UIGraphicsImageRenderer, CGRect
                     from toga_iOS.images import nsdata_to_bytes
-                    from mobile.appearance import apple_color
+                    from mobile.ui.appearance import apple_color
                     native_footer = footer.widget._impl.native
                     window = self.main_window._impl.native
                     rect = native_footer.convertRect(native_footer.bounds, toView=window)

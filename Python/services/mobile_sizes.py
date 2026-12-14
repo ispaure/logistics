@@ -1,7 +1,7 @@
 """Named mobile control sizes and gaps, in native points (iOS) / dp (Android).
 
 Change a value here and every mobile screen follows. Host code imports these
-through ``mobile.ui_metrics``; feature packages, which do not import the host,
+through ``mobile.ui.metrics``; feature packages, which do not import the host,
 import this module directly. Toolkit-free, so any platform may import it.
 
 - ``BUTTON_HEIGHT``: text buttons, text fields, pickers and switch rows on pages,

@@ -15,16 +15,16 @@ from threading import Event
 from weakref import ref
 
 import toga
-from mobile.ui_metrics import ROW_GAP
+from mobile.ui.metrics import ROW_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
 from commonUtils.ui.native.presentation import allow_label_to_shrink
 
-from .appearance import accessible_name, batch_surfaces, surface
+from .ui.appearance import accessible_name, batch_surfaces, surface
 from .browser_ui import FileBrowser, browser_command
-from .control_icons import apply_icon, icon_button
-from .ui_metrics import CONTROL_TEXT, TOUCH_TARGET
+from .ui.control_icons import apply_icon, icon_button
+from .ui.metrics import CONTROL_TEXT, TOUCH_TARGET
 
 
 _TILE_TITLE_INSET = 8

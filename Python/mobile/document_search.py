@@ -298,7 +298,7 @@ class DocumentSearch:
 
     def open(self, *, scope=None, destination='documents'):
         from .search_panels import SearchRoute
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
 
         if not self.app.active_host or not self.app.checkpoint():
             return False

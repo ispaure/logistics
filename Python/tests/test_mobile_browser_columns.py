@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 
 import unittest
-from mobile.fold_layout import browser_columns
+from mobile.ui.fold_layout import browser_columns
 
 
 class MobileBrowserColumnsTests(unittest.TestCase):

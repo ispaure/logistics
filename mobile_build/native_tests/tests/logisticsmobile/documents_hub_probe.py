@@ -535,12 +535,12 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         badge._impl.set_color(badge.style.color)
         native = badge._impl.native
         if self.routes.apple:
-            from mobile.appearance import apple_color
+            from mobile.ui.appearance import apple_color
             actual = native.textColor.resolvedColorWithTraitCollection(native.traitCollection)
             expected = apple_color('reading_active').resolvedColorWithTraitCollection(native.traitCollection)
             assert actual.isEqual(expected)
         else:
-            from mobile.palette import android_palette, argb
+            from mobile.ui.palette import android_palette, argb
             colors = android_palette(native.getResources().getConfiguration().uiMode & 0x30 == 0x20)
             assert native.getCurrentTextColor() == argb(colors.get('reading_active', colors['text']))
         badge, tile = frame(self, badge), frame(self, card)
@@ -633,7 +633,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
                     assert abs(prompt['y'] + prompt['height'] / 2 - tabs['y'] - tabs['height'] / 2) <= 2, (tabs, prompt)
 
     def check_collection_frames(self, frame, orientation):
-        from mobile.fold_layout import division
+        from mobile.ui.fold_layout import division
         from toga.style.pack import ROW
 
         hub = self.hub_controller()

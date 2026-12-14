@@ -251,7 +251,7 @@ class ExternalDisplayTests(unittest.TestCase):
         self.assertIsNone(self.picture.image)
 
     def test_sharing_layout_wakes_only_on_connection_or_permission_changes(self):
-        with patch('mobile.layout_events.notify_layout') as wake:
+        with patch('mobile.ui.layout_events.notify_layout') as wake:
             sync(self.host, select=True)
             self.assertTrue(self.output.sharing(self.host))
             wake.assert_called_once_with(self.host)

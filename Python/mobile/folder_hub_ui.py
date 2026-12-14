@@ -22,9 +22,9 @@ from toga.style.pack import COLUMN
 from commonUtils.ui.native.forms import fit_text
 from services.documents.locations import collection_path
 
-from .appearance import action_button
+from .ui.appearance import action_button
 from .folder_hub import folder_browse_copy
-from .ui_metrics import TOUCH_TARGET
+from .ui.metrics import TOUCH_TARGET
 from .workspaces_screen import WorkspacesScreen
 
 
@@ -300,7 +300,7 @@ class FolderHubUI(WorkspacesScreen):
 
     def show_workspace_status(self, entry, message, *, waiting=False):
         from commonUtils.ui.native.forms import FittedLabel
-        from .appearance import surface
+        from .ui.appearance import surface
 
         notice = surface(FittedLabel(message, style=Pack(margin_bottom=12)),
                          background='transparent', foreground='text', outlined=False)

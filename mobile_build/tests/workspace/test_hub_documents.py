@@ -205,7 +205,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_document_sections_and_row_actions_stay_flat_in_eink(self):
         import toga
-        from mobile import palette
+        from mobile.ui import palette
         self.addCleanup(palette.set_eink_enabled, False)
         self.app.editor.value = 'Retain draft status'
         for contrast in (False, True):
@@ -235,7 +235,7 @@ class HubDocumentTests(unittest.TestCase):
     def test_empty_document_messages_stay_outside_action_groups(self):
         import toga
         from unittest.mock import patch
-        from mobile import palette
+        from mobile.ui import palette
         self.addCleanup(palette.set_eink_enabled, False)
         app = self.app
         app.workspace.sessions.clear()
@@ -552,8 +552,8 @@ class HubDocumentTests(unittest.TestCase):
         for build, destination in ((app.build_home, 'home'),):
             with self.subTest(destination=destination), patch.object(app.adaptive, 'content_width', return_value=560):
                 hub = build()
-                from mobile.fold_layout import Division
-                with patch('mobile.fold_layout.division', return_value=Division(560 * .46, 0, 0, 700)) as seam:
+                from mobile.ui.fold_layout import Division
+                with patch('mobile.ui.fold_layout.division', return_value=Division(560 * .46, 0, 0, 700)) as seam:
                     hub.reflow(app, destination)
                     seam.assert_called_once_with(app, hub)
                     self.assertTrue(hub.paired)

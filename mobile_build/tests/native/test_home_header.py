@@ -19,7 +19,7 @@ from toga.style.pack import NONE
 from commonUtils.testing.stages import TestStage
 
 from mobile.destination_actions import align_title, compact_content_top, duo_heading_geometry, prepare
-from mobile.fold_layout import Division
+from mobile.ui.fold_layout import Division
 from mobile.ios_destination_rail import clear_landscape_gutters, uses_leading_rail
 
 TEST_STAGE = TestStage.REGRESSION

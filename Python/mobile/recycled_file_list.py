@@ -13,9 +13,9 @@ from functools import lru_cache
 import weakref
 import toga
 from commonUtils.ui.native.recycled_list import RecycledList, ListAppearance, thumbnail_image
-from .appearance import apple_color, android_palette, eink_enabled
-from .hub_icons import icon
-from .ui_metrics import TOUCH_TARGET, BODY_TEXT, CAPTION_TEXT, WRAPPED_FILENAME_ROW_HEIGHT
+from .ui.appearance import apple_color, android_palette, eink_enabled
+from .ui.bundled_icons import icon
+from .ui.metrics import TOUCH_TARGET, BODY_TEXT, CAPTION_TEXT, WRAPPED_FILENAME_ROW_HEIGHT
 
 
 @lru_cache(maxsize=2)
@@ -106,7 +106,7 @@ class RecycledFileList(RecycledList):
     @staticmethod
     def _android_indicators(native):
         from android.graphics import Bitmap, Canvas
-        from .control_icons import menu_drawable
+        from .ui.control_icons import menu_drawable
         context = native.getContext()
         extent = round(24 * context.getResources().getDisplayMetrics().density)
         images = []

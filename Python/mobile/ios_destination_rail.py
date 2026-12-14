@@ -121,8 +121,8 @@ class DestinationRail:
 
     def layout(self):
         from rubicon.objc import CGRect, ObjCClass, SEL
-        from .appearance import apple_color
-        from .fold_layout import is_iphone_duo
+        from .ui.appearance import apple_color
+        from .ui.fold_layout import is_iphone_duo
 
         controller = self.adapter.controller
         if self.host.adapter is not self.adapter:

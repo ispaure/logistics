@@ -23,7 +23,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.preferences import Preferences
-from mobile.snow import SeasonalSnow
+from mobile.ui.snow import SeasonalSnow
 
 
 class FakeClock:

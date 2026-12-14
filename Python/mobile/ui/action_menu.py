@@ -13,7 +13,7 @@ import inspect
 import weakref
 from pathlib import PurePosixPath
 from commonUtils.ui.native.menus import NativeMenu as SharedNativeMenu
-from .outbound_share import SEND
+from ..outbound_share import SEND
 from .control_icons import ICONS, menu_drawable
 
 
@@ -307,7 +307,7 @@ class BrowserActions:
                 controller = controller.presentedViewController
             controller.presentViewController(self.native, animated=True, completion=None)
             if self.location:
-                from .document_location import bind_apple_hold
+                from ..document_location import bind_apple_hold
                 labels = _apple_subviews(self.native.view)
                 while labels:
                     label = labels.pop()
@@ -461,7 +461,7 @@ class ActionMenu:
             host = owner.app if isinstance(owner, FeatureOwner) else owner
             app = getattr(host, 'app', host)
             session = getattr(host, 'session', None)
-            from .favourites import favourite, reference
+            from ..favourites import favourite, reference
             if session is not None:
                 try:
                     reference(app, host, session=session)
@@ -470,7 +470,7 @@ class ActionMenu:
                 else:
                     favourite_session = session
                     actions.append(('Favourite file', lambda: favourite(app, host, session=favourite_session)))
-            from .document_sources import folder_action
+            from ..document_sources import folder_action
             folder_titles = {'Show in folder', 'Show cached copy in folder'}
             if session is not None and session.provider == 'library':
                 actions = [item for item in actions if item[0] not in folder_titles]

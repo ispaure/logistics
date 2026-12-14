@@ -30,7 +30,7 @@ from mobile.font_scaling import FONT_KEYS, refresh
 
 class FontScalingTests(unittest.TestCase):
     def test_ios_markdown_source_uses_webview_units_on_open_and_refresh(self):
-        with patch('mobile.ui_metrics.native_backend', return_value='toga_iOS.widgets'):
+        with patch('mobile.ui.metrics.native_backend', return_value='toga_iOS.widgets'):
             self.app.preferences.values['markdown_font_size'] = '16'
             self.app.create_chosen_document('md')
             owner = self.app.editor_view
@@ -69,7 +69,7 @@ class FontScalingTests(unittest.TestCase):
                     self.assertEqual(widget.style.height, 48)
 
     def test_font_adapter_installs_once_and_preserves_font_attributes_and_defaults(self):
-        from mobile.ui_metrics import install_font_units
+        from mobile.ui.metrics import install_font_units
         original = TogaApplicator.set_font
         install_font_units()
         install_font_units()
@@ -93,7 +93,7 @@ class FontScalingTests(unittest.TestCase):
                 self.assertEqual(self.applied_font(label).size, 16)
 
     def test_settings_and_workspace_controls_are_not_converted_twice(self):
-        from mobile.ui_metrics import BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT
+        from mobile.ui.metrics import BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT
         from mobile.folder_hub_style import folder_name
         from mobile.settings.forms import OPTION_FONT_SIZE, NOTE_FONT_SIZE
         self.assertEqual((OPTION_FONT_SIZE, NOTE_FONT_SIZE), (CONTROL_TEXT, CAPTION_TEXT))
@@ -337,7 +337,7 @@ class FontScalingTests(unittest.TestCase):
                          'toga_android.widgets.multilinetextinput')
 
     def test_grouped_settings_match_the_app_palette_in_both_appearances(self):
-        from mobile.palette import LIGHT, DARK
+        from mobile.ui.palette import LIGHT, DARK
         for colors in (LIGHT, DARK):
             self.assertEqual(colors['settings_background'], colors['window'])
             self.assertEqual(colors['settings_group'], colors['surface'])

@@ -274,7 +274,7 @@ class MarkdownEditorTests(unittest.TestCase):
         editor.dispose()
 
     def test_mode_commands_work_when_keyboard_tucks_the_secondary_row(self):
-        from mobile.keyboard import _tuck_control
+        from mobile.ui.keyboard import _tuck_control
         self.app.create_chosen_document('md')
         owner = self.app.editor_view
         _tuck_control(owner.source_tools, True)
@@ -341,7 +341,7 @@ class MarkdownEditorTests(unittest.TestCase):
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
         from features.text_editor.resources import LocalTextCopies
-        from mobile.preview import markdown_preview
+        from mobile.ui.markdown_preview import markdown_preview
         root = Path(self.temporary.name) / 'worker-preview'
         root.mkdir()
         (root / 'Note.md').write_text('# Private worker sentinel')
@@ -353,7 +353,7 @@ class MarkdownEditorTests(unittest.TestCase):
         def render(*args, **kwargs):
             threads.append(threading.get_ident())
             return markdown_preview(*args, **kwargs)
-        with patch('mobile.preview.markdown_preview', side_effect=render):
+        with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=render):
             owner.toggle_private_preview()
         self.assertTrue(threads)
         self.assertNotIn(threading.get_ident(), threads)

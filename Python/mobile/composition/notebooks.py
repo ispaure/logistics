@@ -3,7 +3,7 @@
 
 def style_template_row(row, *, selected=None):
     """A notebook template row: a wrapped list button, outlined while selected."""
-    from ..appearance import accessible_name, list_button, surface
+    from ..ui.appearance import accessible_name, list_button, surface
     from ..browser_ui import wrapped_filename
     if selected is None:
         wrapped_filename(list_button(row))
@@ -52,7 +52,7 @@ def notebook_host(app):
         return document_location.storage_identity(resource)
 
     def icon_image(name):
-        from ..control_icons import ICONS
+        from ..ui.control_icons import ICONS
         return ICONS[name][2]
 
     def workspace_display_path(path):
@@ -98,8 +98,8 @@ def download_outcome():
 
 def tablet_panel_host(app):
     from features.notebooks.mobile.remarkable_panel import TabletPanelHost
-    from ..appearance import list_button
-    from ..control_icons import icon_button
+    from ..ui.appearance import list_button
+    from ..ui.control_icons import icon_button
     from ..file_items import native_menu
     from ..file_operations import retiring_work
     from ..folder_hub_style import compact_icon, folder_name, folder_row, ROW_HEIGHT

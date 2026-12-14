@@ -53,7 +53,7 @@ class CreationProbe(LogisticsMobile):
         await wait_until(done.exists, timeout=30, message='System keyboard screenshot was not captured')
 
     async def check_keyboard_steps(self, pose='portrait'):
-        from mobile.keyboard import picker_keyboard_visible
+        from mobile.ui.keyboard import picker_keyboard_visible
         from .fixtures import capture_window
         from .rotation_checks import rotate
         if not type(self._impl).__module__.startswith('toga_iOS.'):
@@ -211,7 +211,7 @@ class CreationProbe(LogisticsMobile):
     async def check_adaptive_creation(self):
         from .rotation_checks import rotate
         from .fixtures import capture_window
-        from mobile.fold_layout import division
+        from mobile.ui.fold_layout import division
         self.show_home()
         origin = self.body
         picker = await self.new_form()

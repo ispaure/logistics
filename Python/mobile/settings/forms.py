@@ -15,7 +15,7 @@ import sys
 from collections.abc import Mapping
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from services.build_version import BuildVersion, installed_build
@@ -24,7 +24,7 @@ from services.build_version import BuildVersion, installed_build
 from commonUtils.ui.native import forms as _forms
 from commonUtils.ui.native.forms import wrap_text, FittedLabel as SettingsLabel
 from commonUtils.ui.native.password_input import PasswordInput
-from ..ui_metrics import CONTROL_TEXT, CAPTION_TEXT
+from ..ui.metrics import CONTROL_TEXT, CAPTION_TEXT
 
 OPTION_FONT_SIZE = CONTROL_TEXT
 NOTE_FONT_SIZE = CAPTION_TEXT
@@ -41,7 +41,7 @@ def page(title):
 def fit_text(control, width):
     if isinstance(control.parent, PasswordInput) or getattr(control.parent, '_settings_size_row', False):
         return  # Fixed-size icons have their own fit and accessible name.
-    from ..appearance import list_button
+    from ..ui.appearance import list_button
     return _forms.fit_text(control, width, style_button=list_button)
 
 
@@ -66,7 +66,7 @@ def fit_section(section, width):
 def disclosure(button):
     if getattr(button, '_settings_disclosure', False):
         return button
-    from ..appearance import apple_color
+    from ..ui.appearance import apple_color
     return _forms.disclosure(button, apple_color=apple_color)
 
 
@@ -79,7 +79,7 @@ def page_button(text, *, destructive=False, **kwargs):
 
 
 def group_rows(rows, *, icon_inset=False):
-    from ..appearance import surface
+    from ..ui.appearance import surface
     def group_surface(widget, **kwargs):
         if isinstance(widget, toga.Selection):
             kwargs['eink_outlined'] = True
@@ -90,7 +90,7 @@ def group_rows(rows, *, icon_inset=False):
 
 def settings_presentation(section):
     """Group related native controls; keep explanations outside the surface."""
-    from ..appearance import surface
+    from ..ui.appearance import surface
     children = list(section.children)
     for child in children:
         section.remove(child)
@@ -174,14 +174,14 @@ def settings_presentation(section):
 
 
 def connection_note(text):
-    from ..appearance import surface
+    from ..ui.appearance import surface
     return surface(SettingsLabel(text, style=Pack(font_size=NOTE_FONT_SIZE, margin_bottom=12)),
                    radius=0, background='transparent', foreground='muted', outlined=False, eink_outlined=False)
 
 
 def credential_package_row(name, status, on_press, *, icon='archive', opens_page=True):
-    from ..control_icons import button_icons
-    from ..appearance import list_button, surface
+    from ..ui.control_icons import button_icons
+    from ..ui.appearance import list_button, surface
     button = toga.Button(name, on_press=on_press, style=Pack(height=68))
     # Toga's public Button setter drops newlines; retain both lines for fitting.
     button._impl.set_text(name + '\n' + status)
@@ -193,7 +193,7 @@ def credential_package_row(name, status, on_press, *, icon='archive', opens_page
 
 
 def connection_heading(text):
-    from ..appearance import surface
+    from ..ui.appearance import surface
     return surface(SettingsLabel(text, style=Pack(font_size=NOTE_FONT_SIZE, font_weight='bold', margin_top=SECTION_GAP, margin_bottom=8)),
                    radius=0, background='transparent', foreground='muted', outlined=False, eink_outlined=False)
 
@@ -205,7 +205,7 @@ def connection_field(title, control):
 
 
 def connection_group(rows):
-    from ..appearance import surface, list_button, accessible_name
+    from ..ui.appearance import surface, list_button, accessible_name
     result = []
     for row in rows:
         if isinstance(row, toga.Button):
@@ -225,7 +225,7 @@ def connection_group(rows):
 
 def connection_disclosure(title, children, *, on_toggle=None):
     """Retain form values while advanced controls are out of the layout."""
-    from ..appearance import surface, list_button
+    from ..ui.appearance import surface, list_button
     def changed(box):
         parent = box.parent
         while parent is not None:
@@ -244,7 +244,7 @@ def connection_disclosure(title, children, *, on_toggle=None):
 class ConnectionSettingsPage(toga.ScrollContainer):
     """Grouped connection forms share Settings colours and fit native phone labels."""
     def __init__(self, app, title, subtitle, children):
-        from ..appearance import surface
+        from ..ui.appearance import surface
         from .titles import page_title
         self.owner = app
         header = [*([page_title(title)] if title else []), *([connection_note(subtitle)] if subtitle else [])]
@@ -253,7 +253,7 @@ class ConnectionSettingsPage(toga.ScrollContainer):
         surface(content, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         super().__init__(horizontal=False, content=content, style=Pack(flex=1))
         self.reflow()
-        from ..layout_participants import participants
+        from ..ui.layout_participants import participants
         participants(app).register(('connection-page', title), self,
                                    lambda owner, frame: owner.reflow(), order=10)
 
@@ -277,7 +277,7 @@ def switch_row(app, title, switch, explanation):
     switch.text = ''
     switch.style.flex = 0
     switch.style.width = 64
-    from ..appearance import accessible_name
+    from ..ui.appearance import accessible_name
     accessible_name(switch, title)
     row = toga.Box(children=[
         SettingsLabel(title, style=Pack(flex=1, font_size=OPTION_FONT_SIZE)),
@@ -295,7 +295,7 @@ class CredentialStorageContent(toga.Box):
             SESSION_TITLE, SESSION_DESCRIPTION, PERSISTENT_TITLE,
             PERSISTENT_DESCRIPTION, SAVED_COPY_NOTE, SHARED_NOTE,
         )
-        from ..appearance import surface, list_button, accessible_name
+        from ..ui.appearance import surface, list_button, accessible_name
         self.cards = []
         for title, description, value in (
                 (SESSION_TITLE, SESSION_DESCRIPTION, False),

@@ -17,7 +17,7 @@ from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from mobile.action_menu import WorkspaceMenu
+from mobile.ui.action_menu import WorkspaceMenu
 import mobile_build.tests.storage.test_folder_source_tabs as folder_tests
 class WorkspaceCommandTests(TestCase):
     setUp = folder_tests.FolderSourceTabTests.setUp

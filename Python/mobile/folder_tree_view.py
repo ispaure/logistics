@@ -17,15 +17,15 @@ from dataclasses import dataclass
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from .appearance import accessible_name, list_button, selection_row
-from .control_icons import icon_button
+from .ui.appearance import accessible_name, list_button, selection_row
+from .ui.control_icons import icon_button
 from .folder_hub import folder_row_presentation, folder_tree
 from .folder_hub_style import (
     surface, compact_icon, folder_row, folder_name, ROW_HEIGHT, ROW_GAP,
     ENTRY_ICON_SLOT, ENTRY_ICON_SIZE, tree_anchor, tree_guide, TREE_LABEL_GAP,
     align_group_label,
 )
-from .ui_metrics import TOUCH_TARGET, BODY_TEXT
+from .ui.metrics import TOUCH_TARGET, BODY_TEXT
 
 
 @dataclass
@@ -219,7 +219,7 @@ class FolderTreeView:
                 if menu:
                     record.menu = icon_button('more', 'Workspace actions for ' + name)
                     compact_icon(record.menu, width=TOUCH_TARGET, size=18)
-                    from .action_menu import WorkspaceMenu
+                    from .ui.action_menu import WorkspaceMenu
                     record.commands = WorkspaceMenu(record.menu,
                         lambda selected=name: self.load_actions(selected),
                         invoke=self.invoke,
@@ -239,7 +239,7 @@ class FolderTreeView:
         if name is not None:
             if record.presentation != presentation:
                 if record.indicator.control_icon != icon:
-                    from .control_icons import apply_icon
+                    from .ui.control_icons import apply_icon
                     apply_icon(record.indicator, icon, accessible_title + ', ' + description, preserve_layout=True)
                 if record.button.text != title:
                     record.button.text = title

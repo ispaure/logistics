@@ -63,11 +63,11 @@ class WorkspaceColumns:
         from toga.style.pack import COLUMN
         self.sidebar_box = toga.Box(children=[master.main],
             style=Pack(direction=COLUMN, flex=1, margin=12))
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(self.sidebar_box, *master.view()._bottom_scrolls)
         self.sidebar_box.app, self.sidebar_box.window = self.app, self.app.main_window
         self.sidebar.content = self.sidebar_box._impl
-        from .appearance import apple_color
+        from .ui.appearance import apple_color
         self.sidebar.native.backgroundColor = apple_color('window')
         self.controller.view.backgroundColor = apple_color('window')
         # Replace the tab's controller before reparenting navigation. Modern
@@ -161,7 +161,7 @@ class WorkspaceColumns:
         if container.content is not None:
             container.content.interface.refresh()
         self.align_prompt()
-        from .appearance import reserve_navigation
+        from .ui.appearance import reserve_navigation
         reserve_navigation(self.app, view=self.sidebar_box)
 
     def layout_root(self, container):
@@ -201,9 +201,9 @@ class WorkspaceColumns:
         if self.closed:
             return
         from rubicon.objc import CGRect
-        from .fold_layout import panes
+        from .ui.fold_layout import panes
         from dataclasses import replace
-        from .fold_layout import division, has_fold
+        from .ui.fold_layout import division, has_fold
         native = self.controller.view
         from .ios_system_occlusions import observe_window_occlusions, reserve_bar_clearance
         window = getattr(native, 'window', None)
@@ -339,8 +339,8 @@ def sync(workspace):
     view = root.children[0] if root.children else None
     master = getattr(view, '_workspace_frame', None)
     active = getattr(workspace, 'file_columns', None)
-    from .fold_layout import division
-    from .fold_layout import browser_columns
+    from .ui.fold_layout import division
+    from .ui.fold_layout import browser_columns
     wide = browser_columns(workspace.content_width('files', margin=0),
         workspace.app.main_window.size.height,
         fold=division(workspace.app, workspace.app.main_window))

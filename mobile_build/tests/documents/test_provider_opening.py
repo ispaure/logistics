@@ -132,10 +132,10 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
                 loop.call_soon_threadsafe(finished.set)
 
         with ExitStack() as patches:
-            patches.enter_context(patch('mobile.loading_progress.opening_options', return_value={}))
-            patches.enter_context(patch('mobile.preview.reader_image_source', return_value=None))
+            patches.enter_context(patch('mobile.ui.loading_progress.opening_options', return_value={}))
+            patches.enter_context(patch('mobile.ui.markdown_preview.reader_image_source', return_value=None))
             progress = patches.enter_context(patch('mobile.provider_progress.ProviderProgress.load', return_value={}))
-            preview = patches.enter_context(patch('mobile.preview.markdown_preview', return_value='<p>Note</p>'))
+            preview = patches.enter_context(patch('mobile.ui.markdown_preview.markdown_preview', return_value='<p>Note</p>'))
             workers = {'open': copies.open, 'progress': progress,
                        'page': owner.provider_page_content, 'preview': preview}
             workers[stage].side_effect = blocked
@@ -203,9 +203,9 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         owner.clear_private_reader.side_effect = lambda **kwargs: order.append('clear')
         owner.watch_provider_layout.side_effect = lambda: order.append(('layout', owner.crypt_reader))
         owner.watch_provider_epub_width.side_effect = lambda: order.append(('width', owner.crypt_reader))
-        with patch('mobile.loading_progress.opening_options', return_value={}), \
-                patch('mobile.preview.reader_image_source', return_value=None), \
-                patch('mobile.preview.markdown_preview', side_effect=ValueError('Synthetic preview failure')):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}), \
+                patch('mobile.ui.markdown_preview.reader_image_source', return_value=None), \
+                patch('mobile.ui.markdown_preview.markdown_preview', side_effect=ValueError('Synthetic preview failure')):
             self.assertTrue(await operation.open(copies=copies, key='note'))
         self.assertEqual(order, ['clear', ('layout', reader), ('width', reader)])
         self.assertIn('Synthetic preview failure', owner.crypt_title.text)
@@ -222,9 +222,9 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         def preview(*args, **kwargs):
             operation.session.cancel.set()
             return '<p>Late result</p>'
-        with patch('mobile.loading_progress.opening_options', return_value={}), \
-                patch('mobile.preview.reader_image_source', return_value=None), \
-                patch('mobile.preview.markdown_preview', side_effect=preview):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}), \
+                patch('mobile.ui.markdown_preview.reader_image_source', return_value=None), \
+                patch('mobile.ui.markdown_preview.markdown_preview', side_effect=preview):
             self.assertFalse(await operation.open(copies=copies, key='note'))
         operation.view.build.assert_not_called()
         owner.show_view.assert_not_called()
@@ -241,7 +241,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
                 operation, owner, reader, copies = self.fixture(remote=True)
                 owner.show_view.return_value = False
                 supplied = (reader, 'text', '# Note') if prepared else None
-                with patch('mobile.loading_progress.opening_options', return_value={}):
+                with patch('mobile.ui.loading_progress.opening_options', return_value={}):
                     self.assertFalse(await operation.open(copies=copies, key='note', prepared=supplied, edit=True))
                 if prepared:
                     copies.open.assert_not_called()
@@ -260,7 +260,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
     async def test_page_preparation_failure_still_closes_the_acquired_remote_reader(self):
         operation, owner, reader, copies = self.fixture(remote=True)
         owner.provider_page_content.side_effect = OSError('Synthetic page failure')
-        with patch('mobile.loading_progress.opening_options', return_value={}):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}):
             await operation.open(copies=copies, key='note')
         reader.source.close.assert_called_once()
         operation.view.build.assert_not_called()
@@ -274,7 +274,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         operation, owner, reader, copies = self.fixture(remote=True)
         reader.kind, reader.editable = '.cbz', False
         owner.refresh_provider_comic_neighbors = AsyncMock(side_effect=ValueError('Synthetic neighbor failure'))
-        with patch('mobile.loading_progress.opening_options', return_value={}):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}):
             await operation.open(copies=copies, key='comic')
         self.assertIs(owner.crypt_reader, reader)
         owner.crypt_text.dispose.assert_not_called()
@@ -287,7 +287,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         operation, owner, reader, copies = self.fixture(remote=True)
         previous = owner.crypt_reader = NS(source=Mock())
         operation.view.build.side_effect = ValueError('Synthetic build failure')
-        with patch('mobile.loading_progress.opening_options', return_value={}):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}):
             await operation.open(copies=copies, key='note', edit=True)
         self.assertIs(owner.crypt_reader, previous)
         previous.source.close.assert_not_called()
@@ -302,7 +302,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         previous = owner.crypt_reader = NS(source=Mock())
         operation.session.reader = previous
         operation.view.build.side_effect = ValueError('Synthetic private build failure')
-        with patch('mobile.loading_progress.opening_options', return_value={}):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}):
             await operation.open(copies=copies, key='note', edit=True)
         reader.source.close.assert_called_once_with()
         reader.pdf.close.assert_called_once_with()
@@ -311,7 +311,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_session_disposal_closes_adopted_source_once(self):
         operation, owner, reader, copies = self.fixture()
-        with patch('mobile.loading_progress.opening_options', return_value={}):
+        with patch('mobile.ui.loading_progress.opening_options', return_value={}):
             self.assertTrue(await operation.open(copies=copies, key='note', edit=True))
         self.assertIs(operation.session.reader, reader)
         reader.source.close.assert_not_called()

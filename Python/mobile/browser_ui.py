@@ -15,12 +15,12 @@ from pathlib import PurePosixPath
 from threading import Event
 from weakref import WeakSet, ref
 import toga
-from .control_icons import apply_icon
+from .ui.control_icons import apply_icon
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.ui.native_browser.recycled import RecycledBrowser, BrowserPresentation
-from .appearance import list_button
-from .appearance import surface, template_icon, selection_row
+from .ui.appearance import list_button
+from .ui.appearance import surface, template_icon, selection_row
 from .browser_location import (
     BrowserStatusLabel as BrowserStatusLabel,
     FolderLocationHeader as FolderLocationHeader,
@@ -28,7 +28,7 @@ from .browser_location import (
     browser_command as browser_command,
     provider_session_only as provider_session_only,
 )
-from .hub_icons import icon
+from .ui.bundled_icons import icon
 from .folder_hub_style import (
     ENTRY_ICON_SIZE, ENTRY_ICON_MARGIN,
 )
@@ -49,7 +49,7 @@ def middle_filename(button):
 
 def wrapped_filename(button):
     """Match the File Browser's two-line title and retain the full accessible name."""
-    from .appearance import accessible_name
+    from .ui.appearance import accessible_name
 
     accessible_name(button, button.text)
     impl = button._impl
@@ -912,7 +912,7 @@ class FileBrowser(RecycledBrowser):
             self.widget.remove(self._search_status)
 
     def show_item_menu(self, actions):
-        from .action_menu import show_browser_actions
+        from .ui.action_menu import show_browser_actions
         return show_browser_actions(self, actions)
 
     def install_item_commands(self, commands):
@@ -932,7 +932,7 @@ class FileBrowser(RecycledBrowser):
         if (self.selected != entry.identity or not self._entry_current(entry)
                 or self.navigation_busy or self.on_check_entry is not None or epoch != self.epoch):
             return []
-        from .action_menu import BrowserActions, ios_menu_sections
+        from .ui.action_menu import BrowserActions, ios_menu_sections
         self.dismiss_item_menu()
         menu = self._item_menu = BrowserActions(self, self._item_commands(entry.payload))
         return ios_menu_sections(menu.actions, menu.invoke, menu.blocks)

@@ -11,7 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from .forms import page, SettingsLabel, page_button
 from .information import build_information

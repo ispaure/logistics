@@ -21,8 +21,8 @@ from commonUtils.runtime.operations import check_cancelled, OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel, fit_text
 from commonUtils.ui.native.adaptive import allocated_width
 from services.folders.labels import encrypted_copy_label
-from .appearance import accessible_name, action_button, list_button, surface
-from .control_icons import button_icons
+from .ui.appearance import accessible_name, action_button, list_button, surface
+from .ui.control_icons import button_icons
 from .browser_ui import middle_filename
 
 
@@ -201,7 +201,7 @@ async def _run_discovery(request, rows, status, row_font, finish):
 
 
 def _fit_status_label(app, key, label):
-    from .layout_participants import participants, LayoutFrame
+    from .ui.layout_participants import participants, LayoutFrame
     label._layout_subscription = participants(app).register(key, label, fit_discovery_status)
     fit_discovery_status(label, LayoutFrame(app.main_window.size.width, app.adaptive.content_width))
 

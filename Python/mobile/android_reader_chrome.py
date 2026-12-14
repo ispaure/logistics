@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from functools import cache
 from weakref import ref
-from .palette import android_palette
+from .ui.palette import android_palette
 
 
 @cache
@@ -154,7 +154,7 @@ def sync(app, view, destination):
     from android.graphics import Color
     from java import jclass
     from .workspace_navigation import detach
-    from .control_icons import icon_button
+    from .ui.control_icons import icon_button
 
     if not getattr(adapter, '_reader_action_bar_active', False):
         adapter._reader_action_bar_options = bar.getDisplayOptions()

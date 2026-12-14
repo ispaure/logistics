@@ -9,9 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from .appearance import surface as app_surface
-from mobile.ui_metrics import BUTTON_HEIGHT
-from .ui_metrics import TOUCH_TARGET, BODY_TEXT
+from .ui.appearance import surface as app_surface
+from mobile.ui.metrics import BUTTON_HEIGHT
+from .ui.metrics import TOUCH_TARGET, BODY_TEXT
 
 SOURCE_LABELS = {'Local': 'Local', 'rclone': 'Cloud', 'Network shares': 'Server'}
 ROW_HEIGHT = TOUCH_TARGET

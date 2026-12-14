@@ -87,7 +87,7 @@ class SceneManager:
             application = ObjCClass('UIApplication').sharedApplication
             self.delegate = application.delegate
             self.application = application
-            from .fold_layout import is_iphone_duo
+            from .ui.fold_layout import is_iphone_duo
             self.ipad = int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 1
             self.workspace_device = self.ipad or is_iphone_duo()
 

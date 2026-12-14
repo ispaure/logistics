@@ -62,21 +62,21 @@ class ReaderTitleLayoutTests(unittest.TestCase):
             for safe_top in (0, 24):
                 with self.subTest(vertical=vertical, safe_top=safe_top):
                     container = self.fixture(vertical=vertical, side=True, safe_top=safe_top)
-                    with patch('mobile.appearance.reserve_navigation'):
+                    with patch('mobile.ui.appearance.reserve_navigation'):
                         compact_apple_reader(container)
                     self.assertEqual(container.top_inset, safe_top)
                     self.assertEqual(container.bottom_inset, 34 if vertical else 14)
 
     def test_horizontal_navigation_retains_its_system_inset(self):
         container = self.fixture(vertical=False, side=False, safe_top=0)
-        with patch('mobile.appearance.reserve_navigation'):
+        with patch('mobile.ui.appearance.reserve_navigation'):
             compact_apple_reader(container)
         self.assertEqual(container.top_inset, 82)
 
     def test_pane_title_does_not_reclaim_horizontal_native_action_targets(self):
         self.edge.return_value = 0
         container = self.fixture(vertical=False, side=True, safe_top=24)
-        with patch('mobile.appearance.reserve_navigation'):
+        with patch('mobile.ui.appearance.reserve_navigation'):
             compact_apple_reader(container)
         self.assertEqual(container.top_inset, 82)
 
@@ -91,7 +91,7 @@ class ReaderTitleLayoutTests(unittest.TestCase):
         window = container.native.window
         window.bounds = rectangle(0, 0, 900, 600)
         window.safeAreaInsets.left = window.safeAreaInsets.right = 0
-        with patch('mobile.appearance.reserve_navigation'):
+        with patch('mobile.ui.appearance.reserve_navigation'):
             compact_apple_reader(container)
         row_bottom = 600 - container.bottom_inset - (66 - 48)
         self.assertEqual(row_bottom, 572)  # Six points below the safe edge at 566.
@@ -108,7 +108,7 @@ class ReaderTitleLayoutTests(unittest.TestCase):
         container = self.fixture(vertical=False, side=True, safe_top=0)
         app = container.content.interface.app
         app.body = NS(children=[NS(_impl=NS(container=object()))])
-        with patch('mobile.appearance.reserve_navigation') as reserve:
+        with patch('mobile.ui.appearance.reserve_navigation') as reserve:
             self.assertTrue(compact_apple_reader(container))
         self.assertEqual(container.top_inset, 0)
         reserve.assert_called_once_with(app, view=container.content.interface.children[0])

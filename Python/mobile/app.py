@@ -51,10 +51,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     storage_root = None  # Host tests may supply a private fixture directory.
 
     def __init__(self, *args, **kwargs):
-        from .ui_metrics import install_font_units
+        from .ui.metrics import install_font_units
         install_font_units()
         # Before any document or reader WebView exists, including startup restore.
-        from .keyboard import install_editor_accessory_policy
+        from .ui.keyboard import install_editor_accessory_policy
         install_editor_accessory_policy()
         super().__init__(*args, **kwargs)
         if type(self._impl).__module__.startswith('toga_iOS.'):
@@ -79,7 +79,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return self._chat_controller
 
     def chat_keyboard_visible(self):
-        from .keyboard import picker_keyboard_visible
+        from .ui.keyboard import picker_keyboard_visible
         return picker_keyboard_visible(self, self.native_host.adapter)
 
     def file_item_actions(self, provider, row):
@@ -174,7 +174,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             bind_ui_cycle_collection(self.loop)
         if toga.Command.ABOUT in self.commands:
             del self.commands[toga.Command.ABOUT]
-        from .appearance import install_appearance
+        from .ui.appearance import install_appearance
         install_appearance(self)
         self._startup_in_progress = True
         native = type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
@@ -299,9 +299,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.preferences = preferences
         from .clipboard import install as install_clipboard
         install_clipboard(self)
-        from .palette import set_accent
+        from .ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        from .appearance import configure_android_eink
+        from .ui.appearance import configure_android_eink
         configure_android_eink(self)
         return models, workspace_root
 
@@ -350,7 +350,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def _prepare_startup_editor(self):
         self.text_views = {}
-        from .layout_participants import participants
+        from .ui.layout_participants import participants
         from .managed_documents import reflow_text_views
         participants(self).register('text-readers', self, reflow_text_views, order=60)
         self.current = None
@@ -402,7 +402,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.startup_screen.restore_chrome(self)
         self.main_window.content = self.navigation
         self.main_window.show()
-        from .keyboard import install as install_keyboard
+        from .ui.keyboard import install as install_keyboard
         install_keyboard(self)
         from .screen_privacy import ScreenPrivacy
         self.screen_privacy = ScreenPrivacy(self)
@@ -417,10 +417,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.routes.install()
         self.refresh_native_theme()
         self.adaptive.install()
-        from .snow import SeasonalSnow
+        from .ui.snow import SeasonalSnow
         self.seasonal_snow = SeasonalSnow(self)
         self.seasonal_snow.clock_changed()
-        from .fold_layout import install as install_fold_layout
+        from .ui.fold_layout import install as install_fold_layout
         install_fold_layout(self)
         from commonUtils.ui.native.memory import MemoryPressure
         self.memory_pressure = MemoryPressure(self, on_pressure=self.release_disposable_resources,
@@ -609,7 +609,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.schedule_reader_resume()
 
     def resize_workspace(self, widget=None, *args, **kwargs):
-        from .layout_events import defer_host_resize
+        from .ui.layout_events import defer_host_resize
         if defer_host_resize(self, widget, lambda current: LogisticsMobile._resize_workspace_now(self, current)):
             return
         LogisticsMobile._resize_workspace_now(self, widget)
@@ -620,13 +620,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if (getattr(self, '_startup_in_progress', False)
                 and not getattr(self, '_startup_layout_ready', False)):
             return
-        from .layout_events import native_resize_changed
+        from .ui.layout_events import native_resize_changed
         if not native_resize_changed(self, widget):
             return
         snow = getattr(self, 'seasonal_snow', None)
         if snow is not None:
             snow.resize()
-        from .keyboard import fit_editors
+        from .ui.keyboard import fit_editors
         fit_editors(self)
         from .settings.forms import fit_section
         if getattr(self, '_reset_scheduled', False):
@@ -642,15 +642,15 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if getattr(self, '_focus_navigation_active', False):
             from .reader_chrome import sync_document_tabs
             sync_document_tabs(self, self.body, fullscreen=self._reader_chrome_hidden)
-        from .fold_layout import sync_epub_geometry
+        from .ui.fold_layout import sync_epub_geometry
         sync_epub_geometry(self)
-        from .layout_participants import LayoutFrame, participants
+        from .ui.layout_participants import LayoutFrame, participants
         participants(self).reflow(LayoutFrame(self.main_window.size.width, self.adaptive.content_width))
-        from .layout_events import notify_layout
+        from .ui.layout_events import notify_layout
         self.loop.call_soon(notify_layout, self)
 
     def refresh_native_theme(self):
-        from .appearance import refresh_appearance, native_theme_configuration
+        from .ui.appearance import refresh_appearance, native_theme_configuration
         from .browser_preview import refresh_notebook_thumbnails
         refresh_appearance(self)
         refresh_notebook_thumbnails(self)
@@ -891,7 +891,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def show_editor_actions(self, owner, *, menu=None):
         menu = menu or owner.actions
         box = toga.Box(style=Pack(direction=COLUMN, margin=12))
-        from .action_menu import command_groups
+        from .ui.action_menu import command_groups
         for index, group in enumerate(command_groups(menu.actions)):
             if index:
                 box.add(toga.Divider(style=Pack(margin_top=8, margin_bottom=8)))
@@ -904,7 +904,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def show_settings(self, widget=None, *, present=True, rebuild=False, preserve_category=False, **kwargs):
         from .settings.navigation import SettingsNavigation
         from .settings.categories import settings_sections
-        from .appearance import batch_surfaces
+        from .ui.appearance import batch_surfaces
         revision = self.original_window().preferences.values
         rebuild = rebuild or getattr(self, '_settings_preferences', None) is not revision
         # Native controls receive several default/intermediate styles while
@@ -956,7 +956,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'android_eink', self.change_android_eink, self.settings_status):
             return
-        from .appearance import configure_android_eink
+        from .ui.appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.settings_status.text = ''
@@ -1007,11 +1007,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         policy = controller(self)
         if policy is not None:
             policy.publish()
-        from .palette import set_accent
+        from .ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
         from .magnifier import refresh
         refresh(self.preferences)
-        from .appearance import configure_android_eink
+        from .ui.appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.folder_controller().refresh_folder_visibility()
@@ -1060,7 +1060,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def native_configuration_changed(self):
         if self.active_host:
-            from .appearance import native_theme_configuration
+            from .ui.appearance import native_theme_configuration
             configuration = native_theme_configuration(self)
             # Android sends this callback for rotation as well as theme changes.
             # Layout has its own native notifications; avoid repainting every

@@ -147,7 +147,7 @@ def create_app(case, *, root=None):
 def create_document_app(case, *, storage_subdir=None):
     """Give a synchronous integration case private Toga history and storage."""
     from toga_dummy.utils import EventLog
-    from mobile import palette
+    from mobile.ui import palette
 
     for colors in (palette.LIGHT, palette.DARK):
         case.enterContext(patch.dict(colors))

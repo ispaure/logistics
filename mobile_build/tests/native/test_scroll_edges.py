@@ -16,8 +16,8 @@ from unittest.mock import Mock, patch
 import toga
 from toga.style import Pack
 from commonUtils.testing.stages import TestStage
-from mobile.appearance import reserve_navigation
-from mobile.scroll_edges import fill_bottom, refresh_scroll_panel, sync_bottom
+from mobile.ui.appearance import reserve_navigation
+from mobile.ui.scroll_edges import fill_bottom, refresh_scroll_panel, sync_bottom
 
 TEST_STAGE = TestStage.REGRESSION
 

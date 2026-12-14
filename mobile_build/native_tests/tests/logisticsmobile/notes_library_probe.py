@@ -301,7 +301,7 @@ class NotesLibraryProbe(LogisticsMobile):
                     await rotate(self, 'portrait')
                     before_keyboard = owner.host.presentation.fold_division(web)
                 from .rotation_checks import pose_snapshot
-                from mobile.fold_layout import reserved_divisions
+                from mobile.ui.fold_layout import reserved_divisions
                 from dataclasses import asdict
                 diagnostic = dict(pose=pose_snapshot(self), backend=type(web._impl).__module__,
                     web_regions=[asdict(r) for r in reserved_divisions(web, include_inactive=True)],

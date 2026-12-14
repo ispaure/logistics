@@ -58,7 +58,7 @@ class Probe(toga.App):
             android = browser.native_list.factory.DetailedList.__module__.startswith('toga_android.')
             if android:
                 assert native.getDividerHeight() > 0
-                from mobile.palette import android_palette, argb
+                from mobile.ui.palette import android_palette, argb
                 colors = android_palette(native.getResources().getConfiguration().uiMode & 0x30 == 0x20)
                 divider = native.getDivider()
                 if divider is None:
@@ -114,7 +114,7 @@ class Probe(toga.App):
             await asyncio.sleep(.3)
             result['replacement_visible'] = int(native.getChildCount()) if android else len(native.visibleCells)
             from base64 import b64decode
-            from mobile.hub_icons import ICONS
+            from mobile.ui.bundled_icons import ICONS
             fixture_image = b64decode(ICONS['documents'])
             browser.thumbnail = lambda *args: fixture_image
             browser.set_entries(self.provider, '', self.rows[:200])

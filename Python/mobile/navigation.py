@@ -27,7 +27,7 @@ DESTINATION_ITEMS = (
 )
 
 # Generated directly from desktop.sidebar.DestinationIcon; both platforms tint
-# the same transparent artwork in mobile/assets/. Regenerate with
+# the same transparent artwork in mobile/ui/assets/. Regenerate with
 # mobile_build/build_support/generate_navigation_icons.py.
 DESTINATION_ICON_NAMES = {key: 'nav_' + key for key in DESTINATIONS}
 
@@ -100,7 +100,7 @@ def install_destination_icons(host):
     if adapter is None or not hasattr(adapter, 'bottom'):
         return
     install_android_navigation_appearance(host)
-    from .hub_icons import ICONS
+    from .ui.bundled_icons import ICONS
     from android.util import Base64
     from android.graphics import BitmapFactory
     from android.graphics.drawable import BitmapDrawable
@@ -162,7 +162,7 @@ def install_android_navigation_appearance(host):
         if adapter.mode != previous:
             sync_android_destination_visibility(host)
             compact_chrome()
-            from .appearance import refresh_android_navigation
+            from .ui.appearance import refresh_android_navigation
             refresh_android_navigation(host)
 
     adapter.set_mode = set_mode
@@ -201,7 +201,7 @@ def install_apple_destination_icons(host):
     from rubicon.objc import ObjCClass, Block, objc_id
     from toga_iOS.libs import UIGraphicsImageRenderer, CGSize, CGRect
     from toga_iOS.images import nsdata_to_bytes
-    from .hub_icons import ICONS
+    from .ui.bundled_icons import ICONS
 
     cache = Path(navigation_owner(host).paths.cache) / 'navigation-icons-v2'
     cache.mkdir(parents=True, exist_ok=True)

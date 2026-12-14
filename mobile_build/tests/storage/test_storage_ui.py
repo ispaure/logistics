@@ -236,7 +236,7 @@ class StorageUITests(unittest.TestCase):
         native.startActivity.assert_called_once_with('android.settings.MEMORY_CARD_SETTINGS')
 
     def test_delete_location_uses_red_bottom_button_and_never_continue(self):
-        from mobile.palette import LIGHT, DARK, EINK
+        from mobile.ui.palette import LIGHT, DARK, EINK
         with patch('mobile.storage_ui.all_files_allowed', return_value=True):
             self.app.storage_controller()._show_storage_target('wipe')
             page = self.app.collection_storage_page
@@ -271,7 +271,7 @@ class StorageUITests(unittest.TestCase):
         self.assertTrue(button(self.app.body, 'Continue').enabled)
 
     def test_delete_content_and_footer_both_refit_on_resize(self):
-        from mobile.layout_participants import participants, LayoutFrame
+        from mobile.ui.layout_participants import participants, LayoutFrame
         with patch('mobile.storage_ui.all_files_allowed', return_value=True):
             self.app.storage_controller()._show_storage_target('wipe')
         sizes = []

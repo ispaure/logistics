@@ -38,7 +38,7 @@ def _sentence(text):
 
 def _destructive_group(actions):
     """Grouped red rows; each action is (title, handler)."""
-    from ..appearance import surface
+    from ..ui.appearance import surface
     buttons = [toga.Button(title, on_press=handler, style=Pack(height=48)) for title, handler in actions]
     group = connection_group(buttons)
     for button in buttons:

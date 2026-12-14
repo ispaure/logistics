@@ -241,7 +241,7 @@ class ProviderMarkdownTests(unittest.TestCase):
             finally:
                 release.set()
                 await asyncio.gather(task, return_exceptions=True)
-        with patch('mobile.preview.markdown_preview', side_effect=render), \
+        with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=render), \
                 patch.object(preview, 'set_content') as content:
             self.app.loop.run_until_complete(exercise())
         self.assertFalse(any('Late private preview' in call.args[-1] for call in content.call_args_list))
@@ -323,7 +323,7 @@ class ProviderMarkdownTests(unittest.TestCase):
             finally:
                 release.set()
                 await asyncio.gather(old_task, return_exceptions=True)
-        with patch('mobile.preview.markdown_preview', side_effect=render), \
+        with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=render), \
                 patch.object(owner.crypt_preview, 'set_content') as content:
             self.app.loop.run_until_complete(exercise())
         published = [call.args[-1] for call in content.call_args_list]
@@ -351,7 +351,7 @@ class ProviderMarkdownTests(unittest.TestCase):
 
     def test_resource_setup_failure_retains_source_and_reports_error(self):
         source = self.owner.crypt_text.value
-        with patch('mobile.preview.reader_image_source', side_effect=ValueError('Image source unavailable')):
+        with patch('mobile.ui.markdown_preview.reader_image_source', side_effect=ValueError('Image source unavailable')):
             self.owner.schedule_private_preview()
         self.assertEqual(self.owner.crypt_text.value, source)
         self.assertIn('Image source unavailable', self.owner.crypt_title.text)

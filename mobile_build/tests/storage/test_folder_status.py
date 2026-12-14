@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 
 from mobile.app import LogisticsMobile
 from mobile.browser_ui import FileBrowser
-from mobile.control_icons import icon_button
+from mobile.ui.control_icons import icon_button
 
 
 class FolderStatusTests(unittest.TestCase):

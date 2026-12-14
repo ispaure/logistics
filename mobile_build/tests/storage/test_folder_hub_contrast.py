@@ -16,7 +16,8 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
-from mobile import appearance, folder_hub_style, palette
+from mobile.ui import appearance, palette
+from mobile import folder_hub_style
 
 
 class FolderHubContrastTests(unittest.TestCase):

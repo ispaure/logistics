@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 import logging
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from .provider_ui import private_label, _MarkdownState

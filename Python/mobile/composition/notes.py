@@ -17,10 +17,10 @@ from pathlib import Path
 
 def notes_drawer_host(app):
     from features.notes_library.mobile.drawers import DrawerHost
-    from ..appearance import surface
+    from ..ui.appearance import surface
     from ..destination_controls import drawer_prompt_content
-    from ..fold_layout import division
-    from ..scroll_edges import sync_bottom
+    from ..ui.fold_layout import division
+    from ..ui.scroll_edges import sync_bottom
     from ..speech_overlay import SpeechOverlay
 
     def opening_blocked():
@@ -51,9 +51,9 @@ def notes_host(app):
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from features.notes_library.mobile.notebook_editor import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
-    from .. import preview as markdown
-    from ..action_menu import FeatureCommands, file_command_groups
-    from ..appearance import accessible_name, batch_surfaces, list_button
+    from ..ui import markdown_preview as markdown
+    from ..ui.action_menu import FeatureCommands, file_command_groups
+    from ..ui.appearance import accessible_name, batch_surfaces, list_button
     from ..audio_output import for_app
     from ..browser_ui import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
@@ -240,7 +240,7 @@ def hosted_vault_browser(app, provider, root, destination, *, host=None):
         class HostedVaultBrowser(VaultBrowser):
             def __init__(self, app, provider, root, destination, *, host):
                 from ..device_name_cache import device_name_listing, supports_device_name_cache
-                from ..layout_participants import participants
+                from ..ui.layout_participants import participants
                 listing = None
                 if supports_device_name_cache(provider):
                     listing = partial(device_name_listing, provider, app.private_root / 'Cache')
@@ -375,7 +375,7 @@ def _tree_row_factory(app):
             return None
 
         from features.notes_library.mobile.tree_rows import NativeTreeRows
-        from ..hub_icons import icon
+        from ..ui.bundled_icons import icon
         from ..recycled_file_list import RecycledFileList
 
         def row_list(**kwargs):

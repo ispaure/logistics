@@ -14,10 +14,10 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .control_icons import icon_button
+from .ui.control_icons import icon_button
 from .reader_controls import ReadingFrame, PageFooter, page_buttons
 
 
@@ -44,7 +44,7 @@ def bind_provider_title(owner):
 
 
 def compact_private_view(self, view):
-    from .action_menu import FeatureCommands
+    from .ui.action_menu import FeatureCommands
     comic = view.crypt_reader.kind in {'.cbz', '.zip'}
     view.crypt_actions = icon_button('more', 'Reader actions' if comic else 'Private document actions')
     actions, neighbors = _private_actions(self, view, comic)
@@ -180,7 +180,7 @@ def _pdf_tools(self, view):
             and self.session.id in self.workspace.sessions and self.manager.active is self)
     from features.pdf.mobile.canvas import PDFTools
     from features.pdf.mobile.contents import PDFContents
-    from .appearance import hierarchy_row_style
+    from .ui.appearance import hierarchy_row_style
     view.pdf_contents = PDFContents(reader.pdf, on_page=self.move_private_page,
         alive=lambda: self.active_host and self.crypt_reader is reader
             and self.session.id in self.workspace.sessions and self.manager.active is self,
@@ -243,7 +243,7 @@ def _mount_reader(self, view, controls, comic, neighbors):
     reader_controls = [header] if image else [header, footer]
     if view.crypt_reader.kind == '.pdf':
         reader_controls.insert(1, view.pdf_tools.widget)
-        from .control_icons import apply_icon
+        from .ui.control_icons import apply_icon
         def tools_changed():
             apply_icon(view.pdf_tools.button, 'find',
                 'Hide pages and search' if view.pdf_tools.panel in view.pdf_tools.widget.children else 'Pages and search')
@@ -310,7 +310,7 @@ def _mount_editor(self, view, controls):
         view.crypt_title.style.update(flex=1, width=1, height=BUTTON_HEIGHT, margin=0)
         self.refresh_private_text_controls(view=view)
     else:
-        from .control_icons import apply_icon
+        from .ui.control_icons import apply_icon
         apply_icon(view.crypt_save, 'save', 'Save text')
         view.crypt_view._workspace_toolbar = view.reader_toolbar
         view._native_reading_buttons = [view.crypt_actions]
@@ -379,7 +379,7 @@ def prepare_epub_page(host, controller, view, content):
     if target is not None:
         offset = (round(content[1].length * target[1]) if isinstance(target, tuple)
                   else content[1].anchors.get(target, 0) if isinstance(target, str) else target)
-    from .palette import themed_chapter
+    from .ui.palette import themed_chapter
     content = (themed_chapter(content[0], host.preferences.values['reading_theme']), content[1])
     panel = None
     initial_position = view is not controller or getattr(controller, 'page_suspended', False)
@@ -413,7 +413,7 @@ def prepare_epub_page(host, controller, view, content):
     from .font_scaling import bind
     epub_surface = getattr(view.provider_epub_view, 'webview', None)
     if epub_surface is not None:
-        from .fold_layout import bind_epub_geometry
+        from .ui.fold_layout import bind_epub_geometry
         bind_epub_geometry(epub_surface)
         bind(host, epub_surface, 'epub', web=True)
         if hasattr(view, 'page_footer'):
@@ -427,7 +427,7 @@ def prepare_epub_page(host, controller, view, content):
             view.page_footer.screen_pages_unavailable = True
     chapters = getattr(view.provider_epub_view, 'chapters', None)
     if chapters is not None:
-        from .appearance import hierarchy_row_style
+        from .ui.appearance import hierarchy_row_style
         chapters.row_style, chapters.current = hierarchy_row_style, index
         chapters.render()
     view.provider_epub_view.page_motion_enabled = lambda: host.preferences.values.get('android_eink') != 'true'

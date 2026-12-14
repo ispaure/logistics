@@ -244,7 +244,7 @@ def selection_row(row, selected, controls=(), *, eink_outlined=None):
 
 def hierarchy_row_style(row, selected=False):
     """One quiet browser-style row for contents and documentation trees."""
-    from .folder_hub_style import folder_row, folder_name
+    from ..folder_hub_style import folder_row, folder_name
     folder_row(row)
     folder_name(row.title_button)
     selection_row(row, selected, ((row.title_button, 'text'), (row.disclosure, 'muted')))
@@ -262,7 +262,7 @@ def reserve_navigation(app, *, view=None):
     adapter = app.native_host.adapter
     if adapter is None or not hasattr(adapter, 'navigation'):
         # Android: a route ending in a document area reaches the display edge.
-        from .document_area import android_route
+        from ..document_area import android_route
         android_route(app, view)
         return
     if view is None:
@@ -303,12 +303,12 @@ def reserve_navigation(app, *, view=None):
     home_bottom = float(window.safeAreaInsets.bottom)
     safe_bottom = float(window.bounds.size.height) - home_bottom
     from commonUtils.ui.readers.layout import remaining_clearance
-    from .reading.reader_edges import footer_bottom_extension
+    from ..reading.reader_edges import footer_bottom_extension
     extension = footer_bottom_extension(view, home_bottom)
     # Documents draw beneath the Home indicator: notebooks and embedded
     # canvases keep their own controls clear, and a document area gives its
     # content the covered height as a scroll inset (mobile/document_area.py).
-    from .document_area import edge_document, release, reserve
+    from ..document_area import edge_document, release, reserve
     base = view._navigation_margin
     if not edge_document(view):
         release(view)
@@ -390,7 +390,7 @@ def _install_ios_appearance(app):
         _accent_controls.add(impl)
         paint_accent_control(impl)
     Switch.create = create_switch
-    from .ios_reader_chrome import install
+    from ..ios_reader_chrome import install
     install()
     from rubicon.objc import ObjCInstance, objc_method, send_super, objc_id
     import toga_iOS.widgets.box as box_module
@@ -662,13 +662,13 @@ def _install_android_appearance(app):
             original_box_background(impl, value)
     Box.set_background_color = box_background
     from toga_android.widgets.webview import WebView
-    from .native.android_markdown_font import install_font_responses
+    from ..native.android_markdown_font import install_font_responses
     install_font_responses()
     original_content = WebView.set_content
-    from .native.android_inline_html import load_inline_html
+    from ..native.android_inline_html import load_inline_html
     def web_content(impl, root_url, content):
         from .palette import eink_html
-        from .native.android_markdown_font import style_markdown
+        from ..native.android_markdown_font import style_markdown
         _android_webviews.add(impl)
         content = eink_html(style_markdown(content, impl=impl))
         max_bytes = getattr(impl.interface, 'max_html_bytes', 2 * 1024 * 1024)
@@ -703,9 +703,9 @@ def refresh_appearance(app):
     picker = getattr(app, 'accent_controls', None)
     if picker is not None:
         picker.preview_color()
-    from .page_animation import sync_preferences
+    from ..page_animation import sync_preferences
     sync_preferences(app)
-    from .reading.reader_progress import refresh_progress
+    from ..reading.reader_progress import refresh_progress
     refresh_progress()
     snow = getattr(app, 'seasonal_snow', None)
     if snow is not None:
@@ -791,7 +791,7 @@ def refresh_appearance(app):
     if host is not None and getattr(host.adapter, '_reader_action_bar_active', False):
         body = app.routes.body()
         if body.children:
-            from .android_reader_chrome import sync
+            from ..android_reader_chrome import sync
             sync(app, body.children[0], host.state.destination)
 
 
@@ -800,7 +800,7 @@ def refresh_android_navigation(host):
     if host is None or host.adapter is None:
         return
     from android import R
-    from .navigation import eink_selection_indicator
+    from ..navigation import eink_selection_indicator
     from android.content.res import ColorStateList
     from com.google.android.material import R as MaterialR
     impl = host.root._impl

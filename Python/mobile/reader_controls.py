@@ -10,11 +10,11 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .control_icons import icon_button, apply_icon
-from .appearance import accessible_name
+from .ui.control_icons import icon_button, apply_icon
+from .ui.appearance import accessible_name
 from commonUtils.ui.readers.layout import READER_LAYOUT
 
 PAGE_BUTTON_ICON_SIZE = 18
@@ -59,7 +59,7 @@ def comic_pages(selector, back):
 
 def file_navigation_button(name, label, *, on_press=None):
     """A full-size file target; previous and next share one glass capsule."""
-    from .appearance import surface
+    from .ui.appearance import surface
     button = icon_button(name, label, on_press=on_press, enabled=False)
     button._toolbar_group = 'file-navigation'
     return surface(button, radius=0, background='transparent', foreground='text',
@@ -254,7 +254,7 @@ class PageFooter:
         if not vertical and type(self.badge._impl).__module__.startswith('toga_iOS.'):
             self.badge.style.margin_top = -4
             self.badge._impl.native.userInteractionEnabled = False
-        from .appearance import surface
+        from .ui.appearance import surface
         surface(self.spacer, background='transparent', foreground='text' if vertical else 'muted',
                 eink_outlined=False)
         if vertical:
@@ -269,7 +269,7 @@ class PageFooter:
             from .reading.reader_edges import style_progress_caption
             style_progress_caption(self.spacer)
         if app is not None:
-            from .layout_participants import participants
+            from .ui.layout_participants import participants
             self._edge_subscription = participants(app).register(('reader-progress', id(self)), self,
                 lambda owner, frame: owner.request_edge_refresh(
                     frame.content_width(destination, margin=0)), order=30)
@@ -371,7 +371,7 @@ class PageFooter:
             self.slider._reading_reverse_fill = self.rtl
             from .reading.reader_progress import style_slider
             style_slider(self.slider)
-        from .appearance import surface
+        from .ui.appearance import surface
         for button, icon, label in ((self.previous, 'forward' if self.rtl else 'back', 'Previous page'),
                                     (self.following, 'back' if self.rtl else 'forward', 'Next page')):
             apply_icon(button, icon, label, size=PAGE_BUTTON_ICON_SIZE)

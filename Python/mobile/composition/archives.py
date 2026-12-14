@@ -13,7 +13,7 @@ __status__ = "Production"
 def archive_host(app):
     from features.archives.mobile.workspace import ArchiveHost
     from ..browser_ui import BrowserStatusLabel
-    from ..control_icons import icon_button
+    from ..ui.control_icons import icon_button
     from ..favourites import favourite_resource, resource_reference
     from ..file_items import native_menu, row_actions
     from ..file_operations import retiring_work

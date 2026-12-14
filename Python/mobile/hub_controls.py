@@ -14,12 +14,12 @@ from pathlib import Path
 from weakref import WeakSet, ref
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from .appearance import surface, template_icon
-from .hub_icons import icon
+from .ui.appearance import surface, template_icon
+from .ui.bundled_icons import icon
 from services.documents import status_text
 
 
@@ -30,7 +30,7 @@ SHOW_SOURCE_TEXT = True
 def source_caption(kinds, *, row=None, text=None):
     """Use the reader's colored storage symbols beside a short subtitle."""
     from toga.style.pack import CENTER
-    from .appearance import accessible_name
+    from .ui.appearance import accessible_name
 
     if row is None:
         row = toga.Box(style=Pack(direction=ROW, align_items=CENTER, margin=(0, 4, 6, 8)))
@@ -503,8 +503,8 @@ class HubSections(toga.Box):
         self.paired = False
 
     def reflow(self, app, destination):
-        from .fold_layout import division
-        from .fold_layout import panes
+        from .ui.fold_layout import division
+        from .ui.fold_layout import panes
         fold = division(app, self)
         width = app.adaptive.content_width(destination, margin=0)
         # The navigation container owns the current safe width. This retained

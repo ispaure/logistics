@@ -205,7 +205,7 @@ def reference_actions(app, source, title, opener, *, anchor=None, favourite=Fals
 
 def native_menu(app, button, actions):
     import inspect
-    from .action_menu import WorkspaceMenu
+    from .ui.action_menu import WorkspaceMenu
 
     def invoke(callback):
         if app.active_host:

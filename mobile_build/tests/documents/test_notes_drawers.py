@@ -258,11 +258,11 @@ class NotesDrawerTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_landscape_fold_aligns_retained_files_and_document_to_crease(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         from features.notes_library.mobile.drawer_motion import resize_panes
 
         async def exercise():
-            with patch('mobile.fold_layout.division', return_value=None) as division:
+            with patch('mobile.ui.fold_layout.division', return_value=None) as division:
                 owner = await open_vault(self.app, self.provider, 'Vault', 'files')
                 await owner.open_note('Vault/Home.md')
                 owner.reflow(900)

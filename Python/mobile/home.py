@@ -13,9 +13,9 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .ui_metrics import TOUCH_TARGET
-from .appearance import accessible_name, surface
-from .control_icons import button_icons, icon_button
+from .ui.metrics import TOUCH_TARGET
+from .ui.appearance import accessible_name, surface
+from .ui.control_icons import button_icons, icon_button
 from .hub_controls import (DocumentCardMedia, HubSections, document_group, empty_document_row,
                            heading, retire_document_actions)
 
@@ -61,7 +61,7 @@ class HomeScreen:
         if available_choices(self.app):
             creator = icon_button('compose', 'New document', on_press=self.new_hub_document)
             creator._toolbar_symbol = 'plus'
-            from .appearance import action_button
+            from .ui.appearance import action_button
             action_button(creator)
             creator._toolbar_group = 'home-documents'
             primary = (creator,)

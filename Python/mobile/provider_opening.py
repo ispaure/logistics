@@ -59,7 +59,7 @@ class ProviderDocumentOpening:
         progress = None
         try:
             if prepared is None:
-                from .loading_progress import opening_options
+                from .ui.loading_progress import opening_options
                 acquisition = asyncio.create_task(asyncio.to_thread(copies.open, key,
                     password=password, cancelled=cancelled.is_set, **opening_options(copies)))
                 reader = await _await_opening_worker(acquisition, cancelled)
@@ -139,7 +139,7 @@ class ProviderDocumentOpening:
         initial_preview_error = None
         if ((not edit or getattr(reader, 'read_only', False)) and reader.editable
                 and reader.kind in {'.md', '.markdown'}):
-            from .preview import provider_markdown_preview, reader_image_source
+            from .ui.markdown_preview import provider_markdown_preview, reader_image_source
             from .files_ui import ordinary_local_copies
             try:
                 initial_preview = await _await_opening_worker(asyncio.to_thread(provider_markdown_preview, content,

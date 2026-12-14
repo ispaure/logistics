@@ -83,7 +83,7 @@ class ChatUITests(unittest.TestCase):
         app = self.app
         app.chat_prompt.value = 'Keep my draft'
         app.chat_transcript.evaluate_javascript = AsyncMock()
-        with patch('mobile.ui_metrics.native_backend', return_value='toga_iOS.widgets'):
+        with patch('mobile.ui.metrics.native_backend', return_value='toga_iOS.widgets'):
             app.preferences.values['font_size'] = '12'
             app.preferences.values['markdown_font_size'] = '24'
             refresh(app)
@@ -446,7 +446,7 @@ class ChatUITests(unittest.TestCase):
         prompt.value = 'Visible draft'
         owner.set_chat_status('Status')
         compactable = (owner.chat_header, owner.chat_conversation_heading, owner.chat_setup_box, owner.chat_status_box)
-        with patch('mobile.keyboard.picker_keyboard_visible', return_value=True) as keyboard, \
+        with patch('mobile.ui.keyboard.picker_keyboard_visible', return_value=True) as keyboard, \
                 patch.object(owner, 'chat_available_height', return_value=130):
             owner.render_chat_workspace()
             self.assertTrue(all(item.style.display == NONE for item in compactable))

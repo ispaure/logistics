@@ -48,7 +48,7 @@ async def exercise_workspace(app):
         pair = (float(columns.sidebar.native.bounds.size.width),
                 float(columns.navigation.view.bounds.size.width))
         assert min(pair) > 0 and sum(pair) <= app.adaptive.content_width('files', margin=0) + 2, pair
-        from mobile.fold_layout import has_fold
+        from mobile.ui.fold_layout import has_fold
         if not has_fold(app, app.main_window):
             assert abs(pair[0] - pair[1]) <= 2, ('Unequal native Workspaces panes', pair)
     elif app.adaptive.wide:

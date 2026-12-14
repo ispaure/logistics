@@ -14,7 +14,7 @@ from services.mobile_prompts import message as prompt_message
 import asyncio
 from pathlib import Path
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.catalog import DocumentCatalog
@@ -307,7 +307,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
                              style=Pack(height=BUTTON_HEIGHT, flex=1))
         controls = [opener]
         if row_font is not None:
-            from .appearance import list_button
+            from .ui.appearance import list_button
             from .browser_ui import middle_filename
             opener.style.font_size = row_font
             middle_filename(list_button(opener))
@@ -322,7 +322,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
         folder = reference_folder_action(app, row['source'])
         tools = []
         if folder or allow_remove or progress is not None:
-            from .control_icons import icon_button
+            from .ui.control_icons import icon_button
             more = icon_button('overflow', 'File actions for ' + row['title'])
 
             def actions(row=row, button=more, remove_action=remove, progress=progress, folder=folder):

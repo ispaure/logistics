@@ -14,12 +14,12 @@ from services.mobile_prompts import message as prompt_message
 from pathlib import Path
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .appearance import list_button
-from .control_icons import apply_icon, icon_button, button_icons
+from .ui.appearance import list_button
+from .ui.control_icons import apply_icon, icon_button, button_icons
 from .documents_hub import DocumentsHub
 from .home import HomeScreen, _home_state
 from .hub_controls import (
@@ -37,7 +37,7 @@ from .hub_controls import (
     text_document_kind as text_document_kind,
 )
 from .recent_documents import MAX_RECENT
-from .ui_metrics import BODY_TEXT, TOUCH_TARGET
+from .ui.metrics import BODY_TEXT, TOUCH_TARGET
 from services.documents import status_text
 
 

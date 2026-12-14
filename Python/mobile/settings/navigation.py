@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from ..fold_layout import PaneLayout, panes
+from ..ui.fold_layout import PaneLayout, panes
 from .categories import BY_TITLE, display_title
 from .titles import show_body_title
 from .forms import settings_presentation, fit_section, disclosure, group_rows
@@ -76,7 +76,7 @@ class SettingsNavigation(toga.Box):
     def __init__(self, app, sections):
         super().__init__(style=Pack(direction=COLUMN, flex=1))
         self.owner = app
-        from ..appearance import surface, list_button
+        from ..ui.appearance import surface, list_button
         def build(value):
             section = value() if callable(value) else value
             surface(section, radius=0, background='settings_background', outlined=False, eink_outlined=False)
@@ -92,7 +92,7 @@ class SettingsNavigation(toga.Box):
         self.options = SettingsPages({title: lambda title=title: toga.ScrollContainer(horizontal=False,
             content=self.sections[title], style=Pack(flex=1)) for title in sections})
         self.buttons = {}
-        from ..control_icons import button_icons
+        from ..ui.control_icons import button_icons
         surface(self, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         menu = toga.Box(style=Pack(direction=COLUMN, margin=16))
         rows = []
@@ -223,7 +223,7 @@ class SettingsNavigation(toga.Box):
             restore()
 
     def update_selection(self, *, show_detail=False):
-        from ..appearance import surface
+        from ..ui.appearance import surface
         status = self.owner.settings_status
         if show_detail:
             section = self.sections[self.selected]
@@ -287,7 +287,7 @@ class SettingsNavigation(toga.Box):
             self._reflowing = False
 
     def _reflow(self):
-        from ..fold_layout import division
+        from ..ui.fold_layout import division
         app = self.owner
         width = app.adaptive.content_width('settings', margin=0, full=True)
         screens = app.routes.screens['settings']

@@ -14,15 +14,15 @@ from .notes import notes_drawer_host as notes_drawer_host, notes_host as notes_h
 
 def rclone_host_ui(app):
     from features.rclone.mobile.host import MobileHostUI, ConnectionPresentation
-    from mobile.control_icons import icon_button
+    from mobile.ui.control_icons import icon_button
     from mobile.browser_ui import FileBrowser as NativeBrowser, refresh_download_directory
-    from mobile.action_menu import FeatureCommands
+    from mobile.ui.action_menu import FeatureCommands
     from mobile.provider_ui import private_label
     from mobile.folder_hub import visible_remotes
     from mobile.folder_hub import exclusions
     from mobile import pickers
     from mobile.resource_imports import ResourceImports
-    from mobile.appearance import accessible_name
+    from mobile.ui.appearance import accessible_name
     from mobile.folder_hub_style import source_actions
     from mobile.files_ui import local_read_available
     from mobile.folder_navigation import record
@@ -82,27 +82,27 @@ def rclone_host_ui(app):
 
 def mobile_presentation(app):
     from services.mobile_presentation import MobilePresentation
-    from mobile.control_icons import icon_button
-    from mobile.control_icons import apply_icon
-    from mobile.appearance import action_button
-    from mobile.action_menu import ActionMenu, NativeMenu
-    from mobile.appearance import surface
-    from mobile.appearance import accessible_name, apple_color
+    from mobile.ui.control_icons import icon_button
+    from mobile.ui.control_icons import apply_icon
+    from mobile.ui.appearance import action_button
+    from mobile.ui.action_menu import ActionMenu, NativeMenu
+    from mobile.ui.appearance import surface
+    from mobile.ui.appearance import accessible_name, apple_color
     from mobile.workspace_navigation import menu_button
     from mobile.pickers import export_document
-    from mobile.preview import markdown_preview
-    from mobile.palette import css_variables
+    from mobile.ui.markdown_preview import markdown_preview
+    from mobile.ui.palette import css_variables
     from mobile.recycled_file_list import summary_list
     from mobile.font_scaling import bind, font_size
     from mobile.document_sources import folder_action
-    from mobile.fold_layout import reserved_divisions, division, is_iphone_duo
+    from mobile.ui.fold_layout import reserved_divisions, division, is_iphone_duo
     from mobile.document_location import bind_apple_hold
     from mobile.reading.reader_edges import clear_notebook_rail, compact_apple_reader
     from mobile.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
-    from mobile.layout_participants import participants
+    from mobile.ui.layout_participants import participants
     from mobile.favourites import favourite_resource
-    from mobile.filename_input import FilenameInput
-    from mobile.scroll_edges import fill_bottom
+    from mobile.ui.filename_input import FilenameInput
+    from mobile.ui.scroll_edges import fill_bottom
     from mobile.external_display import comic_canvas
 
     def refresh_notebook_layout(view):
@@ -194,8 +194,8 @@ def speech_presentation(app):
     from features.books.mobile.speech_host import SpeechPresentation
     from features.books.mobile.media_controls import SpeechPlayback
     from ..audio_output import for_app
-    from ..control_icons import icon_button, apply_icon
-    from ..appearance import surface, accessible_name
+    from ..ui.control_icons import icon_button, apply_icon
+    from ..ui.appearance import surface, accessible_name
     from ..speech_overlay import SpeechOverlay
 
     return SpeechPresentation(
@@ -213,10 +213,10 @@ def speech_presentation(app):
 
 def reading_presentation(owner):
     from services.documents.mobile_reading import ReadingPresentation
-    from ..fold_layout import reading_seam, seam_gap, page_region, comic_mode
-    from ..layout_events import layout_waiter, notify_layout
+    from ..ui.fold_layout import reading_seam, seam_gap, page_region, comic_mode
+    from ..ui.layout_events import layout_waiter, notify_layout
     from ..reader_controls import provider_comic_path
-    from ..palette import themed_chapter
+    from ..ui.palette import themed_chapter
     from ..provider_ui import private_label, speech_session_valid
 
     app = getattr(owner, "app", owner)
@@ -252,12 +252,12 @@ def provider_markdown(owner, view, footer):
         ProviderMarkdown,
         ProviderMarkdownHost,
     )
-    from .. import preview
-    from ..control_icons import icon_button, apply_icon
+    from ..ui import markdown_preview as preview
+    from ..ui.control_icons import icon_button, apply_icon
     from ..font_scaling import bind
-    from ..palette import css_variables
+    from ..ui.palette import css_variables
     from features.books.mobile.markdown_speech import MarkdownSpeech
-    from ..action_menu import FeatureCommands
+    from ..ui.action_menu import FeatureCommands
     from ..provider_ui import private_label, speech_session_valid
     from ..workspace_navigation import sync_reader_toolbar
 

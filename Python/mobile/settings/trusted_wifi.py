@@ -13,11 +13,11 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 import json
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from ..appearance import surface
-from ..control_icons import apply_icon
+from ..ui.appearance import surface
+from ..ui.control_icons import apply_icon
 from .forms import SettingsLabel, switch_row, fit_section, settings_presentation, page_button
 from ..trusted_wifi import read_ssid, request_access, access_state, network_names
 

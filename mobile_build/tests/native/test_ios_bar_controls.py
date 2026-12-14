@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from mobile.appearance import paint_surface
+from mobile.ui.appearance import paint_surface
 from mobile.ios_reader_chrome import action_groups
 
 
@@ -27,7 +27,7 @@ class AppleBarControlTests(TestCase):
             impl = type('Button', (), {'__module__': 'toga_iOS.widgets.button'})()
             impl._native_bar_control = True
             button = NS(control_icon=icon, _impl=impl)
-            with patch('mobile.appearance.paint_surface') as paint:
+            with patch('mobile.ui.appearance.paint_surface') as paint:
                 content_control(button)
             self.assertFalse(impl._native_bar_control)
             self.assertEqual(getattr(impl, '_native_glass_control', False), expected)
@@ -48,7 +48,7 @@ class AppleBarControlTests(TestCase):
         impl._native_bar_control = True
         impl._native_glass_control = True  # Bar glass takes precedence over inline glass.
         menu = impl.native.menu
-        with patch('mobile.appearance.apple_color', side_effect=lambda role: Mock(name=role)) as color, patch.dict(
+        with patch('mobile.ui.appearance.apple_color', side_effect=lambda role: Mock(name=role)) as color, patch.dict(
                 'sys.modules', {'rubicon.objc': NS(UIEdgeInsets=lambda *args: args)}):
             for radius in (0, 8):
                 paint_surface(impl, radius)
@@ -70,7 +70,7 @@ class AppleBarControlTests(TestCase):
         configuration.grayButtonConfiguration.return_value = config
         objc = NS(ObjCClass=lambda name: configuration, SEL=lambda value: value, UIEdgeInsets=lambda *args: args)
         with patch.dict('sys.modules', {'rubicon.objc': objc}), patch(
-                'mobile.appearance.apple_color', side_effect=lambda role: Mock(name=role)):
+                'mobile.ui.appearance.apple_color', side_effect=lambda role: Mock(name=role)):
             for modern in (True, False):
                 configuration.respondsToSelector.return_value = modern
                 paint_surface(impl, 8)

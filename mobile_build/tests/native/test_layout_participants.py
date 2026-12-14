@@ -17,7 +17,7 @@ import gc
 import weakref
 import unittest
 
-from mobile.layout_participants import LayoutFrame, LayoutParticipants
+from mobile.ui.layout_participants import LayoutFrame, LayoutParticipants
 
 
 class Control:

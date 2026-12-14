@@ -24,7 +24,7 @@ from toga.style import Pack
 from features.text_editor.mobile.ui import TextEditorView
 from .private_text_documents import document_name
 from .hub_ui import text_document_kind
-from .preview import markdown_preview
+from .ui.markdown_preview import markdown_preview
 from .workspace import MAX_SESSIONS
 from .window_owners import DocumentAlreadyOpen
 
@@ -56,11 +56,11 @@ class ManagedDocumentWorkflows:
                 owner.bind()
                 self.workspace.activate(owner.session.id)
                 self.show_documents(edit=True)
-        from .preview import prepare_managed_preview
+        from .ui.markdown_preview import prepare_managed_preview
         prepare_managed_preview(owner, on_edit=back_to_editor,
             valid=lambda: self.active_host and owner.session.id in self.workspace.sessions)
         bind(self, owner.preview, lambda: owner.session.kind, web=True)
-        from .action_menu import ActionMenu
+        from .ui.action_menu import ActionMenu
         from .document_sources import folder_action
         if hasattr(owner, 'preview_actions'):
             owner.preview_actions.dispose()

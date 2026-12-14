@@ -140,7 +140,7 @@ class ReaderLifecycle:
             returns[key] = 'files', None, False
         view._reader_session_id = key
         if not hasattr(view, '_reader_close_button'):
-            from .control_icons import icon_button
+            from .ui.control_icons import icon_button
             button = icon_button('close', 'Close document',
                 on_press=lambda widget=None, **kw: self.reader_exit(view, key))
             view._reader_close_button = button
@@ -233,7 +233,7 @@ class ReaderLifecycle:
     def refresh_reader_exit(self, view):
         button = getattr(view, '_reader_close_button', None)
         if button is not None:
-            from .control_icons import apply_icon
+            from .ui.control_icons import apply_icon
             tool = self.reader_tool_back(view)
             icon, label = ('back', 'Back to document') if tool else ('close', 'Close document')
             if button.control_icon != icon:

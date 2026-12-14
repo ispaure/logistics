@@ -21,10 +21,10 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from mobile.appearance import install_appearance, refresh_appearance
+from mobile.ui.appearance import install_appearance, refresh_appearance
 from mobile.folder_hub_style import folder_scroll, folder_row, folder_name, compact_icon
-from mobile.control_icons import icon_button
-from mobile.palette import set_eink_enabled
+from mobile.ui.control_icons import icon_button
+from mobile.ui.palette import set_eink_enabled
 from .fixtures import capture_window
 
 

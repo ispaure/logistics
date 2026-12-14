@@ -631,7 +631,7 @@ class EditorPicker(DestinationForm):
         if self.creation_layout.template_panel is not None:
             return
         if self.panel is self.location_panel and self.creation_layout.paired:
-            from .keyboard import dismiss_picker_keyboard
+            from .ui.keyboard import dismiss_picker_keyboard
             dismiss_picker_keyboard(self)
             return
         if self.panel is not self.name_panel:
@@ -672,7 +672,7 @@ class EditorPicker(DestinationForm):
     def show_notebook_template_panel(self, widget=None, **kwargs):
         if (not self.cloud_busy and self.visible() and self.creation_layout is not None
                 and self._creation_extension() == 'rmdoc'):
-            from .keyboard import dismiss_picker_keyboard
+            from .ui.keyboard import dismiss_picker_keyboard
             dismiss_picker_keyboard(self)
             self.creation_layout.open_templates()
 
@@ -1097,7 +1097,7 @@ class EditorPicker(DestinationForm):
         browser = self.editor_browser
         if browser.search_open:
             if type(browser.search._impl).__module__.startswith('toga_android.'):
-                from .keyboard import dismiss_picker_keyboard
+                from .ui.keyboard import dismiss_picker_keyboard
                 dismiss_picker_keyboard(self, browser.search)
             browser.close_search()
 

@@ -18,14 +18,14 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
-from .control_icons import button_icons, icon_button
+from .ui.appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
+from .ui.control_icons import button_icons, icon_button
 from .hub_controls import (
     DocumentCardMedia, PanelGrid, document_group, document_list,
     empty_document_row, library_discovery_heading, retire_document_actions, source_title, text_document_kind,
 )
 from .recent_documents import MAX_RECENT
-from .ui_metrics import TOUCH_TARGET
+from .ui.metrics import TOUCH_TARGET
 
 
 COLLECTIONS = ('Libraries', 'Favourites', 'Recent')
@@ -74,8 +74,8 @@ class DocumentsHub:
 
     def reflow_documents_hub(self):
         from commonUtils.ui.native.forms import fit_text
-        from .fold_layout import division
-        from .fold_layout import panes
+        from .ui.fold_layout import division
+        from .ui.fold_layout import panes
 
         if self.main_window is None:
             return
@@ -279,7 +279,7 @@ class DocumentsHub:
         box._document_unlock_hint = FittedLabel('Unlock encrypted copies to include their libraries.',
             style=Pack(font_size=12, margin_bottom=8, display='none', visibility='hidden'))
         box.add(box._document_unlock_hint, self._document_collection_body)
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(box, self._document_results_scroll)
         self.documents_sections = box
         self.refresh_document_list()

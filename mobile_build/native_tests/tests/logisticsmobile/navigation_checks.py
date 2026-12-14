@@ -116,7 +116,7 @@ async def exercise_first_selection(app):
             assert app.body.children, ('First selection left an empty page', destination)
             samples.append(dict(round=round, destination=destination))
             if get_os() is OS.IOS:
-                from mobile.fold_layout import has_fold
+                from mobile.ui.fold_layout import has_fold
                 if has_fold(app, app.main_window):
                     from .fixtures import assert_home_creator
                     home = adapter.navigation[host.destinations.index('home')]

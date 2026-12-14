@@ -402,7 +402,7 @@ class LocalDocumentSearchTests(TestCase):
         self.assertEqual(list(app.document_results.children), [app.document_recent_list])
 
     def test_collections_keep_their_rows_and_controls_across_width_and_fold_changes(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         from toga.style.pack import COLUMN, ROW
 
         app = self.app
@@ -414,7 +414,7 @@ class LocalDocumentSearchTests(TestCase):
         nav = hub._document_collection_navigation
         detail = hub._document_collection_detail
         with (patch.object(app.adaptive, 'content_width', return_value=260) as width,
-              patch('mobile.fold_layout.division', return_value=None) as fold):
+              patch('mobile.ui.fold_layout.division', return_value=None) as fold):
             app.reflow_documents_hub()
             self.assertEqual(body.style.direction, COLUMN)
             self.assertEqual([len(row.children) for row in app.document_views.children], [2, 1])
@@ -459,7 +459,7 @@ class LocalDocumentSearchTests(TestCase):
         results = hub._document_results_scroll
         companion = hub._document_companion
         with (patch.object(app.adaptive, 'content_width', return_value=900) as width,
-              patch('mobile.fold_layout.division', return_value=None),
+              patch('mobile.ui.fold_layout.division', return_value=None),
               patch.object(results._impl, 'set_hidden', Mock()) as hide_results,
               patch.object(companion._impl, 'set_hidden', Mock()) as hide_companion):
             app.reflow_documents_hub()
@@ -625,7 +625,7 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_document_search_appends_hits_without_replacing_or_resorting_rows(self):
         import toga
-        from mobile.ui_metrics import WRAPPED_FILENAME_ROW_HEIGHT
+        from mobile.ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT
         from mobile_build.tests.workspace.test_hub_documents import widgets
 
         app = self.app

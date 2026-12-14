@@ -283,7 +283,7 @@ class WindowOcclusionTests(unittest.TestCase):
 
 class AndroidViewportTests(unittest.TestCase):
     def test_unchanged_global_layout_does_not_reenter_responsive_panels(self):
-        from mobile.layout_events import native_resize_changed
+        from mobile.ui.layout_events import native_resize_changed
         backend = type('Backend', (), {'__module__': 'toga_android.app'})
         native = Mock()
         native.getWidth.return_value, native.getHeight.return_value = 1080, 1920

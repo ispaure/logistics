@@ -23,7 +23,7 @@ from unittest.mock import patch
 from PIL import Image
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.formats.markdown.image_sources import folder_image_source
-from mobile.preview import markdown_preview, reader_image_source
+from mobile.ui.markdown_preview import markdown_preview, reader_image_source
 from services.documents.authoring.markdown_editor import editor_blocks, editor_html
 
 

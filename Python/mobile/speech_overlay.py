@@ -152,7 +152,7 @@ class SpeechOverlay:
             if self.last_size != size:
                 self.last_size = size
                 if self.edge_panel:
-                    from .scroll_edges import sync_bottom
+                    from .ui.scroll_edges import sync_bottom
                     sync_bottom(self.panel, overlap=float(insets.bottom))
                 self.panel.refresh()
 
@@ -186,7 +186,7 @@ class SpeechOverlay:
         from android.widget import FrameLayout, PopupWindow
         from toga_android.container import Container
         from java import dynamic_proxy
-        from .palette import argb, eink_enabled
+        from .ui.palette import argb, eink_enabled
         context = owner._impl.native.getContext()
         def edge_bounds():
             from android.graphics import Rect
@@ -259,7 +259,7 @@ class SpeechOverlay:
             params.dimAmount = .35
             context.getSystemService('window').updateViewLayout(decor, params)
         if self.edge_panel:
-            from .scroll_edges import sync_bottom
+            from .ui.scroll_edges import sync_bottom
             sync_bottom(self.panel)
         self.panel.refresh()
 
@@ -305,5 +305,5 @@ class SpeechOverlay:
                 self.container.native.removeFromSuperview()
             self.container = None
         if self.edge_panel:
-            from .scroll_edges import sync_bottom
+            from .ui.scroll_edges import sync_bottom
             sync_bottom(self.panel)

@@ -10,11 +10,11 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from commonUtils.ui.native.icons import IconRenderer, IconSpec
-from .control_icons import ICONS, tint_android
-from .palette import eink_enabled
+from .ui.control_icons import ICONS, tint_android
+from .ui.palette import eink_enabled
 
 
 class SyncButton(toga.Button):
@@ -22,7 +22,7 @@ class SyncButton(toga.Button):
         super().__init__(on_press=app.show_transfers, style=Pack(width=48, height=BUTTON_HEIGHT, margin_left=8, font_size=16))
         self.renderer = IconRenderer({'transfers': IconSpec(*ICONS['transfers'])}, tint_android=tint_android)
         self.snapshot = None
-        from .appearance import surface
+        from .ui.appearance import surface
         surface(self, background='transparent', foreground='text', outlined=False, eink_outlined=False)
 
     def update(self, busy, percentage, complete, *, notified=False):

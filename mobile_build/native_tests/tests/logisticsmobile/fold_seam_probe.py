@@ -31,7 +31,7 @@ class FoldSeamProbe(LogisticsMobile):
 
     async def probe(self):
         from .fixtures import capture_window
-        from mobile.fold_layout import seam_fraction
+        from mobile.ui.fold_layout import seam_fraction
         report = {'success': False, 'samples': []}
         output = Path(self.paths.cache) / 'fold-seam-probe'
         output.mkdir(exist_ok=True)

@@ -20,8 +20,8 @@ from toga.style.pack import CENTER, COLUMN, END, ROW
 from commonUtils.ui.native.forms import FittedLabel
 from services.folders.labels import local_source_label, RCLONE_REMOTES
 
-from .appearance import accessible_name, batch_surfaces
-from .control_icons import apply_icon
+from .ui.appearance import accessible_name, batch_surfaces
+from .ui.control_icons import apply_icon
 from .transfer_status import SyncButton
 from .folder_hub import credential_choices, source_choices, without_hidden_credentials
 from .folder_hub_style import (
@@ -29,7 +29,7 @@ from .folder_hub_style import (
 )
 from .folder_tree_view import FolderTreeView
 from .local_sources import device_files_label, device_label as device_label
-from .ui_metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
+from .ui.metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
 
 
 def subtab_button(label, *, on_press=None):
@@ -208,7 +208,7 @@ class WorkspacesScreen:
             self.folder_loading_box, self.app.incoming_notice, scroll],
             style=Pack(direction=COLUMN, margin=(8, 16, 12, 16), flex=1))
         box._workspaces_source_row = self.app._files_status_row
-        from .scroll_edges import fill_bottom
+        from .ui.scroll_edges import fill_bottom
         fill_bottom(box, scroll)
         self.update_folder_list(choices)
         self.register_transfer_status(box)

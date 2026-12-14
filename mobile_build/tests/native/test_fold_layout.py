@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace as NS
 import unittest
 
-from mobile.fold_layout import seam_fraction, reading_seam, comic_mode, page_region
+from mobile.ui.fold_layout import seam_fraction, reading_seam, comic_mode, page_region
 from features.comics.mobile.composite import spread_geometry
 from features.comics.mobile.navigation import ComicNavigation
 from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import image_bytes
@@ -24,14 +24,14 @@ from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import 
 class FoldLayoutTests(unittest.TestCase):
     def test_reserved_regions_are_absent_until_native_view_is_created(self):
         from unittest.mock import patch
-        from mobile.fold_layout import reserved_divisions
+        from mobile.ui.fold_layout import reserved_divisions
         with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_iOS.widgets.box'):
             self.assertEqual(reserved_divisions(NS(_impl=NS())), ())
             self.assertEqual(reserved_divisions(NS(_impl=NS(native=None))), ())
 
     def test_reserved_regions_accept_private_native_backend_subclasses(self):
         from unittest.mock import patch
-        from mobile.fold_layout import reserved_divisions, Division
+        from mobile.ui.fold_layout import reserved_divisions, Division
         base = type('WebView', (), {'__module__': 'toga_iOS.widgets.webview'})
         private = type('PrivateWebView', (base,), {})
         backend = private()
@@ -44,26 +44,26 @@ class FoldLayoutTests(unittest.TestCase):
         self.assertEqual(calls, [('division', 0)])
 
     def test_reserved_region_replaces_midpoint_and_orientation_assumptions(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         from unittest.mock import patch
         host = NS(preferences=NS(values={'comic_layout': 'single'}))
         widget = NS(_impl=NS(native=NS(bounds=NS(size=NS(width=900, height=700)))))
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(Division(460, 0, 40, 700),)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(Division(460, 0, 40, 700),)):
             self.assertAlmostEqual(seam_fraction(host, widget), 480 / 900)
             self.assertEqual(comic_mode(host, widget), 'double')
-        with patch('mobile.fold_layout.reserved_divisions', return_value=()):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=()):
             self.assertIsNone(seam_fraction(host, widget, include_open=True))
             self.assertEqual(comic_mode(host, widget), 'single')
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(Division(0, 320, 900, 40),)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(Division(0, 320, 900, 40),)):
             self.assertIsNone(seam_fraction(host, widget))
             self.assertEqual(page_region(host, widget), (0, 0, 900, 320))
         # A fold outside/partly intersecting a pane does not split that pane.
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(Division(460, 200, 40, 100),)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(Division(460, 200, 40, 100),)):
             self.assertIsNone(seam_fraction(host, widget))
 
     def test_workspace_ratios_and_reserved_gaps(self):
-        from mobile.fold_layout import Division
-        from mobile.fold_layout import panes
+        from mobile.ui.fold_layout import Division
+        from mobile.ui.fold_layout import panes
         flat = panes(960, 700, browser_priority=True)
         self.assertAlmostEqual(flat.leading / (flat.leading + flat.trailing), 1 / 3)
         self.assertEqual(flat.leading + flat.gap + flat.trailing, 960)
@@ -97,15 +97,15 @@ class FoldLayoutTests(unittest.TestCase):
         self.assertEqual(rects, [(0, 0, *sizes[0])])
 
     def test_flat_crease_does_not_anchor_or_resize_workspace_pages(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         from unittest.mock import patch
         widget = NS(_impl=NS(native=NS(bounds=NS(size=NS(width=900, height=700)))))
         inactive = Division(520, 0, 40, 700)
         def regions(widget, *, include_inactive=False):
             return (inactive,) if include_inactive else ()
-        with patch('mobile.fold_layout.reserved_divisions', side_effect=regions):
+        with patch('mobile.ui.fold_layout.reserved_divisions', side_effect=regions):
             self.assertIsNone(reading_seam(None, widget))
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(inactive,)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(inactive,)):
             self.assertEqual(reading_seam(None, widget), .6)
 
     def test_sidebar_and_page_order_never_give_matching_pages_unequal_heights(self):
@@ -169,23 +169,23 @@ if __name__ == '__main__':
 class EpubFoldGeometryTests(unittest.TestCase):
     def test_epub_crease_is_normalized_in_its_own_view(self):
         from unittest.mock import patch
-        from mobile.fold_layout import Division, epub_geometry
+        from mobile.ui.fold_layout import Division, epub_geometry
         widget = NS(_impl=NS(native=NS(bounds=NS(size=NS(width=1000, height=700)))))
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(Division(530, 0, 40, 700),)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(Division(530, 0, 40, 700),)):
             self.assertEqual(epub_geometry(widget), {'seam': .55, 'gap': .04})
-        with patch('mobile.fold_layout.reserved_divisions', return_value=(Division(0, 320, 1000, 40),)):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=(Division(0, 320, 1000, 40),)):
             self.assertIsNone(epub_geometry(widget))
-        with patch('mobile.fold_layout.reserved_divisions', return_value=()):
+        with patch('mobile.ui.fold_layout.reserved_divisions', return_value=()):
             self.assertIsNone(epub_geometry(widget))
 
     def test_crease_changes_reach_imported_and_private_bridges_without_resize(self):
         from unittest.mock import Mock, patch
-        from mobile.fold_layout import bind_epub_geometry, sync_epub_geometry
+        from mobile.ui.fold_layout import bind_epub_geometry, sync_epub_geometry
         from features.books.mobile.presentation import ChapterBridge
         views = [Mock(), Mock()]
         for view in views:
             view._chapter_bridge = ChapterBridge(view, root='https://logistics.invalid/test/')
-        with patch('mobile.fold_layout.epub_geometry', return_value=None) as geometry:
+        with patch('mobile.ui.fold_layout.epub_geometry', return_value=None) as geometry:
             for view in views:
                 bind_epub_geometry(view)
                 view._chapter_bridge.loaded(view)

@@ -88,7 +88,7 @@ def assert_home_creator(app):
         assert creator.parent is view._destination_actions[0]
         return
 
-    from mobile.fold_layout import is_iphone_duo
+    from mobile.ui.fold_layout import is_iphone_duo
     from mobile.ios_toolbar import vertical_edge
     adapter = app.native_host.adapter
     controller = adapter.content_controller('home')

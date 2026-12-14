@@ -13,14 +13,14 @@ from commonUtils.testing.stages import TestStage
 
 from types import SimpleNamespace as NS
 import unittest
-from mobile import keyboard
+from mobile.ui import keyboard
 
 TEST_STAGE = TestStage.REGRESSION
 
 
 class AndroidEditorLayoutTests(unittest.TestCase):
     def test_keyboard_state_and_document_changes_invalidate_identical_native_geometry(self):
-        from mobile.layout_events import native_resize_changed
+        from mobile.ui.layout_events import native_resize_changed
         native = NS(**{name: lambda: 0 for name in ('getWidth', 'getHeight', 'getPaddingLeft',
             'getPaddingTop', 'getPaddingRight', 'getPaddingBottom', 'getVisibility')})
         backend = type('AndroidApp', (), {'__module__': 'toga_android.app'})()
@@ -96,7 +96,7 @@ class AndroidEditorLayoutTests(unittest.TestCase):
 
     def test_picker_ime_change_invalidates_unchanged_android_geometry(self):
         from unittest.mock import patch
-        from mobile.layout_events import native_resize_changed
+        from mobile.ui.layout_events import native_resize_changed
         native = NS(**{name: lambda: 0 for name in ('getWidth', 'getHeight', 'getPaddingLeft',
             'getPaddingTop', 'getPaddingRight', 'getPaddingBottom', 'getVisibility')})
         backend = type('AndroidApp', (), {'__module__': 'toga_android.app'})()
@@ -104,7 +104,7 @@ class AndroidEditorLayoutTests(unittest.TestCase):
         adapter = NS(impl=NS(native=native, native_navigationview=native), mode='bottom', keyboard_chrome=None)
         app = NS(main_window=window, _impl=backend, _editor_picker=object(),
             native_host=NS(adapter=adapter, state=NS(destination='files')), body=object())
-        with patch('mobile.keyboard.picker_keyboard_visible', return_value=False) as visible:
+        with patch('mobile.ui.keyboard.picker_keyboard_visible', return_value=False) as visible:
             self.assertTrue(native_resize_changed(app, window))
             self.assertFalse(native_resize_changed(app, window))
             visible.return_value = True

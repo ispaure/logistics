@@ -13,8 +13,8 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER, LEFT, NONE
 
-from .appearance import action_button, surface
-from .control_icons import icon_button
+from .ui.appearance import action_button, surface
+from .ui.control_icons import icon_button
 from .navigation import DESTINATION_ITEMS
 
 
@@ -174,7 +174,7 @@ def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, 
 
 
 def project_apple_heading(app, view, destination, controller, *, folder_sidebar=False):
-    from .fold_layout import division, is_iphone_duo
+    from .ui.fold_layout import division, is_iphone_duo
     from .ios_reader_chrome import occlusion_geometry
     from .ios_system_occlusions import control_top_clearance
     from .ios_toolbar import action_groups, vertical_edge

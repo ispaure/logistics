@@ -276,7 +276,7 @@ class RecycledBrowserTests(unittest.TestCase):
 
     def test_cached_images_decode_only_when_visible_and_reuse_native_thumbnails(self):
         from base64 import b64decode
-        from mobile.hub_icons import ICONS
+        from mobile.ui.bundled_icons import ICONS
         browser = self.browser
         browser.thumbnail = lambda *args: b''
         browser.set_entries(self.provider, '', self.rows(500))
@@ -351,7 +351,7 @@ class RecycledBrowserTests(unittest.TestCase):
         browser = self.browser
         browser.set_entries(self.provider, '', self.rows(100))
         from mobile.recycled_file_list import file_list_icon
-        from mobile.hub_icons import ICONS
+        from mobile.ui.bundled_icons import ICONS
         from base64 import b64decode
         for row in browser.native_list.data:
             browser._set_row_thumbnail(row, toga.Image(src=b64decode(ICONS['documents'])))

@@ -147,7 +147,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         frame.header, frame.menu, frame.compact_toolbar = object(), NS(), None
         frame.view = lambda: NS(children=[], _native_reader_buttons=lambda: [])
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=Mock(), SEL=lambda name: name)}), \
-                patch('mobile.appearance.accessible_name') as label, \
+                patch('mobile.ui.appearance.accessible_name') as label, \
                 patch('mobile.workspace_navigation.mount_native_menu') as mount:
             for opened in (False, True, False):
                 frame.navigation.menu_open['documents'] = opened
@@ -1041,10 +1041,10 @@ class WorkspaceNavigationTests(unittest.TestCase):
             app.show_locations()
             app.loop.run_until_complete(app.show_files(local_root=True))
             frame = app.files_view._workspace_frame
-            from mobile.fold_layout import Division
+            from mobile.ui.fold_layout import Division
             available = self.navigation.content_width('files', margin=24)
             fold = Division(available * .52, 0, 30, 700)
-            with patch('mobile.fold_layout.division', return_value=fold):
+            with patch('mobile.ui.fold_layout.division', return_value=fold):
                 self.navigation.render()
                 self.assertAlmostEqual(frame.folder_master.style.width, fold.x, delta=1)
                 self.assertAlmostEqual(frame.main.style.width, available - fold.x - 30, delta=1)
@@ -1070,12 +1070,12 @@ class WorkspaceNavigationTests(unittest.TestCase):
                 self.assertTrue(self.navigation.wide)
                 self.assertGreater(frame.main.style.width, frame.folder_master.style.width)
             app.preferences.values['android_eink'] = 'false'
-            with patch('mobile.fold_layout.has_fold', return_value=True):
+            with patch('mobile.ui.fold_layout.has_fold', return_value=True):
                 self.navigation.last_layout = None
                 self.navigation.render()
                 self.assertGreater(frame.main.style.width, frame.folder_master.style.width)
-            from mobile.fold_layout import Division
-            with patch('mobile.fold_layout.division', return_value=Division(0, 300, 900, 36)), \
+            from mobile.ui.fold_layout import Division
+            with patch('mobile.ui.fold_layout.division', return_value=Division(0, 300, 900, 36)), \
                     patch.object(frame.row.layout, 'content_height', 700):
                 self.navigation.render()
                 self.assertEqual(frame.row.style.direction, 'column')
@@ -1091,17 +1091,17 @@ class WorkspaceNavigationTests(unittest.TestCase):
         app.loop.run_until_complete(browser.close())
 
     def test_duo_repeated_folds_restore_forty_percent_without_remounting(self):
-        from mobile.fold_layout import Division
+        from mobile.ui.fold_layout import Division
         app = self.app
         with patch.object(self.navigation, 'width', return_value=1000):
             app.show_locations()
             frame = app.body.children[0]._workspace_frame
             # Inactive regions can become available after the first layout,
             # with no change in active fold or window width.
-            with patch('mobile.fold_layout.has_fold', return_value=False):
+            with patch('mobile.ui.fold_layout.has_fold', return_value=False):
                 self.navigation.render()
                 self.assertAlmostEqual(frame.main.style.width, frame.folder_placeholder.style.width)
-            with patch('mobile.fold_layout.has_fold', return_value=True), patch.object(
+            with patch('mobile.ui.fold_layout.has_fold', return_value=True), patch.object(
                     frame.row, 'remove', wraps=frame.row.remove) as remove:
                 view = frame.view()
                 available = self.navigation.content_width('files',
@@ -1109,7 +1109,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
                 for _ in range(3):
                     self.navigation.render()
                     self.assertAlmostEqual(frame.main.style.width, (available - 16) * .4, delta=1)
-                    with patch('mobile.fold_layout.division', return_value=Division(480, 0, 36, 700)):
+                    with patch('mobile.ui.fold_layout.division', return_value=Division(480, 0, 36, 700)):
                         self.navigation.render()
                         self.assertEqual(frame.main.style.width, 480)
                         self.assertEqual(frame.folder_placeholder.style.margin_left, 36)

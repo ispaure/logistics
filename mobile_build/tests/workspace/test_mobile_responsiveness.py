@@ -265,7 +265,7 @@ class ResponsivenessTests(unittest.TestCase):
     def test_local_markdown_initial_render_runs_once_off_ui_thread(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.text_editor.resources import LocalTextCopies
-        from mobile.preview import markdown_preview
+        from mobile.ui.markdown_preview import markdown_preview
         app = self.app
         app.show_cloud(present=False)
         path = Path(self.temp.name) / 'Note.md'
@@ -275,7 +275,7 @@ class ResponsivenessTests(unittest.TestCase):
         def render(*args, **kwargs):
             rendered_threads.append(get_ident())
             return markdown_preview(*args, **kwargs)
-        with patch('mobile.preview.markdown_preview', side_effect=render):
+        with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=render):
             app.loop.run_until_complete(app.open_crypt(copies=LocalTextCopies(LocalFiles(path.parent)), key=path.name))
         self.assertEqual(len(rendered_threads), 1)
         self.assertNotEqual(rendered_threads[0], ui_thread)
@@ -335,7 +335,7 @@ class ResponsivenessTests(unittest.TestCase):
                 app.loop.call_soon_threadsafe(entered.set)
                 release.wait(10)
                 return '<html>cancelled passage</html>'
-            with patch('mobile.preview.markdown_preview', side_effect=render):
+            with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=render):
                 opening = asyncio.create_task(app.open_crypt(copies=LocalTextCopies(LocalFiles(path.parent)), key=path.name))
                 try:
                     await asyncio.wait_for(entered.wait(), 5)
@@ -355,7 +355,7 @@ class ResponsivenessTests(unittest.TestCase):
         app.show_cloud(present=False)
         path = Path(self.temp.name) / 'Source.md'
         path.write_text('# Keep original text')
-        with patch('mobile.preview.markdown_preview', side_effect=ValueError('Cannot render this image')) as render:
+        with patch('mobile.ui.markdown_preview.markdown_preview', side_effect=ValueError('Cannot render this image')) as render:
             self.assertTrue(app.loop.run_until_complete(app.open_crypt(
                 copies=LocalTextCopies(LocalFiles(path.parent)), key=path.name)))
             render.assert_called_once()

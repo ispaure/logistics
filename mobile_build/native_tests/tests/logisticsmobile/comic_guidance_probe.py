@@ -963,7 +963,7 @@ async def fold_guidance_check(app, report):
     assert not app.android, 'Fold scope requires the supported UIKit reserved-region path'
     from dataclasses import asdict
     from rubicon.objc import CGRect
-    from mobile.fold_layout import division
+    from mobile.ui.fold_layout import division
     owner, source = await ordinary_comic_fixture(app, 'fold', neighbors=True)
     folder = Path(app.paths.cache)
     report['folds'] = []

@@ -65,7 +65,7 @@ async def exercise_scenes(app):
     assert child.main_window._impl.native.windowScene != app.main_window._impl.native.windowScene
     assert child.main_window._impl.native.windowScene is not None
     if type(app._impl).__module__.startswith('toga_iOS.'):
-        from mobile.fold_layout import is_iphone_duo
+        from mobile.ui.fold_layout import is_iphone_duo
         required = is_iphone_duo() or os.environ.get('LOGISTICS_SIDE_BY_SIDE_PROBE') == '1'
         for _ in range(100 if required else 1):
             app.scene_geometry = side_by_side(app, child)

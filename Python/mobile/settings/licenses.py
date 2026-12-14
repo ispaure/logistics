@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.native.event_loop import DebouncedCallback
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 import json
 from toga.platform import get_current_platform
 from toga.style import Pack

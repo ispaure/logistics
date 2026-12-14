@@ -17,7 +17,7 @@ import unittest
 
 import toga
 from mobile.browser_ui import FolderLocationHeader
-from mobile.control_icons import icon_button
+from mobile.ui.control_icons import icon_button
 from mobile_build.tests.support import notes as fixtures
 
 
@@ -180,8 +180,8 @@ class FolderLocationTests(unittest.TestCase):
                 with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                         patch('mobile.folder_title.mount_actions'), \
                         patch('mobile.document_location.bind_apple_hold') as hold, \
-                        patch('mobile.appearance.apple_color'), \
-                        patch('mobile.hub_icons.icon'):
+                        patch('mobile.ui.appearance.apple_color'), \
+                        patch('mobile.ui.bundled_icons.icon'):
                     mount(header, controller, 'Secret')
                     mount(header, controller, 'Secret')
                 self.assertEqual(len(instances['CommonUtilsPanningTitle']), 1)

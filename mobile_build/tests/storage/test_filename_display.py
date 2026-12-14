@@ -220,7 +220,7 @@ class FilenameDisplayTests(unittest.TestCase):
 
 class FilenameInputTests(unittest.TestCase):
     def test_native_editing_cannot_remove_or_replace_extension(self):
-        from mobile.filename_input import FilenameInput
+        from mobile.ui.filename_input import FilenameInput
         for suffix in ('.txt', '.md', '.rmdoc', '.MD', '.gz'):
             with self.subTest(suffix=suffix):
                 field = FilenameInput('Original' + suffix)
@@ -235,7 +235,7 @@ class FilenameInputTests(unittest.TestCase):
                 self.assertEqual(field.value, 'Renamed' + suffix)
 
     def test_format_changes_keep_stem_and_folders_keep_dots_editable(self):
-        from mobile.filename_input import FilenameInput
+        from mobile.ui.filename_input import FilenameInput
         field = FilenameInput('Draft.v2.txt')
         field.set_extension('.rmdoc')
         self.assertEqual(field.value, 'Draft.v2.rmdoc')
@@ -246,7 +246,7 @@ class FilenameInputTests(unittest.TestCase):
             self.assertEqual(field._impl.get_value(), name)
 
     def test_ios_extension_is_an_always_visible_native_accessory(self):
-        from mobile.filename_input import FilenameInput
+        from mobile.ui.filename_input import FilenameInput
         native = SimpleNamespace(font=object())
         label = Mock()
         label_class = Mock()
@@ -267,7 +267,7 @@ class FilenameInputTests(unittest.TestCase):
             self.assertIsNone(native.rightView)
 
     def test_android_extension_is_drawn_inside_the_input(self):
-        from mobile.filename_input import FilenameInput
+        from mobile.ui.filename_input import FilenameInput
         native, paint, drawable = Mock(), Mock(), Mock()
         native.getTextSize.return_value = 18
         paint.measureText.return_value = 42

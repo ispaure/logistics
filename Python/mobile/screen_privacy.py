@@ -14,7 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import logging
-from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
+from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from weakref import WeakSet
 
 from commonUtils.ui.native.password_input import PasswordInput
@@ -53,7 +53,7 @@ class ScreenPrivacy:
         self.trait_registration = self.trait_block = self.trait_window = None
         self.backend = type(app._impl).__module__
         try:
-            from .layout_participants import participants
+            from .ui.layout_participants import participants
             self.lock_layout_subscription = participants(app).register(
                 ('resume-lock', id(self)), self, lambda owner, frame: owner.fit_lock_view(frame.width))
             from .trusted_wifi import WifiResume
@@ -525,7 +525,7 @@ class ScreenPrivacy:
                 import toga
                 from toga.style import Pack
                 from toga.style.pack import COLUMN, CENTER
-                from .appearance import action_button, surface
+                from .ui.appearance import action_button, surface
                 self.lock_icon = toga.Label('🔒', style=Pack(font_size=40, text_align=CENTER, margin_bottom=12))
                 from .settings.forms import SettingsLabel
                 self.lock_title = SettingsLabel('Welcome back', style=Pack(font_size=24, font_weight='bold', margin_bottom=8))
@@ -535,7 +535,7 @@ class ScreenPrivacy:
                     on_confirm=self.unlock, style=Pack(height=BUTTON_HEIGHT))
                 self.lock_confirmation = PasswordInput(placeholder='Confirm new lock password',
                     style=Pack(height=BUTTON_HEIGHT))
-                from .keyboard import prepare_picker_input
+                from .ui.keyboard import prepare_picker_input
                 prepare_picker_input(self.lock_password.field)
                 prepare_picker_input(self.lock_confirmation.field)
                 self.lock_status = SettingsLabel('', style=Pack(margin_top=12))

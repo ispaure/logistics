@@ -14,7 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import weakref
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 
 
 def vertical_edge(controller):
@@ -64,7 +64,7 @@ def bar_item(button, *, prominent=False, symbol=None):
     title = getattr(button, 'accessible_name', None) or native.accessibilityLabel or button.text or ''
     item.accessibilityLabel = str(title)
     icon = getattr(button, 'control_icon', None)
-    from .appearance import apple_color
+    from .ui.appearance import apple_color
     accent = prominent or getattr(button, 'action_role', None) == 'primary'
     tint = 'text' if icon in {'more', 'overflow'} else 'accent' if accent else None
     item.tintColor = apple_color(tint) if tint is not None else None
@@ -152,7 +152,7 @@ def inline_action_group(buttons):
 
 def action_state(buttons):
     """Capture bar projection values without retaining widgets or private owners."""
-    from .palette import LIGHT, DARK
+    from .ui.palette import LIGHT, DARK
     def identity(value):
         pointer = getattr(value, 'ptr', None)
         return pointer.value if pointer is not None else id(value) if value is not None else None

@@ -22,7 +22,7 @@ import traceback
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from mobile.snow import SeasonalSnow
+from mobile.ui.snow import SeasonalSnow
 
 
 class SnowProbe(toga.App):

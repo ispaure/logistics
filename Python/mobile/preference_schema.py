@@ -81,7 +81,7 @@ def validate(values):
     from services.mobile_features import disabled_features
     if values.keys() != DEFAULTS.keys():
         raise ValueError('Unknown mobile preference.')
-    from .palette import validate_accent
+    from .ui.palette import validate_accent
     validate_accent(values['accent_hue'], values['accent_saturation'])
     disabled_features(values['disabled_features'])
     if values['notes_library_migrated'] != 'true':

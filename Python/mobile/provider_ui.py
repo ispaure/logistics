@@ -13,7 +13,7 @@ import asyncio
 import textwrap
 from pathlib import Path
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from services.documents import status_text

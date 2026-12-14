@@ -17,7 +17,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.hub_icons import ICONS
+from mobile.ui.bundled_icons import ICONS
 from mobile.navigation import DESTINATIONS, DESTINATION_ICON_NAMES, install_destination_icons
 
 

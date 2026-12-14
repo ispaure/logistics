@@ -352,7 +352,7 @@ callbacks; physical Boox behavior requires its own evidence.
 
 Under memory pressure, usually while the app is in the background, iOS can end
 a WKWebView's content process. The view then stays white while the
-surrounding UI is still there. `mobile.keyboard.install_editor_accessory_policy`
+surrounding UI is still there. `mobile.ui.keyboard.install_editor_accessory_policy`
 installs the app's `TogaWebView` subclass before any WebView exists. Its
 `webViewWebContentProcessDidTerminate:` calls
 `services.documents.mobile_views.webview_content_terminated`:

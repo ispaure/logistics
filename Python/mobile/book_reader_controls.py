@@ -16,7 +16,7 @@ from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
 from uuid import uuid4
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
@@ -83,7 +83,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
     def set_book_busy(self, busy):
         self.book_busy = busy
         if not busy:
-            from .layout_events import notify_layout
+            from .ui.layout_events import notify_layout
             notify_layout(self.app)
         if not hasattr(self, '_book_idle'):
             self._book_idle = asyncio.Event()
@@ -441,7 +441,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             on_event=event, on_link=lambda href: self.epub_link(reader, epoch, index, href),
             motion_enabled=self.preferences.values.get('android_eink') != 'true')
         bridge = self.epub_view._chapter_bridge
-        from .fold_layout import bind_epub_geometry
+        from .ui.fold_layout import bind_epub_geometry
         bind_epub_geometry(self.epub_view)
         from .font_scaling import bind
         bind(self, self.epub_view, 'epub', web=True)

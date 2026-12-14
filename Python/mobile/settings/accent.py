@@ -10,13 +10,13 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
-from mobile.ui_metrics import BUTTON_HEIGHT
+from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from .forms import SettingsLabel
-from ..appearance import accessible_name, surface, refresh_appearance
-from ..palette import DEFAULT_ACCENT, accent_colors, set_accent
+from ..ui.appearance import accessible_name, surface, refresh_appearance
+from ..ui.palette import DEFAULT_ACCENT, accent_colors, set_accent
 from ..reading.reader_progress import style_slider
 
 
@@ -66,7 +66,7 @@ class AccentControls(toga.Box):
             if self._dragging and backend.startswith('toga_android.'):
                 # Preserve the native thumb/track while SeekBar owns the gesture.
                 from android.content.res import ColorStateList
-                from ..palette import argb, android_palette, DARK, eink_enabled
+                from ..ui.palette import argb, android_palette, DARK, eink_enabled
                 color = android_palette()['accent'] if eink_enabled() else dark if android_palette() is DARK else light
                 tint = ColorStateList.valueOf(argb(color))
                 slider._impl.native.setThumbTintList(tint)
@@ -84,7 +84,7 @@ class AccentControls(toga.Box):
             self.save()
 
     def draw_spectrum(self, widget=None, *, width, **kwargs):
-        from ..palette import eink_enabled
+        from ..ui.palette import eink_enabled
         self._spectrum_width = width
         key = (width, self.saturation.value, eink_enabled())
         if getattr(self, '_spectrum_key', None) == key:

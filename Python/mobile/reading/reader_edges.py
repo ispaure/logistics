@@ -330,7 +330,7 @@ def compact_apple_reader(container, *, notebook=None):
     if container.bottom_inset != bottom:
         container.bottom_inset = bottom
         changed = True
-    from ..appearance import reserve_navigation
+    from ..ui.appearance import reserve_navigation
     reserve_navigation(app, view=view)
     extend_bottom = getattr(view, '_reader_bottom_extension', None)
     if extend_bottom is not None:
