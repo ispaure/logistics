@@ -9,8 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import time
 from pathlib import Path
+from commonUtils.filesystem.objects import format_relative_time
 from commonUtils.ui import pyside as qt
 
 RECENT_LIMIT = 5
@@ -32,18 +32,6 @@ QPushButton#notesRecentRow { background: palette(base); border: 1px solid palett
 QPushButton#notesRecentRow:hover { background: palette(midlight); border-color: palette(highlight); }
 QPushButton#notesRecentRow:focus { border: 2px solid palette(highlight); }
 '''
-
-
-def relative_time(nanoseconds, now=None):
-    seconds = max(0, (now or time.time()) - nanoseconds / 1e9)
-    for limit, size, unit in ((60, 1, None), (3600, 60, 'minute'), (86400, 3600, 'hour'),
-                              (86400 * 7, 86400, 'day'), (86400 * 30, 86400 * 7, 'week')):
-        if seconds < limit:
-            if unit is None:
-                return 'Just now'
-            count = int(seconds // size)
-            return f'{count} {unit}{"" if count == 1 else "s"} ago'
-    return time.strftime('%b %d, %Y', time.localtime(nanoseconds / 1e9))
 
 
 def recent_libraries(limit=RECENT_LIMIT):
@@ -112,7 +100,7 @@ class RecentLibraryRow(qt.QPushButton):
             label.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             text.addWidget(label)
         layout.addLayout(text, 1)
-        when = qt.QLabel(relative_time(row.get('updated', 0)))
+        when = qt.QLabel(format_relative_time(row.get('updated', 0) / 1e9))
         when.setObjectName('notesRecentWhen')
         when.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(when)

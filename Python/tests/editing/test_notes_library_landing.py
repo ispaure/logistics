@@ -45,13 +45,5 @@ class RecentLibrariesTest(unittest.TestCase):
         with mock.patch('desktop.document_catalog.catalog', side_effect=PermissionError):
             self.assertEqual(landing.recent_libraries(), [])
 
-    def test_relative_time(self):
-        now = 1_000_000_000
-        self.assertEqual(landing.relative_time((now - 30) * 10**9, now), 'Just now')
-        self.assertEqual(landing.relative_time((now - 120) * 10**9, now), '2 minutes ago')
-        self.assertEqual(landing.relative_time((now - 3600) * 10**9, now), '1 hour ago')
-        self.assertEqual(landing.relative_time((now - 86400 * 3) * 10**9, now), '3 days ago')
-
-
 if __name__ == '__main__':
     unittest.main()
