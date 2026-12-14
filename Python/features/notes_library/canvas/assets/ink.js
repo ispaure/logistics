@@ -667,7 +667,7 @@ function renderToolStates() {
         $(id).setAttribute('aria-pressed', String(on));
         $(id).classList.toggle('chosen', on);
     }
-    $('inkPen').title = 'Pen: press again for brush, color and width';
+    $('inkPen').title = ink.inline ? 'Pen (hold for brush, color and width)' : 'Pen: press again for brush, color and width';
     $('inkErase').title = ink.inline ? 'Eraser (E, hold for its kind and size)' : 'Eraser (E): tap again for its kind and size';
 }
 function inkMode() {
@@ -795,7 +795,8 @@ function renderPens() {
             '"></span><span class="bar" style="height:' + (inkBrush(tool).fixed_width ? 3 : width) + 'px"></span>', () => {
                 if (b.dataset.held)
                     return void delete b.dataset.held;
-                if (chosen)
+                // On the row a second press goes back to pointing (chooseTool); in the bar it edits the pen.
+                if (chosen && !ink.inline)
                     return openInkPanel($('inkPanel').hidden ? 'pen' : null);
                 [ink.tool, ink.color, ink.width] = [tool, color, inkBrush(tool).fixed_width ? ink.width : width];
                 chooseTool('pen', pen.id);
@@ -832,13 +833,22 @@ function renderPens() {
     if (!$('inkTools').hidden)
         fitTools();
 }
-// A second press on the active brush opens its options in either layout.
+// In the floating bar a second press on the active brush opens its options. On the
+// row, where Draw is hidden, a second press goes back to pointing; hold for options.
 $('inkPen').onclick = () => {
-    if (ink.active && inkMode() === 'pen' && ink.pen === null)
+    if (heldOnce($('inkPen')))
+        return;
+    if (!ink.inline && ink.active && inkMode() === 'pen' && ink.pen === null)
         return openInkPanel($('inkPanel').hidden ? 'pen' : null);
     openInkPanel(null);
     chooseTool('pen', null);
 };
+// Holding the pen opens its brush, color and width, keeping a chosen saved pen.
+holdForOptions($('inkPen'), () => {
+    if (!ink.active || inkMode() !== 'pen')
+        chooseTool('pen', ink.pen);
+    openInkPanel('pen');
+});
 $('inkErase').onclick = () => {
     if (heldOnce($('inkErase')))
         return;

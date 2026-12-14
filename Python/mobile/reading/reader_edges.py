@@ -95,6 +95,24 @@ def notebook_canvas_edges(view, container, edge, window):
     return changed
 
 
+def clear_material_tint(blur):
+    """Keep the system blur but drop the material's gray tint over it.
+
+    UIKit draws a material as a blurred backdrop under tint overlays
+    (``_UIVisualEffectSubview``); the overlays turn paper and card colors gray.
+    With them cleared, the strip shows the blurred page behind it. UIKit can
+    rebuild the overlays (appearance changes), so every layout clears them
+    again; if its structure differs, the material keeps its usual look.
+    """
+    for subview in list(blur.subviews):
+        try:
+            name = str(subview.objc_class.name)
+        except AttributeError:
+            continue
+        if 'VisualEffectSubview' in name and float(subview.alpha) != 0:
+            subview.alpha = 0
+
+
 def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     from rubicon.objc import ObjCClass, ObjCInstance, CGRect, CGPoint
     from ..screen_privacy import native_value
@@ -117,6 +135,7 @@ def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     blur, mask_view, mask = binding
     if native_value(blur, 'superview') != parent:
         parent.insertSubview(blur, aboveSubview=native)
+    clear_material_tint(blur)
     area = container.native.convertRect(container.native.bounds, toView=parent)
     width = left or right
     x = area.origin.x if left else area.origin.x + area.size.width - width

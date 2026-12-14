@@ -180,12 +180,26 @@ def project(app, view, destination, controller):
     gap_after = [close] if menu is not None and not notes_controls else []
     if [getattr(button, 'control_icon', None) for button in actions] == ['speaker', 'more']:
         gap_after.append(actions[0])
+    # Related actions share one glass capsule, as UIKit groups them in its bar
+    # (previous/next comic); a deliberate gap still splits a group, and
+    # neighbouring trailing bubbles keep a gap between them.
+    from .ios_toolbar import action_groups
+    leading_count = 2 if notes_controls or menu is not None else 1
+    groups = [[button] for button in buttons[:leading_count]]
+    for group in action_groups(buttons[leading_count:]):
+        groups.append([])
+        for button in group:
+            groups[-1].append(button)
+            if button in gap_after and button is not group[-1]:
+                groups.append([])
+    spaced = {index for index in range(leading_count + 1, len(groups))
+              if groups[index - 1][-1] not in gap_after}
     row_height = max(48, *(height for width, height in sizes)) + 12
     width = float(native.bounds.size.width)
     regions = system_occlusions(controller)
     geometry = free_top_band(regions, width,
                              float(native_value(window.safeAreaInsets).top),
-                             sum(size[0] for size in sizes) + 44 + 32 + len(gap_after) * CONTROL_GAP,
+                             sum(size[0] for size in sizes) + 44 + 32 + (len(gap_after) + len(spaced)) * CONTROL_GAP,
                              row_height=row_height,
                              content_gap=0 if getattr(view, '_epub_reader', False) else 8,
                              center_offset=0 if getattr(view, '_notebook_dom_toolbar_contract', None)
@@ -218,10 +232,10 @@ def project(app, view, destination, controller):
     from .ios_toolbar import clear_actions, mount_leading
     clear_actions(controller.navigationItem)
     mount_leading(controller, [], replaces_back=False)
-    from .document_location import mount_apple_title, place_title_in_header
+    from .document_location import mount_apple_title, place_title_in_header, release_bar_title
     mount_apple_title(view, controller, title)
-    # Release UIKit's title ownership BEFORE reparenting the same native title.
-    controller.navigationItem.titleView = None
+    # The band shows its own copy: UIKit removes the view its bar held a frame later.
+    release_bar_title(view, controller.navigationItem)
     previous = getattr(view, '_document_title_header', None)
     if previous is not None and previous.parent is not None:
         previous.parent.remove(previous)
@@ -236,15 +250,21 @@ def project(app, view, destination, controller):
     # Native/window safe-area insets are never made negative or rewritten.
     header = toga.Box(children=[row], style=Pack(direction=COLUMN, height=geometry['reserve'],
         margin_top=-margins[0], margin_right=-margins[1], margin_left=-margins[2]))
-    leading_count = 2 if notes_controls or menu is not None else 1
     from .ios_reader_chrome import content_control
-    for index, button in enumerate(buttons):
+    from .ios_toolbar import inline_action_group
+    for button in buttons:
         if button.parent is not None:
             button.parent.remove(button)
         button.app, button.window = app, app.main_window
-        content_control(button, glass=getattr(button, 'control_icon', None) == 'speaker')
-        row.add(button)
-        if button in gap_after:
+    for index, group in enumerate(groups):
+        if index in spaced:
+            row.add(toga.Box(style=Pack(width=CONTROL_GAP)))  # Space between bubbles.
+        if len(group) > 1:
+            row.add(inline_action_group(group))
+        else:
+            content_control(group[0], glass=getattr(group[0], 'control_icon', None) == 'speaker')
+            row.add(group[0])
+        if group[-1] in gap_after:
             row.add(toga.Box(style=Pack(width=CONTROL_GAP)))
         if index + 1 == leading_count:
             row.add(title_host)

@@ -186,7 +186,10 @@ def android_route(app, view=None):
         body = app.routes.body()
         view = body.children[0] if body.children else None
     adapter = getattr(app.native_host, 'adapter', None)
-    from java import jclass
+    try:
+        from java import jclass
+    except ImportError:
+        return False  # No Android runtime (a host test naming the Android backend).
     chrome = jclass(SYSTEM_CHROME)
     edge = (view is not None and getattr(view, '_impl', None) is not None
             and _android_bottom_free(adapter) and bottom_area(view) is not None)

@@ -141,18 +141,27 @@ class PenPanelTests(QtTestCase):
         self.js("setDrawing(false); placeContext(); 1")
         self.assertEqual(self.js(place), before)
 
-    def test_wide_rows_show_the_brush_immediately_and_second_press_edits_it(self):
+    def test_wide_rows_hide_draw_and_a_second_press_returns_to_pointing(self):
         self.js("setDrawing(false); document.body.style.width = '1200px'; fitTools(); 1")
         self.assertIs(self.js("ink.inline && !$('inkTools').hidden && $('context').hidden"), True)
+        self.assertEqual(self.js("getComputedStyle($('draw')).display"), 'none', 'The tools replace Draw')
         self.assertIs(self.js("!!$('inkPen').querySelector('svg path')"), True)
         lit = "['inkPen','inkErase','inkSelect'].filter(i => $(i).getAttribute('aria-pressed') === 'true').join()"
         self.assertEqual(self.js(lit), "")
         self.js("$('inkPen').click(); 1")
         self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "true|inkPen|true")
         self.js("$('inkPen').click(); 1")
-        self.assertEqual(self.js(f"[inkMode(), $('inkPanel').hidden].join()"), "pen,false")
-        self.js("$('draw').click(); 1")
         self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "false||true")
+        # Holding (or right-clicking) the pen opens its options and chooses it.
+        self.js("$('inkPen').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true})); 1")
+        self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "true|inkPen|false")
+        self.js("setDrawing(false); 1")
+        # A saved pen also goes back to pointing on a second press.
+        self.js("ink.presets = [{id: 'p1', brush: ['fineliner', '#d33', 3]}]; renderPens(); "
+                "$('inkPresets').querySelector('button').click(); 1")
+        self.assertEqual(self.js("[ink.active, ink.pen].join()"), "true,p1")
+        self.js("$('inkPresets').querySelector('button').click(); 1")
+        self.assertIs(self.js("ink.active"), False)
         # Too narrow: Draw comes back and the tools float in their own bar while drawing.
         self.js("document.body.style.width = '220px'; fitTools(); 1")
         self.assertIs(self.js("!ink.inline && getComputedStyle($('draw')).display !== 'none'"), True)

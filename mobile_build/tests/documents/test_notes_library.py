@@ -189,7 +189,9 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertEqual(list(owner.secondary.children), [
                 *controls[:2], owner.breadcrumb_scroll, *controls[2:]])
             self.assertEqual([button.style.width for button in controls], [29] * 4)
-            self.assertEqual([button.style.height for button in controls], [48] * 4)
+            # The second row is a dense strip as tall as its breadcrumbs.
+            from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
+            self.assertEqual([button.style.height for button in controls], [COMPACT_BUTTON_HEIGHT] * 4)
             title_controls = (owner.close_button, owner.menu, owner.links_button)
             self.assertEqual([button.style.width for button in title_controls], [38] * 3)
             owner.reflow(1100)

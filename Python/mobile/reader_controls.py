@@ -58,10 +58,10 @@ def comic_pages(selector, back):
 
 
 def file_navigation_button(name, label, *, on_press=None):
-    """A full-size file target whose glyph blends into reader chrome."""
+    """A full-size file target; previous and next share one glass capsule."""
     from .appearance import surface
     button = icon_button(name, label, on_press=on_press, enabled=False)
-    button._toolbar_borderless = True
+    button._toolbar_group = 'file-navigation'
     return surface(button, radius=0, background='transparent', foreground='text',
                    outlined=False, eink_outlined=False)
 
@@ -128,8 +128,15 @@ class ReadingFrame:
             for child in widget.children:
                 magnifier(child)
         magnifier(self.content)
+        # The bars stay until the host next syncs its chrome (a comic enters
+        # reading mode on its first page without one). A title placed above the
+        # page, beside the iPhone Duo's side rail, stays with them; the sync that
+        # hides the bars removes it (document_location._mount_content_title).
+        title = getattr(self.widget, '_document_title_header', None)
+        keep = (title if immersive and title in self.controls
+                and not getattr(getattr(self.widget, 'app', None), '_reader_chrome_hidden', False) else None)
         for control in self.controls:
-            if control in self.widget.children:
+            if control is not keep and control in self.widget.children:
                 self.widget.remove(control)
         if not immersive:
             for index, control in enumerate(self.controls[:self.top_controls]):

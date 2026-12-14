@@ -205,13 +205,17 @@ class FolderHubUI(WorkspacesScreen):
                 toga.Button('Connections…', on_press=self.show_cloud_connections, style=Pack(height=48))],
                 style=Pack(direction=COLUMN, margin=12, flex=1))
 
-    def network_share_remotes(self):
+    def credential_associations(self):
+        """Saved, retained and session credential packages, read once per refresh."""
+        import json
+        return (json.loads(self.preferences.values['remote_packages'])
+                + self.retained_credential_associations()
+                + list(getattr(self, 'session_credential_packages', ())))
+
+    def network_share_remotes(self, associations=None):
         if self.ordinary_window:
             return set()
-        import json
-        associations = (json.loads(self.preferences.values['remote_packages'])
-                        + self.retained_credential_associations()
-                        + list(getattr(self, 'session_credential_packages', ())))
+        associations = list(self.credential_associations() if associations is None else associations)
         associations += [dict(zip=item['package_name'], remotes=item['remotes'])
                          for item in getattr(getattr(self, 'cloud_client', None), 'package_records', ())]
         return {remote for item in associations

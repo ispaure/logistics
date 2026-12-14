@@ -25,6 +25,7 @@ class RemoteBrowserState:
     rows: dict = field(default_factory=dict)
     reading: bool = False
     resource: object | None = None
+    abandon_listing: object | None = None   # stops the folder now loading, if any
 
 
 class RemoteBrowserPresentation(Protocol):
@@ -81,6 +82,9 @@ class RemoteBrowserWorkflow:
             candidate = None
             published = False
             cancelled = Event()
+            # Leaving the browser while this folder loads sets it (the app's
+            # route change); the browser then keeps the folder it showed before.
+            state.abandon_listing = cancelled.set
             previous_labels, previous_selected = view.selection()
             generation = getattr(client, 'generation', 0)
             def restore_previous():
@@ -113,6 +117,10 @@ class RemoteBrowserWorkflow:
                         cancelled.set()
                         task.add_done_callback(_retire_listing)
                         raise
+                    if cancelled.is_set():
+                        view.status('')
+                        restore_previous()
+                        return False
                     progress(f'Displaying {len(rows)} items from {remote}:{folder or "/"}')
                     await asyncio.sleep(0)
                     if not view.current(client, generation):
@@ -132,6 +140,10 @@ class RemoteBrowserWorkflow:
                     restore_previous()
                 raise
             except Exception as error:
+                if cancelled.is_set() and not published:
+                    view.status('')
+                    restore_previous()
+                    return False
                 if published:
                     view.status('Opened folder; navigation history failed: ' + str(error)[:300])
                     return True
@@ -143,3 +155,4 @@ class RemoteBrowserWorkflow:
                     candidate.close()
                 view.set_busy(False)
                 state.reading = False
+                state.abandon_listing = None

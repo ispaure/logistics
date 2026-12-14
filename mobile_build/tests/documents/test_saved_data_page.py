@@ -37,6 +37,8 @@ class SavedDataPageTests(unittest.TestCase):
         for name, label in (('a', 'Notes/Library'), ('c', 'Work/Library')):
             data.Location(data.LOCAL, self.root / data.LOCAL / (name * 64), label).write('graph.z', b'1')
         self.shown = []
+        # The page opens from Settings; a first visit only opens while Settings is shown.
+        self.app.native_host.state.destination = 'settings'
         original = self.app.show_view
 
         def capture(view, **kwargs):
@@ -92,6 +94,7 @@ class SavedDataPageTests(unittest.TestCase):
         opener = next(widget for widget in walk(reset) if getattr(widget, 'text', '') == 'Saved data & caches')
         self.assertTrue(opener._settings_opens_page)
         opener.on_press()
+        self.settle()
         self.assertEqual(self.shown[-1][1]['destination'], 'settings')
         texts = self.texts()
         self.assertIn('On My Phone 2 graphs · 2 B', texts, 'Device folders stay within On My Phone')
@@ -111,7 +114,11 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertEqual(data.entries(self.root), [])
         self.assertIn('Saved data deleted.', self.texts())
 
-    def test_the_page_opens_before_counting_and_shows_progress(self):
+    def wait_to_open(self):
+        from mobile.settings import saved_data
+        self.app.loop.run_until_complete(asyncio.sleep(saved_data.FIRST_COUNT_WAIT + .15))
+
+    def test_a_slow_first_count_opens_with_progress_and_quick_ones_open_complete(self):
         import threading
         from mobile.settings import saved_data
         release = threading.Event()
@@ -122,22 +129,43 @@ class SavedDataPageTests(unittest.TestCase):
             return original(*args, **kwargs)
         with patch.object(saved_data, 'locations', side_effect=slow):
             saved_data.show(self.app)
+            self.assertEqual(self.shown, [], 'A first visit waits briefly for its counts')
+            self.wait_to_open()
             page = self.shown[-1][0]
             texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
-            self.assertIn('Counting saved data…', texts, 'Shown at once, before any store is read')
+            self.assertIn('Counting saved data…', texts, 'A slow count opens the page with progress')
             self.assertTrue(any(type(widget).__name__ == 'ActivityIndicator' for widget in walk(page)))
             self.assertIn('Delete all saved data…', texts, 'Actions for every location are ready')
             release.set()
             self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
         self.assertNotIn('Counting saved data…', self.texts())
+        # Reopening shows the last counts at once, with no progress row to flash.
         saved_data.show(self.app)
         page = self.shown[-1][0]
         texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
-        self.assertIn('Updating counts…', texts, 'Reopening shows the last counts while updating')
+        self.assertFalse(any('counts' in text.casefold() or 'counting' in text.casefold() for text in texts))
         self.assertTrue(any(text.startswith('On My Phone') for text in texts))
+        rows = list(page.content.children)
         shown = len(self.shown)
-        self.assertNotIn('Updating counts…', self.texts(), 'Counts fill in the page on screen')
+        self.settle()
+        self.assertEqual(list(page.content.children), rows, 'An unchanged recount leaves the page alone')
         self.assertEqual(len(self.shown), shown, 'Counting never opens another page')
+
+    def test_a_quick_first_count_opens_the_page_complete(self):
+        from mobile.settings import saved_data
+        saved_data.show(self.app)
+        self.settle()
+        self.assertEqual(len(self.shown), 1)
+        texts = self.texts()
+        self.assertNotIn('Counting saved data…', texts)
+        self.assertIn('On My Phone 2 graphs · 2 B', texts)
+
+    def test_leaving_settings_while_the_first_count_runs_opens_nothing(self):
+        from mobile.settings import saved_data
+        saved_data.show(self.app)
+        self.app.native_host.state.destination = 'home'
+        self.settle()
+        self.assertEqual(self.shown, [])
 
     def test_replacing_rows_keeps_the_header_when_the_title_moved_to_the_bar(self):
         # iOS moves the page title into the top bar; counting by position then
@@ -163,6 +191,7 @@ class SavedDataPageTests(unittest.TestCase):
             return original(*args, **kwargs)
         with patch.object(saved_data, 'locations', side_effect=slow):
             saved_data.show(self.app)
+            self.wait_to_open()
             page = self.shown[-1][0]
             # UIKit is popping to Settings' first page; the route list has not caught up yet.
             first_page = object()
@@ -234,6 +263,7 @@ class SavedDataPageTests(unittest.TestCase):
     def test_back_to_the_list_rereads_its_counts(self):
         from mobile.settings import saved_data
         saved_data.show(self.app)
+        self.settle()
         page = self.shown[-1][0]
         self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
         data.delete_all_graphs(self.root)

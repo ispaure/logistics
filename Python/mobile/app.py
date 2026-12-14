@@ -550,6 +550,20 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         stop_markdown_speech(self)
         self.navigation_generation += 1
 
+    def _cancel_abandoned_cloud_listing(self, body):
+        """Leaving a remote folder that is still loading cancels that load.
+
+        Any other screen or tab counts as leaving; the browser keeps the folder
+        it showed before. Downloads and other remote work are left alone.
+        """
+        from .routes import contains
+        cloud = self.__dict__.get('_cloud_controller')
+        workflow = getattr(cloud, 'browser_workflow', None)
+        abandon = getattr(getattr(workflow, 'state', None), 'abandon_listing', None)
+        view = getattr(cloud, 'cloud_view', None) if cloud is not None else None
+        if abandon is not None and view is not None and not contains(body, view):
+            abandon()
+
     def route_changed(self, body):
         from .markdown_speech import stop_markdown_speech
         stop_markdown_speech(self)
@@ -561,6 +575,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                 overlay.panel.hide()
         from .browser_ui import sync_browser_population
         sync_browser_population(self, body)
+        self._cancel_abandoned_cloud_listing(body)
         if self.native_host.state.destination == 'settings' and hasattr(self, 'settings_navigation'):
             self.settings_navigation.reflow()
         comics = self.comic_batch_controller()

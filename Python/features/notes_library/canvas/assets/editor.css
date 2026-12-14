@@ -38,7 +38,7 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 #inkTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
 #inkTools .ink-mode>span:not(.ink-dot){display:none}
 /* Inline in the tool row (fitTools): one line, keeping the pen colour dot and saved-pen bars. */
-#tools #inkTools{flex:none;flex-wrap:nowrap}#tools #inkPresets{flex-wrap:nowrap}#tools #inkTools button>span:is(.ink-dot,.bar){display:block}#tools #inkTools button{display:inline-flex;align-items:center;flex:none}#inkPen,#inkPresets button{position:relative}
+#tools.inline-ink #draw{display:none}#tools #inkTools{flex:none;flex-wrap:nowrap}#tools #inkPresets{flex-wrap:nowrap}#tools #inkTools button>span:is(.ink-dot,.bar){display:block}#tools #inkTools button{display:inline-flex;align-items:center;flex:none}#inkPen,#inkPresets button{position:relative}
 #inkPen svg,#inkPresets svg{width:20px;height:22px}
 .ink-dot{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line)}
 .swatch{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;aspect-ratio:1;padding:0!important;border-radius:50%;border:1px solid var(--line)}

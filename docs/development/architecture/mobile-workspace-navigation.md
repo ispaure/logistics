@@ -397,7 +397,13 @@ mounted route's usable width as the fold, rotation and side rail change.
 beside a tall edge reservation if measured space and touch targets fit. Keep
 full-width reading below the cluster. Fall back to the native bar for missing,
 centered, short or insufficient geometry. Restore title/control ownership on
-rotation, fullscreen, prompts or route changes. A simple vertical-reader title
+rotation, fullscreen, prompts or route changes. Related actions share one glass
+group, as in the native bar (previous and next comic file share
+`file-navigation`); Close and More stay single, and neighbouring bubbles keep a
+gap. When the band or a content header takes the title
+from the native bar, `release_bar_title` gives it a fresh copy: UIKit removes
+the view its bar held on its next layout, even after that view has moved, so
+reusing it shows the title for one frame. A simple vertical-reader title
 row still identifies the file and storage above reading content. Older systems
 use safe insets. Image background extension behind vertical bars stays separate
 from interactive page, footer and header geometry.

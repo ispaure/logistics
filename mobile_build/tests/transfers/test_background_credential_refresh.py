@@ -243,7 +243,11 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
             navigation_generation=1,
             cloud_password=SimpleNamespace(value='synthetic'), cloud_remember=SimpleNamespace(value=False),
             cloud_import_message=SimpleNamespace(text=''), set_cloud_busy=Mock(),
-            clear_private_reader=lambda: True, clear_private_catalog=Mock(), retained_packages=Mock())
+            clear_private_reader=lambda: True, clear_private_catalog=Mock(), retained_packages=Mock(),
+            cloud_status=SimpleNamespace(value=''))
+        # Publishing flushes the document lists' pending writes first.
+        lists = SimpleNamespace(flush_writes=Mock())
+        app.app = SimpleNamespace(credential_document_lists=lists)
         workflow = CredentialWorkflow(app)
         workflow.state.cloud_pending_zip = selected
         workflow._load_crypt_remote_names = metadata
@@ -253,7 +257,10 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
              patch('features.rclone.mobile.credential_workflow.run_credentials', new=AsyncMock(return_value=result)):
             await workflow.import_cloud_package()
         workflow.remember_loaded_packages.assert_not_called()
-        app.retained_packages.assert_not_called()
+        # Only the read of the package's saved state before loading; nothing is retained after.
+        app.retained_packages.assert_called_once_with()
+        lists.flush_writes.assert_called_once_with()
+        self.assertNotIn('Import failed', app.cloud_status.value)
         self.assertIs(workflow.state.cloud_pending_zip, selected)
         self.assertEqual(app.cloud_password.value, '')
         app.set_cloud_busy.assert_called_with(False, refresh_credentials=False)

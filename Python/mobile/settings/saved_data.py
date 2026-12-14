@@ -331,15 +331,29 @@ def show_location(app, item, widget=None, status='', **kwargs):
           subtitle=f'{section(app, item)} · {summary_text(item, cache)}')
 
 
+# A first visit waits this long for its counts, so the page opens complete
+# instead of flashing a progress row that the counts replace a moment later.
+FIRST_COUNT_WAIT = .35
+
+
 def show(app, widget=None, status='', **kwargs):
-    """Open the page at once, with the last counts, and count again in the background."""
-    _render(app, status, getattr(app, '_saved_data_counts', None), counting=True)
+    """Open the page with the last counts and quietly count again.
+
+    The first visit has no counts yet: it opens once they are ready, or after
+    ``FIRST_COUNT_WAIT`` with a progress row when counting takes longer.
+    """
+    counts = getattr(app, '_saved_data_counts', None)
+    if counts is None:
+        _count(app, status, opening=True)
+        return
+    _render(app, status, counts, counting=False)
     _count(app, status)
 
 
-def _count(app, status):
+def _count(app, status, *, opening=False):
     """Read every store off the UI thread, then redraw the page if it is still shown."""
     generation = app._saved_data_generation = getattr(app, '_saved_data_generation', 0) + 1
+    navigation = getattr(app, 'navigation_generation', None)
     configured = configured_locations(app, _snapshot(app))
     legacy = getattr(app, 'show_legacy_session', False)
     cache = manager(app)
@@ -348,12 +362,37 @@ def _count(app, status):
         return dict(found=locations(app, configured, cache),
                     unsorted=cache.unsorted() if legacy else ([], []))
 
+    def still_opening():
+        # Leaving Settings, or opening anything else, while waiting cancels the visit.
+        return (generation == app._saved_data_generation
+                and getattr(app, 'navigation_generation', None) == navigation
+                and app.native_host.state.destination == 'settings')
+
     async def run():
+        task = asyncio.ensure_future(asyncio.to_thread(gather))
+        shown = not opening
         try:
-            counts = await asyncio.to_thread(gather)
+            if opening:
+                try:
+                    counts = await asyncio.wait_for(asyncio.shield(task), FIRST_COUNT_WAIT)
+                except asyncio.TimeoutError:
+                    if not still_opening():
+                        return
+                    _render(app, status, None, counting=True)
+                    shown = True
+                    counts = await task
+            else:
+                counts = await task
         except Exception as error:
             location_data.note(f'Saved data could not be counted: {type(error).__name__}: {error}')
             counts = dict(found=[], unsorted=([], []), error=str(error))
+        if not shown:
+            if not still_opening():
+                return
+            app._saved_data_counts = counts
+            _render(app, status, counts, counting=False)
+            _claim_older_history(app)
+            return
         if generation != app._saved_data_generation:
             return  # A newer count is on its way.
         app._saved_data_counts = counts
@@ -459,10 +498,24 @@ def _render(app, status, counts, *, counting, refresh=False):
                  connection_note('Graphs, folder listings, reading positions and recent files for every location. '
                                  'Your files, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
+    # Recounting usually finds what the page already shows: keep it untouched.
+    signature = tuple(_widget_texts(child) for child in children)
     if refresh:
-        _shown_page(app).replace(children)
+        page = _shown_page(app)
+        if getattr(page, '_saved_data_signature', None) != signature:
+            page.replace(children)
+            page._saved_data_signature = signature
         return
     app._saved_data_page = _show(
         app, children, route=ROUTE, title=TITLE, revealed=lambda: _count(app, ''),
         subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
                  'changes your files and needs no password.')
+    app._saved_data_page._saved_data_signature = signature
+
+
+def _widget_texts(widget):
+    """What a row reads, for telling whether a recount changed the page."""
+    texts = [str(getattr(widget, 'text', '') or '')]
+    for child in getattr(widget, 'children', ()):
+        texts.extend(_widget_texts(child))
+    return tuple(texts)
