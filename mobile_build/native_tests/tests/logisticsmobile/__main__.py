@@ -253,6 +253,9 @@ class NativeCheckApp(LogisticsMobile):
         elif self.navigation_hold:
             from .navigation_hold import hold_navigation
             start_traced_check(self, hold_navigation)
+        elif os.environ.get('LOGISTICS_DOCUMENT_EDGE_HOLD') == '1':
+            from .document_edge_hold import hold_document_edge
+            start_traced_check(self, hold_document_edge)
         else:
             start_traced_check(self, exercise)
 

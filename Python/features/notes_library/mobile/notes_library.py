@@ -318,7 +318,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         if host.apple:
             self.view._document_title_controls = (self.menu, self.links_button)
             self.view._document_title_parent = self.article
-            self.view._reader_bottom_extension = self.sidebar.extend_files_bottom
+        # When the article reaches the display edge, the Files pane beside it
+        # keeps its last row and footer clear of the system bar (both platforms).
+        self.view._reader_bottom_extension = self.sidebar.extend_files_bottom
         self.view._native_reader_buttons = self.native_note_buttons
         self.sidebar.on_change = self.refresh_chrome
         welcome_body = toga.Box(style=Pack(direction=COLUMN, flex=1, margin=24,

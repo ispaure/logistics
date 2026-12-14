@@ -5,6 +5,7 @@ package io.github.ispaure.logisticsmobile;
 
 import android.view.View;
 import android.view.ViewGroup;
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.function.Consumer;
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,20 +16,54 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-/** Keep Briefcase's edge-to-edge content below the visible toolbar and system bars. */
+/**
+ * Keep Briefcase's edge-to-edge content below the visible toolbar and system bars.
+ *
+ * <p>A route whose bottom is a document area (mobile/document_area.py) reaches the
+ * display edge instead: Python sets {@link #setDocumentBottom} and pads the
+ * document's scrolling surfaces by {@link #bottomInset} so the last line clears
+ * the gesture or button bar. Every other route keeps the bottom margin.
+ */
 public final class SystemChrome {
     private static final String STATUS_TAG = "logistics.status.background";
+    private static volatile boolean documentBottom;
+    private static WeakReference<View> installed = new WeakReference<>(null);
     private SystemChrome() {}
+
+    /** Whether the visible route's bottom is a document area; relayouts when it changes. */
+    public static boolean setDocumentBottom(boolean value) {
+        if (documentBottom == value) return false;
+        documentBottom = value;
+        View content = installed.get();
+        if (content != null) content.requestLayout();
+        return true;
+    }
+
+    public static boolean documentBottom() {
+        return documentBottom;
+    }
+
+    /** The bottom system-bar (or cutout) height in pixels that a document route draws beneath. */
+    public static int bottomInset(View view) {
+        WindowInsetsCompat root = ViewCompat.getRootWindowInsets(view);
+        return root == null ? 0 : safeInsets(root).bottom;
+    }
+
+    private static Insets safeInsets(WindowInsetsCompat root) {
+        return Insets.max(root.getInsets(WindowInsetsCompat.Type.systemBars()),
+            root.getInsets(WindowInsetsCompat.Type.displayCutout()));
+    }
 
     public static void install(AppCompatActivity activity, View content) {
         View status = new View(activity);
         status.setTag(STATUS_TAG);
         activity.addContentView(status, new ViewGroup.LayoutParams(-1, 0));
+        installed = new WeakReference<>(content);
         int[] location = new int[2];
         Consumer<WindowInsetsCompat> layout = root -> {
             if (root == null || !(content.getParent() instanceof View)) return;
             Insets bars = root.getInsets(WindowInsetsCompat.Type.systemBars());
-            Insets safe = Insets.max(bars, root.getInsets(WindowInsetsCompat.Type.displayCutout()));
+            Insets safe = safeInsets(root);
             View parent = (View) content.getParent();
             parent.getLocationInWindow(location);
             int parentTop = location[1];
@@ -50,9 +85,10 @@ public final class SystemChrome {
                     left = 0;
                 }
             }
+            int bottom = documentBottom ? 0 : safe.bottom;
             if (lp.leftMargin != left || lp.topMargin != top
-                    || lp.rightMargin != safe.right || lp.bottomMargin != safe.bottom) {
-                lp.setMargins(left, top, safe.right, safe.bottom);
+                    || lp.rightMargin != safe.right || lp.bottomMargin != bottom) {
+                lp.setMargins(left, top, safe.right, bottom);
                 content.setLayoutParams(lp);
             }
             ViewGroup.MarginLayoutParams strip = (ViewGroup.MarginLayoutParams) status.getLayoutParams();

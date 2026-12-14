@@ -19,8 +19,11 @@ code of its own. Notebook, graph and board canvases draw beneath the indicator
 through their own page insets (``reading/reader_edges.py``) and count as edge
 documents too, so the shell asks one question: ``edge_document(view)``.
 
-Android keeps all app content above its system bars (``SystemChrome.java``),
-so the areas change nothing there yet.
+Android applies the same rule through ``android_route``: ``SystemChrome.java``
+drops the app's bottom margin while the visible route ends in a document area,
+and the area's surfaces receive the gesture or button bar's height. Native
+scrollers get bottom padding; WebViews get a ``--document-bottom-inset`` CSS
+variable that the shared document page styles add below their last line.
 
 See docs/development/architecture/editor-controls.md#document-area.
 """
@@ -34,9 +37,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from math import ceil
+
 from services.documents.mobile_views import document_area  # noqa: F401  Features declare areas there.
 
 MAX_DEPTH = 16
+SYSTEM_CHROME = 'io.github.ispaure.logisticsmobile.SystemChrome'
+# Read by READING_CSS and the formatted editor's EDITOR_CSS; 0px when unset.
+WEB_INSET_VARIABLE = '--document-bottom-inset'
 
 
 def is_document_area(widget):
@@ -163,6 +171,65 @@ def edge_document(view):
     return embedded_graph(view) is not None or bottom_area(view) is not None
 
 
+def android_route(app, view=None):
+    """Let an Android route ending in a document area reach the display bottom.
+
+    ``SystemChrome`` keeps the app above the system bars; this tells it whether
+    the visible route's bottom is a document area, and pads that area's
+    surfaces by the bar height it now draws beneath. A visible bottom
+    destination bar, or a route ending in fixed controls, keeps the margin.
+    Returns whether the route reaches the edge.
+    """
+    if not type(getattr(app, '_impl', None)).__module__.startswith('toga_android.'):
+        return False
+    if view is None:
+        body = app.routes.body()
+        view = body.children[0] if body.children else None
+    adapter = getattr(app.native_host, 'adapter', None)
+    from java import jclass
+    chrome = jclass(SYSTEM_CHROME)
+    edge = (view is not None and getattr(view, '_impl', None) is not None
+            and _android_bottom_free(adapter) and bottom_area(view) is not None)
+    chrome.setDocumentBottom(edge)
+    extend_panes = getattr(view, '_reader_bottom_extension', None)
+    if not edge:
+        if view is not None:
+            release(view)
+            if extend_panes is not None:
+                extend_panes(0, 0)
+            if hasattr(view, '_android_route_margin'):
+                view.style.margin_bottom = view.__dict__.pop('_android_route_margin')
+        return False
+    # The area reaches the edge itself; a route margin would lift it again.
+    if not hasattr(view, '_android_route_margin'):
+        view._android_route_margin = view.style.margin_bottom
+    if view.style.margin_bottom:
+        view.style.margin_bottom = 0
+    impl = view._impl
+    clearance = 0 if _android_keyboard(impl.native) else ceil(impl.scale_out(chrome.bottomInset(impl.native)))
+    if extend_panes is not None:
+        # Side panes with their own bottom policy (the Notes Files drawer).
+        extend_panes(0, clearance)
+    return reserve(view, clearance)
+
+
+def _android_bottom_free(adapter):
+    """Whether no bottom destination bar sits between the route and the display edge."""
+    if adapter is None or not hasattr(adapter, 'impl'):
+        return True
+    if getattr(adapter, 'mode', 'bottom') == 'rail':
+        return True
+    bar = getattr(adapter.impl, 'native_navigationview', None)
+    return bar is None or bar.getVisibility() != 0  # VISIBLE
+
+
+def _android_keyboard(native):
+    """The keyboard lifts the route above the bar; nothing is covered then."""
+    from java import jclass
+    insets = jclass('androidx.core.view.ViewCompat').getRootWindowInsets(native)
+    return bool(insets and insets.isVisible(jclass('androidx.core.view.WindowInsetsCompat$Type').ime()))
+
+
 def reserve(view, clearance):
     """Give the surfaces along route ``view``'s bottom ``clearance`` units of inset.
 
@@ -204,11 +271,17 @@ def _padded(view):
 
 
 def _inset(widget, bottom):
-    """Apply a bottom content inset that scrolls with the document (iOS)."""
+    """Apply a bottom content inset that scrolls with the document."""
     import toga
     impl = getattr(widget, '_impl', None)
     native = getattr(impl, 'native', None)
-    if native is None or not type(impl).__module__.startswith('toga_iOS.'):
+    if native is None:
+        return
+    backend = type(impl).__module__
+    if backend.startswith('toga_android.'):
+        _android_inset(widget, impl, native, bottom)
+        return
+    if not backend.startswith('toga_iOS.'):
         return
     from rubicon.objc import UIEdgeInsets
     web = isinstance(widget, toga.WebView)
@@ -226,3 +299,56 @@ def _inset(widget, bottom):
     if abs(indicator.bottom - bottom) > .5:
         scroll.verticalScrollIndicatorInsets = UIEdgeInsets(
             indicator.top, indicator.left, bottom, indicator.right)
+
+
+def _android_inset(widget, impl, native, bottom):
+    import toga
+    if isinstance(widget, toga.WebView):
+        _web_inset(widget, native, ceil(bottom))
+        return
+    # Scroll containers and text views: padding inside the scroll range
+    # (scroll_edges._pad_bottom does the same for lists). A scroll container
+    # draws its content through the padding, beneath the bar; a text view
+    # (not a ViewGroup) always clips its text above its padding.
+    base = getattr(widget, '_document_base_padding', None)
+    if base is None:
+        base = widget._document_base_padding = native.getPaddingBottom()
+    padding = base + (impl.scale_in(bottom) if bottom else 0)
+    if native.getPaddingBottom() != padding:
+        native.setPadding(native.getPaddingLeft(), native.getPaddingTop(), native.getPaddingRight(), padding)
+    if hasattr(native, 'setClipToPadding'):
+        native.setClipToPadding(False)
+
+
+def _web_script(pixels):
+    root = 'document.documentElement'
+    if pixels:
+        apply = f"r.style.setProperty('{WEB_INSET_VARIABLE}','{pixels}px')"
+    else:
+        apply = f"r.style.removeProperty('{WEB_INSET_VARIABLE}')"
+    # CSSOM writes are not inline styles, so strict page policies allow them.
+    return f'(function(){{var r={root};if(r){{{apply};}}}})();'
+
+
+def _web_inset(widget, native, pixels):
+    """Expose the covered height to the page, now and after every reload.
+
+    Android System WebView does not report the bar to ``env(safe-area-inset-
+    bottom)`` for an app-drawn edge, so the page reads a CSS variable. A
+    document-start script re-applies it on every load or reload.
+    """
+    if getattr(widget, '_document_web_inset', 0) == pixels:
+        return
+    widget._document_web_inset = pixels
+    from java import jclass
+    feature = jclass('androidx.webkit.WebViewFeature')
+    if feature.isFeatureSupported(feature.DOCUMENT_START_SCRIPT):
+        handler = getattr(widget, '_document_web_script', None)
+        if handler is not None:
+            handler.remove()
+            widget._document_web_script = None
+        if pixels:
+            rules = jclass('java.util.Collections').singleton('*')
+            widget._document_web_script = jclass('androidx.webkit.WebViewCompat').addDocumentStartJavaScript(
+                native, _web_script(pixels), rules)
+    native.evaluateJavascript(_web_script(pixels), None)

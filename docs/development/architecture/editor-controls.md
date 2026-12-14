@@ -126,13 +126,45 @@ The area owns the display-edge rule, in `mobile/document_area.py`:
   from their own viewport insets (`mobile/reading/reader_edges.py`). They count as
   edge documents too: `edge_document(view)` answers for all three.
 - Side panes that keep their own bottom policy (`_bottom_scrolls`, such as the
-  Notes Files drawer and its footer) receive the indicator height through
-  `extend_files_bottom(extension, clearance)`.
+  Notes Files drawer and its footer) receive the indicator or system-bar height
+  through the route's `_reader_bottom_extension`, which is
+  `extend_files_bottom(extension, clearance)` for Notes.
 - Paged readers (PDF, EPUB, comics) keep `ReadingFrame` and its page footer, which
   already owns their bottom edge.
-- Android still keeps all app content above its system bars
-  (`mobile/android/io/github/ispaure/logisticsmobile/SystemChrome.java`), so areas
-  change nothing there yet.
+- Android applies the same rule through `document_area.android_route`, which
+  `appearance.reserve_navigation` calls on every route change and resize.
+  `SystemChrome.java` normally gives the app a bottom margin of the system-bar
+  height. While the visible route ends in a document area and no bottom
+  destination bar is shown, Python calls `SystemChrome.setDocumentBottom(true)`.
+  The margin then drops to 0 and the route draws beneath the gesture or
+  3-button bar. Every other route keeps the margin, Boox included.
+- On Android the covered height comes from `SystemChrome.bottomInset`. It is 0
+  while the keyboard is open, because the keyboard already lifts the route. The
+  route's own bottom margin drops to 0 while it reaches the edge, and returns
+  when it no longer does.
+  Native scrollers and text views get the height as bottom padding. A scroll
+  container uses `setClipToPadding(false)`, so content scrolls beneath the bar.
+  A text view (`EditText` is not a `ViewGroup`) always clips its text above its
+  padding, so its background reaches the edge and its text stops above the bar.
+  WebViews get a `--document-bottom-inset` CSS variable, because Android System
+  WebView reports `env(safe-area-inset-bottom)` as 0 for an app-drawn edge. A
+  document-start script sets the variable again after every load or reload.
+  The page then adds the variable below its last line: `READING_CSS` for
+  Markdown pages, guides and previews, and `EDITOR_CSS` for the formatted
+  editor, where it also lifts the formatting row. Pages that do not read the
+  variable (boards, kanban, graph) keep their fixed height. Graph and board
+  pages still use their `--edge-*` insets.
+- commonUtils' Android navigation adapter pads its root only by the software
+  keyboard's overlap (`update_keyboard_inset`), never by the navigation bar, so
+  a route that reaches the edge is not lifted again.
+- On Android phones the documentation guide opens under Settings, with the
+  bottom destination bar visible. That bar is the route's bottom, so the guide
+  keeps the margin there. Its area reaches the edge where no bottom bar is
+  shown: tablets with the rail, or routes that hide the destination tabs.
+- `mobile_build/native_tests/tests/logisticsmobile/document_edge_hold.py` holds
+  these routes open in the test-mode app (`LOGISTICS_DOCUMENT_EDGE_HOLD=1`). It
+  reports their geometry, so a host driver can pair each screenshot with
+  measurements under gesture and 3-button navigation.
 
 ## Shared helpers
 

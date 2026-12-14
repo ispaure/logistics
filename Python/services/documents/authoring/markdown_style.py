@@ -11,7 +11,7 @@ __status__ = "Production"
 
 READING_CSS = '''
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html body{max-width:800px;margin:0 auto;padding:20px 24px 32px;box-sizing:border-box;line-height:1.65}
+html body{max-width:800px;margin:0 auto;padding:20px 24px calc(32px + var(--document-bottom-inset,0px));box-sizing:border-box;line-height:1.65}
 html body h1{font-size:2em}html body h2{font-size:1.55em}html body h3{font-size:1.25em}
 html body h4{font-size:1.1em}html body h5,html body h6{font-size:1em}
 html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{letter-spacing:-.02em;font-weight:700;line-height:1.25;margin:.6em 0 .4em}
@@ -23,7 +23,7 @@ html body pre{font-size:1em}
 html body table{font-size:1em}
 html body pre{border:0;border-radius:12px;background:var(--surface,ButtonFace)}
 html body blockquote{border-left-color:var(--accent,GrayText)}
-@media(max-width:380px){html body{padding:16px}}
+@media(max-width:380px){html body{padding:16px 16px calc(16px + var(--document-bottom-inset,0px))}}
 '''
 
 EDITOR_CSS = r'''
@@ -77,7 +77,7 @@ details[open] summary { background: var(--surface, ButtonFace); }
 #document {
     flex: 1; min-height: 0; width: 100%; max-width: 800px; margin: 0 auto;
     overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain;
-    scroll-padding: 12px 0; padding: 20px 24px 32px;
+    scroll-padding: 12px 0; padding: 20px 24px calc(32px + var(--document-bottom-inset, 0px));
     display: flex; flex-direction: column; -webkit-overflow-scrolling: touch;
 }
 section { flex-shrink: 0; outline: none; min-height: 1em; }
@@ -130,7 +130,7 @@ dialog label { font-size: .85em; } dialog input { font-size: 16px; border: 1px s
 .dialog-actions button { padding: 0 16px; background: var(--surface, ButtonFace); }
 #apply-link { color: var(--accent, Highlight); font-weight: 600; }
 #link-error { font-size: .8em; } #link-error:empty { display: none; }
-@media (max-width: 380px) { .mode-label { display: none; } #document { padding: 16px; } }
+@media (max-width: 380px) { .mode-label { display: none; } #document { padding: 16px 16px calc(16px + var(--document-bottom-inset, 0px)); } }
 @media (max-width: 360px) { summary span { display: none; } }
 @media (max-height: 260px) {
     :root { --toolbar-height: 48px; } nav { padding: 0 4px; }
@@ -168,6 +168,11 @@ body.editing nav { display: flex; }
 #document { order: 1; }
 #notice { order: 2; }
 .format-menu { top: auto; bottom: var(--toolbar-height); }
+/* An Android document route draws beneath the system bar (mobile/document_area.py):
+   the formatting row, shown below the document while editing, keeps clear of it. */
+body.editing { padding-bottom: var(--document-bottom-inset, 0px); }
+body.editing #document { padding-bottom: 32px; }
+body.editing .format-menu { bottom: calc(var(--toolbar-height) + var(--document-bottom-inset, 0px)); }
 '''
 
 EDITOR_CSS += r'''

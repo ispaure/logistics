@@ -261,6 +261,9 @@ def reserve_navigation(app, *, view=None):
     """Reserve only the measured floating-bar overlap, for the active screen."""
     adapter = app.native_host.adapter
     if adapter is None or not hasattr(adapter, 'navigation'):
+        # Android: a route ending in a document area reaches the display edge.
+        from .document_area import android_route
+        android_route(app, view)
         return
     if view is None:
         body = app.routes.body()
