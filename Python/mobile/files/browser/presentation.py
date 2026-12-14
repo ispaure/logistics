@@ -5,7 +5,8 @@ from toga.style import Pack
 
 from commonUtils.ui.native_browser.recycled import BrowserPresentation
 
-from ...ui.appearance import list_button, selection_row, surface, template_icon
+from ...ui.appearance.controls import list_button, selection_row
+from ...ui.appearance.surfaces import surface, template_icon
 from ...ui.bundled_icons import icon
 from ...ui.control_icons import apply_icon
 from ...workspaces.style import (
@@ -32,7 +33,7 @@ def middle_filename(button):
 
 def wrapped_filename(button):
     """Match the File Browser's two-line title and retain the full accessible name."""
-    from ...ui.appearance import accessible_name
+    from commonUtils.ui.native.appearance import accessible_name
 
     accessible_name(button, button.text)
     impl = button._impl

@@ -16,7 +16,9 @@ class FileSelectionUI:
     selection_destination_finished = None
 
     def build_file_selection(self):
-        from ...ui.appearance import accessible_name, action_button, surface
+        from commonUtils.ui.native.appearance import accessible_name
+        from ...ui.appearance.controls import action_button
+        from ...ui.appearance.surfaces import surface
 
         self.file_browser.finish_selection = self.end_file_selection
         self.file_checked = {}

@@ -22,7 +22,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
-from mobile.ui import appearance
+from mobile.ui.appearance import backend_install, theme
 from mobile.ui.control_icons import button_icons
 from mobile.hubs.screens import HubUI, document_group, heading
 from mobile.ui.palette import set_eink_enabled
@@ -31,7 +31,7 @@ from .fixtures import capture_window
 
 class DocumentGroupsProbe(toga.App):
     def startup(self):
-        appearance.install_appearance(self)
+        backend_install.install_appearance(self)
         self.opened, self.closed = [], []
         facade = NS(workspace=NS(sessions={}),
             recent_opener=lambda session: lambda widget: self.opened.append(session.id),
@@ -73,7 +73,7 @@ class DocumentGroupsProbe(toga.App):
                     set_eink_enabled(mode == 'contrast')
                 else:
                     self.main_window._impl.native.overrideUserInterfaceStyle = 2 if mode == 'dark' else 1
-                appearance.refresh_appearance(self)
+                theme.refresh_appearance(self)
                 await asyncio.sleep(.4)
                 geometry = []
                 for group in self.groups:

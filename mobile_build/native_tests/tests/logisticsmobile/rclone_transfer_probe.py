@@ -273,7 +273,7 @@ class RcloneTransferProbe(LogisticsMobile):
                 await task
 
     async def sample_android_contrast(self, report, evidence):
-        from mobile.ui.appearance import configure_android_eink
+        from mobile.ui.appearance.theme import configure_android_eink
         from mobile.ui.palette import argb
         from toga.style.pack import ROW
 

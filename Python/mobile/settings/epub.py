@@ -16,7 +16,8 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from features.books.mobile.typography import THEMES, font_families
-from ..ui.appearance import accessible_name, batch_surfaces, surface
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import batch_surfaces, surface
 from .forms import SettingsLabel, fit_section, save_boolean_switch, settings_presentation, switch_row
 from .text import text_size
 

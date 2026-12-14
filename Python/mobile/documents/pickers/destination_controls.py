@@ -15,7 +15,8 @@ from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.ui.native.adaptive import allocated_width
 from commonUtils.ui.native.forms import FittedLabel, fit_text, wrap_text
 
-from ...ui.appearance import action_button, surface
+from ...ui.appearance.controls import action_button
+from ...ui.appearance.surfaces import surface
 from ...ui.control_icons import icon_button
 from ...ui.metrics import (BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT, DESTINATION_GAP,
                          DESTINATION_PADDING, DESTINATION_TITLE_TEXT, TOUCH_TARGET)

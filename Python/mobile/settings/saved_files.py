@@ -44,7 +44,7 @@ class SavedFilesController:
         from ..documents.cached import inventory
         from .forms import (ConnectionSettingsPage, connection_group, connection_heading,
                                      connection_note, credential_package_row)
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         items, failures = inventory(self.app)
         total = sum(item['size'] for item in items)
         self.saved_files_summary = connection_note(

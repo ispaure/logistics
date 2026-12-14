@@ -171,7 +171,7 @@ def menu_drawable(name, context):
 
 
 def icon_button(name, label, *, on_press=None, enabled=True):
-    from .appearance import surface
+    from .appearance.surfaces import surface
     return surface(apply_icon(toga.Button(on_press=on_press, enabled=enabled,
                                  style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET)), name, label),
                    background='surface', foreground='text', outlined=False)

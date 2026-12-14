@@ -23,7 +23,7 @@ def rclone_host_ui(app):
     from mobile.workspaces.folder_choices import exclusions
     from mobile.documents.pickers import system_pickers as pickers
     from mobile.documents.resource_imports import ResourceImports
-    from mobile.ui.appearance import accessible_name
+    from commonUtils.ui.native.appearance import accessible_name
     from mobile.workspaces.style import source_actions
     from mobile.files.manager.read_availability import local_read_available
     from mobile.files.folder_navigation import record
@@ -85,10 +85,11 @@ def mobile_presentation(app):
     from services.mobile_presentation import MobilePresentation
     from mobile.ui.control_icons import icon_button
     from mobile.ui.control_icons import apply_icon
-    from mobile.ui.appearance import action_button
+    from mobile.ui.appearance.controls import action_button
     from mobile.ui.action_menu import ActionMenu, NativeMenu
-    from mobile.ui.appearance import surface
-    from mobile.ui.appearance import accessible_name, apple_color
+    from mobile.ui.appearance.surfaces import surface
+    from commonUtils.ui.native.appearance import accessible_name
+    from mobile.ui.appearance.surfaces import apple_color
     from mobile.documents.navigation_bar_items import menu_button
     from mobile.documents.pickers.system_pickers import export_document
     from mobile.ui.markdown_preview import markdown_preview
@@ -196,7 +197,8 @@ def speech_presentation(app):
     from features.books.mobile.media_controls import SpeechPlayback
     from ...system.audio_output import for_app
     from ...ui.control_icons import icon_button, apply_icon
-    from ...ui.appearance import surface, accessible_name
+    from ...ui.appearance.surfaces import surface
+    from commonUtils.ui.native.appearance import accessible_name
     from ...reading.speech_overlay import SpeechOverlay
 
     return SpeechPresentation(

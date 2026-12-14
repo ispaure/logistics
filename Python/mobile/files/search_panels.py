@@ -344,7 +344,7 @@ class DocumentSearchView:
             self.publish(hits, (), finished=False)
 
     def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
-        from ..ui.appearance import list_button
+        from ..ui.appearance.controls import list_button
         from .browser.presentation import entry_icon, wrapped_filename
         from ..documents.completion import reference_target
         from .item_commands import native_menu, reference_actions
@@ -424,7 +424,7 @@ class DocumentSearchView:
 
 def row_actions_button(label):
     """The file list's accent ⋯ row accessory, rather than a circled overflow icon."""
-    from ..ui.appearance import surface
+    from ..ui.appearance.surfaces import surface
     from ..ui.control_icons import apply_icon
     button = surface(toga.Button(), radius=0, background='transparent', foreground='accent',
                      outlined=False, eink_outlined=False)

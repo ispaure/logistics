@@ -22,7 +22,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.notes_library.mobile.library_sessions import open_vault
-from mobile.ui import appearance
+from mobile.ui.appearance import surfaces
 from .document_workspace_probe import DocumentWorkspaceProbe
 
 TEST_STAGE = TestStage.EXTENDED
@@ -90,7 +90,7 @@ class NotesFoldersProbe(DocumentWorkspaceProbe):
                 def publish(*children):
                     timings['publications'].append(len(children))
                     return add(*children)
-                painter = appearance._surface_painter
+                painter = surfaces._surface_painter
                 paint = painter.paint
                 def paint_surface(impl, style):
                     if painter.pending.get() is None:

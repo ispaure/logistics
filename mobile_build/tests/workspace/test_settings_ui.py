@@ -459,16 +459,16 @@ class SettingsUITests(unittest.TestCase):
 
     def test_wide_menu_opens_app_and_defers_other_pages(self):
         from collections import Counter
-        from mobile.ui import appearance
+        from mobile.ui.appearance import surfaces
         app = self.make_app()
         paints = Counter()
-        original = appearance._surface_painter.paint
+        original = surfaces._surface_painter.paint
         def paint(impl, style):
-            if appearance._surface_painter.pending.get() is None:
+            if surfaces._surface_painter.pending.get() is None:
                 paints[impl] += 1
             return original(impl, style)
         with patch.object(app.adaptive, 'content_width', return_value=900), \
-                patch.object(appearance._surface_painter, 'paint', side_effect=paint):
+                patch.object(surfaces._surface_painter, 'paint', side_effect=paint):
             app.show_settings(present=False)
         nav = app.settings_navigation
         self.assertEqual(set(nav.sections.built), {'App'})

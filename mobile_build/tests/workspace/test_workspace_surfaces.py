@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
-from mobile.ui import appearance
+from mobile.ui.appearance import controls, surfaces
 
 
 class WorkspaceSurfacesTests(TestCase):
@@ -32,10 +32,10 @@ class WorkspaceSurfacesTests(TestCase):
                     UIEdgeInsets=lambda *values: values)
         with patch.dict('sys.modules', {'rubicon.objc': bridge}), patch(
                 'commonUtils.ui.native.icons.apple_symbols', return_value=object()), patch.object(
-                appearance, 'apple_color', return_value=MagicMock()):
+                surfaces, 'apple_color', return_value=MagicMock()):
             button_icons(button, [('storage_local', 'Local')])
             self.assertEqual(impl.native.contentEdgeInsets, (0, 12, 0, 32))
-            appearance.surface(button, background='transparent')
+            surfaces.surface(button, background='transparent')
             self.assertEqual(impl.native.contentEdgeInsets, (0, 12, 0, 32))
 
 
@@ -50,16 +50,16 @@ class WorkspaceSurfacesTests(TestCase):
         row = toga.Box()
         title, icon = toga.Button('Title'), toga.Button('Icon')
         row.add(title, icon)
-        appearance.selection_row(row, True, ((title, 'text'), (icon, 'folder_locked')))
-        with patch.object(appearance, 'eink_enabled', return_value=True), patch.object(
-                appearance._surface_painter, 'paint') as paint:
-            appearance.paint_surface(icon._impl, 0)
+        controls.selection_row(row, True, ((title, 'text'), (icon, 'folder_locked')))
+        with patch.object(surfaces, 'eink_enabled', return_value=True), patch.object(
+                surfaces._surface_painter, 'paint') as paint:
+            surfaces.paint_surface(icon._impl, 0)
             self.assertEqual(paint.call_args.args[1].foreground, 'text')
-        with patch.object(appearance, 'eink_enabled', return_value=False), patch.object(
-                appearance._surface_painter, 'paint') as paint:
-            appearance.paint_surface(icon._impl, 0)
+        with patch.object(surfaces, 'eink_enabled', return_value=False), patch.object(
+                surfaces._surface_painter, 'paint') as paint:
+            surfaces.paint_surface(icon._impl, 0)
             self.assertEqual(paint.call_args.args[1].foreground, 'folder_locked')
-        appearance.selection_row(row, False, ((title, 'text'), (icon, 'folder_locked')))
+        controls.selection_row(row, False, ((title, 'text'), (icon, 'folder_locked')))
         self.assertFalse(title._impl._surface_eink_selected)
         self.assertFalse(icon._impl._surface_eink_selected)
 
@@ -67,7 +67,7 @@ class WorkspaceSurfacesTests(TestCase):
         import toga
         from mobile.files.browser.presentation import entry_icon, highlight_entry
         glyph, photo = entry_icon(True), toga.ImageView()
-        title = appearance.surface(toga.Button('Folder'), foreground='text')
+        title = surfaces.surface(toga.Button('Folder'), foreground='text')
         card = toga.Box(children=[toga.Box(children=[glyph, photo]), title])
         highlight_entry(card, True)
         self.assertTrue(glyph._impl._surface_eink_selected)
@@ -83,7 +83,7 @@ class WorkspaceSurfacesTests(TestCase):
         from mobile.files.browser.presentation import entry_icon
         glyph = entry_icon(True)
         row.add(row.title_button, row.disclosure, glyph)
-        appearance.hierarchy_row_style(row, True)
+        controls.hierarchy_row_style(row, True)
         self.assertTrue(row._impl._surface_eink_selected)
         self.assertTrue(row.title_button._impl._surface_eink_selected)
         self.assertTrue(row.disclosure._impl._surface_eink_selected)

@@ -22,7 +22,7 @@ class SyncButton(toga.Button):
         super().__init__(on_press=app.show_transfers, style=Pack(width=48, height=BUTTON_HEIGHT, margin_left=8, font_size=16))
         self.renderer = IconRenderer({'transfers': IconSpec(*ICONS['transfers'])}, tint_android=tint_android)
         self.snapshot = None
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         surface(self, background='transparent', foreground='text', outlined=False, eink_outlined=False)
 
     def update(self, busy, percentage, complete, *, notified=False):

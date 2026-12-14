@@ -28,7 +28,7 @@ class ResetUI:
     def show_app_reset(self, widget=None, **kwargs):
         from .forms import (ConnectionSettingsPage, connection_field, connection_group,
                                      connection_heading, connection_note)
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         app = self.app
         ios = is_ios(app)
         self.reset_phrase = toga.TextInput(placeholder='ERASE', on_change=self.reset_phrase_changed, style=Pack(height=BUTTON_HEIGHT))

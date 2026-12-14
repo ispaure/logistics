@@ -67,7 +67,7 @@ class WorkspaceColumns:
         fill_bottom(self.sidebar_box, *master.view()._bottom_scrolls)
         self.sidebar_box.app, self.sidebar_box.window = self.app, self.app.main_window
         self.sidebar.content = self.sidebar_box._impl
-        from ...ui.appearance import apple_color
+        from ...ui.appearance.surfaces import apple_color
         self.sidebar.native.backgroundColor = apple_color('window')
         self.controller.view.backgroundColor = apple_color('window')
         # Replace the tab's controller before reparenting navigation. Modern
@@ -161,7 +161,7 @@ class WorkspaceColumns:
         if container.content is not None:
             container.content.interface.refresh()
         self.align_prompt()
-        from ...ui.appearance import reserve_navigation
+        from ...ui.appearance.navigation_clearance import reserve_navigation
         reserve_navigation(self.app, view=self.sidebar_box)
 
     def layout_root(self, container):

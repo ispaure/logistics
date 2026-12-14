@@ -16,7 +16,8 @@ from services.mobile_prompts import message as prompt_message
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
-from ..ui.appearance import surface, template_icon, accessible_name
+from ..ui.appearance.surfaces import surface, template_icon
+from commonUtils.ui.native.appearance import accessible_name
 from ..ui.bundled_icons import icon
 from ..files.browser_location import BrowserStatusLabel
 

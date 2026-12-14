@@ -36,7 +36,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
         def asynchronous_startup(app):
             # Exercise the native phased startup on the dummy backend. Reader
             # admission and the probe's own on_running/task contract stay real.
-            from mobile.ui.appearance import install_appearance
+            from mobile.ui.appearance.backend_install import install_appearance
             from mobile.app.startup import begin_startup
             install_appearance(app)
             app._startup_in_progress = app._async_startup = True

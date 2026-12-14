@@ -29,7 +29,7 @@ class ApplicationStartup:
             bind_ui_cycle_collection(self.loop)
         if toga.Command.ABOUT in self.commands:
             del self.commands[toga.Command.ABOUT]
-        from ..ui.appearance import install_appearance
+        from ..ui.appearance.backend_install import install_appearance
         install_appearance(self)
         self._startup_in_progress = True
         native = type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
@@ -160,7 +160,7 @@ class ApplicationStartup:
         install_clipboard(self)
         from ..ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        from ..ui.appearance import configure_android_eink
+        from ..ui.appearance.theme import configure_android_eink
         configure_android_eink(self)
         return models, workspace_root
 

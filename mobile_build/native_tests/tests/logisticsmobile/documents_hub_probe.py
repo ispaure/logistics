@@ -535,7 +535,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         badge._impl.set_color(badge.style.color)
         native = badge._impl.native
         if self.routes.apple:
-            from mobile.ui.appearance import apple_color
+            from mobile.ui.appearance.surfaces import apple_color
             actual = native.textColor.resolvedColorWithTraitCollection(native.traitCollection)
             expected = apple_color('reading_active').resolvedColorWithTraitCollection(native.traitCollection)
             assert actual.isEqual(expected)

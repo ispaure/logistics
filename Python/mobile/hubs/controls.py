@@ -18,7 +18,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from ..ui.appearance import surface, template_icon
+from ..ui.appearance.surfaces import surface, template_icon
 from ..ui.bundled_icons import icon
 from services.documents import status_text
 
@@ -30,7 +30,7 @@ SHOW_SOURCE_TEXT = True
 def source_caption(kinds, *, row=None, text=None):
     """Use the reader's colored storage symbols beside a short subtitle."""
     from toga.style.pack import CENTER
-    from ..ui.appearance import accessible_name
+    from commonUtils.ui.native.appearance import accessible_name
 
     if row is None:
         row = toga.Box(style=Pack(direction=ROW, align_items=CENTER, margin=(0, 4, 6, 8)))

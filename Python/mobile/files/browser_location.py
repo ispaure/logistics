@@ -16,7 +16,8 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from commonUtils.ui.native.panning_title import PanningTitleLabel
 
-from ..ui.appearance import accessible_name, surface, template_icon
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import surface, template_icon
 from ..ui.control_icons import apply_icon
 from ..ui.bundled_icons import icon
 

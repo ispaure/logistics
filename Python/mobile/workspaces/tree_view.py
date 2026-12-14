@@ -17,7 +17,8 @@ from dataclasses import dataclass
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from ..ui.appearance import accessible_name, list_button, selection_row
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.controls import list_button, selection_row
 from ..ui.control_icons import icon_button
 from .folder_choices import folder_row_presentation, folder_tree
 from .style import (

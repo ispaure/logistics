@@ -18,7 +18,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from ..ui.appearance import list_button
+from ..ui.appearance.controls import list_button
 from ..ui.control_icons import apply_icon, icon_button, button_icons
 from .documents_hub import DocumentsHub
 from .home import HomeScreen, _home_state

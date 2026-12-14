@@ -15,7 +15,9 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from .forms import SettingsLabel
-from ..ui.appearance import accessible_name, surface, refresh_appearance
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import surface
+from ..ui.appearance.theme import refresh_appearance
 from ..ui.palette import DEFAULT_ACCENT, accent_colors, set_accent
 from ..reading.reader_progress import style_slider
 

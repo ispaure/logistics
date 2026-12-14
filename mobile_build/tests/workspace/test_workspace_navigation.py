@@ -147,7 +147,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         frame.header, frame.menu, frame.compact_toolbar = object(), NS(), None
         frame.view = lambda: NS(children=[], _native_reader_buttons=lambda: [])
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=Mock(), SEL=lambda name: name)}), \
-                patch('mobile.ui.appearance.accessible_name') as label, \
+                patch('commonUtils.ui.native.appearance.accessible_name') as label, \
                 patch('mobile.documents.workspace_frame.mount_native_menu') as mount:
             for opened in (False, True, False):
                 frame.navigation.menu_open['documents'] = opened

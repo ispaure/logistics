@@ -18,7 +18,7 @@ from pathlib import Path
 import traceback
 
 from mobile.app.application import LogisticsMobile
-from mobile.ui.appearance import configure_android_eink
+from mobile.ui.appearance.theme import configure_android_eink
 from .fixtures import capture_window
 
 

@@ -21,7 +21,8 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from commonUtils.ui.native.presentation import allow_label_to_shrink
 
-from ..ui.appearance import accessible_name, batch_surfaces, surface
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import batch_surfaces, surface
 from .browser.file_browser import FileBrowser
 from .browser_location import browser_command
 from ..ui.control_icons import apply_icon, icon_button

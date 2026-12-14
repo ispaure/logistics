@@ -180,7 +180,7 @@ def _pdf_tools(self, view):
             and self.session.id in self.workspace.sessions and self.manager.active is self)
     from features.pdf.mobile.canvas import PDFTools
     from features.pdf.mobile.contents import PDFContents
-    from ...ui.appearance import hierarchy_row_style
+    from ...ui.appearance.controls import hierarchy_row_style
     view.pdf_contents = PDFContents(reader.pdf, on_page=self.move_private_page,
         alive=lambda: self.active_host and self.crypt_reader is reader
             and self.session.id in self.workspace.sessions and self.manager.active is self,
@@ -427,7 +427,7 @@ def prepare_epub_page(host, controller, view, content):
             view.page_footer.screen_pages_unavailable = True
     chapters = getattr(view.provider_epub_view, 'chapters', None)
     if chapters is not None:
-        from ...ui.appearance import hierarchy_row_style
+        from ...ui.appearance.controls import hierarchy_row_style
         chapters.row_style, chapters.current = hierarchy_row_style, index
         chapters.render()
     view.provider_epub_view.page_motion_enabled = lambda: host.preferences.values.get('android_eink') != 'true'

@@ -173,7 +173,7 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
             raise ValueError('synthetic startup failure')
         app = SimpleNamespace(_impl=object(), commands={}, _startup_steps=steps,
                               active_host=True, memory_pressure=Mock(), checkpoint=Mock())
-        with patch('mobile.ui.appearance.install_appearance'):
+        with patch('mobile.ui.appearance.backend_install.install_appearance'):
             with self.assertRaisesRegex(ValueError, 'synthetic startup failure'):
                 LogisticsMobile.startup(app)
         app.memory_pressure.dispose.assert_called_once_with()

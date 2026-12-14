@@ -18,7 +18,9 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from ..ui.appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import batch_surfaces, surface
+from ..ui.appearance.controls import list_button, selection_row
 from ..ui.control_icons import button_icons, icon_button
 from .controls import (
     DocumentCardMedia, PanelGrid, document_group, document_list,

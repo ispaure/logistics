@@ -237,7 +237,7 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
 
     def native_configuration_changed(self):
         if self.active_host:
-            from ..ui.appearance import native_theme_configuration
+            from ..ui.appearance.theme import native_theme_configuration
             configuration = native_theme_configuration(self)
             # Android sends this callback for rotation as well as theme changes.
             # Layout has its own native notifications; avoid repainting every

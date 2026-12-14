@@ -54,7 +54,7 @@ def _system_dark(app):
         traits = getattr(native, 'traitCollection', None)
         return getattr(traits, 'userInterfaceStyle', None) == 2
     if backend.startswith('toga_android.'):
-        from ..ui.appearance import native_theme_configuration
+        from ..ui.appearance.theme import native_theme_configuration
         return native_theme_configuration(app) == 0x20
     return False
 

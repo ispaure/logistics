@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from mobile.ui import appearance
+from mobile.ui.appearance import surfaces
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile_build.tests.support import notes as fixtures
 
@@ -59,7 +59,7 @@ class FolderRenderingTests(unittest.TestCase):
     def test_new_folder_controls_paint_only_their_final_surface_style(self):
         async def exercise():
             owner = await self.library()
-            painter = appearance._surface_painter
+            painter = surfaces._surface_painter
             paint = painter.paint
             painted = []
             def record(impl, style):

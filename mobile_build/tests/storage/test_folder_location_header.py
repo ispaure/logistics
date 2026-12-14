@@ -180,7 +180,7 @@ class FolderLocationTests(unittest.TestCase):
                 with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                         patch('mobile.files.folder_title.mount_actions'), \
                         patch('mobile.documents.location.bind_apple_hold') as hold, \
-                        patch('mobile.ui.appearance.apple_color'), \
+                        patch('mobile.ui.appearance.surfaces.apple_color'), \
                         patch('mobile.ui.bundled_icons.icon'):
                     mount(header, controller, 'Secret')
                     mount(header, controller, 'Secret')

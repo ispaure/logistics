@@ -162,7 +162,7 @@ def install_android_navigation_appearance(host):
         if adapter.mode != previous:
             sync_android_destination_visibility(host)
             compact_chrome()
-            from ..ui.appearance import refresh_android_navigation
+            from ..ui.appearance.theme import refresh_android_navigation
             refresh_android_navigation(host)
 
     adapter.set_mode = set_mode

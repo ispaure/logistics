@@ -90,7 +90,7 @@ def storage_title_height(text):
 def storage_title(title, text, kinds, width, *, leading=False, bold=False, title_size=17):
     """Use the same title and subtitle proportions for folders and documents."""
     from rubicon.objc import ObjCClass, CGRect
-    from ..ui.appearance import apple_color
+    from ..ui.appearance.surfaces import apple_color
     from ..ui.bundled_icons import icon
     from commonUtils.ui.readers.layout import READER_LAYOUT
     subtitle_size = READER_LAYOUT.caption_size

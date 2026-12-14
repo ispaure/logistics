@@ -114,7 +114,7 @@ class WorkspaceColumnsTests(TestCase):
         columns.closed = False
         columns.master = NS()
         columns.app, columns.sidebar_box = Mock(), Mock()
-        with patch('mobile.ui.appearance.reserve_navigation') as reserve, \
+        with patch('mobile.ui.appearance.navigation_clearance.reserve_navigation') as reserve, \
                 patch('mobile.app.destination_header.compact_content_top') as project_header, \
                 patch('mobile.workspaces.folder_actions.reflow_folder_notice') as notice:
             columns.layout_sidebar(container)
@@ -208,7 +208,7 @@ class WorkspaceColumnsTests(TestCase):
                 patch('mobile.ui.fold_layout.has_fold', return_value=True), \
                 patch('ctypes.CDLL') as library, \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
-                patch('mobile.ui.appearance.reserve_navigation'), \
+                patch('mobile.ui.appearance.navigation_clearance.reserve_navigation'), \
                 patch('mobile.workspaces.folder_actions.reflow_folder_notice'), \
                 patch('mobile.platform.ios.system_occlusions.reserve_bar_clearance'), \
                 patch('mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:

@@ -94,7 +94,7 @@ async def exercise_folder_pop_preview(app, *, scroll_position=120):
     if get_os() is not OS.IOS:
         return {}
     from commonUtils.ui.native.keyboard import native_value
-    from mobile.ui.appearance import apple_color
+    from mobile.ui.appearance.surfaces import apple_color
     from services.documents.locations import collection_path
 
     def matches_canvas(view):

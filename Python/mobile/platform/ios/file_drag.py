@@ -14,7 +14,7 @@ from rubicon.objc import CGPoint, CGRect, CGSize, ObjCClass, ObjCProtocol, SEL, 
 
 from commonUtils.ui.native.keyboard import native_value
 
-from ...ui.appearance import apple_color
+from ...ui.appearance.surfaces import apple_color
 from ...ui.metrics import CONTROL_TEXT, DESTINATION_GAP, DESTINATION_PADDING
 
 TILE_MENU_DELAY = .28

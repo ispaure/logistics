@@ -19,7 +19,7 @@ def content_control(button, *, glass=False):
     """Restore inline UIKit glass when a reader leaves the navigation bar."""
     if not type(button._impl).__module__.startswith('toga_iOS.'):
         return
-    from ...ui.appearance import paint_surface
+    from ...ui.appearance.surfaces import paint_surface
     button._impl._native_bar_control = False
     if glass or getattr(button, 'control_icon', None) in {'close', 'more', 'overflow'}:
         button._impl._native_glass_control = True
@@ -28,7 +28,7 @@ def content_control(button, *, glass=False):
 
 def bar_control(button):
     """Use UIKit's bar background, retaining the live button and its menu."""
-    from ...ui.appearance import paint_surface
+    from ...ui.appearance.surfaces import paint_surface
     button._impl._native_bar_control = True
     paint_surface(button._impl, 0)
     return button._impl.native
@@ -50,7 +50,7 @@ from .toolbar import action_groups
 
 def reader_title(text, width, actions):
     from commonUtils.ui.native.bars import apple_bar_title
-    from ...ui.appearance import apple_color
+    from ...ui.appearance.surfaces import apple_color
     return apple_bar_title(text, width, actions, color=apple_color('text'))
 
 

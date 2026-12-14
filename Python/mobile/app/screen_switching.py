@@ -187,7 +187,7 @@ class ScreenSwitching:
 
     def refresh_native_theme(self):
         from ..files.browser_preview import refresh_notebook_thumbnails
-        from ..ui.appearance import native_theme_configuration, refresh_appearance
+        from ..ui.appearance.theme import native_theme_configuration, refresh_appearance
         refresh_appearance(self)
         refresh_notebook_thumbnails(self)
         enabled = self.preferences.values.get('android_eink') != 'true'
@@ -316,7 +316,7 @@ class ScreenSwitching:
     def show_settings(self, widget=None, *, present=True, rebuild=False, preserve_category=False, **kwargs):
         from ..settings.categories import settings_sections
         from ..settings.navigation import SettingsNavigation
-        from ..ui.appearance import batch_surfaces
+        from ..ui.appearance.surfaces import batch_surfaces
         revision = self.original_window().preferences.values
         rebuild = rebuild or getattr(self, '_settings_preferences', None) is not revision
         # Native controls receive several default/intermediate styles while

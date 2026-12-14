@@ -84,7 +84,7 @@ class WorkspaceFrame:
             # Reader projection owns Close and Browse as one leading group.
             # Assigning a standalone leftBarButtonItem here removes Close;
             # its unchanged projection cache cannot then restore it.
-            from ..ui.appearance import accessible_name
+            from commonUtils.ui.native.appearance import accessible_name
             accessible_name(self.menu, 'Close file browser' if
                 self.navigation.menu_open[self.destination] else 'Browse files')
             return
@@ -229,7 +229,7 @@ class WorkspaceFrame:
         if (type(self.row._impl).__module__.startswith('toga_android.')
                 and self.navigation.app.preferences.values.get('android_eink') == 'true'):
             if not hasattr(self, 'drawer_separator'):
-                from ..ui.appearance import surface
+                from ..ui.appearance.surfaces import surface
                 self.drawer_separator = surface(toga.Box(style=Pack(width=1)), radius=0,
                     background='transparent', outlined=False, eink_outlined=True)
             self.row.insert(1, self.drawer_separator)

@@ -295,7 +295,7 @@ class ReaderChrome:
             await self.open_reader_destination(entry.index)
         def activate(entry):
             return self.loop.create_task(choose(entry))
-        from ..ui.appearance import hierarchy_row_style
+        from ..ui.appearance.controls import hierarchy_row_style
         self.chapter_tree = ChapterList(entries, activate, row_style=hierarchy_row_style,
                                        current=self.book_record['position'])
         self.chapter_rows.clear()

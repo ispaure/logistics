@@ -21,7 +21,9 @@ from commonUtils.runtime.operations import check_cancelled, OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel, fit_text
 from commonUtils.ui.native.adaptive import allocated_width
 from services.folders.labels import encrypted_copy_label
-from ..ui.appearance import accessible_name, action_button, list_button, surface
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.controls import action_button, list_button
+from ..ui.appearance.surfaces import surface
 from ..ui.control_icons import button_icons
 from ..files.browser.presentation import middle_filename
 

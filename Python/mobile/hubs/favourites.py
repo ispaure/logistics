@@ -307,7 +307,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
                              style=Pack(height=BUTTON_HEIGHT, flex=1))
         controls = [opener]
         if row_font is not None:
-            from ..ui.appearance import list_button
+            from ..ui.appearance.controls import list_button
             from ..files.browser.presentation import middle_filename
             opener.style.font_size = row_font
             middle_filename(list_button(opener))

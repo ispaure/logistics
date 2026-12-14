@@ -22,7 +22,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
-from mobile.ui import appearance
+from mobile.ui.appearance import backend_install, controls, theme
 from mobile.ui.control_icons import button_icons, icon_button
 from mobile.hubs.screens import HubUI
 from mobile.ui.palette import set_eink_enabled
@@ -32,7 +32,7 @@ from .fixtures import capture_window
 
 class MobileSpacingProbe(toga.App):
     def startup(self):
-        appearance.install_appearance(self)
+        backend_install.install_appearance(self)
         self.buttons = []
         self.content = toga.Box(style=Pack(direction=COLUMN, margin=16))
         facade = NS(workspace=NS(sessions={}), recent_opener=lambda session: lambda widget: None,
@@ -46,7 +46,7 @@ class MobileSpacingProbe(toga.App):
                            ('Documents open', HubUI.session_panel(facade, session, summary=summary, close=True))):
             self.content.add(toga.Label(label, style=Pack(margin_top=12)), row)
             self.buttons.append(row.children[0].children[0])
-        settings = appearance.list_button(toga.Button('Connection and storage settings', style=Pack(height=52)))
+        settings = controls.list_button(toga.Button('Connection and storage settings', style=Pack(height=52)))
         button_icons(settings, [('preferences', 'Preferences')])
         disclosure(settings)
         self.buttons.append(settings)
@@ -114,7 +114,7 @@ class MobileSpacingProbe(toga.App):
                         set_eink_enabled(mode == 'contrast')
                     else:
                         self.main_window._impl.native.overrideUserInterfaceStyle = 2 if mode == 'dark' else 1
-                    appearance.refresh_appearance(self)
+                    theme.refresh_appearance(self)
                     await asyncio.sleep(.5)
                     geometry = self.geometry()
                     if baseline is None:

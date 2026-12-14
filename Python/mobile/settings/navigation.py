@@ -76,7 +76,8 @@ class SettingsNavigation(toga.Box):
     def __init__(self, app, sections):
         super().__init__(style=Pack(direction=COLUMN, flex=1))
         self.owner = app
-        from ..ui.appearance import surface, list_button
+        from ..ui.appearance.surfaces import surface
+        from ..ui.appearance.controls import list_button
         def build(value):
             section = value() if callable(value) else value
             surface(section, radius=0, background='settings_background', outlined=False, eink_outlined=False)
@@ -223,7 +224,7 @@ class SettingsNavigation(toga.Box):
             restore()
 
     def update_selection(self, *, show_detail=False):
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         status = self.owner.settings_status
         if show_detail:
             section = self.sections[self.selected]

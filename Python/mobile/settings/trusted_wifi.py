@@ -16,7 +16,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from ..ui.appearance import surface
+from ..ui.appearance.surfaces import surface
 from ..ui.control_icons import apply_icon
 from .forms import SettingsLabel, switch_row, fit_section, settings_presentation, page_button
 from ..privacy.trusted_wifi import read_ssid, request_access, access_state, network_names

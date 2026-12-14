@@ -13,7 +13,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from .forms import page, SettingsLabel
-from ..ui.appearance import accessible_name
+from commonUtils.ui.native.appearance import accessible_name
 
 
 def application(app):

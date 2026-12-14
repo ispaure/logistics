@@ -64,7 +64,7 @@ def bar_item(button, *, prominent=False, symbol=None):
     title = getattr(button, 'accessible_name', None) or native.accessibilityLabel or button.text or ''
     item.accessibilityLabel = str(title)
     icon = getattr(button, 'control_icon', None)
-    from ...ui.appearance import apple_color
+    from ...ui.appearance.surfaces import apple_color
     accent = prominent or getattr(button, 'action_role', None) == 'primary'
     tint = 'text' if icon in {'more', 'overflow'} else 'accent' if accent else None
     item.tintColor = apple_color(tint) if tint is not None else None

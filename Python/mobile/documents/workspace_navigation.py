@@ -20,7 +20,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from ..ui.appearance import list_button
+from ..ui.appearance.controls import list_button
 from .layout.adaptive_workspace import AdaptiveWorkspace
 from ..files.drawer import FileDrawer, detach
 from ..ui.fold_layout import Division
@@ -417,7 +417,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         self.update_destination_bar(destination or self.app.native_host.state.destination)
         if hasattr(self.app, 'home_sections'):
             self.app.reflow_home()
-        from ..ui.appearance import reserve_navigation
+        from ..ui.appearance.navigation_clearance import reserve_navigation
         reserve_navigation(self.app)
         from ..workspaces.transfer_status import refresh as refresh_sync_status
         refresh_sync_status(self.app, destination)

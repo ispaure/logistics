@@ -98,7 +98,7 @@ class StorageUI:
 
     def _storage_button(self, title, callback, *, primary=False, destructive=False):
         from .forms import OPTION_FONT_SIZE
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         button = toga.Button(title, on_press=callback,
                              style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE, margin_bottom=8))
         if destructive:
@@ -115,7 +115,7 @@ class StorageUI:
     def _storage_disclosure(self, title, children):
         from commonUtils.ui.native.forms import collapsible
         from .forms import fit_section, OPTION_FONT_SIZE
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         def changed(box):
             section = box
             while isinstance(section.parent, toga.Box):
@@ -128,7 +128,7 @@ class StorageUI:
 
     def _show_storage_page(self, box, title, route, *, footer=None):
         from .forms import fit_section
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         from ..ui.layout_participants import participants, reflow_settings_section
         surface(box, radius=0, background='settings_background')
         self.collection_storage_page = box
@@ -175,7 +175,7 @@ class StorageUI:
                            route='collection-storage-progress', title='File storage progress')
             return
         from .forms import OPTION_FONT_SIZE, group_rows
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         self._collection_target_box = None
         raw_drives = android_drives(self)
         # Paths belong in details, not in the location picker. Keep duplicate

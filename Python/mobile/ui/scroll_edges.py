@@ -69,7 +69,7 @@ def reserve_container(container):
     for view in (root, *root.children):
         refresh_scroll_panel(view)
         if getattr(view, '_bottom_scrolls', ()) and view.app is not None:
-            from .appearance import reserve_navigation
+            from .appearance.navigation_clearance import reserve_navigation
             reserve_navigation(view.app, view=view)
 
 

@@ -40,7 +40,7 @@ async def evaluate(view, script):
 
 class MarkdownFontProbe(toga.App):
     def startup(self):
-        from mobile.ui.appearance import install_appearance
+        from mobile.ui.appearance.backend_install import install_appearance
         install_appearance(self)
         self.label = toga.Label(SAMPLE)
         self.web = toga.WebView(style=Pack(flex=1))

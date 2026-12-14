@@ -287,7 +287,7 @@ class ReaderNavigationTests(unittest.TestCase):
         reduced = Mock(return_value=False)
         with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                 patch('ctypes.CDLL', return_value=NS(UIAccessibilityIsReduceMotionEnabled=reduced)), \
-                patch('mobile.ui.appearance.apple_color', return_value=Mock()):
+                patch('mobile.ui.appearance.surfaces.apple_color', return_value=Mock()):
             begin_page_slide(content, 1, {})
         window.drawViewHierarchyInRect.assert_called_once()
         self.assertIs(impl._ios_page_slide.snapshot, picture)

@@ -42,7 +42,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_confirmation_commands_use_accent_and_delete_keeps_danger(self):
         import toga
-        from mobile.ui.appearance import action_button
+        from mobile.ui.appearance.controls import action_button
         primary = action_button(toga.Button('Move here'))
         delete = action_button(toga.Button('Delete'), destructive=True)
         self.assertEqual(primary._impl._surface_roles[1], 'accent')
@@ -74,13 +74,13 @@ class AppearanceTests(unittest.TestCase):
         from types import SimpleNamespace as NS
         from unittest.mock import patch
         import toga
-        from mobile.ui.appearance import paint_accent_control
+        from mobile.ui.appearance.surfaces import paint_accent_control
         class Impl:
             __module__ = 'toga_iOS.widgets.switch'
         impl = Impl()
         impl.interface = toga.Switch('Accent')
         impl.native, impl.native_switch = NS(), NS()
-        with patch('mobile.ui.appearance.apple_color', return_value='chosen'):
+        with patch('mobile.ui.appearance.surfaces.apple_color', return_value='chosen'):
             paint_accent_control(impl)
         self.assertEqual(impl.native_switch.onTintColor, 'chosen')
         self.assertFalse(hasattr(impl.native, 'onTintColor'))
@@ -155,7 +155,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.ui.appearance import paint_surface
+        from mobile.ui.appearance.surfaces import paint_surface
         from mobile.files.browser_location import browser_command
         from mobile.ui.palette import EINK, set_eink_enabled
 
@@ -197,7 +197,8 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.ui.appearance import outline_command, paint_surface
+        from mobile.ui.appearance.controls import outline_command
+        from mobile.ui.appearance.surfaces import paint_surface
         from commonUtils.ui.native.appearance import clear_surface_caches
         from mobile.ui.palette import EINK, set_eink_enabled
 
@@ -260,32 +261,32 @@ class AppearanceTests(unittest.TestCase):
     def test_eink_surface_defaults_keep_passive_surfaces_and_list_rows_flat(self):
         import toga
         from unittest.mock import patch
-        from mobile.ui import appearance
+        from mobile.ui.appearance import surfaces
 
         label, wrapper, button = toga.Label('Status'), toga.Box(), toga.Button('Open')
-        with patch.object(appearance._surface_painter, 'paint') as painter:
+        with patch.object(surfaces._surface_painter, 'paint') as painter:
             for widget, has_outline in ((label, False), (wrapper, False), (button, True)):
                 with self.subTest(widget=type(widget).__name__):
-                    appearance.surface(widget)
+                    surfaces.surface(widget)
                     style = painter.call_args.args[1]
                     self.assertFalse(style.outlined)
                     self.assertEqual(style.high_contrast_outlined, has_outline)
 
             button._impl._list_row = True
-            appearance.paint_surface(button._impl, 12)
+            surfaces.paint_surface(button._impl, 12)
             self.assertFalse(painter.call_args.args[1].high_contrast_outlined)
 
-            appearance.surface(button, outlined=True)
+            surfaces.surface(button, outlined=True)
             style = painter.call_args.args[1]
             self.assertTrue(style.outlined)
             self.assertTrue(style.high_contrast_outlined)
 
-            appearance.surface(button, outlined=True, eink_outlined=False)
+            surfaces.surface(button, outlined=True, eink_outlined=False)
             style = painter.call_args.args[1]
             self.assertTrue(style.outlined)
             self.assertFalse(style.high_contrast_outlined)
 
-            appearance.surface(wrapper, eink_outlined=True)
+            surfaces.surface(wrapper, eink_outlined=True)
             style = painter.call_args.args[1]
             self.assertFalse(style.outlined)
             self.assertTrue(style.high_contrast_outlined)
@@ -294,7 +295,7 @@ class AppearanceTests(unittest.TestCase):
         import toga
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, call, patch
-        from mobile.ui.appearance import paint_accent_control
+        from mobile.ui.appearance.surfaces import paint_accent_control
         from mobile.ui.palette import set_eink_enabled
 
         class Impl:
@@ -340,7 +341,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, patch
-        from mobile.ui.appearance import show_android_dialog
+        from mobile.ui.appearance.backend_install import show_android_dialog
         events = []
         window = NS(addFlags=lambda value: events.append(('flags', value)),
                     setDimAmount=lambda value: events.append(('dim', value)))
@@ -378,7 +379,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock, patch
-        from mobile.ui.appearance import paint_surface
+        from mobile.ui.appearance.surfaces import paint_surface
 
         class Impl:
             __module__ = 'toga_iOS.widgets.button'
@@ -392,7 +393,7 @@ class AppearanceTests(unittest.TestCase):
         impl.native = NS(layer=NS(), traitCollection=object())
         impl._surface_roles = ('transparent', None, False)
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=factory)}), patch.dict(
-                'mobile.ui.appearance._apple_palette.colors', border=border):
+                'mobile.ui.appearance.surfaces._apple_palette.colors', border=border):
             paint_surface(impl, 0)
         factory.assert_called_once_with('UIColor')
         self.assertIs(impl.native.backgroundColor, clear)
@@ -403,7 +404,7 @@ class AppearanceTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
-        from mobile.ui.appearance import paint_surface
+        from mobile.ui.appearance.surfaces import paint_surface
         from mobile.ui.palette import set_eink_enabled
         class Impl:
             __module__ = 'toga_android.widgets.button'
@@ -435,7 +436,7 @@ class AppearanceTests(unittest.TestCase):
     def test_reader_footer_reserves_floating_tab_bar_without_accumulating_padding(self):
         from types import SimpleNamespace as NS
         from toga.style import Pack
-        from mobile.ui.appearance import reserve_navigation
+        from mobile.ui.appearance.navigation_clearance import reserve_navigation
         def rect(y, height, width=400):
             return NS(origin=NS(y=y), size=NS(height=height, width=width))
         native = NS(bounds=rect(0, 800), convertRect=lambda *a, **kw: rect(0, 800))
@@ -534,7 +535,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_user_picker_selection_closes_field_before_dispatching_change(self):
         from types import SimpleNamespace
-        from mobile.ui.appearance import commit_apple_selection
+        from mobile.ui.appearance.backend_install import commit_apple_selection
         calls = []
         native = SimpleNamespace(text='Old choice',
                                  resignFirstResponder=lambda: calls.append('dismiss'))
@@ -554,7 +555,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_apple_picker_reloads_native_rows_before_selecting_replaced_items(self):
         from types import SimpleNamespace
-        from mobile.ui.appearance import select_apple_item
+        from mobile.ui.appearance.backend_install import select_apple_item
         calls = []
         class Picker:
             count = 1

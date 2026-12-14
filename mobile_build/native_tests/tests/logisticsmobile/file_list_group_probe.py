@@ -21,7 +21,9 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
-from mobile.ui.appearance import install_appearance, refresh_appearance, surface
+from mobile.ui.appearance.backend_install import install_appearance
+from mobile.ui.appearance.theme import refresh_appearance
+from mobile.ui.appearance.surfaces import surface
 from mobile.ui.palette import set_eink_enabled
 from mobile.files.recycled_list import RecycledFileList, file_list_icon
 from .fixtures import capture_window

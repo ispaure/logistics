@@ -154,7 +154,7 @@ class FolderHubDesignProbe(LogisticsMobile):
                 await capture_window(self, output / filename)
             self.change_folder_source('rclone')
             if backend.startswith('toga_android.'):
-                from mobile.ui.appearance import configure_android_eink
+                from mobile.ui.appearance.theme import configure_android_eink
                 self.preferences.values['android_eink'] = 'true'
                 configure_android_eink(self)
                 self.refresh_native_theme()

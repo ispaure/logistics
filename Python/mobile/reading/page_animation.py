@@ -85,7 +85,7 @@ def begin_page_slide(content, direction, preferences):
         canvases = list(image_canvases(content))
         renderer = ObjCClass('UIGraphicsImageRenderer').alloc().initWithSize(rect.size)
         def draw(context):
-            from ..ui.appearance import apple_color
+            from ..ui.appearance.surfaces import apple_color
             apple_color('window').setFill()
             ObjCClass('UIBezierPath').bezierPathWithRect(CGRect((0, 0), (width, height))).fill()
             if len(canvases) == 1:

@@ -14,7 +14,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from ..ui.control_icons import icon_button, apply_icon
-from ..ui.appearance import accessible_name
+from commonUtils.ui.native.appearance import accessible_name
 from commonUtils.ui.readers.layout import READER_LAYOUT
 
 PAGE_BUTTON_ICON_SIZE = 18
@@ -59,7 +59,7 @@ def comic_pages(selector, back):
 
 def file_navigation_button(name, label, *, on_press=None):
     """A full-size file target; previous and next share one glass capsule."""
-    from ..ui.appearance import surface
+    from ..ui.appearance.surfaces import surface
     button = icon_button(name, label, on_press=on_press, enabled=False)
     button._toolbar_group = 'file-navigation'
     return surface(button, radius=0, background='transparent', foreground='text',
@@ -254,7 +254,7 @@ class PageFooter:
         if not vertical and type(self.badge._impl).__module__.startswith('toga_iOS.'):
             self.badge.style.margin_top = -4
             self.badge._impl.native.userInteractionEnabled = False
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         surface(self.spacer, background='transparent', foreground='text' if vertical else 'muted',
                 eink_outlined=False)
         if vertical:
@@ -371,7 +371,7 @@ class PageFooter:
             self.slider._reading_reverse_fill = self.rtl
             from .reader_progress import style_slider
             style_slider(self.slider)
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         for button, icon, label in ((self.previous, 'forward' if self.rtl else 'back', 'Previous page'),
                                     (self.following, 'back' if self.rtl else 'forward', 'Next page')):
             apply_icon(button, icon, label, size=PAGE_BUTTON_ICON_SIZE)

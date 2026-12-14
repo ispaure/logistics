@@ -1,7 +1,7 @@
 # Mobile accent controls
 
 **Settings → Appearance → Accent color** uses `mobile/settings/appearance.py`
-and `mobile/ui/appearance.py`. Drag previews; release saves. Keyboard/accessibility
+and `mobile/ui/appearance/theme.py:refresh_appearance`. Drag previews; release saves. Keyboard/accessibility
 changes save immediately. Failure restores the previous choice. Reset restores
 blue. Semantic colors, high contrast and E Ink use their own palette.
 

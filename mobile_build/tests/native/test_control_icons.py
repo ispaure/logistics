@@ -24,7 +24,7 @@ class ControlIconTests(unittest.TestCase):
     def test_overflow_stays_neutral_when_browser_restyles_commands(self):
         from mobile.ui.control_icons import icon_button
         from mobile.files.browser_location import browser_command
-        from mobile.ui.appearance import surface
+        from mobile.ui.appearance.surfaces import surface
         for name in ('more', 'overflow'):
             button = icon_button(name, 'Actions')
             browser_command(button)

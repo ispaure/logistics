@@ -13,7 +13,8 @@ from functools import lru_cache
 import weakref
 import toga
 from commonUtils.ui.native.recycled_list import RecycledList, ListAppearance, thumbnail_image
-from ..ui.appearance import apple_color, android_palette, eink_enabled
+from ..ui.appearance.surfaces import apple_color
+from ..ui.palette import android_palette, eink_enabled
 from ..ui.bundled_icons import icon
 from ..ui.metrics import TOUCH_TARGET, BODY_TEXT, CAPTION_TEXT, WRAPPED_FILENAME_ROW_HEIGHT
 

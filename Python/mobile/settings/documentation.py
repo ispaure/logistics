@@ -19,7 +19,8 @@ from commonUtils.formats.markdown.image_sources import local_image_source
 from ..ui.markdown_preview import markdown_preview
 from features.books.mobile.markdown_speech import MarkdownSpeech
 from ..files.browser.presentation import entry_icon, middle_filename
-from ..ui.appearance import accessible_name, hierarchy_row_style
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.controls import hierarchy_row_style
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack

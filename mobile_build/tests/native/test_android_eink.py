@@ -22,7 +22,7 @@ from unittest.mock import patch, Mock
 
 from mobile.ui import palette
 from mobile.app.preferences import Preferences
-from mobile.ui.appearance import configure_android_eink
+from mobile.ui.appearance.theme import configure_android_eink
 from commonUtils.ui.appearance.colors import contrast_ratio
 from mobile.app.application import LogisticsMobile
 
@@ -39,7 +39,7 @@ class AndroidEInkTests(unittest.TestCase):
         app = SimpleNamespace(_impl=android, active_host=True,
             preferences=SimpleNamespace(values={}), text_views={'draft': SimpleNamespace(editor=editor)})
         app.refresh_native_theme = lambda: LogisticsMobile.refresh_native_theme(app)
-        with patch('mobile.ui.appearance.refresh_appearance') as repaint:
+        with patch('mobile.ui.appearance.theme.refresh_appearance') as repaint:
             app.refresh_native_theme()
             repaint.reset_mock()
             editor.changed.reset_mock()
@@ -121,7 +121,7 @@ class AndroidEInkTests(unittest.TestCase):
             app.show_settings()
             self.assertFalse(hasattr(app, 'android_eink_choice'))
             switch = SimpleNamespace(value=True, on_change=app.change_android_eink)
-            with patch('mobile.ui.appearance.configure_android_eink') as apply, patch.object(app, 'refresh_native_theme') as refresh:
+            with patch('mobile.ui.appearance.theme.configure_android_eink') as apply, patch.object(app, 'refresh_native_theme') as refresh:
                 app.change_android_eink(switch)
                 self.assertEqual(app.preferences.values['android_eink'], 'true')
                 apply.assert_called_once_with(app)

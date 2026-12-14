@@ -24,7 +24,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.runtime.resources.selection import ResourceSelection
 
 from ..ui.metrics import TOUCH_TARGET
-from ..ui.appearance import list_button
+from ..ui.appearance.controls import list_button
 from .browser_location import browser_command
 from .manager.scoped_actions import ScopedFileActions
 from .manager.read_availability import local_read_available

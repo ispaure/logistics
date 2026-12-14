@@ -17,7 +17,7 @@ from pathlib import Path
 
 def notes_drawer_host(app):
     from features.notes_library.mobile.drawers import DrawerHost
-    from ...ui.appearance import surface
+    from ...ui.appearance.surfaces import surface
     from ...documents.pickers.destination_controls import drawer_prompt_content
     from ...ui.fold_layout import division
     from ...ui.scroll_edges import sync_bottom
@@ -53,7 +53,9 @@ def notes_host(app):
     from services.documents.mobile_storage import NotesDocumentAccess
     from ...ui import markdown_preview as markdown
     from ...ui.action_menu import FeatureCommands, file_command_groups
-    from ...ui.appearance import accessible_name, batch_surfaces, list_button
+    from commonUtils.ui.native.appearance import accessible_name
+    from ...ui.appearance.surfaces import batch_surfaces
+    from ...ui.appearance.controls import list_button
     from ...system.audio_output import for_app
     from ...files.browser.file_browser import FileBrowser
     from ...files.browser.presentation import breadcrumb_separator, entry_icon, highlight_entry, middle_filename

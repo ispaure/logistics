@@ -32,7 +32,7 @@ Feature-specific code stays in `Python/features/<id>/mobile/`.
 | `settings/` | Settings categories and pages, including `documentation.py`, `saved_files.py`, `reset.py` and `storage.py` |
 | `privacy/` | `screen_privacy.py`, `protection.py`, `effects.py`, `trusted_wifi.py`, `clipboard.py` |
 | `system/` | Device services: audio routes, keep-awake, haptics, transfer notifications, external and cover displays, incoming and outbound sharing |
-| `ui/` | Shared presentation: `appearance.py`, `palette.py`, `control_icons.py`, `bundled_icons.py` with `assets/`, `metrics.py`, `action_menu.py`, `keyboard.py`, `fold_layout.py`, layout signals, `markdown_preview.py` |
+| `ui/` | Shared presentation: `appearance/` (`surfaces.py` painted surfaces, `controls.py` command and row styles, `theme.py` theme refreshes, `backend_install.py` per-backend setup, `navigation_clearance.py`), `palette.py`, `control_icons.py`, `bundled_icons.py` with `assets/`, `metrics.py`, `action_menu.py`, `keyboard.py`, `fold_layout.py`, layout signals, `markdown_preview.py` |
 | `platform/ios/` | UIKit adapters (`toolbar.py`, `reader_chrome.py`, `window_scenes.py` …) and Objective-C/Swift sources in `native/` |
 | `platform/android/` | Android adapters, Java sources in `java/` and resources in `res/` |
 

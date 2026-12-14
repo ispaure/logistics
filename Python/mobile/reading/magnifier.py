@@ -92,7 +92,7 @@ def setting(app, title='Comic & PDF magnifier zoom'):
     import toga
     from toga.style import Pack
     from toga.style.pack import COLUMN
-    from ..ui.appearance import accessible_name
+    from commonUtils.ui.native.appearance import accessible_name
     from .reader_progress import style_slider
     from ..settings.forms import SettingsLabel
 

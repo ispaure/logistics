@@ -298,7 +298,7 @@ class FolderNavigation:
         routes = self.routes
         if not routes.apple or not type(getattr(routes.app, '_impl', None)).__module__.startswith('toga_iOS.'):
             return
-        from ..ui.appearance import apple_color
+        from ..ui.appearance.surfaces import apple_color
 
         color = apple_color('window')
         adapter = routes.host.adapter
@@ -342,7 +342,7 @@ class FolderNavigation:
                     self.prepare_preview(entry, panel)
                 break
         from commonUtils.ui.native.keyboard import native_value
-        from ..ui.appearance import apple_color
+        from ..ui.appearance.surfaces import apple_color
         color = apple_color('window')
         native_value(controller.view).backgroundColor = color
         coordinator = (native_value(navigation.transitionCoordinator)

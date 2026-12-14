@@ -79,7 +79,7 @@ HIGH_CONTRAST_TOOLBAR = """JSON.stringify((()=>{
 
 
 async def capture_contrast_toolbar(app, panel, captures):
-    from mobile.ui.appearance import configure_android_eink
+    from mobile.ui.appearance.theme import configure_android_eink
 
     previous = app.preferences.values['android_eink']
     app.preferences.values['android_eink'] = 'true'

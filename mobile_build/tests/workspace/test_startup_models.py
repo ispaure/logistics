@@ -29,7 +29,7 @@ from mobile.app.startup import load_startup_models
 
 class AsyncStartupApp(LogisticsMobile):
     def startup(self):
-        from mobile.ui.appearance import install_appearance
+        from mobile.ui.appearance.backend_install import install_appearance
         from mobile.app.startup import begin_startup
         install_appearance(self)
         self._startup_in_progress = self._async_startup = True
@@ -356,7 +356,7 @@ class ReplacementAdmissionTests(TestCase):
                     callback = old.store.flush_checkpoints if during == 'preserve' else old.screen_privacy.dispose
                     callback.side_effect = enter
                     with patch('mobile.app.startup_steps.Preferences', return_value=prefs), \
-                            patch('mobile.ui.appearance.configure_android_eink'), patch('mobile.ui.palette.set_accent'):
+                            patch('mobile.ui.appearance.theme.configure_android_eink'), patch('mobile.ui.palette.set_accent'):
                         with self.assertRaises(asyncio.CancelledError):
                             LogisticsMobile._prepare_startup_preferences(middle, root)
                     self.assertIs(_active_hosts[key], winner)

@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from ..ui.appearance import surface as app_surface
+from ..ui.appearance.surfaces import surface as app_surface
 from mobile.ui.metrics import BUTTON_HEIGHT
 from ..ui.metrics import TOUCH_TARGET, BODY_TEXT
 

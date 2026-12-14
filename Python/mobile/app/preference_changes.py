@@ -15,7 +15,7 @@ class PreferenceChanges:
         from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'android_eink', self.change_android_eink, self.settings_status):
             return
-        from ..ui.appearance import configure_android_eink
+        from ..ui.appearance.theme import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.settings_status.text = ''
@@ -70,7 +70,7 @@ class PreferenceChanges:
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
         from ..reading.magnifier import refresh
         refresh(self.preferences)
-        from ..ui.appearance import configure_android_eink
+        from ..ui.appearance.theme import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.folder_controller().refresh_folder_visibility()

@@ -67,7 +67,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             view.fit(140)
             self.assertIn('\n', title.text)
             location_text = view.location.text
-            with patch('mobile.ui.appearance.refresh_appearance') as refresh:
+            with patch('mobile.ui.appearance.theme.refresh_appearance') as refresh:
                 self.app.refresh_native_theme()
                 refresh.assert_called_once_with(self.app)
             self.assertIs(owner.folder_chooser.view, view)

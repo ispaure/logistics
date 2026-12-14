@@ -13,7 +13,8 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER, LEFT, NONE
 
-from ..ui.appearance import action_button, surface
+from ..ui.appearance.controls import action_button
+from ..ui.appearance.surfaces import surface
 from ..ui.control_icons import icon_button
 from .navigation import DESTINATION_ITEMS
 

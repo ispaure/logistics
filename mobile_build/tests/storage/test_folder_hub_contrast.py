@@ -16,7 +16,8 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
-from mobile.ui import appearance, palette
+from mobile.ui import palette
+from mobile.ui.appearance import controls, surfaces
 from mobile.workspaces import style as folder_hub_style
 
 
@@ -108,7 +109,7 @@ class FolderHubContrastTests(unittest.TestCase):
 
         # Repainting existing controls after toggling restores Slate colours.
         palette.set_eink_enabled(False)
-        appearance.paint_surface(tab._impl, 8)
+        surfaces.paint_surface(tab._impl, 8)
         self.drawable.return_value.setColor.assert_called_with(palette.argb(palette.LIGHT['surface']))
         palette.set_eink_enabled(True)
         folder_hub_style.source_tab(tab, False)
@@ -120,15 +121,15 @@ class FolderHubContrastTests(unittest.TestCase):
         folder_hub_style.folder_row(row)
         self.drawable.return_value.setStroke.assert_not_called()
         self.drawable.return_value.setCornerRadius.assert_called_with(8)
-        appearance.selection_row(row, True)
+        controls.selection_row(row, True)
         self.drawable.return_value.setStroke.assert_called_with(1, palette.argb('#000000'))
         self.drawable.return_value.setColor.assert_called_with(palette.argb('#000000'))
         self.drawable.reset_mock()
-        appearance.selection_row(row, False)
+        controls.selection_row(row, False)
         self.drawable.return_value.setStroke.assert_not_called()
         palette.set_eink_enabled(False)
         self.drawable.reset_mock()
-        appearance.paint_surface(row._impl, 8)
+        surfaces.paint_surface(row._impl, 8)
         self.drawable.return_value.setStroke.assert_not_called()
         palette.set_eink_enabled(True)
         self.drawable.reset_mock()
@@ -139,7 +140,7 @@ class FolderHubContrastTests(unittest.TestCase):
         folder_hub_style.folder_name(title)
         self.drawable.return_value.setStroke.assert_not_called()
         palette.set_eink_enabled(False)
-        appearance.restore_eink_button(title._impl)
+        surfaces.restore_eink_button(title._impl)
         title._impl.native.setBackground.assert_called_with(original)
 
     def test_regular_folder_title_has_a_transparent_borderless_surface(self):
@@ -153,7 +154,7 @@ class FolderHubContrastTests(unittest.TestCase):
         row = self.widget(button=False)
         for enabled in (False, True, False):
             palette.set_eink_enabled(enabled)
-            appearance.surface(row, radius=16)
+            surfaces.surface(row, radius=16)
             self.drawable.return_value.setCornerRadius.assert_called_with(16)
 
     def test_compact_icons_stay_centered_inside_touch_targets_in_both_modes(self):

@@ -17,7 +17,7 @@ def menu_button(callback, label='Browse files'):
         # A scroll starting on this control must not open a drawer on touch-down.
         native.removeTarget(native, action=SEL('onPress:'), forControlEvents=1)
         native.addTarget(native, action=SEL('onPress:'), forControlEvents=1 << 6)
-        from ..ui.appearance import surface
+        from ..ui.appearance.surfaces import surface
         button._impl._native_glass_control = True
         surface(button, radius=0, background='transparent', foreground='text', outlined=False)
     return apply_icon(button, 'menu', label)

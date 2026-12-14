@@ -12,7 +12,7 @@ __status__ = "Production"
 import weakref
 import toga
 from commonUtils.ui.native.sliders import style_slider as native_style_slider
-from ..ui.appearance import apple_color
+from ..ui.appearance.surfaces import apple_color
 from ..ui.palette import android_palette
 
 _sliders = weakref.WeakSet()

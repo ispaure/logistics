@@ -20,7 +20,8 @@ from toga.style.pack import CENTER, COLUMN, END, ROW
 from commonUtils.ui.native.forms import FittedLabel
 from services.folders.labels import local_source_label, RCLONE_REMOTES
 
-from ..ui.appearance import accessible_name, batch_surfaces
+from commonUtils.ui.native.appearance import accessible_name
+from ..ui.appearance.surfaces import batch_surfaces
 from ..ui.control_icons import apply_icon
 from .transfer_status import SyncButton
 from .folder_choices import credential_choices, source_choices, without_hidden_credentials

@@ -525,7 +525,8 @@ class ScreenPrivacy:
                 import toga
                 from toga.style import Pack
                 from toga.style.pack import COLUMN, CENTER
-                from ..ui.appearance import action_button, surface
+                from ..ui.appearance.controls import action_button
+                from ..ui.appearance.surfaces import surface
                 self.lock_icon = toga.Label('🔒', style=Pack(font_size=40, text_align=CENTER, margin_bottom=12))
                 from ..settings.forms import SettingsLabel
                 self.lock_title = SettingsLabel('Welcome back', style=Pack(font_size=24, font_weight='bold', margin_bottom=8))

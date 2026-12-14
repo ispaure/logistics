@@ -180,7 +180,7 @@ class SettingsNavigationTests(unittest.TestCase):
                 patch.dict(routes.roots, {'settings': root}), \
                 patch.dict(routes.screens, {'settings': [('settings-category', panel, pane)]}), \
                 patch.object(routes, '_uikit', return_value=True), \
-                patch('mobile.ui.appearance.apple_color', return_value=color), \
+                patch('mobile.ui.appearance.surfaces.apple_color', return_value=color), \
                 patch('commonUtils.ui.native.keyboard.native_value', side_effect=lambda value, *a: value):
             routes.paint_transition(navigation, controller, False)
             self.assertIsNone(controller.view.backgroundColor, 'Only animated changes are painted')

@@ -38,7 +38,7 @@ class Probe(toga.App):
     def startup(self):
         from commonUtils.ui.native.event_loop import bind_cooperative_loop
         bind_cooperative_loop(self.loop)
-        from mobile.ui.appearance import install_appearance
+        from mobile.ui.appearance.backend_install import install_appearance
         install_appearance(self)
         self.active_host = True
         self.body = toga.Box(style=Pack(flex=1))
