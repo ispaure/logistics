@@ -15,7 +15,7 @@ from commonUtils.ui import pyside
 from commonUtils.configuration.settings import get_setting
 from features.application import registry
 from desktop.pages.debug import DebugPage
-from desktop.pages.workspaces.page import FoldersPage
+from desktop.pages.workspaces.page import WorkspacesPage
 from desktop.settings.page import SettingsPage
 from desktop.browser.file_browser import FileBrowserPage
 from desktop.documents.workspace import DocumentsPage, register_document_host
@@ -27,7 +27,7 @@ from commonUtils.ui.tasks.process_host import register_process_host
 
 CORE_TABS = (
     (0, 'File Browser', FileBrowserPage),
-    (5, 'Workspaces', FoldersPage),
+    (5, 'Workspaces', WorkspacesPage),
     (90, 'Settings', SettingsPage),
     (100, 'Debug', DebugPage),
 )
@@ -221,7 +221,7 @@ class MainWindow(pyside.Window):
         if not refresh and hasattr(self, 'launch_catalog'):
             return self.launch_catalog
         from .launch_catalog import LaunchCatalog
-        catalog = LaunchCatalog(core_types={'browser': FileBrowserPage, 'folders': FoldersPage,
+        catalog = LaunchCatalog(core_types={'browser': FileBrowserPage, 'folders': WorkspacesPage,
                                             'settings': SettingsPage, 'debug': DebugPage})
         self.launch_catalog = catalog.snapshot(self._core_pages, self._feature_pages,
                                 is_present=lambda page: self.tabs.indexOf(page) >= 0,
@@ -307,7 +307,7 @@ class MainWindow(pyside.Window):
         for order, name, page_type in CORE_TABS:
             page = page_type(parent=self.dlg)
             self._core_pages.append((order, name, page))
-            if isinstance(page, FoldersPage):
+            if isinstance(page, WorkspacesPage):
                 page.browse_requested.connect(self._browse_folder)
         entries = [*self._core_pages, *self._feature_tab_entries(contributions)]
         for name, page in self._ordered_tabs(entries):

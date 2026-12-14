@@ -101,7 +101,7 @@ button treatment for that choice. Native alerts are rendered by `services/mobile
 | Platform | Kind | Start at the visible control and follow its owner |
 | --- | --- | --- |
 | Desktop | Feature panel | **Aviation Tools → Aircraft / Airports**: find its page declaration, then `AviationToolsPage.open_tool` and `DatasetBrowser`. `test_aviation_tools.py` checks popup reuse. |
-| Desktop | Shell screen | **Workspaces → Sources / Info / Actions**: find the core page in `MainWindow`, then follow `FoldersPage` and the controller. `test_folder_sources_ui.py` checks source selection and contributions. |
+| Desktop | Shell screen | **Workspaces → Sources / Info / Actions**: find the core page in `MainWindow`, then follow `WorkspacesPage` and the controller. `test_folder_sources_ui.py` checks source selection and contributions. |
 | Desktop | Shared widget | **Cancel** in a Cloud transfer: follow the rclone progress adapter to commonUtils `ui/tasks/process_progress.py:ProcessProgressWindow`. Run shared `test_process_progress.py` for cancellation and close behavior. |
 | Mobile | Feature panel | **Chat → Model & server settings**: find the action in `ChatUI` and its form in `ChatSettingsPanel`. `test_chat_ui.py` and native `chat_settings_probe.py` exercise the panel and return path. |
 | Mobile | Shell screen | **Workspaces**: follow the `files` destination to `WorkspacesScreen` and the frame in `mobile/documents/workspace_frame.py`. `test_workspace_navigation.py` checks retained browsing and Back. |
@@ -238,14 +238,14 @@ clearance and privacy gate. The native reader host applies bottom clearance
 through a view callback. See the [Notes lifecycle](../../features/notes_library/development/development.md#files-and-links-drawers)
 for the open, Back and disposal paths.
 
-## Desktop Folder Hub requests
+## Desktop Workspaces page requests
 
 `desktop/pages/workspaces/controller.py` captures each detail request's workspace root,
 storage scope, feature list and credential generation at selection. It retains the
 latest selection while detection runs and admits completion only for that request.
 Credential changes can return Actions to unlock or trigger fresh detection, even
 when a detector fails. Private tools must declare backend-aware support.
-`FoldersPage` owns the workers and mounts Info and Actions on the GUI thread.
+`WorkspacesPage` owns the workers and mounts Info and Actions on the GUI thread.
 Browsing a child keeps Actions scoped to the selected workspace root.
 [Folder source contract](features.md#remote-folder-source-context)
 

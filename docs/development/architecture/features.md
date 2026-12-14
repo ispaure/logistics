@@ -42,7 +42,7 @@ Filter/source changes clear selection; refresh can restore an explicit match.
 Require credential admission before detail detection, discard stale unlocks and
 keep replaced browser owners until idle. Private sources require declared
 backend-aware tools. Fixed Workspaces panes are resizable; use
-`FoldersPage(panes_locked=False)` for detachable-layout experiments.
+`WorkspacesPage(panes_locked=False)` for detachable-layout experiments.
 
 Desktop Local projects the Dropbox, Rclone Copies and On This Computer tabs,
 defaulting to Rclone Copies. Remote credential filters start at All. Reset the

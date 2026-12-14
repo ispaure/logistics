@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 
-# Set False (or pass panes_locked=False to FoldersPage) to try native docking.
+# Set False (or pass panes_locked=False to WorkspacesPage) to try native docking.
 WORKSPACE_PANES_LOCKED = True
 
 

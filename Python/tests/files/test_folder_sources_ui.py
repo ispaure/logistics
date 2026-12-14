@@ -30,7 +30,7 @@ from features.contributions import (
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder
 from desktop.shell.main_window import MainWindow
-from desktop.pages.workspaces.page import FoldersPage
+from desktop.pages.workspaces.page import WorkspacesPage
 from desktop.pages.workspaces.sources import discover_folder_sources
 from ui_toolkit.qt.workspace_visibility import WorkspaceVisibility, workspace_visibility
 
@@ -59,7 +59,7 @@ class FolderSourceTests(QtTestCase):
                 return ['Old']
             return ['New']
         self.remote([], 'profile').side_effect = names
-        page = FoldersPage()
+        page = WorkspacesPage()
         self.addCleanup(self.close_page, page)
         self.addCleanup(release.set)
         self.until(entered.is_set)
@@ -86,7 +86,7 @@ class FolderSourceTests(QtTestCase):
         self.local_folders = [self.folder('Local')]
         contribution = FolderFeatureContribution('Slow', available, get_actions=lambda entry: [])
         with patch('features.application.registry.get_folder_features', return_value=[RegisteredContribution('slow', 'Slow', contribution)]):
-            page = FoldersPage()
+            page = WorkspacesPage()
             self.addCleanup(self.close_page, page); self.addCleanup(release.set)
             self.until(lambda: not page.discovery.busy)
             self.select_first(page)
@@ -129,7 +129,7 @@ class FolderSourceTests(QtTestCase):
         patcher = patch('ui_toolkit.qt.pane_widths.pane_width_store', return_value=widths)
         patcher.start()
         self.addCleanup(patcher.stop)
-        patcher = patch('desktop.pages.workspaces.page.FoldersPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
+        patcher = patch('desktop.pages.workspaces.page.WorkspacesPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
         self.browser_factory = patcher.start()
         self.browser_patcher = patcher
         self.addCleanup(patcher.stop)
@@ -157,7 +157,7 @@ class FolderSourceTests(QtTestCase):
         return read_names
 
     def page(self):
-        page = FoldersPage()
+        page = WorkspacesPage()
         self.addCleanup(self.close_page, page)
         self.wait(page)
         return page

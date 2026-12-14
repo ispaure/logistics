@@ -34,7 +34,7 @@ from .controller import FolderController
 LOCAL_SOURCE_NAME = 'Local'
 
 
-class FoldersPage(pyside.QWidget):
+class WorkspacesPage(pyside.QWidget):
     browse_requested = pyside.Signal(object)
     _refresh_generation = StateAttribute('controller', 'refresh_generation')
     _refresh_pending = StateAttribute('controller', 'refresh_pending')
