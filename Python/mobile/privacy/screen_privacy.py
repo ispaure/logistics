@@ -593,7 +593,7 @@ class ScreenPrivacy:
                     self.install_android_lock_layout()
                     host = getattr(self.app, 'native_host', None)
                     if host is not None and getattr(host.adapter, '_reader_action_bar_active', False):
-                        from ..android_reader_chrome import sync
+                        from ..platform.android.reader_chrome import sync
                         sync(self.app, object(), host.state.destination)
                 if self.backend.startswith('toga_iOS.'):
                     self.layout_lock_view(container)

@@ -44,7 +44,7 @@ class MobileClipboard:
         self.preferences = preferences
         self.android = platform == 'toga_android'
         if self.android:
-            from ..native.android_clipboard import install
+            from ..platform.android.clipboard import install
             self.publish = install(self.restricted)
         else:
             from ..native.ios_clipboard import install
@@ -62,7 +62,7 @@ class MobileClipboard:
         if self.restricted():
             return False
         if self.android:
-            from ..native.android_clipboard import copy_text
+            from ..platform.android.clipboard import copy_text
         else:
             from ..native.ios_clipboard import copy_text
         copy_text(text)

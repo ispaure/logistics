@@ -446,7 +446,7 @@ class MobileRoutes(Routes):
 
             self.listener = Listener(self)
             self.back_callback = NavigationBack.install(self.host.adapter.impl._native_activity, self.listener)
-            from .android_volume_pages import VolumePages
+            from .platform.android.volume_pages import VolumePages
             self.volume_pages = VolumePages(self.app)
         self.selection_changed()
         if self.on_render is not None:

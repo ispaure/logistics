@@ -48,7 +48,7 @@ def android(workspace):
     with ZipFile(aar) as archive:
         (workspace / 'classes.jar').write_bytes(archive.read('classes.jar'))
     source = ROOT / 'Python/features/video/mobile/android/io/github/ispaure/logistics/video/VideoPlayer.java'
-    extra = [ROOT / 'Python/mobile/android/io/github/ispaure/logistics/audio/AudioOutputs.java',
+    extra = [ROOT / 'Python/mobile/platform/android/java/io/github/ispaure/logistics/audio/AudioOutputs.java',
              ROOT / 'Python/features/books/mobile/android/io/github/ispaure/logistics/books/SpeechMediaService.java',
              ROOT / 'mobile_build/validation/fixtures/AudioTrackSwitchChecks.java']
     subprocess.run(['javac', '-cp', str(platforms[-1]) + os.pathsep + str(workspace / 'classes.jar'),

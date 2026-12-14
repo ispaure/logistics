@@ -53,7 +53,7 @@ class ReaderBuildTests(unittest.TestCase):
             self.assertTrue(first.startswith(existing))
             self.assertEqual(first.count('payload/commonUtils/ui/native/android'), 1)
             self.assertEqual(first.count('payload/features/books/mobile/android'), 1)
-            self.assertEqual(first.count('payload/mobile/android'), 1)
+            self.assertEqual(first.count('payload/mobile/platform/android/java'), 1)
             self.assertEqual(first.count('payload/features/notebooks/mobile/android'), 1)
             self.assertEqual(first.count('com.onyx.android.sdk:onyxsdk-device:1.3.5.3'), 1)
             self.assertEqual(first.count('com.onyx.android.sdk:onyxsdk-pen:1.5.8'), 1)

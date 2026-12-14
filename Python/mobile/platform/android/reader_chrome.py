@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from functools import cache
 from weakref import ref
-from .ui.palette import android_palette
+from ...ui.palette import android_palette
 
 
 @cache
@@ -153,8 +153,8 @@ def sync(app, view, destination):
     from android.view import Gravity, View
     from android.graphics import Color
     from java import jclass
-    from .documents.workspace_navigation import detach
-    from .ui.control_icons import icon_button
+    from ...documents.workspace_navigation import detach
+    from ...ui.control_icons import icon_button
 
     if not getattr(adapter, '_reader_action_bar_active', False):
         adapter._reader_action_bar_options = bar.getDisplayOptions()
@@ -172,7 +172,7 @@ def sync(app, view, destination):
         leading.append(adapter._reader_back)
     if menu is not None:
         leading.append(menu)
-    from .reading.reader_chrome import reader_buttons, reader_notice
+    from ...reading.reader_chrome import reader_buttons, reader_notice
     buttons = reader_buttons(app, view)
     title = getattr(view, '_native_reader_title', '')
     title = str(title() if callable(title) else title).replace('\n', ' ')
@@ -192,7 +192,7 @@ def sync(app, view, destination):
             label.setGravity(Gravity.START | Gravity.CENTER_VERTICAL)
             label.setTextSize(getattr(view, '_native_reader_title_size', 17))
         if hasattr(view, '_document_path'):
-            from .documents.location import bind_android_hold
+            from ...documents.location import bind_android_hold
             adapter._reader_action_bar_fit = fit_document_title(
                 root, label, len(leading), len(buttons), notes_controls=notes_controls)
             bind_android_hold(view, label.getParent())
@@ -225,7 +225,7 @@ def sync(app, view, destination):
     status.setContentDescription(prompt)
     status.setTextColor(Color.parseColor(android_palette(dark)['text']))
     status.setVisibility(View.VISIBLE if prompt else View.GONE)
-    from .documents.location import mount_android_subtitle
+    from ...documents.location import mount_android_subtitle
     mount_android_subtitle(view, status, dark=dark)
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):

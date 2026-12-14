@@ -149,7 +149,7 @@ class AndroidFileDragGestureProbe(NotebookProbe):
     async def check_android(self):
         from commonUtils.formats.image_headers import image_header
         from commonUtils.testing.waiting import wait_until
-        from mobile.native.file_drag_android import screen_origin
+        from mobile.platform.android.file_drag import screen_origin
         from .browser_thumbnail_checks import cached, png, preview_attached
 
         cache = Path(self.paths.cache)

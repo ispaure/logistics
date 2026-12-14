@@ -77,7 +77,7 @@ class ReaderNavigationTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_volume_paging_uses_real_library_owner_and_stops_on_appearance_route(self):
-        from mobile.android_volume_pages import VolumePages, target
+        from mobile.platform.android.volume_pages import VolumePages, target
         from commonUtils.runtime.resources.documents import LocalDocuments
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -299,7 +299,7 @@ class VolumePageTests(unittest.IsolatedAsyncioTestCase):
     def fixture(self, *, private=False, kind='epub'):
         from types import SimpleNamespace as NS
         from unittest.mock import AsyncMock
-        from mobile.android_volume_pages import VolumePages
+        from mobile.platform.android.volume_pages import VolumePages
         surface = NS(children=[], _reader_session_id='book')
         owner = NS(session=NS(kind=kind), book_busy=False, cloud_busy=False,
                    library_view=surface, crypt_view=surface,

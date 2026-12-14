@@ -112,6 +112,6 @@ class NotebookAndroidShellTests(unittest.TestCase):
             receipt = root / 'receipt.json'
             receipt.write_text(json.dumps(dict(apk=str(apk), sha256=sha256(apk.read_bytes()).hexdigest(), source=source)))
             (root / 'source.json').write_text(json.dumps(dict(source, logistics_commit='frozen')))
-            with patch.object(tools.subprocess, 'check_output', return_value='Python/mobile/android/Changed.java\n'), \
+            with patch.object(tools.subprocess, 'check_output', return_value='Python/mobile/platform/android/java/Changed.java\n'), \
                  self.assertRaisesRegex(ValueError, 'compiled source changed'):
                 tools.android_shell(receipt, root, root, root, {})

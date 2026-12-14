@@ -340,7 +340,7 @@ class LocalFileBrowser(FileBrowser):
             from ..native.file_drag_ios import uninstall
             uninstall(self)
         if getattr(self, '_android_file_drag', None) is not None:
-            from ..native.file_drag_android import uninstall
+            from ..platform.android.file_drag import uninstall
             uninstall(self)
         self.set_previews_visible(False)
         self._reset_previews()
@@ -507,7 +507,7 @@ class LocalFileBrowser(FileBrowser):
         backend = type(button._impl).__module__
         if backend.startswith('toga_android.'):
             from android.view import View
-            from ..native.file_drag_android import TileClick, attach_tile_hold
+            from ..platform.android.file_drag import TileClick, attach_tile_hold
 
             native = card._impl.native
             card._tile_click = TileClick(button.on_press)

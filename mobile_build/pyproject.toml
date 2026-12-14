@@ -42,7 +42,7 @@ build_gradle_extra_content = """
 repositories { exclusiveContent { forRepository { maven { url = uri("https://repo.boox.com/repository/maven-public/") } }; filter { includeGroup "com.onyx.android.sdk"; includeModule "com.tencent", "mmkv"; includeModule "pub.devrel", "easypermissions" } } }
 configurations.configureEach { exclude group: "com.android.support" }
 android { packagingOptions { pickFirst "lib/*/libc++_shared.so" } }
-android.sourceSets.main.java.srcDir(new File(rootProject.projectDir, "../../../../payload/mobile/android"))
+android.sourceSets.main.java.srcDir(new File(rootProject.projectDir, "../../../../payload/mobile/platform/android/java"))
 chaquopy.defaultConfig.staticProxy("toga_android.widgets.internal.webview")
 android.sourceSets.main.java.srcDir(new File(rootProject.projectDir, "../../../../payload/commonUtils/ui/native/android"))
 android.sourceSets.main.java.srcDir(new File(rootProject.projectDir, "../../../../payload/features/books/mobile/android"))

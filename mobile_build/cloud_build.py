@@ -83,7 +83,7 @@ def configure_android_sources(project):
     import shutil
     resources = ROOT.parent / 'Python/features/books/mobile/android_res'
     shutil.copytree(resources, Path(project) / 'app/src/main/res', dirs_exist_ok=True)
-    shutil.copytree(ROOT.parent / 'Python/mobile/android_res',
+    shutil.copytree(ROOT.parent / 'Python/mobile/platform/android/res',
                     Path(project) / 'app/src/main/res', dirs_exist_ok=True)
     # Firebase builds invoke Gradle directly, so Briefcase's build-time metadata
     # hook has not run in a fresh checkout (and may retain test mode in an old one).

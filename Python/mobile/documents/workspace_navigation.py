@@ -73,7 +73,7 @@ def sync_reader_toolbar(app, view, destination=None):
     app.refresh_reader_exit(view)
     if not app.routes.apple:
         if type(app._impl).__module__.startswith('toga_android.'):
-            from ..android_reader_chrome import sync
+            from ..platform.android.reader_chrome import sync
             sync(app, view, destination or app.native_host.state.destination)
         return
     adapter = app.native_host.adapter

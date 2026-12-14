@@ -483,7 +483,7 @@ class FilesUI(FileSelectionUI):
             from ..native.file_drag_ios import install as install_file_drag
             install_file_drag(self, self.file_browser)
         elif backend.startswith('toga_android.'):
-            from ..native.file_drag_android import install as install_file_drag
+            from ..platform.android.file_drag import install as install_file_drag
             install_file_drag(self, self.file_browser)
         from weakref import ref
         from .move_shortcuts import install

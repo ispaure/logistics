@@ -58,7 +58,7 @@ class ClipboardProbe(LogisticsMobile):
 
     def seed(self, text):
         if self.policy.android:
-            from mobile.native.android_clipboard import copy_text
+            from mobile.platform.android.clipboard import copy_text
         else:
             from mobile.native.ios_clipboard import copy_text
         copy_text(text)

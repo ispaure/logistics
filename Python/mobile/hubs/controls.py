@@ -333,7 +333,7 @@ def bind_document_card(row, button):
         row._document_card_tap = target
     elif backend.startswith('toga_android.'):
         from android.view import View
-        from ..native.file_drag_android import TileClick
+        from ..platform.android.file_drag import TileClick
 
         button_ref = ref(button)
 

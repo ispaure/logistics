@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.android_reader_chrome import sync
+from mobile.platform.android.reader_chrome import sync
 
 
 class Native:
@@ -110,7 +110,7 @@ class AndroidReaderChromeTests(unittest.TestCase):
         allocations[0].setMarginEnd.assert_called_once_with(48)
 
     def test_notes_title_has_a_hold_target_and_all_actions_fit_or_scroll(self):
-        from mobile.android_reader_chrome import _layout_listener_type, fit_document_title
+        from mobile.platform.android.reader_chrome import _layout_listener_type, fit_document_title
         from android.view import View
         from unittest.mock import MagicMock
         import sys
