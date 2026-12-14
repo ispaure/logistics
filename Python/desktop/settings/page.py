@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from features.application import registry
-from .features import FeaturesPage
+from .feature_overrides import FeatureOverridesPanel
 from desktop.settings.appearance import AppearanceSettingsPanel
 from desktop.settings.configuration import ConfigurationPanel
 from desktop.settings.feature_settings import FeatureSettingsPanel
@@ -291,7 +291,7 @@ class SettingsPage(qt.QWidget):
                 panel = {'accounts:cloud': accounts.CloudCredentialsPanel, 'accounts:servers': accounts.ServersPanel,
                          'accounts:remarkable': accounts.RemarkablePanel}[key](self)
             elif key == 'features':
-                panel = FeaturesPage(self, scope=self.scope_selector.currentData())
+                panel = FeatureOverridesPanel(self, scope=self.scope_selector.currentData())
             elif key == 'saved-data':
                 from desktop.settings.saved_data import SavedDataPanel
                 panel = SavedDataPanel(self)

@@ -23,7 +23,7 @@ from unittest.mock import Mock, patch
 from commonUtils.ui import pyside as qt
 from features.application import registry
 from features.contributions import SettingsContribution, RegisteredContribution
-from desktop.pages.settings import SettingsPage, ConfigurationPanel
+from desktop.settings.page import SettingsPage, ConfigurationPanel
 from desktop.settings.feature_settings import FeatureSettingsPanel
 
 
@@ -100,8 +100,8 @@ class SettingsPageTests(QtTestCase):
     def test_global_reset_confirmation_cancel_keeps_configuration(self):
         with patch.object(registry, 'get_feature_states', return_value=[]):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
-        with patch('desktop.pages.settings.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.No) as question, \
-                patch('desktop.pages.settings.reset_personal_preferences') as reset:
+        with patch('desktop.settings.page.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.No) as question, \
+                patch('desktop.settings.page.reset_personal_preferences') as reset:
             page.reset_personal_button.click()
         reset.assert_not_called()
         self.assertIn('ALL categories', question.call_args.args[2])
@@ -137,7 +137,7 @@ class SettingsPageTests(QtTestCase):
                 defaults = config.stack.currentWidget()
                 defaults.fields['Styling', 'code_font_size_int'].setValue(12)
                 page.scope_selector.setCurrentIndex(page.scope_selector.findData('personal'))
-                with patch('desktop.pages.settings.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.Yes), \
+                with patch('desktop.settings.page.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.Yes), \
                         patch.object(registry, 'reset_feature_defaults') as features_reset:
                     page.reset_personal_button.click()
                 features_reset.assert_called_once()
@@ -151,8 +151,8 @@ class SettingsPageTests(QtTestCase):
     def test_global_reset_failure_reports_error_without_reloading_editors(self):
         with patch.object(registry, 'get_feature_states', return_value=[]):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
-        with patch('desktop.pages.settings.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.Yes), \
-                patch('desktop.pages.settings.reset_personal_preferences', side_effect=OSError('Read only')):
+        with patch('desktop.settings.page.qt.QMessageBox.question', return_value=qt.QMessageBox.StandardButton.Yes), \
+                patch('desktop.settings.page.reset_personal_preferences', side_effect=OSError('Read only')):
             page.reset_personal_button.click()
         self.assertIn('Could not reset', page.reset_status.text())
         self.assertIn('Read only', page.reset_status.text())

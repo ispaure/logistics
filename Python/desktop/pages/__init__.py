@@ -1,6 +1,4 @@
-"""
-Pages used by the replacement Logistics UI.
-"""
+"""Core pages of the main window: Workspaces and Debug."""
 
 # AUTHORSHIP INFORMATION
 

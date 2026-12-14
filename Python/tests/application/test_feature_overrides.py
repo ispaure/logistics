@@ -23,10 +23,10 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.formats.registry import file_types
 from features.application import registry
-from desktop.pages.features import FeaturesPage
+from desktop.settings.feature_overrides import FeatureOverridesPanel
 
 
-class FeaturesPageTests(QtTestCase):
+class FeatureOverridesPanelTests(QtTestCase):
     def setUp(self):
         self.app = qt.QApplication.instance() or qt.QApplication([])
         self.base = ModuleType('features.test_base')
@@ -55,7 +55,7 @@ class FeaturesPageTests(QtTestCase):
         self.addCleanup(self.feature_patch.stop)
         self.addCleanup(file_types.set_owner_enabled, 'test_base', True)
         self.addCleanup(file_types.set_owner_enabled, 'test_child', True)
-        self.page = FeaturesPage()
+        self.page = FeatureOverridesPanel()
         self.addCleanup(self.page.deleteLater)
 
     def item(self, name):

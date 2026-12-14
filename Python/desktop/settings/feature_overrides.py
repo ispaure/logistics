@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from features.application import registry
 
 
-class FeaturesPage(qt.QWidget):
+class FeatureOverridesPanel(qt.QWidget):
     def __init__(self, parent=None, *, scope=None):
         super().__init__(parent)
         self.scope = scope or 'personal'

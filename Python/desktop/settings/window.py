@@ -22,7 +22,7 @@ class SettingsWindow(qt.QMainWindow):
 
 
 def open_settings(parent=None, category='commonutils'):
-    from desktop.pages.settings import SettingsPage
+    from desktop.settings.page import SettingsPage
     app = qt.QApplication.instance()
     for window in app.topLevelWidgets():
         for page in window.findChildren(SettingsPage):

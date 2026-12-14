@@ -25,7 +25,7 @@ from commonUtils.configuration.layered import register_settings
 from services import updates
 from desktop.shell.updater import UpdateController
 from desktop.shell.landing import LaunchSurface
-from desktop.pages.settings import ConfigurationPanel
+from desktop.settings.page import ConfigurationPanel
 
 
 class UpdatePolicyTests(unittest.TestCase):

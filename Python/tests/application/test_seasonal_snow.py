@@ -80,7 +80,7 @@ class DesktopSnowTests(unittest.TestCase):
 
     def test_appearance_switch_saves_selected_scope(self):
         from commonUtils.configuration.layered import LayeredSettings
-        from desktop.pages.settings import CommonUtilsPanel
+        from desktop.settings.page import CommonUtilsPanel
         from desktop.shell.snow import FIELD
         with TemporaryDirectory() as directory:
             store = LayeredSettings(Path(directory) / 'defaults.ini', Path(directory) / 'personal.ini')

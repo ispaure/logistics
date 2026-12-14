@@ -1,4 +1,4 @@
-"""Application settings panels and indexing-specific controls."""
+"""The Settings page: `page.py`, its standalone `window.py` and one module per sidebar section."""
 
 # AUTHORSHIP INFORMATION
 
