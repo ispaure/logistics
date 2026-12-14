@@ -17,13 +17,13 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-from features.rclone import personal_paths as marcUtils
+from services import personal_paths as marcUtils
 from features.rclone import credentials
 
 
 class CredentialDiscoveryTests(unittest.TestCase):
     def test_personal_dropbox_defaults_preserve_windows_probe_and_home_fallback(self):
-        from features.rclone import personal_paths
+        from services import personal_paths
         from commonUtils.runtime.platform import OS
         with patch.object(personal_paths, 'get_os', return_value=OS.WIN), \
                 patch.object(personal_paths.os.path, 'isdir', return_value=True):

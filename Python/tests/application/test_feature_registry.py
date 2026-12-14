@@ -372,3 +372,19 @@ class FeatureRegistryTests(unittest.TestCase):
         with patch.object(registry, '_log_unavailable_features'), patch.object(registry, 'load_features', return_value=features):
             registry.initialize_features()
         self.assertEqual(events, ['register later', 'initialize early', 'initialize later'])
+
+
+class OutOfTreeFeatureImportTests(unittest.TestCase):
+    """Features linked in from other repositories keep these import paths."""
+
+    def test_contributions_alias_matches_the_registry(self):
+        from features import contributions as alias
+        import feature_registry.contributions as registry_contributions
+
+        for name in ('Feature', 'PageContribution', 'SettingsContribution'):
+            self.assertIs(getattr(alias, name), getattr(registry_contributions, name))
+
+    def test_personal_paths_stays_in_services(self):
+        from services import personal_paths
+
+        self.assertTrue(callable(personal_paths.get_marc_dropbox_root))

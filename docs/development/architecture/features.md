@@ -89,6 +89,11 @@ the bindings and type precedence. Failed enable rolls back activation state;
 initializer side effects remain feature-owned. Save explicit choices as sparse
 overrides. [Preferences](configuration-and-data.md)
 
+Features that live outside this repository import `features.contributions`, a
+stable alias of `feature_registry.contributions`, and may use
+`services.personal_paths`. Keep both import paths when moving the registry or
+services.
+
 For a registry change, run `python3 dev.py test desktop test_feature_registry.py`
 and check dependency order, disabled contributions and restored type ownership.
 [Runtime ownership](feature-infrastructure.md#registry-runtime-ownership)

@@ -28,7 +28,7 @@ python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_im
 | Online listings and readers | [Remote browsing](remote-browsing.md) |
 
 Desktop `declaration.py` registers sources, actions and settings.
-`personal_paths.py:get_marc_dropbox_root()` keeps the historical Windows B-drive and
+`services/personal_paths.py:get_marc_dropbox_root()` keeps the historical Windows B-drive and
 home-directory fallback that desktop credential discovery uses.
 Update `mobile_sources.json` when adding imports needed in the mobile build.
 

@@ -59,3 +59,7 @@ copies with the same display name and distinct package identities. Run
 deduplication and lock state to follow the requested grouping. The stable
 physical key drives UI selection restoration. Run `test_folder_sources_ui.py`
 for the provider discovery and encrypted-name snapshot handoff.
+
+`personal_paths.get_marc_dropbox_root()` owns the historical Windows B-drive and
+home-directory fallback. rclone credential discovery and features that live
+outside this repository both use it, so it stays in services.
