@@ -19,7 +19,7 @@ import traceback
 
 from mobile.app import LogisticsMobile
 from mobile.incoming_files import inbox_path
-from mobile.ios_storage import prepare_for_app
+from services.documents.migrations.ios_storage import prepare_for_app
 from .fixtures import capture_window
 
 
