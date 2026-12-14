@@ -16,7 +16,7 @@ from threading import Event
 from types import SimpleNamespace as NS
 import unittest
 from commonUtils.runtime.operations import OperationCancelled
-from desktop.pages.folder_controller import FolderController
+from desktop.pages.workspaces.controller import FolderController
 from models.folder_entry import FolderEntry
 
 

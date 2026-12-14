@@ -86,7 +86,7 @@ class RecentLibraryRow(qt.QPushButton):
         layout.setSpacing(12)
         icon = qt.QLabel()
         icon.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        from desktop.pages.workspace_icons import folder_icon
+        from desktop.pages.workspaces.icons import folder_icon
         icon.setPixmap(folder_icon(self, None if local else 'unlocked').pixmap(28, 28))
         layout.addWidget(icon)
         text = qt.QVBoxLayout()

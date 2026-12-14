@@ -155,7 +155,7 @@ class ServersPanel(qt.QWidget):
 
     def _changed(self):
         self.refresh()
-        from desktop.pages.folders import FoldersPage
+        from desktop.pages.workspaces.page import FoldersPage
         for window in qt.QApplication.topLevelWidgets():
             for page in window.findChildren(FoldersPage):
                 page.refresh()

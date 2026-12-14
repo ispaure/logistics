@@ -52,7 +52,7 @@ class LocationCatalog(qt.QObject):
         self._local_root = None
 
     def publish(self, sources):
-        from desktop.pages.folder_workspaces import local_entries
+        from desktop.pages.workspaces.source_categories import local_entries
         self.roots = tuple((entry.local.path, entry.name) for entry in local_entries(sources))
         self.changed.emit()
 
@@ -203,7 +203,7 @@ class BrowserLocationRow(qt.QWidget):
             from commonUtils.filesystem.network import is_network_location
             if is_network_location(self.browser.navigation.directory):
                 context = LocationContext('Local', context.name, network=True)
-        from desktop.pages.workspace_icons import folder_icon
+        from desktop.pages.workspaces.icons import folder_icon
         icon = folder_icon(self, 'locked' if context.locked else 'unlocked' if context.unlocked else
                            'cloud' if context.storage == 'Remote' else None)
         self.icon.setPixmap(icon.pixmap(20, 20))
@@ -268,7 +268,7 @@ class DocumentLocationRow(qt.QWidget):
                     or not document_writable(provider))
         if getattr(self.document, 'document_editor_id', None) != 'text':
             readonly = readonly or getattr(self.document, 'read_only', False)
-        from desktop.pages.workspace_icons import folder_icon
+        from desktop.pages.workspaces.icons import folder_icon
         icon = folder_icon(self, 'unlocked' if context.unlocked else
                            'cloud' if context.storage == 'Remote' else None)
         self.icon.setPixmap(icon.pixmap(20, 20))

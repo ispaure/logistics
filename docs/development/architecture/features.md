@@ -31,7 +31,7 @@ host. A consumer uses its dependency's published behavior.
 
 ## Remote folder source context
 
-`desktop/pages/folder_workspaces.py` projects Local, Cloud and Home Server.
+`desktop/pages/workspaces/source_categories.py` projects Local, Cloud and Home Server.
 `FolderEntry` carries opaque provider context. rclone uses `.conf`, `.session`
 or `CopyContext`; FUSE derives separate mount identity from the config path.
 Saved credential associations keep locked copies discoverable. Match physical

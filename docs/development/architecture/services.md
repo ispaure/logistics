@@ -7,7 +7,7 @@ without Qt, Toga or the mobile application.
 | --- | --- |
 | Permission, protection and resume | `{access_policy,protection,session_auth}.py`; [privacy](access-privacy.md) |
 | Provider I/O and previews | `documents/`; [document sessions](document-storage.md). Desktop editor hand-offs are in the [UI toolkit](ui-toolkit.md) (`ui_toolkit/qt/documents/opening/`) |
-| Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/shell/folder_indexing.py`) and its source pages (`desktop/pages/folder_{sources,workspaces}.py`) |
+| Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/shell/folder_indexing.py`) and its source pages (`desktop/pages/workspaces/{sources,source_categories}.py`) |
 | Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/shell/help_guides.py` |
 
 Services do not import the mobile shell. When a service needs a mobile-only
@@ -43,7 +43,7 @@ rclone supplies its own LocalCrypt policy adapter. Run
 `python3 dev.py test-owner document-services` for storage, wrapper restrictions,
 resume, screen/audio and payload contracts.
 
-For a folder-catalog change, follow desktop `desktop.pages.folder_workspaces` or
+For a folder-catalog change, follow desktop `desktop.pages.workspaces.source_categories` or
 mobile `folder_hub` from discovered copies to `project_catalog`. Capture two
 copies with the same display name and distinct package identities. Run
 `python3 dev.py test desktop test_folder_catalog.py` and expect identity,

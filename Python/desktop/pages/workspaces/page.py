@@ -21,14 +21,14 @@ from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.application import registry
 from features.contributions import UIAction
 from services.folders.labels import local_source_label, RCLONE_REMOTES
-from desktop.pages.folder_sources import discover_folder_sources
-from desktop.pages.folder_workspaces import SOURCE_NAMES, source_category, workspace_remote_sources
-from desktop.pages.workspace_panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
-from desktop.pages.workspace_tree import WorkspaceTree
+from desktop.pages.workspaces.sources import discover_folder_sources
+from desktop.pages.workspaces.source_categories import SOURCE_NAMES, source_category, workspace_remote_sources
+from desktop.pages.workspaces.panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
+from desktop.pages.workspaces.tree import WorkspaceTree
 from ui_toolkit.qt.workspace_visibility import workspace_visibility
 from desktop.shell.actions import execute_action
 from services.workflow_host import StateAttribute
-from .folder_controller import FolderController
+from .controller import FolderController
 
 
 LOCAL_SOURCE_NAME = 'Local'
@@ -41,7 +41,7 @@ class FoldersPage(pyside.QWidget):
 
     def __init__(self, parent=None, *, panes_locked=WORKSPACE_PANES_LOCKED):
         super().__init__(parent)
-        from .folder_tree import FolderTreePresentation
+        from .tree_presentation import FolderTreePresentation
         self.tree_presentation = FolderTreePresentation(self)
 
         self.controller = FolderController()
@@ -470,7 +470,7 @@ class FoldersPage(pyside.QWidget):
             self._browse_entry(entry)
 
     def _style_folder_item(self, item, entry):
-        from desktop.pages.workspace_icons import folder_icon
+        from desktop.pages.workspaces.icons import folder_icon
         private = getattr(entry.local, 'private', False)
         state = None
         source = self._get_selected_source()

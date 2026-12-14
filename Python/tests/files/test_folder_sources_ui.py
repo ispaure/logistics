@@ -30,8 +30,8 @@ from features.contributions import (
 from models.folder_entry import FolderEntry
 from models.local_folder import LocalFolder
 from desktop.shell.main_window import MainWindow
-from desktop.pages.folders import FoldersPage
-from desktop.pages.folder_sources import discover_folder_sources
+from desktop.pages.workspaces.page import FoldersPage
+from desktop.pages.workspaces.sources import discover_folder_sources
 from ui_toolkit.qt.workspace_visibility import WorkspaceVisibility, workspace_visibility
 
 
@@ -129,7 +129,7 @@ class FolderSourceTests(QtTestCase):
         patcher = patch('ui_toolkit.qt.pane_widths.pane_width_store', return_value=widths)
         patcher.start()
         self.addCleanup(patcher.stop)
-        patcher = patch('desktop.pages.folders.FoldersPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
+        patcher = patch('desktop.pages.workspaces.page.FoldersPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
         self.browser_factory = patcher.start()
         self.browser_patcher = patcher
         self.addCleanup(patcher.stop)
@@ -212,7 +212,7 @@ class FolderSourceTests(QtTestCase):
 
         menu.exec = Mock(side_effect=choose)
         from commonUtils.ui import desktop_actions
-        with patch('desktop.pages.folders.pyside.QMenu', return_value=menu), patch.object(
+        with patch('desktop.pages.workspaces.page.pyside.QMenu', return_value=menu), patch.object(
                 desktop_actions, 'reveal') as reveal:
             page.folder_tree.customContextMenuRequested.emit(position)
             reveal.assert_called_once_with(target)
@@ -239,7 +239,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_workspace_reveal_reports_launch_failure(self):
         page = self.page()
-        with patch('desktop.pages.folders.desktop_actions.reveal', side_effect=OSError('No file manager')), patch.object(
+        with patch('desktop.pages.workspaces.page.desktop_actions.reveal', side_effect=OSError('No file manager')), patch.object(
                 qt.QMessageBox, 'warning') as warning:
             page._reveal_folder(self.root)
         warning.assert_called_once_with(page, 'Reveal folder', 'No file manager')
@@ -370,9 +370,9 @@ class FolderSourceTests(QtTestCase):
                 from unittest.mock import patch
 
                 sys.modules['features.application'] = None
-                from desktop.pages.folder_sources import discover_folder_sources
+                from desktop.pages.workspaces.sources import discover_folder_sources
 
-                with patch('desktop.pages.folder_sources.get_folder_entries', return_value=()):
+                with patch('desktop.pages.workspaces.sources.get_folder_entries', return_value=()):
                     discover_folder_sources(remote_providers=(), local_providers=())
             """)],
             cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=30,

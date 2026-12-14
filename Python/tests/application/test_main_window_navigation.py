@@ -457,7 +457,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         from tempfile import TemporaryDirectory
         from features import rclone
         from features.rclone import credentials
-        from desktop.pages import folder_sources as folder_sources
+        from desktop.pages.workspaces import sources as folder_sources
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/'example.txt').write_text('fixture')
