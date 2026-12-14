@@ -22,6 +22,7 @@ import stat
 import time
 from uuid import uuid4
 
+from commonUtils.filesystem.names import is_hidden_entry
 from commonUtils.persistence import atomic_write_json
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.resources.local import LocalFiles
@@ -349,9 +350,7 @@ def local_folder_snapshot(provider, path='', *, cancelled=lambda: False, names_o
                 (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
             rows.append(dict(name=child.name, path='/'.join(p for p in (path, child.name) if p),
                 directory=directory, size=info.st_size, revision=revision,
-                hidden=(child.name.startswith('.')
-                    or bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_HIDDEN', 0))
-                    or bool(getattr(info, 'st_flags', 0) & getattr(stat, 'UF_HIDDEN', 0))),
+                hidden=is_hidden_entry(child.name, info),
                 modified=_modified_time(info.st_mtime)))
     check_cancelled(cancelled)
     provider._guard(folder)
