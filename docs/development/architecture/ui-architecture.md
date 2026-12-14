@@ -22,7 +22,7 @@ The desktop shell groups its code by what you see:
 | --- | --- |
 | `desktop/shell/` | Main window, sidebar rail, landing, header menus, launch catalog, fullscreen, shortcuts, updates, Help entry points and process-wide services (indexing, narration output) |
 | `desktop/browser/` | File Browser window and its drags, drops, moves, copies, exports, header commands and location rows |
-| `desktop/documents/` | Documents hosted in the main window (`workspace.py`), favourites and recent (`catalog.py`) and archive password dialogs |
+| `desktop/documents/` | Documents hosted in the main window (`workspace.py`), and favourites and recent (`catalog.py`) |
 | `desktop/notifications/` | Application notices (`routing.py`) and transfer outcome delivery |
 | `desktop/pages/` | Core pages: Workspaces (`workspaces/`), Workspace actions (`workspace_actions.py`, the operation tabs) and Debug. `servers.py` is not mounted |
 | `desktop/settings/` | The Settings page (`page.py`), its standalone window (`window.py`) and one module per sidebar section, including Feature overrides (`feature_overrides.py`) |

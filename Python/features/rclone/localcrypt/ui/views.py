@@ -32,7 +32,7 @@ def ensure_session(config_path, *, package=None, parent=None):
     if package is None:
         qt.QMessageBox.warning(parent, 'Unlock credentials', 'Select and unlock the matching credential ZIP in Settings first.')
         return False
-    from desktop.documents.archive_password import ask_validated_password
+    from ui_toolkit.qt.documents.archive_password import ask_validated_password
     from features.rclone.desktop_credentials import DesktopCredentialLoad
     values = ask_validated_password(package, 'Unlock the crypt settings and cloud credentials in this ZIP.',
                                     lambda password: service.credentials.prepare_load(DesktopCredentialLoad(package, path), password), parent)
@@ -369,7 +369,7 @@ class CryptBrowserView(qt.QMainWindow):
             if error or result is None:
                 from services.documents.zip_passwords import is_password_error
                 if is_password_error(error):
-                    from desktop.documents.archive_password import ask_password
+                    from ui_toolkit.qt.documents.archive_password import ask_password
                     password = ask_password(path, error, self, source=self.provider)
                     if password:
                         self.open_document(path, fragment, password=password)

@@ -358,7 +358,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
 
     def test_regular_and_private_file_passwords_retry_in_the_same_prompt(self):
         from PySide6.QtTest import QTest
-        from desktop.documents.archive_password import ask_password, ValidatedPasswordDialog
+        from ui_toolkit.qt.documents.archive_password import ask_password, ValidatedPasswordDialog
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             for source, path in ((None, f.plain / 'encrypted.cbz'), (f.provider, f.item.data / 'encrypted.cbz')):
                 state = {'phase': 0, 'checks': [], 'timeout': time.monotonic() + 10}

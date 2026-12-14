@@ -23,6 +23,7 @@ stages this package as well.
 | `qt/menus/` | `commands.py` (the `Command` model, `CommandMenus`, context menus) and `reader_menus.py` (File/Edit/View/Navigate for readers) |
 | `qt/code_editors/` | Gutter change markers, hunk review and the shared code font size (IDE, Text Editor, Git) |
 | `qt/documents/` | Entry artwork, page transitions, paper appearance and file drops for document windows |
+| `qt/documents/archive_password.py` | The ZIP password dialogs (`ask_password`, `ask_validated_password`) that archives, books, comics, rclone and the reader opening share |
 | `qt/documents/opening/` | Open/Save catalog choice and editor hand-offs (`editors.py`), readers, notebooks and the providers of a workspace entry |
 | `qt/documents/markdown/` | Provider-backed Markdown windows (`window.py`) and their drops (`drops.py`) |
 | `qt/documents/reading_position/` | Text cursor and reader checkpoints and their notices |

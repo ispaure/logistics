@@ -455,7 +455,9 @@
           "test_legacy_visibility.py",
           "test_document_protection.py",
           "test_notes_library_drops.py",
-          "test_standalone_save.py"
+          "test_standalone_save.py",
+          "test_archive_password_ui.py",
+          "test_credential_unlock_ui.py"
         ]
       }
     },

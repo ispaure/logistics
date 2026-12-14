@@ -18,7 +18,7 @@ from features.comics.selection import normalize_targets
 from .metadata_editor import MetadataEditor
 from commonUtils.ui.tasks.operations import Operation
 from services.documents.zip_passwords import is_password_error
-from desktop.documents.archive_password import ask_password
+from ui_toolkit.qt.documents.archive_password import ask_password
 
 
 class ComicBrowserServices:

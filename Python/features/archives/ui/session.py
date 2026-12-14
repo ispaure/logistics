@@ -18,7 +18,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.zip_passwords import resolve_password, is_password_error, remember_verified_password
-from desktop.documents.archive_password import ask_password
+from ui_toolkit.qt.documents.archive_password import ask_password
 
 
 @dataclass(frozen=True)
