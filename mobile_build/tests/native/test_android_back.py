@@ -524,7 +524,7 @@ class AndroidBackTests(unittest.TestCase):
         path.write_bytes(PDF)
         app.loop.run_until_complete(app.show_files())
         origin = app.body
-        with patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             app.loop.run_until_complete(app.open_download(path=path))
             reader = app.private_sessions.active
             self.assertIsNone(reader.crypt_tools_view)

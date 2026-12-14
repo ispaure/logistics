@@ -17,7 +17,7 @@ def labels(window, menu):
 
 class ReaderMenuTests(QtTestCase):
     def test_pdf_window_menus_come_from_the_reader(self):
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
         self.addCleanup(window.close)

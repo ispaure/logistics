@@ -308,7 +308,7 @@ def _sync_document_bar(app, view):
 
 
 def _choose_pdf_paper(app):
-    from features.pdf.mobile.paper import choose_paper_appearance
+    from features.pdf.reader.mobile.paper import choose_paper_appearance
     return choose_paper_appearance(app)
 
 

@@ -29,7 +29,7 @@ class PDFContents(toga.Box):
         if self.busy or not self.alive():
             return
         if self.tree is None:
-            from features.pdf.contents import contents
+            from features.pdf.reader.contents import contents
             self.busy, self.button.enabled = True, False
             self.notice.text = 'Loading contents…'
             try:

@@ -153,7 +153,7 @@ class NotebookTests(unittest.TestCase):
         import hashlib
         from pypdf import PdfWriter
         from features.notebooks.storage import NotebookDocument
-        from features.pdf.backends.android import _pdf_source
+        from services.documents.pdf.backends.android import _pdf_source
         from services.documents.storage import local_document_resource
 
         writer = PdfWriter()

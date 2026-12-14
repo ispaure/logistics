@@ -92,6 +92,14 @@
     "web_assets/smooth_zoom.js",
     "audio_output.py",
     "protected_vault.py",
-    "connection_credentials.py"
+    "connection_credentials.py",
+    "documents/pdf/document.py",
+    "documents/pdf/limits.py",
+    "documents/pdf/links.py",
+    "documents/pdf/backends/__init__.py",
+    "documents/pdf/backends/qt.py",
+    "documents/pdf/backends/apple.py",
+    "documents/pdf/backends/android.py",
+    "documents/pdf/__init__.py"
   ]
 }

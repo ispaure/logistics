@@ -36,7 +36,7 @@ class UnifiedProgressAcceptanceTests(unittest.TestCase):
         self.zip.write_bytes(self.comic.read_bytes())
         self.pdf = self.shelf / 'Fixture.pdf'
         self.pdf.write_bytes(PDF)
-        self.enterContext(patch('features.pdf.document.PDFDocument.open', native_pdf))
+        self.enterContext(patch('services.documents.pdf.document.PDFDocument.open', native_pdf))
 
     async def open_at(self, app, path, entry):
         if entry == 'home':

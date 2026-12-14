@@ -18,7 +18,7 @@ from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from features.notebooks.canvas import editor_html
 from features.notebooks.editor import Editor
-from features.pdf.annotation import notebook_from_pdf
+from features.pdf.annotation.notebook_copies import notebook_from_pdf
 from tests.readers.test_pdf_links import linked_pdf
 from tests.notebooks.webengine_driver import javascript, wait_until
 from logistics_build.build_retention import scratch

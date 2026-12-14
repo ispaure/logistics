@@ -9,6 +9,7 @@ without Qt, Toga or the mobile application.
 | Device-protected keys on mobile | `protected_vault.py` (`ProtectedVault`: rclone credentials and packages, tablet passwords, video progress) |
 | Connection credentials without rclone | `connection_credentials.py`; rclone's `session.py` provides the lookup |
 | Provider I/O and previews | `documents/`; [document sessions](document-storage.md). Desktop editor hand-offs are in the [UI toolkit](ui-toolkit.md) (`ui_toolkit/qt/documents/opening/`) |
+| PDF input and page rasterization | `documents/pdf/` (`document.py:PDFDocument` over the Qt, Apple and Android `backends/`, `limits.py`, `links.py`), shared by the PDF reader, Notebooks, Notes Library and previews |
 | Source discovery, exclusions, destructive checks | `folders/` (`managed_folders.py` holds the local, remote and logical `FolderEntry` types; `entries.py` discovers and merges them); the desktop shell owns process-shared indexing (`desktop/shell/folder_indexing.py`) and its source pages (`desktop/pages/workspaces/{sources,source_categories}.py`) |
 | Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/shell/help_guides.py` |
 

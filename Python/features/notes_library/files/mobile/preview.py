@@ -52,7 +52,7 @@ class LibraryFilePreview:
             self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
             self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))
         # The same page bar as the standalone PDF reader, with its own arrows here.
-        from features.pdf.mobile.page_bar import PDFPageBar
+        from features.pdf.reader.mobile.page_bar import PDFPageBar
         self.page_bar = PDFPageBar(preview.count, self.go, loop=library.host.loop,
                                    previous=self.previous, following=self.following)
         self.pager = self.page_bar.widget if preview.count > 1 else None
@@ -64,7 +64,7 @@ class LibraryFilePreview:
             elif preview.document is None:
                 self.publish(html)
             else:
-                from features.pdf.mobile.continuous import PDFScroll
+                from features.pdf.reader.mobile.continuous import PDFScroll
                 ratios, first = html
                 # Zoom floats at the bottom centre of the page, as in the mobile notebook editor.
                 from services.documents.paper_appearance import mobile_appearance
@@ -100,7 +100,7 @@ class LibraryFilePreview:
                 if result.preview.document is None:
                     result.rendered = result.preview.page()
                 else:
-                    from features.pdf.mobile.continuous import page_ratios, render_page
+                    from features.pdf.reader.mobile.continuous import page_ratios, render_page
                     document = result.preview.document
                     result.rendered = page_ratios(document, cancelled=cancelled), render_page(document, 0)
                 return result

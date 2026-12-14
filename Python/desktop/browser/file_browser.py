@@ -188,7 +188,7 @@ class _BrowserHost:
         self.closing = False
         self.filesystem_scope = filesystem_scope
         from features.bulk_rename.desktop.browser_actions import bulk_rename_actions
-        from features.pdf.desktop.annotation import annotation_actions
+        from features.pdf.annotation.desktop.command import annotation_actions
         self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,
                                        directory_boundary=self._directory_boundary,

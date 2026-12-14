@@ -12,7 +12,7 @@ __status__ = "Production"
 from dataclasses import dataclass, field
 from threading import Event
 
-from .search import Match, Results, result_text
+from .text_search import Match, Results, result_text
 
 
 @dataclass(frozen=True)

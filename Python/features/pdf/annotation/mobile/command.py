@@ -12,7 +12,7 @@ __status__ = "Production"
 from services.mobile_prompts import message as prompt_message
 
 import asyncio
-from features.pdf.annotation import duplicate_pdf, LABEL
+from features.pdf.annotation.notebook_copies import duplicate_pdf, LABEL
 from features.notebooks.notebook import MAX_ARCHIVE
 from services.documents.storage import DocumentResource
 

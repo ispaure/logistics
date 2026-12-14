@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
 from services.documents.storage import DocumentResource
-from .document import PDFDocument, MAX_PDF
+from services.documents.pdf.document import PDFDocument, MAX_PDF
 
 LABEL = 'Duplicate as .rmdoc to annotate'
 MAX_ANNOTATION_PAGES = 1000

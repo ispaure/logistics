@@ -21,7 +21,7 @@ from features.notebooks.editor import Editor
 from features.notebooks.ink import InkPage, encode
 from features.notebooks.notebook import Notebook
 from features.notebooks.remarkable_export import export_rmdoc
-from features.pdf.annotation import notebook_from_pdf
+from features.pdf.annotation.notebook_copies import notebook_from_pdf
 from tests.readers.test_pdf_reader import pdf_bytes
 
 # Independent expectations for this synthetic suite. Keep these separate from

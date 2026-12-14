@@ -45,7 +45,7 @@ def render_page(document, index, *, links=False):
     png = document.page(index)
     image_dimensions(png)
     if links:
-        from features.pdf.links import safe_page_links
+        from services.documents.pdf.links import safe_page_links
         annotations = safe_page_links(data, index)
     else:
         annotations = []

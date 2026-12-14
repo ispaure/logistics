@@ -131,7 +131,7 @@ class LocalThumbnails:
             if provider.entry(path)['revision'] != row['revision']:
                 return b''
             if suffix in {'.pdf', '.rmdoc'}:
-                from features.pdf.document import MAX_PDF
+                from services.documents.pdf.document import MAX_PDF
                 with DocumentResource(provider, path, max_bytes=MAX_PDF, independent=False) as resource:
                     data = resource.read(cancelled=cancelled)
                 # ``dark_notebooks`` is a PaperThumbnails, or a bool for notebooks only.
@@ -141,7 +141,7 @@ class LocalThumbnails:
                     data = notebook_thumbnail(data, max(size), cancelled=cancelled,
                                               dark=getattr(paper, 'notebook', bool(paper)))
                 else:
-                    from features.pdf.thumbnail import pdf_thumbnail
+                    from features.pdf.reader.thumbnail import pdf_thumbnail
                     data = pdf_thumbnail(data, max(size), dark=getattr(paper, 'pdf', False))
             else:
                 data = self.thumbnail(row, size, cancelled)

@@ -92,7 +92,7 @@ Document and in the rail's document tree.
 | Text Editor | `features/text_editor/desktop/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
 | EPUB Reader | `features/books/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
 | Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
-| PDF Reader | `features/pdf/desktop/reader.py:PDFWindow` | pdf | New / Open Document; File Browser open |
+| PDF Reader | `features/pdf/reader/desktop/window.py:PDFWindow` | pdf | New / Open Document; File Browser open |
 | Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
 | Video Player | `features/video/playback/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
 | Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
@@ -254,7 +254,7 @@ session, folder or feature id added at run time.
 | Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
 | Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/assets/mobile.js`) |
 | reMarkable tablet panel | `features/notebooks/mobile/remarkable_panel.py:TabletPanel` | notebooks | Notebook → reMarkable |
-| PDF page bar | `features/pdf/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |
+| PDF page bar | `features/pdf/reader/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |
 | Books library catalogue | `features/books/mobile/library/catalog_panel.py:LibraryCatalogPanel` | books | Documents → Libraries → Books & Comics |
 | Transfer review dialog | `features/rclone/transfers/mobile/review_ui.py:TransferReviewDialog` | rclone | Review changes |
 | Keep credentials | `features/rclone/mobile/credential_dialog.py:CredentialStorageDialog` | rclone | Importing a credential ZIP |

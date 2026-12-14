@@ -75,7 +75,7 @@ def picture_xobject(writer, data, header):
 def notebook_thumbnail(data, edge, *, cancelled, dark=False, page=0, book=None):
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, NameObject
-    from features.pdf.document import MAX_PDF, PDFDocument
+    from services.documents.pdf.document import MAX_PDF, PDFDocument
     from .editor import Editor
     from .notebook import Notebook
     from .previews import page_previews

@@ -35,7 +35,7 @@ def linked_pdf():
 
 class PDFMobileLinkTests(unittest.TestCase):
     def test_link_undo_expiry_and_retired_session(self):
-        with TemporaryDirectory() as directory, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with TemporaryDirectory() as directory, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             previous_root = LogisticsMobile.storage_root
             LogisticsMobile.storage_root = Path(directory)
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

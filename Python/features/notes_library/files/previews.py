@@ -79,7 +79,7 @@ class FilePreview:
                     result.video = VideoContent(provider, path)
                     result.transport = VideoTransport(result.video)
                 elif suffix == '.pdf':
-                    from features.pdf.document import PDFDocument, MAX_PDF
+                    from services.documents.pdf.document import PDFDocument, MAX_PDF
                     with DocumentResource(provider, path, max_bytes=MAX_PDF) as resource:
                         result.document = PDFDocument(resource.read(cancelled=cancelled))
                     result.count = result.document.count

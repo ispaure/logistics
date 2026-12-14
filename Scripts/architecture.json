@@ -128,10 +128,6 @@
       "images"
     ],
     [
-      "comics",
-      "rclone"
-    ],
-    [
       "fuse",
       "rclone"
     ],
@@ -148,16 +144,8 @@
       "ide"
     ],
     [
-      "notebooks",
-      "pdf"
-    ],
-    [
       "pdf",
       "notebooks"
-    ],
-    [
-      "pdf",
-      "comics"
     ],
     [
       "pdf",
@@ -176,14 +164,6 @@
       "comics"
     ],
     [
-      "rclone",
-      "pdf"
-    ],
-    [
-      "text_editor",
-      "rclone"
-    ],
-    [
       "youtube_downloader",
       "rclone"
     ],
@@ -194,10 +174,6 @@
     [
       "rclone",
       "video"
-    ],
-    [
-      "rclone",
-      "text_editor"
     ],
     [
       "notes_library",
@@ -305,8 +281,8 @@
     "features.lm.conversations.session",
     "features.lm.conversations.storage",
     "features.lm.generation.streaming",
-    "features.pdf.search",
-    "features.pdf.search_controller",
+    "features.pdf.search.text_search",
+    "features.pdf.search.controller",
     "features.rclone.credential_loading",
     "features.rclone.diagnostics",
     "features.rclone.localcrypt.mapping",
@@ -377,7 +353,8 @@
     "features.pdf",
     "features.images",
     "features.video",
-    "features.notes_library"
+    "features.notes_library",
+    "services.documents.pdf"
   ],
   "document_external_packages": {
     "features.notebooks._vendor": "Upstream in-memory rmscene binary codec; not application document I/O."
@@ -689,13 +666,13 @@
       "reason": "Remove only the revision-checked recovery source reference after Save As. The original notebook and the recovery draft are preserved."
     },
     {
-      "module": "features.pdf.backends.android",
+      "module": "services.documents.pdf.backends.android",
       "scope": "_pdf_source",
       "operation": "raw-call:os.fdopen",
       "reason": "Anonymous memfd bytes consumed by Android PdfRenderer; no filesystem destination or plaintext cache."
     },
     {
-      "module": "features.pdf.backends.android",
+      "module": "services.documents.pdf.backends.android",
       "scope": "_pdf_source",
       "operation": "raw-method:open",
       "reason": "Opens the notebook's owned temporary PDF backing for Android PdfRenderer."

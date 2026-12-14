@@ -14,7 +14,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from PySide6.QtCore import QTimer
 from .reader_view import PDFReaderView
-from features.pdf.document import MAX_PDF
+from services.documents.pdf.document import MAX_PDF
 from services.documents.storage import read_local_bytes
 
 
@@ -65,8 +65,8 @@ class PDFWindow(qt.QMainWindow):
         self.position_timer.timeout.connect(self.flush_position)
         from commonUtils.ui.readers.reader_chrome import reader_button, ReaderFullscreen
         if annotation_provider is not None:
-            from features.pdf.annotation import LABEL
-            from .annotation import annotate_pdf
+            from features.pdf.annotation.notebook_copies import LABEL
+            from ...annotation.desktop.command import annotate_pdf
             self.actions_button = qt.QToolButton()
             self.actions_button.setText('⋯')
             self.actions_button.setAccessibleName('PDF actions')
@@ -111,12 +111,12 @@ class PDFWindow(qt.QMainWindow):
         """File and View around the reader's own Find, zoom and page commands."""
         from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action
         window = [
-            Command("close", "Close", self.close, "File", qt_keys('features.pdf', 'close'), group="close"),
+            Command("close", "Close", self.close, "File", qt_keys('features.pdf.reader', 'close'), group="close"),
             adopt_action(self.fullscreen_action, id="full-screen", menu="View", group="window"),
         ]
         if provider is not None:
-            from features.pdf.annotation import LABEL
-            from .annotation import annotate_pdf
+            from features.pdf.annotation.notebook_copies import LABEL
+            from ...annotation.desktop.command import annotate_pdf
             window.insert(0, Command("annotate", LABEL, lambda: annotate_pdf(provider, path, self), "File",
                                      group="annotate"))
         self.command_menus = CommandMenus(self, lambda: [window, self.reader.commands()])

@@ -22,7 +22,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from features.notebooks.editor import Editor
 from features.notebooks.notebook import Notebook
 from features.notebooks.recovery import Repository
-from features.pdf.annotation import duplicate_pdf, LABEL
+from features.pdf.annotation.notebook_copies import duplicate_pdf, LABEL
 from tests.readers.test_pdf_reader import pdf_bytes
 
 
@@ -59,7 +59,7 @@ class PDFAnnotationTests(QtTestCase):
             self.assertEqual(created.read_bytes(), before)
 
     def test_competing_destination_is_never_replaced(self):
-        from features.pdf.annotation import notebook_from_pdf
+        from features.pdf.annotation.notebook_copies import notebook_from_pdf
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'paper.pdf').write_bytes(pdf_bytes())
@@ -67,21 +67,21 @@ class PDFAnnotationTests(QtTestCase):
                 book = notebook_from_pdf(data, name)
                 (root / 'paper.rmdoc').write_bytes(b'competing writer')
                 return book
-            with patch('features.pdf.annotation.notebook_from_pdf', side_effect=race):
+            with patch('features.pdf.annotation.notebook_copies.notebook_from_pdf', side_effect=race):
                 with self.assertRaises((ValueError, FileExistsError)):
                     duplicate_pdf(LocalFiles(root), 'paper.pdf')
             self.assertEqual((root / 'paper.rmdoc').read_bytes(), b'competing writer')
 
     def test_pdf_background_is_not_dropped_during_cross_notebook_copy(self):
-        from features.pdf.annotation import notebook_from_pdf
+        from features.pdf.annotation.notebook_copies import notebook_from_pdf
         book = notebook_from_pdf(pdf_bytes(), 'PDF')
         with self.assertRaisesRegex(ValueError, 'within their notebook'):
             Notebook.new().copy_page(book, 0)
 
     def test_desktop_reader_overflow_dispatches_annotation_command(self):
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         provider = object()
-        with patch('features.pdf.desktop.annotation.annotate_pdf') as annotate:
+        with patch('features.pdf.annotation.desktop.command.annotate_pdf') as annotate:
             window = PDFWindow('paper.pdf', pdf_bytes(), annotation_provider=provider, annotation_path='paper.pdf')
             self.addCleanup(window.close)
             action, = window.actions_menu.actions()
@@ -90,7 +90,7 @@ class PDFAnnotationTests(QtTestCase):
             annotate.assert_called_once_with(provider, 'paper.pdf', window)
 
     def test_desktop_browser_offers_single_pdf_action(self):
-        from features.pdf.desktop.annotation import annotation_actions
+        from features.pdf.annotation.desktop.command import annotation_actions
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'paper.pdf'
             path.write_bytes(pdf_bytes())

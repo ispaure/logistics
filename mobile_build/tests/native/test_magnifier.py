@@ -16,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from commonUtils.ui.native.image_canvas import ImageCanvas
-from features.pdf.mobile.canvas import PDFCanvas
+from features.pdf.reader.mobile.canvas import PDFCanvas
 from mobile.reading import magnifier
 from mobile.app.preferences import Preferences
 

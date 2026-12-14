@@ -37,7 +37,7 @@ async def close_reader(app, owner):
 
 def read_checkpoints(root):
     """Child process enters through Home after the parent opened through Local."""
-    with mobile_app(root=root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
+    with mobile_app(root=root) as app, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
         async def exercise():
             for suffix in ('.epub', '.cbz', '.zip', '.pdf'):
                 path = root / 'LocalFiles' / 'Shelf' / ('Fixture' + suffix)
@@ -61,7 +61,7 @@ class MobileProviderCheckpointTests(TestCase):
         (self.shelf / 'Fixture.pdf').write_bytes(PDF)
 
     def test_page_and_passage_survive_a_separate_process(self):
-        with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with mobile_app(root=self.root) as app, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             async def exercise():
                 provider = LocalFiles(self.shelf.parent)
                 for suffix in ('.epub', '.cbz', '.zip', '.pdf'):
@@ -87,7 +87,7 @@ class MobileProviderCheckpointTests(TestCase):
     def test_failed_page_and_background_keep_the_last_displayed_pdf(self):
         from unittest.mock import PropertyMock
         path = self.shelf / 'Fixture.pdf'
-        with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with mobile_app(root=self.root) as app, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             async def exercise():
                 self.assertTrue(await _reopen_file(app, dict(type='local', path=str(path))))
                 owner = app.private_sessions.active
@@ -109,7 +109,7 @@ class MobileProviderCheckpointTests(TestCase):
     def test_reopening_marked_documents_resumes_the_saved_place_and_completion(self):
         from mobile.documents.completion import mark, percentage, reference_target
 
-        with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with mobile_app(root=self.root) as app, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             app.preferences.save(comic_layout='single')
 
             async def exercise():
@@ -172,7 +172,7 @@ class MobileProviderCheckpointTests(TestCase):
     def test_read_only_document_checkpoints_follow_the_exclusive_scene_owner(self):
         import toga
         path = self.shelf / 'Fixture.pdf'
-        with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with mobile_app(root=self.root) as app, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             manager = app.scene_manager
             manager.window_class = toga.Window
             child = manager.make_host('b' * 32)

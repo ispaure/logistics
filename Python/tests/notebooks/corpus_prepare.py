@@ -33,7 +33,7 @@ from tests.notebooks.corpus_receipts import checkpoint, run_batch
 
 
 def synthetic_corpus(*, conservative=False):
-    from features.pdf.annotation import notebook_from_pdf
+    from features.pdf.annotation.notebook_copies import notebook_from_pdf
     from tests.readers.test_pdf_reader import pdf_bytes
 
     plain = Notebook.new('Duplicate title', template='Blank')

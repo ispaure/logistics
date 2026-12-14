@@ -134,7 +134,7 @@ def notebook_picture(data, *, dark, cancelled, page=0, edge=320):
     """One page of a notebook, drawn for the board's light or dark theme."""
     from features.notebooks.notebook import Notebook
     from features.notebooks.thumbnail import notebook_thumbnail
-    from features.pdf.document import MAX_PDF
+    from services.documents.pdf.document import MAX_PDF
 
     book = Notebook.read(data, max_bytes=MAX_PDF)
     page = min(max(0, int(page)), len(book.pages) - 1)
@@ -145,7 +145,7 @@ def notebook_picture(data, *, dark, cancelled, page=0, edge=320):
 
 def pdf_picture(data, *, cancelled, page=0, edge=320):
     """One page of a PDF and the page count."""
-    from features.pdf.document import PDFDocument
+    from services.documents.pdf.document import PDFDocument
 
     PDFDocument.check_size(data, MAX_PDF_PREVIEW)
     with PDFDocument.backend(data) as document:

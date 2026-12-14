@@ -88,7 +88,7 @@ class StorageReaderOpeningTests(unittest.TestCase):
         self.check_open('shared-local', '.epub', 'direct', nested=True)
 
     def check_open(self, storage, suffix, entry, *, nested=False):
-        with TemporaryDirectory() as directory, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with TemporaryDirectory() as directory, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             root = Path(directory).resolve()
             private = root / 'private'
             private.mkdir()

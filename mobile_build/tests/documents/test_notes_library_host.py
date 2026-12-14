@@ -96,8 +96,8 @@ class NotesLibraryHostTests(unittest.TestCase):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
-            with patch('features.pdf.document.PDFDocument.open', native_pdf), \
-                    patch('features.pdf.document.PDFDocument.page', side_effect=ValueError('Preview limit')), \
+            with patch('services.documents.pdf.document.PDFDocument.open', native_pdf), \
+                    patch('services.documents.pdf.document.PDFDocument.page', side_effect=ValueError('Preview limit')), \
                     patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                 self.assertFalse(await owner.open_embedded('Vault/attachment.pdf', LibraryFilePreview.open))
                 dialog.assert_awaited_once()
@@ -118,7 +118,7 @@ class NotesLibraryHostTests(unittest.TestCase):
 
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
-            with patch('features.pdf.document.PDFDocument.open', native_pdf):
+            with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
                 self.assertTrue(await owner.open_embedded('Vault/attachment.pdf', LibraryFilePreview.open))
             surface = owner.embedded
             scroll = surface.pdf
@@ -128,7 +128,7 @@ class NotesLibraryHostTests(unittest.TestCase):
             self.assertIs(owner.document_row.parent, owner.secondary.parent)
             self.assertFalse(surface.previous.enabled)
             scroll.location = {'zoom': 1.25}
-            with patch('features.pdf.document.PDFDocument.page', side_effect=ValueError('Cannot render')) as render, \
+            with patch('services.documents.pdf.document.PDFDocument.page', side_effect=ValueError('Cannot render')) as render, \
                     patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                 await surface.turn(1)
                 render.assert_not_called()

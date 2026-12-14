@@ -38,7 +38,7 @@ class ReaderProgressProbe(LogisticsMobile):
             await asyncio.sleep(.6)
             from commonUtils.runtime.resources.documents import LocalDocuments
             from commonUtils.runtime.resources.local import LocalFiles
-            from features.pdf.mobile.copies import PDFCopies
+            from features.pdf.reader.mobile.copies import PDFCopies
             from .reader_space_probe import portrait_png
             from .fixtures import capture_window, make_books
             comic = self.private_root / 'Northern journey.cbz'

@@ -15,8 +15,8 @@ import toga
 from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from features.pdf.search import search_pdf
-from features.pdf.search_controller import PDFSearchController, SearchRequest
+from features.pdf.search.text_search import search_pdf
+from features.pdf.search.controller import PDFSearchController, SearchRequest
 from commonUtils.runtime.operations import drain_worker
 
 

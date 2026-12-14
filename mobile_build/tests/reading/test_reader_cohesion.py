@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
-from features.pdf.mobile.copies import PDFCopies
+from features.pdf.reader.mobile.copies import PDFCopies
 from features.text_editor.documents.text_sessions import LocalTextCopies
 from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
@@ -131,7 +131,7 @@ class ReaderCohesionTests(unittest.TestCase):
             self.assertLess(view.children.index(owner.pdf_tools.widget), view.children.index(owner.pdf_body))
             self.assertEqual(owner.pdf_tools.button.control_icon, 'find')
         from mobile_build.tests.support.pdf import native_pdf
-        with patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             self.app.loop.run_until_complete(exercise())
 
     def test_plain_text_save_is_not_a_markdown_only_action(self):

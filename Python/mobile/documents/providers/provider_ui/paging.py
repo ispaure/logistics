@@ -134,7 +134,7 @@ class ProviderPaging:
             self.previous_page.enabled = reader.book is not None or (reader.comic_navigation.can_previous(index) if hasattr(reader, 'comic_navigation') else index > 0)
             self.next_page.enabled = reader.book is not None or (reader.comic_navigation.next(index) is not None if hasattr(reader, 'comic_navigation') else index + 1 < len(reader.labels))
             if reader.kind == '.pdf':
-                from features.pdf.mobile.canvas import sync_pdf_progress
+                from features.pdf.reader.mobile.canvas import sync_pdf_progress
                 sync_pdf_progress(self)
         except Exception as error:
             if not current() or self.manager.active is not self:
@@ -295,7 +295,7 @@ class ProviderPaging:
                 theme=self.preferences.values['reading_theme'], links=True,
                 **options(self.preferences.values))
         if reader.kind == '.pdf':
-            from features.pdf.mobile.canvas import PDFNavigation
+            from features.pdf.reader.mobile.canvas import PDFNavigation
             if not hasattr(reader, 'pdf_navigation'):
                 cancel = self.provider_document().cancel
                 reader.pdf_navigation = PDFNavigation(

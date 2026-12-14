@@ -24,7 +24,7 @@ from ..templates import CATALOG, FORMATS, TEMPLATE_NOTICE, description, view_bou
 
 @lru_cache(maxsize=24)
 def preview_png(template, paper_format):
-    from features.pdf.document import PDFDocument
+    from services.documents.pdf.document import PDFDocument
     from ..remarkable_export import backgrounds_pdf
 
     book = Notebook.new(template=template, paper_format=paper_format)

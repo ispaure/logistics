@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.resources.picker import ResourceTaskDialog
-from features.pdf.annotation import duplicate_pdf, LABEL
+from features.pdf.annotation.notebook_copies import duplicate_pdf, LABEL
 
 
 def annotate_pdf(provider, path, parent=None, *, refresh=lambda: None):
@@ -55,7 +55,7 @@ def annotation_actions(selected, context):
 
     def run(ctx):
         from services.documents.storage import local_document_resource
-        from features.pdf.document import MAX_PDF
+        from services.documents.pdf.document import MAX_PDF
         with local_document_resource(path, max_bytes=MAX_PDF) as resource:
             return annotate_pdf(resource.provider, resource.path, ctx.widget.window(), refresh=ctx.browser.refresh)
 

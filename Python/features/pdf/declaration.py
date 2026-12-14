@@ -15,7 +15,7 @@ def launch(parent):
 
 
 def activate(context):
-    from .desktop.reader import open_pdf
+    from .reader.desktop.window import open_pdf
     return open_pdf(context.path)
 
 
@@ -23,7 +23,7 @@ def declare():
     from commonUtils.ui.features import FileType, BrowserExtension, FileActivation
     from feature_registry.contributions import Feature, DocumentLauncherContribution
     return Feature(id='pdf', label='PDF Reader',
-        file_types=[FileType('features.pdf.file_type:PDFFile', extensions=('pdf',))],
-        browser=BrowserExtension(activation=[FileActivation('features.pdf.file_type:PDFFile', activate)]),
+        file_types=[FileType('features.pdf.reader.file_type:PDFFile', extensions=('pdf',))],
+        browser=BrowserExtension(activation=[FileActivation('features.pdf.reader.file_type:PDFFile', activate)]),
         document_launchers=[DocumentLauncherContribution('pdf', 'PDF Reader', launch, 'book', 45,
             description='Read PDF documents, jump to pages, and swipe vertically.')])

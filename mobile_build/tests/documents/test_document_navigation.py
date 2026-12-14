@@ -164,7 +164,7 @@ class DocumentNavigationTests(TestCase):
                         children = list(panel.children)
                         routes = list(self.app.routes.screens[destination])
                         query = self.app.file_browser.search.value if destination == 'files' else None
-                        with patch('features.pdf.document.PDFDocument.open', native_pdf):
+                        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
                             self.assertTrue(await self.app.open_download(path=path))
                             self.assertTrue(self.app._document_tabs_hidden)
                             self.assertEqual(self.app.native_host.state.destination, destination)

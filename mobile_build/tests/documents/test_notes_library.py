@@ -440,7 +440,7 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             sessions = set(self.app.workspace.sessions)
             route = self.app.navigation_generation
-            with patch('features.pdf.document.PDFDocument.open', native_pdf):
+            with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
                 for name in ('Image.png', 'Document.pdf', 'Unknown.binary'):
                     target = name if name == 'Image.png' else 'Vault/' + name
                     self.assertTrue(await owner.open_note(target, resolve_link=name == 'Image.png'), owner.notice.text)
@@ -490,7 +490,7 @@ class NotesLibraryTests(unittest.TestCase):
 
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
-            with patch('features.pdf.document.PDFDocument.open', native_pdf):
+            with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
                 self.assertTrue(await owner.open_note('Vault/Document.pdf'))
                 preview = owner.embedded
                 pdf = preview.pdf
@@ -503,7 +503,7 @@ class NotesLibraryTests(unittest.TestCase):
                     if not release.wait(5):
                         raise TimeoutError('Page render was not released')
                     return PNG, []
-                with patch('features.pdf.mobile.continuous.render_page', side_effect=render):
+                with patch('features.pdf.reader.mobile.continuous.render_page', side_effect=render):
                     task = asyncio.create_task(pdf.update())
                     try:
                         self.assertTrue(await asyncio.to_thread(entered.wait, 5))

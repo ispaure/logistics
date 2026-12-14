@@ -86,7 +86,7 @@ class LibraryFilePreview(qt.QWidget):
         # The same reader as the PDF window (Find, link undo, drag to scroll,
         # zoom along the bottom). Its controls row, with the page field and
         # Find, is the document's own row under the breadcrumbs (line 3).
-        from features.pdf.desktop.reader_view import PDFReaderView
+        from features.pdf.reader.desktop.reader_view import PDFReaderView
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
         self.reader = PDFReaderView(pager_in_controls=True)

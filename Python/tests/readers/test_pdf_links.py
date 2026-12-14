@@ -13,7 +13,7 @@ from io import BytesIO
 import unittest
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.pdf.links import page_links, safe_page_links
+from services.documents.pdf.links import page_links, safe_page_links
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -43,7 +43,7 @@ class PDFLinkTests(unittest.TestCase):
         from pathlib import Path
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
-        from features.pdf.backends.apple import ApplePDF
+        from services.documents.pdf.backends.apple import ApplePDF
 
         path = Path('/synthetic/background.pdf')
         initializer = Mock()
@@ -65,7 +65,7 @@ class PDFLinkTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
         from features.notebooks.editor import Editor
-        from features.pdf.document import PAGE_EDGE, PDFDocument
+        from services.documents.pdf.document import PAGE_EDGE, PDFDocument
 
         render = Mock(return_value=b'synthetic raster')
         data = linked_pdf()
@@ -104,7 +104,7 @@ class PDFLinkTests(unittest.TestCase):
         self.assertEqual(page_links(out.getvalue(), 0), [])
 
     def test_notebook_redirects_after_insertion_move_and_deletion(self):
-        from features.pdf.annotation import notebook_from_pdf
+        from features.pdf.annotation.notebook_copies import notebook_from_pdf
         from features.notebooks.editor import Editor
         book = notebook_from_pdf(linked_pdf(), 'Linked')
         editor = Editor(book)
@@ -123,7 +123,7 @@ class PDFLinkTests(unittest.TestCase):
     def test_notebook_page_jumps_reuse_link_index_and_invalidate_on_pdf_change(self):
         from unittest.mock import patch
         from pypdf import PdfReader
-        from features.pdf.annotation import notebook_from_pdf
+        from features.pdf.annotation.notebook_copies import notebook_from_pdf
         from features.notebooks.editor import Editor
 
         book = notebook_from_pdf(linked_pdf(), 'Linked')
@@ -148,7 +148,7 @@ class PDFDesktopLinkTests(QtTestCase):
         from PySide6.QtCore import QPoint
         from PySide6.QtTest import QTest
         from commonUtils.ui import pyside as qt
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         window = PDFWindow('linked.pdf', linked_pdf())
         self.addCleanup(window.close)
         window.show()

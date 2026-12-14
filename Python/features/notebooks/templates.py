@@ -304,7 +304,7 @@ class TemplatePDF:
     def preview(self):
         if self.preview_asset is not None:
             return asset_bytes(self.preview_asset)
-        from features.pdf.document import PDFDocument
+        from services.documents.pdf.document import PDFDocument
 
         return PDFDocument.render_page(self.data, 0, edge=HEIGHT)
 

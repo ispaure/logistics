@@ -18,7 +18,7 @@ __status__ = "Production"
 
 from io import BytesIO
 
-from .document import MAX_PDF, PDFDocument
+from services.documents.pdf.document import MAX_PDF, PDFDocument
 
 _INVERT = '/PaperInvert'
 

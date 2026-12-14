@@ -202,7 +202,7 @@ class DocumentStorageProbe(LogisticsMobile):
             await asyncio.sleep(.2)
             report['cases'].append('local-metadata-' + name)
         from .reader_flow_probe import pdf_bytes
-        from features.pdf.mobile.copies import PDFCopies
+        from features.pdf.reader.mobile.copies import PDFCopies
         data = pdf_bytes()
         for provider in (local, crypt):
             DocumentResource.publish(provider, 'Storage.pdf', data, max_bytes=32*1024*1024)

@@ -11,8 +11,8 @@ __status__ = "Production"
 
 from concurrent.futures import ThreadPoolExecutor
 from commonUtils.ui import pyside as qt
-from features.pdf.search import search_pdf
-from features.pdf.search_controller import PDFSearchController, SearchRequest
+from features.pdf.search.text_search import search_pdf
+from features.pdf.search.controller import PDFSearchController, SearchRequest
 
 
 class PDFSearchBar(qt.QWidget):

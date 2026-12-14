@@ -22,7 +22,7 @@ class Entry:
 
 def contents(data):
     from pypdf import PdfReader
-    from .document import MAX_PDF
+    from services.documents.pdf.document import MAX_PDF
     if not data or len(data) > MAX_PDF:
         raise ValueError('PDF contents are limited to 32 MiB.')
     entries = []

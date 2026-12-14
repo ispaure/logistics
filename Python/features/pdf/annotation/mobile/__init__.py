@@ -1,0 +1,1 @@
+"""Mobile Annotate command."""

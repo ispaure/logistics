@@ -402,7 +402,7 @@ class DocumentMenuTests(TestCase):
                 self.assertEqual(app.folder_source, 'Local')
                 self.assertEqual(app.file_path, 'Projects')
                 self.assertNotIn(session.id, app.workspace.sessions)
-        with patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             self.run_async(exercise())
 
     def test_imported_source_survives_store_reload_and_missing_source_reveals_cached_copy(self):

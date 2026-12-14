@@ -14,8 +14,8 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import unittest
 
-from features.pdf.search import Match, Results
-from features.pdf.search_controller import PDFSearchController, SearchRequest
+from features.pdf.search.text_search import Match, Results
+from features.pdf.search.controller import PDFSearchController, SearchRequest
 
 
 MATCHES = Results((Match(0, 'first'), Match(0, 'second'), Match(2, 'last')))

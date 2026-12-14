@@ -35,7 +35,7 @@ from mobile_build.tests.support.pdf import PDF, native_pdf
 
 @contextmanager
 def search_panel():
-    from features.pdf.mobile.search import PDFSearchBar
+    from features.pdf.search.mobile.controls import PDFSearchBar
     with TemporaryDirectory() as directory:
         previous_root = LogisticsMobile.storage_root
         LogisticsMobile.storage_root = Path(directory)
@@ -55,7 +55,7 @@ def search_panel():
 
 class PDFMobileTests(unittest.TestCase):
     def test_android_renderer_constructor_and_context_cleanup(self):
-        from features.pdf.backends.android import AndroidPDF
+        from services.documents.pdf.backends.android import AndroidPDF
 
         class MemoryFD(BytesIO):
             def fileno(self):
@@ -112,7 +112,7 @@ class PDFMobileTests(unittest.TestCase):
                 duplicate.close.assert_called_once_with()
 
     def test_numeric_jump_waits_for_refresh_and_rejects_a_retired_navigation(self):
-        with TemporaryDirectory() as directory, patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with TemporaryDirectory() as directory, patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             previous_root = LogisticsMobile.storage_root
             LogisticsMobile.storage_root = Path(directory)
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
@@ -158,7 +158,7 @@ class PDFMobileTests(unittest.TestCase):
         with search_panel() as (app, search, pages, active):
             async def check():
                 search.input.value = 'needle'
-                with patch('features.pdf.mobile.search.asyncio.to_thread', side_effect=RuntimeError()):
+                with patch('features.pdf.search.mobile.controls.asyncio.to_thread', side_effect=RuntimeError()):
                     await search.next_match()
                 self.assertIn('RuntimeError', search.status.text)
                 self.assertTrue(search.following.enabled)
@@ -193,7 +193,7 @@ class PDFMobileTests(unittest.TestCase):
             app.loop.run_until_complete(check())
 
     def test_search_rejects_late_completion_after_edit_inactivity_or_dispose(self):
-        from features.pdf.search import search_pdf
+        from features.pdf.search.text_search import search_pdf
         for change in ('edit', 'error', 'inactive', 'dispose', 'cancel', 'cancel twice'):
             with self.subTest(change=change), search_panel() as (app, search, pages, active):
                 started, release, finished = Event(), Event(), Event()
@@ -211,7 +211,7 @@ class PDFMobileTests(unittest.TestCase):
                         finished.set()
                 async def check():
                     search.input.value = 'needle'
-                    with patch('features.pdf.mobile.search.search_pdf', slow_search):
+                    with patch('features.pdf.search.mobile.controls.search_pdf', slow_search):
                         pending = asyncio.create_task(search.next_match())
                         try:
                             self.assertTrue(await asyncio.to_thread(started.wait, 5))
@@ -256,7 +256,7 @@ class PDFMobileTests(unittest.TestCase):
                 app.loop.run_until_complete(check())
 
     def test_cold_local_pdf_open_initializes_provider_controls(self):
-        with TemporaryDirectory() as directory, patch('features.pdf.document.PDFDocument.open', native_pdf), ExitStack() as fixture_cleanup:
+        with TemporaryDirectory() as directory, patch('services.documents.pdf.document.PDFDocument.open', native_pdf), ExitStack() as fixture_cleanup:
             root = Path(directory)
             LogisticsMobile.storage_root = root
             fixture_cleanup.callback(setattr, LogisticsMobile, 'storage_root', None)
@@ -290,7 +290,7 @@ class PDFMobileTests(unittest.TestCase):
                 return super().request(action, **values)
             def crypt_remotes(self):
                 return []
-        with TemporaryDirectory() as directory, patch('features.pdf.document.PDFDocument.open', native_pdf), ExitStack() as fixture_cleanup:
+        with TemporaryDirectory() as directory, patch('services.documents.pdf.document.PDFDocument.open', native_pdf), ExitStack() as fixture_cleanup:
             root = Path(directory)
             LogisticsMobile.storage_root = root
             fixture_cleanup.callback(setattr, LogisticsMobile, 'storage_root', None)
@@ -372,7 +372,7 @@ class PDFMobileTests(unittest.TestCase):
                     # eventual result and clear private query/snippet state.
                     import asyncio
                     from threading import Event
-                    from features.pdf.search import search_pdf
+                    from features.pdf.search.text_search import search_pdf
                     started, release = Event(), Event()
                     def slow_search(data, query, **kwargs):
                         started.set()
@@ -380,7 +380,7 @@ class PDFMobileTests(unittest.TestCase):
                             raise TimeoutError('Search fixture was not released')
                         return search_pdf(data, query, **kwargs)
                     search.input.value = 'needle'
-                    with patch('features.pdf.mobile.search.search_pdf', slow_search):
+                    with patch('features.pdf.search.mobile.controls.search_pdf', slow_search):
                         pending = asyncio.create_task(search.next_match())
                         try:
                             async def wait_started():

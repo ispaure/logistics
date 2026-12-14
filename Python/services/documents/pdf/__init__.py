@@ -1,0 +1,1 @@
+"""The shared PDF engine: bounded PDF input and page rasterization (document) over the Qt, Apple and Android backends, the rasterization bound (limits) and internal page links (links). Used by the PDF reader, Notebooks, Notes Library and previews."""

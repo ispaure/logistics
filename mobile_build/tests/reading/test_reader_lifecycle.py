@@ -492,5 +492,5 @@ class ReaderLifecycleTests(TestCase):
                     self.assert_closed(resumed)
             self.app.clear_private_reader(discard=True)
             self.assertFalse(self.app.private_sessions.controllers)
-        with patch('features.pdf.document.PDFDocument.open', native_pdf):
+        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
             self.run_async(exercise())

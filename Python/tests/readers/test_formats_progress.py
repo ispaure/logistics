@@ -35,7 +35,7 @@ class FormatProgressTests(QtTestCase):
 
     def test_read_only_pdf_reopens_visible_page_and_clear_fences_stale_window(self):
         from pypdf import PdfWriter
-        from features.pdf.desktop.reader import open_pdf
+        from features.pdf.reader.desktop.window import open_pdf
         from services.documents.history_controls import clear_saved_positions
 
         path = self.root / 'paper.pdf'

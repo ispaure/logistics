@@ -20,8 +20,8 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.pdf.mobile.continuous import PDFScroll
-from features.pdf.mobile.scroll_script import SHELL
+from features.pdf.reader.mobile.continuous import PDFScroll
+from features.pdf.reader.mobile.scroll_script import SHELL
 
 TEST_STAGE = TestStage.REGRESSION
 NODE = os.environ.get('LOGISTICS_NODE') or shutil.which('node')
@@ -92,7 +92,7 @@ class PDFScrollTests(unittest.IsolatedAsyncioTestCase):
 
         scroll.js = AsyncMock(side_effect=sample)
         scroll.view.evaluate_javascript = lambda expression: None
-        with patch.multiple('features.pdf.mobile.continuous', ACTIVE_INTERVAL=5, IDLE_INTERVAL=5):
+        with patch.multiple('features.pdf.reader.mobile.continuous', ACTIVE_INTERVAL=5, IDLE_INTERVAL=5):
             scroll.jump(0, (b'first', []))
             self.assertEqual(await asyncio.wait_for(commands.get(), 1), ('seek', [0, 0, .5, 1, 1]))
             scroll.set_zoom(3)
@@ -166,7 +166,7 @@ class PDFScrollTests(unittest.IsolatedAsyncioTestCase):
                      missing=[401], revision=scroll.revision)
         reverse = dict(first, page=399, wanted=[399, 400, 398], missing=[])
         scroll.js = AsyncMock(side_effect=[True, first, True, reverse])
-        with patch('features.pdf.mobile.continuous.render_page', return_value=(b'next', [])) as render:
+        with patch('features.pdf.reader.mobile.continuous.render_page', return_value=(b'next', [])) as render:
             await scroll.update()
             await scroll.update()
         render.assert_called_once_with(scroll.document, 401, links=False)
@@ -189,7 +189,7 @@ class PDFScrollTests(unittest.IsolatedAsyncioTestCase):
             await release.wait()
             return b'stale', []
 
-        with patch('features.pdf.mobile.continuous.asyncio.to_thread', side_effect=decode):
+        with patch('features.pdf.reader.mobile.continuous.asyncio.to_thread', side_effect=decode):
             update = asyncio.create_task(scroll.update())
             await asyncio.wait_for(started.wait(), 1)
             scroll.jump(9999, (b'last', []))

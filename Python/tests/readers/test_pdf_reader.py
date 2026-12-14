@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.pdf.document import PDFDocument, page_index
+from services.documents.pdf.document import PDFDocument, page_index
 from services.documents.readers import PrivateReader
 
 
@@ -50,7 +50,7 @@ class PDFReaderTests(QtTestCase):
         from features.notebooks.editor import Editor
         from features.notebooks.ink import ss
         from features.notebooks.notebook import Notebook
-        from features.pdf.annotation import notebook_from_pdf
+        from features.pdf.annotation.notebook_copies import notebook_from_pdf
 
         book = notebook_from_pdf(pdf_bytes(), 'Selectable').to_bytes()
         editor = Editor(Notebook.read(book))
@@ -76,7 +76,7 @@ class PDFReaderTests(QtTestCase):
         self.assertEqual(reopened.page(0).text_highlights, (original,))
 
     def test_desktop_page_turn_animates_only_the_pdf_viewport(self):
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         from ui_toolkit.qt.documents.page_transition import page_slide
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
@@ -134,12 +134,12 @@ class PDFReaderTests(QtTestCase):
 
     def test_bounded_reads_support_large_remote_range_sources(self):
         from commonUtils.runtime.resources.range_reader import RangeReader
-        from features.pdf.document import read_pdf
+        from services.documents.pdf.document import read_pdf
         data = b'x' * (17 * 1024 * 1024)
         with RangeReader(len(data), lambda start, count: data[start:start + count],
                          max_read=16 * 1024 * 1024, cache_blocks=1) as stream:
             self.assertEqual(read_pdf(stream), data)
-        with patch('features.pdf.document.MAX_PDF', 16):
+        with patch('services.documents.pdf.document.MAX_PDF', 16):
             with self.assertRaises(ValueError):
                 read_pdf(BytesIO(data))
 
@@ -175,7 +175,7 @@ class PDFReaderTests(QtTestCase):
                 page_index(value, 3)
 
     def test_desktop_navigation_and_close_clear_buffer(self):
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QApplication
@@ -209,7 +209,7 @@ class PDFReaderTests(QtTestCase):
         self.assertEqual(bytes(window.buffer.data()), b'')
 
     def test_ctrl_wheel_eases_in_small_steps_around_the_pointer(self):
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QApplication
@@ -248,7 +248,7 @@ class PDFReaderTests(QtTestCase):
         window.close()
 
     def test_search_real_pdf_case_insensitive_matches_and_limits(self):
-        from features.pdf.search import search_pdf, result_text
+        from features.pdf.search.text_search import search_pdf, result_text
         results = search_pdf(pdf_bytes(), 'NEEDLE')
         self.assertEqual([match.page for match in results.matches], [0, 0, 2])
         self.assertIn('Alpha needle', results.matches[0].snippet)
@@ -256,7 +256,7 @@ class PDFReaderTests(QtTestCase):
         self.assertFalse(results.limited)
         self.assertFalse(search_pdf(pdf_bytes(), 'absent').matches)
         self.assertFalse(search_pdf(pdf_bytes(), '  ').matches)
-        with patch('features.pdf.search.MAX_MATCHES', 2):
+        with patch('features.pdf.search.text_search.MAX_MATCHES', 2):
             limited = search_pdf(pdf_bytes(), 'needle')
         self.assertTrue(limited.limited)
         self.assertEqual(len(limited.matches), 2)
@@ -268,7 +268,7 @@ class PDFReaderTests(QtTestCase):
             search_pdf(pdf_bytes(), 'needle', cancelled=lambda: True)
 
     def test_search_worker_start_failure_retains_retryable_controls(self):
-        from features.pdf.desktop.search import PDFSearchBar
+        from features.pdf.search.desktop.controls import PDFSearchBar
         for error in (RuntimeError('thread unavailable'), RuntimeError()):
             with self.subTest(error=str(error)):
                 search = PDFSearchBar(pdf_bytes(), lambda page: None)
@@ -289,8 +289,8 @@ class PDFReaderTests(QtTestCase):
 
     def test_search_query_edit_rejects_late_worker_success_and_error(self):
         from concurrent.futures import Future
-        from features.pdf.search import search_pdf
-        from features.pdf.desktop.search import PDFSearchBar
+        from features.pdf.search.text_search import search_pdf
+        from features.pdf.search.desktop.controls import PDFSearchBar
         for failure in (False, True):
             with self.subTest(failure=failure):
                 pages = []
@@ -316,8 +316,8 @@ class PDFReaderTests(QtTestCase):
                 self.assertIn('No matches', search.status.text())
 
     def test_search_navigation_error_does_not_overwrite_changed_query(self):
-        from features.pdf.search import search_pdf
-        from features.pdf.desktop.search import PDFSearchBar
+        from features.pdf.search.text_search import search_pdf
+        from features.pdf.search.desktop.controls import PDFSearchBar
         def navigate(page):
             search.input.setText('new query')
             raise ValueError('obsolete page error')
@@ -334,8 +334,8 @@ class PDFReaderTests(QtTestCase):
 
     def test_search_dispose_rejects_inflight_completion(self):
         from concurrent.futures import Future
-        from features.pdf.search import search_pdf
-        from features.pdf.desktop.search import PDFSearchBar
+        from features.pdf.search.text_search import search_pdf
+        from features.pdf.search.desktop.controls import PDFSearchBar
         pages = []
         search = PDFSearchBar(pdf_bytes(), pages.append)
         self.addCleanup(search.deleteLater)
@@ -359,7 +359,7 @@ class PDFReaderTests(QtTestCase):
         # PySide's module-inspection hook on a fresh Fedora runtime.
         from importlib import import_module
         import_module('pypdf')
-        from features.pdf.desktop.reader import PDFWindow
+        from features.pdf.reader.desktop.window import PDFWindow
         window = PDFWindow('search.pdf', pdf_bytes())
         self.addCleanup(window.close)
         window.show()

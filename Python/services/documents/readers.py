@@ -54,7 +54,7 @@ class PrivateReader:
             self.text = self.session.text
             self.labels = [name]
         elif self.kind == '.pdf':
-            from features.pdf.document import PDFDocument
+            from services.documents.pdf.document import PDFDocument
             self.pdf = PDFDocument.from_source(self.path, self.source) if self.streaming else PDFDocument(data)
             self.data = self.pdf.data
             self.read_only = True

@@ -53,12 +53,12 @@ class StorageArchitectureBehaviorTests(unittest.TestCase):
             read_local_bytes(path, max_bytes=MAX_ARCHIVE)
 
     def test_pdf_and_notebook_ui_imports_cannot_open_protected_paths(self):
-        from features.pdf.desktop.reader import open_pdf
+        from features.pdf.reader.desktop.window import open_pdf
         from features.notebooks.desktop.workspace import NotebookWorkspace
         path = self.root / 'source.rmdoc'
         path.write_bytes(Notebook.new('Protected').to_bytes())
         self.addCleanup(protect_local_root(object(), self.root, 'Use the document provider'))
-        with patch('features.pdf.desktop.reader.PDFWindow') as window:
+        with patch('features.pdf.reader.desktop.window.PDFWindow') as window:
             with self.assertRaises(PermissionError):
                 open_pdf(path)
             window.assert_not_called()

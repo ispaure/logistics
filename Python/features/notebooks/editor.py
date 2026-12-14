@@ -72,7 +72,7 @@ class Editor:
     @staticmethod
     def render_background(key):
         from base64 import b64encode
-        from features.pdf.document import PDFDocument
+        from services.documents.pdf.document import PDFDocument
 
         data, index = key
         return 'data:image/png;base64,' + b64encode(
@@ -200,7 +200,7 @@ class Editor:
         return self._unlocked_pdf[1]
 
     def page_links(self):
-        from features.pdf.links import PDFLinkIndex
+        from services.documents.pdf.links import PDFLinkIndex
         data = self.pdf_data()
         if data is None or isinstance(data, Path):
             return []
@@ -265,7 +265,7 @@ class Editor:
         if data is None:
             return page_previews(self.notebook, start)
         from base64 import b64encode
-        from features.pdf.document import PDFDocument
+        from services.documents.pdf.document import PDFDocument
         from .previews import THUMBNAIL_EDGE
 
         pdf = PDFDocument(data, max_bytes=DESKTOP_MAX_ARCHIVE)
@@ -425,7 +425,7 @@ class Editor:
                 raise ValueError('Capture or copy an image first.')
             paste_picture(self.notebook, self.index, self.capture_clipboard.read(action['clipboard_id']), action)
         elif op == 'highlight-text':
-            from features.pdf.document import PDFDocument
+            from services.documents.pdf.document import PDFDocument
             from .ink import MAX_HIGHLIGHT_RECTS
             key = self.background_key(self.index)
             if key is None:
@@ -694,7 +694,7 @@ class Editor:
             paper_bounds = dict(paper_bounds, x=paper_bounds['x'] - left)
             for image in images:
                 image['corners'] = [[x - left, y] for x, y in image['corners']]
-        from features.pdf.document import PDFDocument
+        from services.documents.pdf.document import PDFDocument
         return dict(stroke_clipboard=bool(self._selection_clipboard), selection_ids=self._selection_ids, links=self.page_links() if pdf and not locked else [], password_required=locked, images=images,
                     text_highlights=[item.payload(left) for item in ink.text_highlights],
                     snap_to_text=self.snap_to_text,

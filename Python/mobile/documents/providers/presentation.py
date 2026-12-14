@@ -121,7 +121,7 @@ def _private_actions(self, view, comic):
             if writable:
                 actions.append(('Edit metadata…', self.edit_crypt_metadata))
         elif view.crypt_reader.kind == '.pdf':
-            from features.pdf.mobile.paper import choose_paper_appearance
+            from features.pdf.reader.mobile.paper import choose_paper_appearance
             actions.extend([('Pages and search', lambda: view.pdf_tools.toggle()),
                             ('Appearance…', lambda: choose_paper_appearance(self))])
         elif getattr(view.crypt_reader, 'image_document', False):
@@ -130,8 +130,8 @@ def _private_actions(self, view, comic):
     if view.crypt_reader.book is not None or view.crypt_reader.kind == '.pdf':
         actions.append(('Fullscreen', self.toggle_private_reading_mode))
     if view.crypt_reader.kind == '.pdf':
-        from features.pdf.annotation import LABEL
-        from features.pdf.mobile.annotation import annotate_pdf
+        from features.pdf.annotation.notebook_copies import LABEL
+        from features.pdf.annotation.mobile.command import annotate_pdf
         actions.append((LABEL, lambda: annotate_pdf(self, view.crypt_reader)))
     if view.crypt_reader.book is not None or view.crypt_reader.kind in {'.md', '.markdown'}:
         app = getattr(self, 'app', self)
@@ -166,20 +166,20 @@ def _pdf_tools(self, view):
 
     # "[page] of N" with the number keyboard, as in the Notes Library; the page
     # rail beside the reading area keeps the previous and next buttons here.
-    from features.pdf.mobile.page_bar import PDFPageBar
+    from features.pdf.reader.mobile.page_bar import PDFPageBar
     previous_bar = getattr(view, 'pdf_page_bar', None)
     if previous_bar is not None:
         previous_bar.dispose()
     view.pdf_page_bar = PDFPageBar(len(view.crypt_reader.labels), jump, loop=self.loop)
     view.pdf_page_bar.show(view.crypt_reader.pdf_navigation.index)
     view.pdf_jump_status = toga.Label('')
-    from features.pdf.mobile.search import PDFSearchBar
+    from features.pdf.search.mobile.controls import PDFSearchBar
     reader = view.crypt_reader
     view.pdf_search = PDFSearchBar(reader.pdf, on_page=self.move_private_page,
         alive=lambda: self.active_host and self.crypt_reader is reader
             and self.session.id in self.workspace.sessions and self.manager.active is self)
-    from features.pdf.mobile.canvas import PDFTools
-    from features.pdf.mobile.contents import PDFContents
+    from features.pdf.reader.mobile.canvas import PDFTools
+    from features.pdf.reader.mobile.contents import PDFContents
     from ...ui.appearance.controls import hierarchy_row_style
     view.pdf_contents = PDFContents(reader.pdf, on_page=self.move_private_page,
         alive=lambda: self.active_host and self.crypt_reader is reader
@@ -292,7 +292,7 @@ def _mount_reader(self, view, controls, comic, neighbors):
     view.next_page.enabled = (view.crypt_reader.comic_navigation.next(0) is not None if comic
                               else view.crypt_reader.book is not None or len(view.crypt_reader.labels) > 1)
     if view.crypt_reader.kind == '.pdf':
-        from features.pdf.mobile.canvas import sync_pdf_progress
+        from features.pdf.reader.mobile.canvas import sync_pdf_progress
         sync_pdf_progress(view)
 
 

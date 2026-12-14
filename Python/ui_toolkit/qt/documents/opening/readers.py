@@ -32,7 +32,7 @@ def choose_reader_document(parent, kind, *, current=None, open_local=None):
         if open_local is not None:
             return open_local(path)
         if kind == 'pdf':
-            from features.pdf.desktop.reader import open_pdf
+            from features.pdf.reader.desktop.window import open_pdf
             return open_pdf(path)
         if kind == 'epub':
             from features.books.desktop.controller import BooksController
@@ -56,7 +56,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
         scope = getattr(choice.provider, 'operation', None)
         with scope(cancelled) if scope else nullcontext():
             if kind == 'pdf':
-                from features.pdf.document import read_pdf
+                from services.documents.pdf.document import read_pdf
                 with choice.provider.open(path) as stream:
                     return read_pdf(stream)
             if kind == 'epub':
@@ -89,7 +89,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                     show_error(parent, 'Open', error)
                 return
             if kind == 'pdf':
-                from features.pdf.desktop.reader import PDFWindow
+                from features.pdf.reader.desktop.window import PDFWindow
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 window = PDFWindow(str(path), document, annotation_provider=choice.provider, annotation_path=choice.path)
                 protect_private_view(window, choice.provider)
