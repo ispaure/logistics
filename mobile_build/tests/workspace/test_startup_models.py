@@ -21,7 +21,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from mobile.app import LogisticsMobile
-from mobile.documents import DocumentStore
+from mobile.private_text_documents import DocumentStore
 from mobile.preferences import Preferences
 from mobile.workspace import Workspace
 from mobile.startup import load_startup_models

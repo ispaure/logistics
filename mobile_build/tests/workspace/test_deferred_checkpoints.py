@@ -19,7 +19,7 @@ from threading import get_ident
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
-from mobile.documents import DocumentStore
+from mobile.private_text_documents import DocumentStore
 
 
 class DeferredCheckpointTests(IsolatedAsyncioTestCase):
@@ -35,12 +35,12 @@ class DeferredCheckpointTests(IsolatedAsyncioTestCase):
         await asyncio.gather(*self.store._writes)
 
     async def test_edits_coalesce_and_publish_on_a_worker(self):
-        from mobile.documents import atomic_write_json
+        from mobile.private_text_documents import atomic_write_json
         threads = []
         def write(*args, **kwargs):
             threads.append(get_ident())
             return atomic_write_json(*args, **kwargs)
-        with patch('mobile.documents.atomic_write_json', side_effect=write):
+        with patch('mobile.private_text_documents.atomic_write_json', side_effect=write):
             for number in range(50):
                 self.doc.text = str(number)
                 self.store.queue_checkpoint(self.doc, self.loop)

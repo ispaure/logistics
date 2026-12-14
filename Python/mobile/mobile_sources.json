@@ -57,7 +57,7 @@
     "document_sources.py",
     "document_search.py",
     "documentation_ui.py",
-    "documents.py",
+    "private_text_documents.py",
     "documents_hub.py",
     "editor_picker.py",
     "external_display.py",

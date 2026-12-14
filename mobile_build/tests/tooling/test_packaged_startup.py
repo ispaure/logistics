@@ -78,7 +78,7 @@ assert not (payload / 'mobile/cloud.py').exists()
 assert not (payload / 'mobile/localcrypt_ui.py').exists()
 print('PACKAGED_PHASE: imports', flush=True)
 from mobile.app import LogisticsMobile
-from mobile.documents import DocumentStore
+from mobile.private_text_documents import DocumentStore
 # Briefcase still starts the installed logisticsmobile entry point. Exercise
 # that generated launcher against the packaged application, without a UI loop.
 import runpy

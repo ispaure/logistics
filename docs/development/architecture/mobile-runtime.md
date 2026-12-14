@@ -23,7 +23,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `home.py`, `documents_hub.py`, `hub_controls.py`; summaries and reopen in `hub_ui.py` |
 | Destination routes, panes and retained drawers | `routes.py`, `workspace_navigation.py`, `adaptive_workspace.py`, `file_drawer.py` |
-| Managed text and checkpoints | `documents.py`, `managed_documents.py`; controls under `Python/features/text_editor/mobile/` |
+| Managed text and checkpoints | `private_text_documents.py`, `managed_documents.py`; controls under `Python/features/text_editor/mobile/` |
 | Library and provider sessions | `reader_sessions.py`, `private_sessions.py`; capability facade in `reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
 | Screen lock and reader privacy | `screen_privacy.py`; source data rules in [document storage](document-storage.md#privacy-and-lifetime) |

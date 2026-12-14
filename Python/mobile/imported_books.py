@@ -25,7 +25,7 @@ from zipfile import ZipFile
 
 from commonUtils.archives.zip_access import validate_members
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
-from .documents import document_name
+from .private_text_documents import document_name
 from .library_edits import LibraryEdits
 
 from services.documents.limits import MAX_BOOK, MAX_MEMBER

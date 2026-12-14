@@ -16,7 +16,7 @@ from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from .documents import DocumentStore
+from .private_text_documents import DocumentStore
 from .preferences import Preferences
 from .reader_sessions import ReaderWorkspace
 from commonUtils.ui.native.navigation import NativeNavigationHost

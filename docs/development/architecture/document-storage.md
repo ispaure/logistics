@@ -118,7 +118,7 @@ closure.
 
 | Contract | Owner |
 | --- | --- |
-| Private edit/save | `documents.py` bounds text to 1 MiB, preserves encoding/endings and checkpoints atomic UUID-based drafts. Stale/deleted originals require conflict handling. |
+| Private edit/save | `mobile/private_text_documents.py` bounds text to 1 MiB, preserves encoding/endings and checkpoints atomic UUID-based drafts. Stale/deleted originals require conflict handling. |
 | Import copy | `access.py` and `pickers.py` stream scoped URI/URL grants, then release them. |
 | Preview | `preview.py` renders bounded offline Markdown with escaped raw input. |
 

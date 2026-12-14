@@ -19,7 +19,7 @@ async def pick_document(app):
 
 async def export_document(app, name, content, *, max_bytes=None, mime_type=None):
     """Export a copy through an explicit system destination selection."""
-    from .documents import document_name, MAX_BYTES
+    from .private_text_documents import document_name, MAX_BYTES
     name = document_name(name)
     limit = MAX_BYTES if max_bytes is None else max_bytes
     if not isinstance(limit, int) or not 0 < limit <= 32 * MAX_BYTES or len(content) > limit:
@@ -30,7 +30,7 @@ async def export_document(app, name, content, *, max_bytes=None, mime_type=None)
 
 async def export_file(app, path, *, mime_type='application/octet-stream'):
     """Stream an existing private download to an explicitly chosen destination."""
-    from .documents import document_name
+    from .private_text_documents import document_name
     path = Path(path)
     if path.is_symlink() or not path.is_file():
         raise ValueError('The private download is no longer available.')

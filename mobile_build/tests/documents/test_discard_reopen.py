@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from mobile.documents import DocumentStore
+from mobile.private_text_documents import DocumentStore
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
 import test_document_navigation as navigation

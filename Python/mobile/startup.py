@@ -114,7 +114,7 @@ class StartupScreen:
 def load_startup_models(root, workspace_root):
     """Prepare durable models and display metadata without constructing controls."""
     from .preferences import Preferences
-    from .documents import DocumentStore
+    from .private_text_documents import DocumentStore
     from .recent_documents import RecentDocuments
     from .workspace import Workspace
     from services.documents.migrations.references import upgrade_local_references
