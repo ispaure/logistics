@@ -14,6 +14,8 @@
 
 [Tt]emp/
 /tmp/
+# Local exports, such as generated notebook template PDFs
+/output/
 *.log
 
 # ----------------------------------------------------------------------------------------------------------------------
