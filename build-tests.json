@@ -91,7 +91,7 @@
   "test_structure": {
     "command": [
       "-m",
-      "logistics_build.test_structure",
+      "logistics_build.suite_structure",
       "--check"
     ],
     "interpreter": "desktop"

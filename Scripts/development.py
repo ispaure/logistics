@@ -86,13 +86,13 @@ def run_test_command(root, args, parser, environment_python):
     if args.exact_file and (args.pattern is not None or args.suite not in ('desktop', 'mobile')):
         parser.error('--exact-file requires desktop or mobile selection without a filename pattern.')
     pattern = 'test*.py' if args.pattern is None else args.pattern
-    from logistics_build import test_structure
+    from logistics_build import suite_structure
     try:
-        rows = test_structure.inventory(root)
+        rows = suite_structure.inventory(root)
     except (ValueError, OSError, SyntaxError) as error:
         parser.error(str(error))
     if args.suite == 'bridge':
-        return test_structure.run_bridge_command(rows, pattern, args, parser)
+        return suite_structure.run_bridge_command(rows, pattern, args, parser)
     return run_python_tests(root, rows, pattern, args, parser, environment_python)
 
 

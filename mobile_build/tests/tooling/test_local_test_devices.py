@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mobile_build.deployment import test_devices as devices
+from mobile_build.deployment import local_test_devices as devices
 from mobile_build.deployment import firebase_deploy as firebase, testflight_deploy as testflight
 
 
@@ -137,7 +137,7 @@ class TestDeviceDeployment(unittest.TestCase):
         from mobile_build.deployment import wireless_adb
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(devices, 'WORKSPACES', Path(directory)), \
-                patch.object(devices.sys, 'argv', ['test_devices', '--list', '--repair-android']), \
+                patch.object(devices.sys, 'argv', ['local_test_devices', '--list', '--repair-android']), \
                 patch.object(devices.android, 'tools_environment', return_value=({}, Path('/adb'))), \
                 patch.object(wireless_adb, 'restart') as restart, \
                 patch.object(devices, 'inventory', return_value=([], [])) as inventory:
@@ -149,7 +149,7 @@ class TestDeviceDeployment(unittest.TestCase):
         from mobile_build.deployment import wireless_adb
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(devices, 'WORKSPACES', Path(directory)), \
-                patch.object(devices.sys, 'argv', ['test_devices', '--list', '--repair-android']), \
+                patch.object(devices.sys, 'argv', ['local_test_devices', '--list', '--repair-android']), \
                 patch.object(devices.fcntl, 'flock', side_effect=BlockingIOError), \
                 patch.object(wireless_adb, 'restart') as restart:
             with self.assertRaisesRegex(RuntimeError, 'deployment is running'):

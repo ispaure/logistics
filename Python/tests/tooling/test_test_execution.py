@@ -128,14 +128,14 @@ class Derived(Base): pass
             self.assertTrue(any(row.get('file') == 'test_later.py' for row in report['not_run']))
 
     def test_bridge_gates_later_stages_but_diagnostic_mode_continues(self):
-        from logistics_build import test_structure
+        from logistics_build import suite_structure
         rows = [dict(owner='bridge', path=f'{stage}_test.go', stage=stage,
                      cases=[dict(case=name, stage=stage, origin='module')])
                 for name, stage in [('TestSmoke', 'smoke'), ('TestRegular', 'regression')]]
         for mode, fail_fast, expected in [('fast', False, 1), ('diagnostic', False, 2), ('diagnostic', True, 1)]:
-            with self.subTest(mode=mode, fail_fast=fail_fast), patch.object(test_structure.subprocess, 'run') as run:
+            with self.subTest(mode=mode, fail_fast=fail_fast), patch.object(suite_structure.subprocess, 'run') as run:
                 run.return_value.returncode = 1
-                self.assertEqual(test_structure.run_bridge(rows, 'full', mode, fail_fast), 1)
+                self.assertEqual(suite_structure.run_bridge(rows, 'full', mode, fail_fast), 1)
                 self.assertEqual(run.call_count, expected)
                 command = run.call_args_list[0].args[0]
                 self.assertIn('^(TestSmoke)$', command)
@@ -215,7 +215,7 @@ class Derived(Base): pass
             self.assertEqual(report['tests'][-1]['outcome'], 'failed')
 
     def test_project_inventory_rejects_malformed_roots_and_never_imports_sources(self):
-        from logistics_build.test_structure import inventory
+        from logistics_build.suite_structure import inventory
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'tests').mkdir()

@@ -37,7 +37,7 @@ def retain_test_apk(apk, destination, expected):
     """Publish exact validated bytes outside Gradle's replaceable outputs."""
     import shutil
     import tempfile
-    from logistics_build.test_apk_storage import clone_file
+    from logistics_build.apk_storage import clone_file
 
     apk, destination = Path(apk), Path(destination)
     if destination.is_symlink():

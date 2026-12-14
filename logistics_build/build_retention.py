@@ -504,7 +504,7 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
 
 
 def storage_maintenance(root=ROOT):
-    from logistics_build.test_apk_storage import coalesce_test_apks
+    from logistics_build.apk_storage import coalesce_test_apks
 
     warnings = []
     removed = clean(root, apply=True, warnings=warnings)
@@ -579,7 +579,7 @@ def main():
     if args.coalesce_test_apks is not None:
         if args.enroll_directory or args.enroll_simulator or args.enroll_output or args.scratch:
             parser.error('Review test APK copies separately from adoption and scratch execution.')
-        from logistics_build.test_apk_storage import coalesce_test_apks
+        from logistics_build.apk_storage import coalesce_test_apks
         copies = coalesce_test_apks(args.root, apply=args.apply, runs=args.coalesce_test_apks or None)
         print(json.dumps(dict(apply=args.apply, coalesced_test_apks=copies), indent=2))
         return 0

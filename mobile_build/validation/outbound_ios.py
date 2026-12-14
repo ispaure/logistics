@@ -27,7 +27,7 @@ from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from logistics_build.incoming_acceptance import ios_apps
 from logistics_build.ios_backend import bundle_digest
-from logistics_build.test_environments import load, runtime_id
+from logistics_build.environment_matrix import load, runtime_id
 from mobile_build.build_support import incoming_build
 from mobile_build.deployment import manager_settings
 from mobile_build.tools import stage

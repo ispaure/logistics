@@ -21,7 +21,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from logistics_build.test_structure import inventory as classified_sources
+from logistics_build.suite_structure import inventory as classified_sources
 from logistics_build.validation_plans import desktop_checks, inventory
 
 

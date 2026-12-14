@@ -20,7 +20,7 @@ REMAINING_STAGES = ('--stage', 'regression', '--stage', 'extended')
 
 def desktop_checks(system, results, root=None):
     """The existing platform gate, with no platform's required checks omitted."""
-    checks = [('test-structure', ['-m', 'logistics_build.test_structure', '--check'], 120)]
+    checks = [('test-structure', ['-m', 'logistics_build.suite_structure', '--check'], 120)]
     if system == 'Windows':
         checks.append(('windows-native-ui', ['Python/tests/native_ui_smoke.py'], 60))
     from build_manager.test_manifest import discover

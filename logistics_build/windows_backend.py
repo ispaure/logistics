@@ -38,7 +38,7 @@ PREPARE = WINDOWS_PREPARE
 def prepare(vm, output, *, architecture='x86_64', version=''):
     from build_manager.guest_workload import prepare_windows
     catalog = json.loads(Path(__file__).with_name('build_manager_tools.json').read_text())['windows_arm64']
-    from logistics_build.test_environments import load, windows_python
+    from logistics_build.environment_matrix import load, windows_python
     version = windows_python(load(), architecture, version)
     uv_arch = 'aarch64' if architecture == 'arm64' else 'x86_64'
     runtime = dict(catalog['runtime'], python=f'cpython-{version}-windows-{uv_arch}',
@@ -77,7 +77,7 @@ def _run_attempt(args):
 
 
 def _run_guest(args, client, cancelled, result, lifecycle, retention):
-    from logistics_build.test_environments import load, windows_python
+    from logistics_build.environment_matrix import load, windows_python
     architecture = getattr(args, 'python_architecture', 'x86_64')
     version = windows_python(load(args.snapshot), architecture, getattr(args, 'python_version', ''))
     reuse_prepared = args.prepared is not None and args.prepared.is_file()

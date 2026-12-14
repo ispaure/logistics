@@ -107,7 +107,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from logistics_build.test_environments import load
+    from logistics_build.environment_matrix import load
     environments = load()
     path, sdk = choose(installed(), args.minimum_sdk or environments['ios_sdk'])
     if args.github_env:

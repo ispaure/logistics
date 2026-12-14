@@ -6,7 +6,7 @@ name: Native mobile prototype builds
 on:
   push:
     branches: [alpha]
-    paths: ['test-environments.json', 'logistics_build/test_environments.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'mobile_build/**', '.github/workflows/mobile-build.yml']
+    paths: ['test-environments.json', 'logistics_build/environment_matrix.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'mobile_build/**', '.github/workflows/mobile-build.yml']
   workflow_dispatch:
     inputs:
       target:

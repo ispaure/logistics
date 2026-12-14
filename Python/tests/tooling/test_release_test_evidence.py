@@ -153,7 +153,7 @@ class ReleaseTestEvidenceTests(unittest.TestCase):
         receiver = evidence.matched_proof
         environment = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY='owner/project',
                            GITHUB_SHA=self.git('rev-parse', 'HEAD'))
-        with patch.dict('os.environ', environment), patch('logistics_build.test_evidence.with_reuse', side_effect=bound), \
+        with patch.dict('os.environ', environment), patch('logistics_build.evidence_reuse.with_reuse', side_effect=bound), \
              patch('logistics_build.release_test_evidence.matched_proof', side_effect=lambda root, phase: receiver(root, phase, envelope=proof, repository='owner/project', now=self.now)), \
              patch('logistics_build.platform_checks.Executor', side_effect=lambda **kw: Executor(evidence_directory=self.base/'receiver-cache', **kw)):
             reused = run_check('commonutils', command, root=self.root, results=self.base/'results', environment={}, timeout=10)

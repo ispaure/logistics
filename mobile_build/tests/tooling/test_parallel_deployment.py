@@ -22,7 +22,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mobile_build.deployment import test_devices as devices
+from mobile_build.deployment import local_test_devices as devices
 from mobile_build.deployment.deployment_paths import WORKSPACE_ENV, prepare_workspace
 
 
@@ -36,7 +36,7 @@ class ParallelDeploymentTests(unittest.TestCase):
             (root / 'deployment').mkdir(parents=True)
             (root / '__init__.py').touch()
             (root / 'deployment/__init__.py').touch()
-            (root / 'deployment/test_devices.py').write_text(
+            (root / 'deployment/local_test_devices.py').write_text(
                 'import json, os, pathlib, sys, time\n'
                 'platform = sys.argv[sys.argv.index("--worker-platform") + 1]\n'
                 f'workspace = pathlib.Path(os.environ[{WORKSPACE_ENV!r}])\n'

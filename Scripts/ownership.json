@@ -575,7 +575,7 @@
           "test_validation_plans.py",
           "test_platform_checks.py",
           "test_platform_entrypoint.py",
-          "test_test_evidence.py",
+          "test_evidence_reuse.py",
           "test_release_test_evidence.py",
           "test_mobile_build_cache.py"
         ]

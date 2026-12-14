@@ -134,7 +134,7 @@ def run_platform(platform, devices):
     log = logs / 'deployment.log'
     print('Starting ' + platform + '; log: ' + str(log), flush=True)
     env = dict(os.environ, **{WORKSPACE_ENV: str(workspace)}, PYTHONUNBUFFERED='1')
-    command = [sys.executable, '-m', 'mobile_build.deployment.test_devices', '--worker-platform', platform,
+    command = [sys.executable, '-m', 'mobile_build.deployment.local_test_devices', '--worker-platform', platform,
                '--targets-file', str(targets)]
     with log.open('w') as stream, subprocess.Popen(
             command, cwd=ROOT.parent, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

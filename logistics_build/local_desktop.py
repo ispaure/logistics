@@ -26,7 +26,7 @@ def install_windows_webengine(path, sha256):
     import shutil
     from tempfile import TemporaryDirectory
 
-    from logistics_build.test_environments import windows_webengine
+    from logistics_build.environment_matrix import windows_webengine
 
     if sysconfig.get_platform() != 'win-arm64':
         raise ValueError('The configured WebEngine wheel requires native Windows ARM64 Python.')
@@ -71,7 +71,7 @@ def verify_qt(*, focused=False):
 
 def main(*, focused=False):
     started = time.monotonic()
-    from logistics_build.test_environments import load, verify_host
+    from logistics_build.environment_matrix import load, verify_host
     values = load()
     if sys.platform == 'win32' and os.environ.get('LOGISTICS_WINDOWS_VM_PYTHON'):
         values['python_version'] = os.environ['LOGISTICS_WINDOWS_VM_PYTHON']

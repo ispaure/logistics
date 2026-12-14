@@ -27,7 +27,7 @@ def main(argv=None):
     parser = development.build_parser(__doc__)
     args = parser.parse_args(argv)
     if args.command == 'test-structure':
-        from logistics_build.test_structure import main as structure_main
+        from logistics_build.suite_structure import main as structure_main
         return structure_main(['--inventory'] if args.inventory else ['--check'])
     if args.command == 'test-map':
         import json

@@ -79,4 +79,4 @@ jobs:
       - id: profile
         env:
           TARGET: ${{ inputs.target }}
-        run: python logistics_build/test_environments.py --target "$TARGET" --github-output "$GITHUB_OUTPUT"
+        run: python logistics_build/environment_matrix.py --target "$TARGET" --github-output "$GITHUB_OUTPUT"

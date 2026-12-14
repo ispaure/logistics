@@ -46,7 +46,7 @@ class BuildSourceLayoutTests(unittest.TestCase):
             with patch.object(project, '_make_plan', return_value=base), patch('logistics_build.build_retention.clean'), \
                     patch('mobile_build.deployment.manager_settings.defaults', return_value=settings), \
                     patch('logistics_build.release_test_evidence.reuse_disabled', return_value=False), \
-                    patch('logistics_build.test_evidence.key_for', return_value='d' * 64):
+                    patch('logistics_build.evidence_reuse.key_for', return_value='d' * 64):
                 plan = project.make_plan('Test', 'macos', 'This Mac', revision='fixture')
 
             final = plan.phases[-1]
@@ -73,7 +73,7 @@ class BuildSourceLayoutTests(unittest.TestCase):
                 (old / (name + '.py')).write_text('# historical fixture\n')
             phase = Phase('build', ('python', '-m', 'logistics_build.ios_backend', 'build'), str(root),
                 effect='test', reuse_key='a' * 64,
-                reuse_probe=('python', '-m', 'logistics_build.test_evidence', '--probe', 'recipe.json'))
+                reuse_probe=('python', '-m', 'logistics_build.evidence_reuse', '--probe', 'recipe.json'))
             plan = Plan('Fixture', 'Build', {}, (phase,), str(root / 'work'))
             adapted = adapt_plan(plan)
             self.assertEqual(adapted.phases[0].argv[2], 'Scripts.ios_backend')
@@ -82,6 +82,24 @@ class BuildSourceLayoutTests(unittest.TestCase):
             current = root / 'logistics_build'
             current.mkdir()
             (current / 'build_project.py').write_text('# current fixture\n')
+            self.assertEqual(adapt_plan(plan).phases, plan.phases)
+
+    def test_snapshot_before_tooling_renames_runs_its_own_module_names(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            tooling = root / 'logistics_build'
+            tooling.mkdir()
+            for name in ('build_project', 'test_structure', 'test_evidence'):
+                (tooling / (name + '.py')).write_text('# pre-rename fixture\n')
+            phase = Phase('test-structure', ('python', '-m', 'logistics_build.suite_structure', '--check'), str(root),
+                effect='test', reuse_key='a' * 64,
+                reuse_probe=('python', '-m', 'logistics_build.evidence_reuse', '--probe', 'recipe.json'))
+            plan = Plan('Fixture', 'Test', {}, (phase,), str(root / 'work'))
+            adapted = adapt_plan(plan).phases[0]
+            self.assertEqual(adapted.argv[2], 'logistics_build.test_structure')
+            self.assertEqual(adapted.reuse_probe[2], 'logistics_build.test_evidence')
+            (tooling / 'suite_structure.py').write_text('# current fixture\n')
+            (tooling / 'evidence_reuse.py').write_text('# current fixture\n')
             self.assertEqual(adapt_plan(plan).phases, plan.phases)
 
     def test_missing_historical_operation_stops_instead_of_importing_current_source(self):

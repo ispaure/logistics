@@ -191,7 +191,7 @@ def generated_label(name):
 
 
 def describe_settings(rows):
-    from logistics_build.test_environments import DESCRIPTIONS, LABELS
+    from logistics_build.environment_matrix import DESCRIPTIONS, LABELS
     for name, entry in rows.items():
         if name.startswith('testing.'):
             # Short: the value source line already names the tracked file and GitHub sharing.

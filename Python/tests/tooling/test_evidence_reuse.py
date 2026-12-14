@@ -23,7 +23,7 @@ import unittest
 
 from build_manager import Phase, Plan
 from commonUtils.runtime.streams import CHUNK_SIZE
-from logistics_build.test_evidence import inputs, key_for, with_reuse
+from logistics_build.evidence_reuse import inputs, key_for, with_reuse
 
 
 class InputIdentityTests(unittest.TestCase):
@@ -36,7 +36,7 @@ class InputIdentityTests(unittest.TestCase):
         phases = tuple(Phase(f'ios.validation.mobile-host{suffix}', ('python', 'test.py'), str(root),
                              environment=environment) for suffix in ('.smoke', ''))
         plan = Plan('Fixture', 'Test', source, phases, str(root / 'workspace'))
-        with patch('logistics_build.test_evidence.sys.platform', 'darwin'), \
+        with patch('logistics_build.evidence_reuse.sys.platform', 'darwin'), \
                 patch.dict(os.environ, {'PATH': '/system/bin', 'LOGISTICS_REUSE_TEST_RESULTS': 'on', 'GITHUB_REF': '',
                                         'LOGISTICS_TOOLS_DIRECTORY': '/user-cache/tools'}):
             configured = with_reuse(plan)
@@ -105,7 +105,7 @@ class InputIdentityTests(unittest.TestCase):
     def test_tracked_removal_runs_fresh_instead_of_reusing_or_blocking_planning(self):
         import sys
         from build_manager import Plan
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
         with TemporaryDirectory() as directory:
             root = Path(directory)
             subprocess.run(['git', 'init', '-q', str(root)], check=True)
@@ -133,7 +133,7 @@ class InputIdentityTests(unittest.TestCase):
         import os
         import sys
         from build_manager import Plan, Executor
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
         from dataclasses import replace
         actual = Path(__file__).resolve().parents[3]
         with TemporaryDirectory() as directory:
@@ -178,7 +178,7 @@ class InputIdentityTests(unittest.TestCase):
         import sys
         from build_manager import Executor, Plan
         from logistics_build.manager_suites import with_reports
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
 
         actual = Path(__file__).resolve().parents[3]
         with TemporaryDirectory() as directory:
@@ -285,19 +285,19 @@ class ReuseSwitchTests(unittest.TestCase):
     @patch.dict(os.environ, {'LOGISTICS_REUSE_TEST_RESULTS': 'on', 'GITHUB_REF': ''})
     def test_mobile_smoke_stays_fresh_with_same_tools_as_remaining_stages(self):
         from build_manager import Plan
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
 
         with TemporaryDirectory() as folder:
             root = Path(folder)
             settings = {'tools.mobile_python': str(root/'mobile_build/.venv/bin/python'), 'tools.java': 'java'}
             for platform in ('ios', 'android'):
-                with self.subTest(platform=platform), patch('logistics_build.test_evidence.sys.platform', 'darwin'):
+                with self.subTest(platform=platform), patch('logistics_build.evidence_reuse.sys.platform', 'darwin'):
                     env = {'BUILD_MANAGER_TEST_PLATFORM': platform}
                     smoke = Phase('commonutils.smoke', ('python', 'test.py'), folder, environment=env)
                     broad = replace(smoke, id='commonutils', dependencies=(smoke.id,))
                     plan = Plan('Fixture', 'Validation', {'effective_settings': {'values': settings}},
                                 (smoke, broad), str(root/'workspace'))
-                    with patch('logistics_build.test_evidence.key_for', return_value='a'*64) as key:
+                    with patch('logistics_build.evidence_reuse.key_for', return_value='a'*64) as key:
                         checked_smoke, checked_broad = with_reuse(plan).phases
                     self.assertEqual(key.call_count, 1)
                     self.assertFalse(checked_smoke.reuse_key)
@@ -308,14 +308,14 @@ class ReuseSwitchTests(unittest.TestCase):
         from dataclasses import replace
         from unittest.mock import patch
         from build_manager import Plan
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
         with TemporaryDirectory() as folder:
             phase = Phase('commonutils', ('python', 'tests.py'), folder, effect='test',
                           reuse_key='a' * 64, reuse_probe=('python', 'probe.py'))
             native = Phase('android-native', ('python', 'native.py'), folder, effect='test')
             plan = Plan('Fixture', 'Validation', {'run_overrides': {'testing.reuse_verified_results': 'off'}},
                         (phase, native), str(Path(folder) / 'workspace'))
-            with patch('logistics_build.test_evidence.key_for', side_effect=AssertionError('Off must not inspect or certify cache keys')):
+            with patch('logistics_build.evidence_reuse.key_for', side_effect=AssertionError('Off must not inspect or certify cache keys')):
                 fresh = with_reuse(plan)
             self.assertEqual([p.argv for p in fresh.phases], [p.argv for p in plan.phases])
             self.assertTrue(all(not p.reuse_key and not p.reuse_probe for p in fresh.phases))
@@ -328,7 +328,7 @@ class ReuseSwitchTests(unittest.TestCase):
     def test_fresh_local_leaves_github_publication_reuse_enabled(self):
         from build_manager import Plan
         from logistics_build.manager_journeys import run_values
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
         with TemporaryDirectory() as folder:
             local = Phase('macos', ('python', 'tests.py'), folder, effect='test')
             github = Phase('release', ('python', 'release.py'), folder, provider='github', effect='publish')

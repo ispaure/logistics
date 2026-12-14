@@ -25,7 +25,7 @@ from commonUtils.testing.stages import TestStage
 from build_manager import Phase, Plan
 from build_manager.executor import Executor
 from logistics_build.build_project import LogisticsProject
-from logistics_build import android_backend, test_apk_storage
+from logistics_build import android_backend, apk_storage
 from build_manager.workflows import verify_artifacts
 
 TEST_STAGE=TestStage.REGRESSION
@@ -39,7 +39,7 @@ class AndroidApkStorageTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            for folder in test_apk_storage.APK_ROOTS:
+            for folder in apk_storage.APK_ROOTS:
                 (root / folder).mkdir(parents=True, exist_ok=True)
             source = root / 'tmp/test-results' / ('emulator-' + 'a' * 32) / 'validated-test.apk'
             run = root / 'tmp/test-results/build-manager/finished'
@@ -56,19 +56,19 @@ class AndroidApkStorageTests(unittest.TestCase):
                               dict(path=str(target), original_path=str(source), sha256=digest)])])
             receipt = run / 'result.json'
             receipt.write_text(json.dumps(report))
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root, apply=True), [])
+            self.assertEqual(apk_storage.coalesce_test_apks(root, apply=True), [])
             report['status'] = 'passed'
             receipt.write_text(json.dumps(report))
             durable_hold(run, 'review')
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root, apply=True), [])
+            self.assertEqual(apk_storage.coalesce_test_apks(root, apply=True), [])
             durable_hold(run, 'review', release=True)
             expected = [dict(path=str(target), bytes=target.stat().st_size)]
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root), expected)
+            self.assertEqual(apk_storage.coalesce_test_apks(root), expected)
             target.write_bytes(b'changed')
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root, apply=True), [])
+            self.assertEqual(apk_storage.coalesce_test_apks(root, apply=True), [])
             target.write_bytes(source.read_bytes())
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root, apply=True), expected)
-            self.assertEqual(test_apk_storage.coalesce_test_apks(root), [])
+            self.assertEqual(apk_storage.coalesce_test_apks(root, apply=True), expected)
+            self.assertEqual(apk_storage.coalesce_test_apks(root), [])
             source.write_bytes(b'rebuilt')
             self.assertEqual(target.read_bytes(), b'original test package')
             self.assertEqual(json.loads(receipt.read_text()), report)

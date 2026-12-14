@@ -71,7 +71,7 @@ def defaults(root):
         'auth.google_play_reference': str(Path.home() / 'Library/Application Support/BuildDeploymentManager'
                                           / 'credentials/google-play/service-account.json'),
     })
-    from logistics_build.test_environments import load
+    from logistics_build.environment_matrix import load
     values.update({'testing.' + key: value for key, value in load(root.parent).items()})
     return values
 
@@ -134,7 +134,7 @@ def resolve_settings(root, configured, profile, *, overrides=None):
         if key.startswith('testing.'):
             sources[key] = ('tracked test-environments.json; local desktop only' if key == 'testing.macos_local_major'
                             else 'tracked test-environments.json; shared with GitHub')
-    from logistics_build.test_environments import load, android_image
+    from logistics_build.environment_matrix import load, android_image
     test_environment = load(Path(root).parent)
     values['android.image'] = android_image(test_environment)
     values['android.model'] = test_environment['android_model']
@@ -158,7 +158,7 @@ def resolve_settings(root, configured, profile, *, overrides=None):
 
 
 def validate(values, configured):
-    from logistics_build.test_environments import windows_python, windows_webengine
+    from logistics_build.environment_matrix import windows_python, windows_webengine
     windows_python({'python_version': configured['testing.python_version']},
                    values.get('vm.windows_python_architecture', 'x86_64'),
                    values.get('vm.windows_python_version', ''))
@@ -213,7 +213,7 @@ def distribution(root, provider, original):
 
 
 def save(root, changes, *, resets=()):
-    from logistics_build.test_environments import load, save as save_environments, validate as validate_environments
+    from logistics_build.environment_matrix import load, save as save_environments, validate as validate_environments
     if (not isinstance(resets, (list, tuple)) or
             any(not isinstance(name, str) or name not in RESETTABLE for name in resets) or
             len(set(resets)) != len(resets) or set(resets).intersection(changes)):

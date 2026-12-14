@@ -6,7 +6,7 @@ name: Logistics mobile document runtimes
 on:
   push:
     branches: [alpha]
-    paths: ['test-environments.json', 'logistics_build/test_environments.py', 'logistics_build/android_runtime_hosted.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'Python/tests/**/test_mobile_*.py', 'Python/tests/mobile_runtime_smoke.py', 'mobile_build/**', '.github/workflows/mobile-runtime.yml']
+    paths: ['test-environments.json', 'logistics_build/environment_matrix.py', 'logistics_build/android_runtime_hosted.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'Python/tests/**/test_mobile_*.py', 'Python/tests/mobile_runtime_smoke.py', 'mobile_build/**', '.github/workflows/mobile-runtime.yml']
   workflow_dispatch:
     inputs:
       target:
@@ -92,7 +92,7 @@ jobs:
           ln -s 19.0 "$ANDROID_HOME/cmdline-tools/latest"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
       - name: Apply the shared Android runtime API and image family
-        run: python logistics/logistics_build/test_environments.py --configure-android-testbed cpython/Android/testbed/app/build.gradle.kts
+        run: python logistics/logistics_build/environment_matrix.py --configure-android-testbed cpython/Android/testbed/app/build.gradle.kts
       - name: Build the pinned host and Android interpreters
         working-directory: cpython
         run: |

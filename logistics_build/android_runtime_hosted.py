@@ -23,7 +23,7 @@ from build_manager.cpython_testbed import android_test_command
 from build_manager.native_commands import command, interrupt
 from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
 from logistics_build.build_retention import scratch
-from logistics_build.test_environments import android_image, load
+from logistics_build.environment_matrix import android_image, load
 from mobile_build import tools
 
 PACKAGE = 'org.python.testbed'

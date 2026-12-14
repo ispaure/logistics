@@ -254,7 +254,7 @@ class LogisticsProject:
         from logistics_build.native_prerequisites import with_prerequisites
         from logistics_build.source_layout import adapt_plan
         from logistics_build.storage_extras import with_storage_owner
-        from logistics_build.test_evidence import with_reuse
+        from logistics_build.evidence_reuse import with_reuse
 
         plan = with_structure_gate(plan, str(self.interpreter))
         plan = with_prerequisites(plan, target, self.interpreter)
@@ -504,7 +504,7 @@ class LogisticsProject:
         source['guest_source_readiness'] = ensure(self.root, snapshot, options['tools.manager_checkout'], source)
         local_manager = self.local_manager_test_arguments(source)
         results = workspace / ('windows-' + uuid4().hex)
-        from logistics_build.test_environments import load, windows_python, windows_webengine
+        from logistics_build.environment_matrix import load, windows_python, windows_webengine
         architecture = options.get('vm.windows_python_architecture', 'x86_64')
         version = windows_python(load(snapshot), architecture, options.get('vm.windows_python_version', ''))
         source['windows_python'] = dict(architecture=architecture, version=version)
@@ -544,7 +544,7 @@ class LogisticsProject:
         if options['android.avd']:
             raise ValueError('Existing AVD state is preserved. Configure the disposable image/model instead of an existing AVD name.')
         from build_manager.android_emulators import AndroidEmulator
-        from logistics_build.test_environments import load as load_environments, android_image
+        from logistics_build.environment_matrix import load as load_environments, android_image
         environments = load_environments(snapshot)
         options = dict(options, **{'android.image': android_image(environments), 'android.model': environments['android_model']})
         sdk = Path(options['tools.android_sdk'])
@@ -595,7 +595,7 @@ class LogisticsProject:
         from build_manager.apple_simulators import AppleSimulators
         from mobile_build.validation.ui_tools import select_ios_device
         env = dict(env)
-        from logistics_build.test_environments import load as load_environments, runtime_id
+        from logistics_build.environment_matrix import load as load_environments, runtime_id
         environments = load_environments(snapshot)
         if options['tools.xcode']:
             env['DEVELOPER_DIR'] = options['tools.xcode']

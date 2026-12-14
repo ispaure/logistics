@@ -82,7 +82,7 @@ For a dedicated Windows 11 ARM64 VM, select ARM64 Python in **Project settings**
 
 Reviewed tester delivery requires tooling, desktop UI, mobile host, full native and actual runtime acceptance before signed preparation. Verify source and dependency IDs, platform, case inventory, device families and teardown. `ios.runtime` uses a separate disposable iPhone testbed without Duo/iPad UI checks. Runtime adapters delegate compiler/setup to the pinned SDK and retain Logistics pins and gate verification in `mobile_runtime_tools.json`. Incoming-file suites use the actual system menus and disposable sender/receiver apps. See [incoming files](../architecture/mobile-file-storage.md#incoming-files-and-inbox).
 
-`python -m logistics_build.test_structure --check` validates the captured structure before tests. Declared smoke phases run fresh before broad regression. A verified exact-input host receipt can satisfy the later phase. See [execution stages](../testing/testing.md#execution-stages-and-failure-policy). A focused native diagnostic can use `mobile_build.validation.document_storage_tools` with `--probe native-suite`.
+`python -m logistics_build.suite_structure --check` validates the captured structure before tests. Declared smoke phases run fresh before broad regression. A verified exact-input host receipt can satisfy the later phase. See [execution stages](../testing/testing.md#execution-stages-and-failure-policy). A focused native diagnostic can use `mobile_build.validation.document_storage_tools` with `--probe native-suite`.
 
 ## Independent mobile validation and shared resources
 

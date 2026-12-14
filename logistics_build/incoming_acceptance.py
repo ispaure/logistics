@@ -300,7 +300,7 @@ def ios_apps(client, device):
 def plan(project, target, source, snapshot, workspace, options, environment):
     """Focused local plans; canonical native/runtime inventories stay separate."""
     from build_manager import Phase, Plan
-    from logistics_build.test_environments import load, runtime_id, android_image
+    from logistics_build.environment_matrix import load, runtime_id, android_image
     settings = load(snapshot)
     env = dict(environment, LOGISTICS_STORAGE_OWNER_ROOT=str(project.root),
                PATH=str(go_bin()) + os.pathsep + os.environ.get('PATH', ''),

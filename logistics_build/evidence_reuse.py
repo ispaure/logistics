@@ -223,7 +223,7 @@ def with_reuse(plan):
         save_json(recipe, asdict(candidate))
         digest = hashlib.sha256(recipe.read_bytes()).hexdigest()
         phases.append(replace(candidate, effect='test', reuse_key=key,
-            reuse_probe=(candidate.argv[0], '-m', 'logistics_build.test_evidence', '--probe', str(recipe), '--sha256', digest)))
+            reuse_probe=(candidate.argv[0], '-m', 'logistics_build.evidence_reuse', '--probe', str(recipe), '--sha256', digest)))
     return replace(plan, phases=tuple(phases))
 
 

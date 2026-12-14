@@ -217,7 +217,7 @@ def with_structure_gate(plan, interpreter):
     existing = next((p for p in plan.phases if p.id == 'test-structure'), None)
     if existing is None:
         first = plan.phases[0]
-        gate = Phase('test-structure', (interpreter, '-m', 'logistics_build.test_structure', '--check'),
+        gate = Phase('test-structure', (interpreter, '-m', 'logistics_build.suite_structure', '--check'),
                      first.cwd, timeout=120, environment=dict(first.environment), kind='setup')
     else:
         gate = existing

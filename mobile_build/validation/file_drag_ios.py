@@ -24,7 +24,7 @@ from build_manager.native_commands import interrupt
 from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from logistics_build.native_tooling import wheel_status
-from logistics_build.test_environments import load, runtime_id
+from logistics_build.environment_matrix import load, runtime_id
 from mobile_build.deployment import manager_settings
 from mobile_build.tools import stage
 from . import document_storage_tools as devices

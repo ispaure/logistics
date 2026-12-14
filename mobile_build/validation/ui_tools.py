@@ -587,7 +587,7 @@ def run(target, device, *, local=False, require_independent_windows=False, requi
 
 
 def _run_once(target, device, *, logs, local=False, require_independent_windows=False, require_duo=False, no_update=False):
-    from logistics_build.test_structure import inventory
+    from logistics_build.suite_structure import inventory
     inventory(REPO)
     if no_update:
         if target == 'ios':
@@ -825,7 +825,7 @@ def owned_ios_device(lease, *, ipad=False, duo=False, client=None, sdk=None, rec
         raise ValueError('Invalid selected Simulator SDK version.')
     # The 27.1 runtime is Duo-only; ordinary phones/tablets use 27.0 with
     # that SDK. Preserve the selected family's compatible runtime major.
-    from logistics_build.test_environments import load, runtime_id
+    from logistics_build.environment_matrix import load, runtime_id
     family = 'duo' if duo else 'ipad' if ipad else 'iphone'
     required = runtime_id(load(REPO), family)
     devices = {runtime: rows for runtime, rows in client.devices()['devices'].items() if runtime == required}

@@ -234,7 +234,7 @@ class NativePreflightTests(unittest.TestCase):
 class NativeReportTests(unittest.TestCase):
     def setUp(self):
         # Report/transport scenarios do not need to rescan the checkout for every launch.
-        self.enterContext(patch('logistics_build.test_structure.inventory', return_value=[]))
+        self.enterContext(patch('logistics_build.suite_structure.inventory', return_value=[]))
 
     def test_hosted_emulator_records_sdk_revision_and_current_software_backend(self):
         import os

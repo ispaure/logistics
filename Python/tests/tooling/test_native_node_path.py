@@ -21,7 +21,7 @@ from commonUtils.testing.stages import TestStage
 from logistics_build.browser_tooling import environment as browser_environment
 from logistics_build.build_project import LogisticsProject
 from logistics_build.locations import TOOLS_ENVIRONMENT
-from logistics_build.test_environments import runtime_id
+from logistics_build.environment_matrix import runtime_id
 
 TEST_STAGE=TestStage.REGRESSION
 ROOT=Path(__file__).resolve().parents[3]

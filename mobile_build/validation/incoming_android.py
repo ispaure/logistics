@@ -898,7 +898,7 @@ def run_suite(receiver, sender, workspace, output, *, profile='phone', environme
     from build_manager.locking import operation_lock_path, workspace_lock
     from build_manager.retention import lease
     from logistics_build.build_retention import owned_scratch
-    from logistics_build.test_environments import android_image, load
+    from logistics_build.environment_matrix import android_image, load
 
     workspace, output = _suite_workspace(workspace), Path(output).resolve()
     scratch = Path(receiver['workspace']).resolve()

@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from logistics_build.test_environments import DEFAULTS, android_image, load, outputs, runtime_id, save
+from logistics_build.environment_matrix import DEFAULTS, android_image, load, outputs, runtime_id, save
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -80,7 +80,7 @@ class TestEnvironmentTests(unittest.TestCase):
             self.assertTrue(all('test-environments.json' in row['description'] for row in rows.values()))
 
     def test_windows_vm_python_defaults_and_overrides(self):
-        from logistics_build.test_environments import windows_python
+        from logistics_build.environment_matrix import windows_python
 
         self.assertEqual(windows_python(DEFAULTS), DEFAULTS['python_version'])
         self.assertEqual(windows_python(DEFAULTS, 'arm64'), '3.12.11')
@@ -90,7 +90,7 @@ class TestEnvironmentTests(unittest.TestCase):
                 windows_python(DEFAULTS, architecture, version)
 
     def test_windows_webengine_requires_an_absolute_arm64_wheel_and_digest(self):
-        from logistics_build.test_environments import windows_webengine
+        from logistics_build.environment_matrix import windows_webengine
 
         wheel = 'C:/Build tools/pyside6_webengine-6.12.0.140-1-cp310-abi3-win_arm64.whl'
         digest = 'a' * 64
@@ -124,7 +124,7 @@ class TestEnvironmentTests(unittest.TestCase):
         self.assertEqual((workflows / 'archive-platform-checks.yml').read_text().count('docker run --rm'), 1)
 
     def test_host_preflight_rejects_versions_and_windows_server(self):
-        from logistics_build.test_environments import verify_host
+        from logistics_build.environment_matrix import verify_host
         values = dict(DEFAULTS)
         verify_host(values, system='Darwin', python='3.12.2', os_version='26.6.2')
         verify_host(values, system='Windows', python='3.12.2', os_version='10.0.26200', windows_client=True)
@@ -136,7 +136,7 @@ class TestEnvironmentTests(unittest.TestCase):
                 verify_host(values, **dict(dict(python='3.12.2'), **overrides))
 
     def test_local_macos_major_does_not_change_hosted_outputs_or_preflight(self):
-        from logistics_build.test_environments import verify_host
+        from logistics_build.environment_matrix import verify_host
 
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'test-environments.json'
@@ -160,7 +160,7 @@ class TestEnvironmentTests(unittest.TestCase):
             self.assertEqual(load(folder), old)
 
     def test_hosted_windows_uses_native_x64_and_its_configured_os(self):
-        from logistics_build.test_environments import verify_host
+        from logistics_build.environment_matrix import verify_host
 
         values = dict(DEFAULTS)
         matrix = json.loads(outputs(values, 'windows')['desktop_matrix'])
@@ -176,7 +176,7 @@ class TestEnvironmentTests(unittest.TestCase):
         self.assertTrue(verify_host(dict(values, windows_runner='windows-client-x64'), **client)['windows_client'])
 
     def test_runtime_android_matches_shared_api_and_unknown_recipe_stops(self):
-        from logistics_build.test_environments import configure_android_testbed
+        from logistics_build.environment_matrix import configure_android_testbed
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'build.gradle.kts'
             path.write_text('targetSdk = 35\ncreate("maxVersion") {\n systemImageSource = "aosp_atd"\n}')

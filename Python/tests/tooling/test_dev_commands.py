@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 from Scripts import development
-from logistics_build.test_structure import inventory as classified_sources
+from logistics_build.suite_structure import inventory as classified_sources
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('logistics_dev_commands', ROOT / 'dev.py')
@@ -31,7 +31,7 @@ spec.loader.exec_module(dev)
 
 class DeveloperCommandTests(unittest.TestCase):
     def test_worker_pools_are_explicit_and_keep_shared_native_replay_serial(self):
-        with patch('logistics_build.test_structure.inventory', return_value=[]), \
+        with patch('logistics_build.suite_structure.inventory', return_value=[]), \
                 patch.object(development.subprocess, 'run') as run, patch.object(Path, 'is_file', return_value=True):
             run.return_value.returncode = 0
             for workers in ('2', '4', '8'):
@@ -56,7 +56,7 @@ class DeveloperCommandTests(unittest.TestCase):
 
     def setUp(self):
         # These cases exercise routing; real inventory validation has its own fixtures.
-        self.enterContext(patch('logistics_build.test_structure.inventory', return_value=[]))
+        self.enterContext(patch('logistics_build.suite_structure.inventory', return_value=[]))
 
     def test_host_suites_use_their_own_interpreters_and_isolate_files(self):
         for suite, folder in (('desktop', 'Python'), ('mobile', 'mobile_build')):
@@ -80,7 +80,7 @@ class DeveloperCommandTests(unittest.TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         import json
-        from logistics_build import test_structure
+        from logistics_build import suite_structure
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             bridge = root / 'mobile_build/rclone_bridge'
@@ -98,10 +98,10 @@ class DeveloperCommandTests(unittest.TestCase):
                                   [root / 'test-structure.json', *bridge.glob('*_test.go')])
             rows.append(dict(owner='other', path='other_test.go', stage='smoke', cases=[]))
             for profile, count in (('smoke', 1), ('daily', 2), ('full', 3)):
-                with self.subTest(profile=profile), patch.object(test_structure, 'ROOT', root), \
-                        patch.object(test_structure, 'inventory', return_value=rows), \
+                with self.subTest(profile=profile), patch.object(suite_structure, 'ROOT', root), \
+                        patch.object(suite_structure, 'inventory', return_value=rows), \
                         patch.object(Path, 'read_text', side_effect=AssertionError('Do not scan Go again')), \
-                        patch.object(test_structure.subprocess, 'run') as run:
+                        patch.object(suite_structure.subprocess, 'run') as run:
                     output = StringIO()
                     with redirect_stdout(output):
                         self.assertEqual(dev.main(['test', 'bridge', '--profile', profile, '--inventory']), 0)
@@ -142,7 +142,7 @@ class DeveloperCommandTests(unittest.TestCase):
             second = f'{folder}/tests/second/test_same.py'
             with self.subTest(suite=suite), patch.object(development.subprocess, 'run') as run, \
                     patch.object(Path, 'is_file', return_value=True), \
-                    patch('logistics_build.test_structure.inventory', return_value=[{'path': first}, {'path': second}]):
+                    patch('logistics_build.suite_structure.inventory', return_value=[{'path': first}, {'path': second}]):
                 run.return_value.returncode = 0
                 self.assertEqual(dev.main(['test', suite, '--exact-file', first, '--exact-file', second]), 0)
                 command = run.call_args.args[0]
@@ -154,7 +154,7 @@ class DeveloperCommandTests(unittest.TestCase):
     def test_invalid_exact_file_selection_starts_nothing(self):
         path = 'Python/tests/tooling/test_dev_commands.py'
         with patch.object(development.subprocess, 'run') as run, \
-                patch('logistics_build.test_structure.inventory', return_value=[{'path': path}]):
+                patch('logistics_build.suite_structure.inventory', return_value=[{'path': path}]):
             for options in (['desktop', '--exact-file', path, '--exact-file', path],
                             ['desktop', '--exact-file', 'Python/tests/../test_missing.py'],
                             ['desktop', 'test*.py', '--exact-file', path],
@@ -336,7 +336,7 @@ class DoctorCommandTests(unittest.TestCase):
 
 class SharedMatrixTests(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch('logistics_build.test_structure.inventory', return_value=[]))
+        self.enterContext(patch('logistics_build.suite_structure.inventory', return_value=[]))
 
     def test_shared_matrix_keeps_both_failures_and_environment_ownership(self):
         from types import SimpleNamespace

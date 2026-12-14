@@ -72,7 +72,7 @@ def _run_guest(args, client, cancelled, result, lifecycle):
     expected_host = 'ubuntu' if args.container_image else args.distribution
     if info['system'] != 'Linux' or ('ID=' + expected_host) not in info['os_release'].replace('"', ''):
         raise ValueError('Selected VM does not provide the requested Linux distribution.')
-    from logistics_build.test_environments import load
+    from logistics_build.environment_matrix import load
     environments = load(args.snapshot)
     if not args.container_image:
         fields = dict(line.split('=', 1) for line in info['os_release'].replace(chr(34), '').splitlines() if '=' in line)
@@ -165,7 +165,7 @@ p=pathlib.Path(sys.argv[1])/'reports';p.mkdir(exist_ok=True)
 subprocess.run(['uv','venv','--python',json.loads(sys.argv[2])['python'],'--seed',sys.argv[1]+'/environment'],check=True,timeout=600)
 '''
         catalog = json.loads(Path(__file__).with_name('build_manager_tools.json').read_text())['linux']
-        from logistics_build.test_environments import load
+        from logistics_build.environment_matrix import load
         catalog['python'] = load(args.snapshot)['python_version']
         parameters = linux_parameters(**catalog)
         code = execute(['python3', '-c', bootstrap, workspace, json.dumps(parameters)], env, 1020)

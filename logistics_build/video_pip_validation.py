@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from build_manager import Phase
 from logistics_build.ios_simulator_workspace import build_paths
-from logistics_build.test_environments import load
+from logistics_build.environment_matrix import load
 
 
 def plan(project, source, snapshot, workspace, options, environment, *, baseline):

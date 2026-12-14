@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 from build_manager.android_emulators import AndroidEmulator
 from logistics_build.locations import go_executable
 from logistics_build.build_retention import scratch
-from logistics_build.test_environments import android_image, load
+from logistics_build.environment_matrix import android_image, load
 from mobile_build.deployment import manager_settings
 
 ROOT = Path(__file__).resolve().parents[2]

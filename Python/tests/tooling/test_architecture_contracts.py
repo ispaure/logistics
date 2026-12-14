@@ -266,7 +266,7 @@ class OwnershipTests(unittest.TestCase):
             'developer-tools': [('desktop', 'test_regression_runner.py'),
                                 ('desktop', 'test_parallel_regressions.py')],
             'build-adapter': [('desktop', 'test_validation_plans.py'), ('desktop', 'test_platform_checks.py'),
-                              ('desktop', 'test_platform_entrypoint.py'), ('desktop', 'test_test_evidence.py')],
+                              ('desktop', 'test_platform_entrypoint.py'), ('desktop', 'test_evidence_reuse.py')],
         }
         for owner, tests in required.items():
             with self.subTest(owner=owner):

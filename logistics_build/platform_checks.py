@@ -19,7 +19,7 @@ from build_manager import Executor, Phase, Plan
 def run_check(name, argv, *, root, results, environment, timeout):
     results = Path(results)
     execution = results/'checks'/name/uuid4().hex
-    from logistics_build.test_evidence import with_reuse
+    from logistics_build.evidence_reuse import with_reuse
     # A nested check needs its own reservation. The enclosing runner's
     # worker variables cannot be carried into the new plan as declarations.
     environment = {key: value for key, value in environment.items() if key not in {
