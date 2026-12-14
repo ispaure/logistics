@@ -43,7 +43,7 @@ class LocalDocumentSearchTests(TestCase):
         owner.open_note.return_value = True
         dialog = AsyncMock(return_value='remember-notes')
         with patch.object(app.main_window, 'dialog', dialog), \
-                patch('features.notes_library.mobile.library_sessions.open_vault', new=AsyncMock(return_value=owner)) as vault:
+                patch('features.notes_library.mobile.library_sessions.open_library_session', new=AsyncMock(return_value=owner)) as vault:
             for name in ('One.md', 'Two.md'):
                 result = app.loop.run_until_complete(open_search_note(app, provider, 'Vault/Sub/' + name, regular=regular))
                 self.assertTrue(result)
@@ -319,7 +319,7 @@ class LocalDocumentSearchTests(TestCase):
         from mobile.files.browser.file_browser import FileBrowser
         from mobile.files.document_search import _scan_locations
         from mobile.files.local_sources import PhoneFiles
-        from mobile.app.composition.notes import hosted_vault_browser
+        from mobile.app.composition.notes import hosted_notes_library_browser
 
         app = self.app
         phone = PhoneFiles(app.private_root)
@@ -330,7 +330,7 @@ class LocalDocumentSearchTests(TestCase):
         # Notes can open a provider rooted directly at the same physical
         # folder that Workspaces sees as a child of On My Phone.
         library_provider = LocalFiles(folder)
-        notes = hosted_vault_browser(app, library_provider, '', 'files')
+        notes = hosted_notes_library_browser(app, library_provider, '', 'files')
         browser = FileBrowser()
         self.addCleanup(notes.dispose)
         self.addCleanup(lambda: app.loop.run_until_complete(browser.close()))

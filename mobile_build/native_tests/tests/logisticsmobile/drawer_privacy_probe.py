@@ -20,7 +20,7 @@ import traceback
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.waiting import wait_until
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile.privacy.screen_privacy import native_value
 from .fixtures import capture_window
 
@@ -75,7 +75,7 @@ class DrawerPrivacyProbe(LogisticsMobile):
             (root / '.obsidian').mkdir(parents=True)
             (root / 'Home.md').write_text('# Synthetic private drawer content\n\n[[Other]]\n')
             (root / 'Other.md').write_text('# Synthetic private linked note\n\n[[Home]]\n')
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             await owner.open_note('Home.md')
             original = self.main_window.content
             drawers = owner.sidebar

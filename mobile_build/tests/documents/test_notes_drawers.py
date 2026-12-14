@@ -23,9 +23,9 @@ from features.notes_library.mobile.drawer_gestures import install_dismiss_swipe,
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.core.discovery import vault_root
+from features.notes_library.core.discovery import marked_library_root
 from features.notes_library.notes_links import connections
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -76,7 +76,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     def test_swipes_open_empty_library_and_duplicate_links_requests_do_not_toggle(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             self.assertIsNone(owner.path)
             self.assertTrue(owner.sidebar.open_swipe(1))
@@ -100,7 +100,7 @@ class NotesDrawerTests(unittest.TestCase):
         from features.notebooks.notebook import Notebook
         (self.vault / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             self.assertTrue(await owner.open_note('Vault/Drawing.rmdoc'))
             self.assertTrue(owner.embedded.owns_document_swipes)
@@ -124,7 +124,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     def test_exit_keeps_overlay_until_motion_finishes_and_dispose_cancels_it(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             owner.sidebar.show_sidebar()
             overlay = owner.sidebar.overlay
@@ -185,15 +185,15 @@ class NotesDrawerTests(unittest.TestCase):
     def test_remote_wrappers_are_rejected_before_any_io(self):
         remote = SimpleNamespace(provider=self.provider, remote_storage=True)
         wrapped = SimpleNamespace(provider=remote)
-        self.assertIsNone(vault_root(wrapped, 'Vault', self.provider.list('Vault')))
+        self.assertIsNone(marked_library_root(wrapped, 'Vault', self.provider.list('Vault')))
         with self.assertRaisesRegex(ValueError, 'local copy'):
             NotesLibrary(wrapped, 'Vault')
-        self.assertIsNone(self.run_async(open_vault(self.app, wrapped, 'Vault')))
+        self.assertIsNone(self.run_async(open_library_session(self.app, wrapped, 'Vault')))
 
     def test_files_document_links_sequence_and_history_on_phone_and_tablet(self):
         async def exercise():
             for width in (320, 390, 900, 1366):
-                owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+                owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
                 owner.reflow(width)
                 self.assertEqual(owner.sidebar.sidebar.style.width, owner.sidebar.links.style.width)
                 self.assertIsNone(owner.sidebar.side)
@@ -224,7 +224,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     def test_swipes_dismiss_only_the_opposite_drawer_and_resize_preserves_document(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             await owner.open_note('Vault/Home.md')
             for side, closing in (('files', -1), ('links', 1)):
@@ -264,7 +264,7 @@ class NotesDrawerTests(unittest.TestCase):
 
         async def exercise():
             with patch('mobile.ui.fold_layout.division', return_value=None) as division:
-                owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+                owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
                 await owner.open_note('Vault/Home.md')
                 owner.reflow(900)
                 self.assertEqual(owner.tree.style.width, 320)
@@ -299,7 +299,7 @@ class NotesDrawerTests(unittest.TestCase):
     def test_wide_files_does_not_offer_noop_open_or_back_actions(self):
         from toga.style.pack import NONE, PACK
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(900)
             with self.subTest('welcome action with pinned Files'):
                 self.assertEqual(owner.open_card.style.display, NONE)
@@ -333,7 +333,7 @@ class NotesDrawerTests(unittest.TestCase):
     def test_widening_during_a_note_read_does_not_restore_a_stale_files_return(self):
         from dataclasses import replace
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             owner.sidebar.show_sidebar()
             entered, release = Event(), Event()
@@ -361,7 +361,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     def test_returning_to_links_refreshes_connections_for_the_current_document(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.reflow(390)
             await owner.open_note('Vault/Home.md')
             await owner.show_links()
@@ -391,7 +391,7 @@ class NotesDrawerTests(unittest.TestCase):
         from toga import Button
         (self.vault / 'Plan.MD').write_text('# Root plan')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             targets = ['Vault/Plan.MD', 'Vault/Projects/Plan.MD']
             owner.render_link_rows(owner.link_rows, dict(outgoing=targets, unresolved=[]), 'outgoing')
             labels = [row.text for row in owner.link_rows.children]
@@ -690,7 +690,7 @@ assert.equal(swipe(-90), '/next?drawer=links');
 
     def test_closed_library_cannot_publish_delayed_connections(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             entered, release = Event(), Event()
             def delayed(*args, **kwargs):

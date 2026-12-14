@@ -17,7 +17,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .notes_library_probe import NotesLibraryProbe
 from .fixtures import capture_window
 
@@ -46,7 +46,7 @@ class DataViewProbe(NotesLibraryProbe):
             (root / 'Error.md').write_text('```dataviewjs\nJSON.parse(await dv.io.load("missing.json"));\n```\n')
             (root / 'Anchor.md').write_text('# Anchor test\n\n' + 'Paragraph\n\n' * 60
                 + '```dataviewjs\ndv.header(2, "Generated target");\n```\n' + '\nTail paragraph\n' * 60)
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             assert await owner.open_note('Home.md')
             assert not await owner.open_note('Missing.md')
             await self.wait_js(owner.web, 'document.body.innerText.includes("Worker complete")')

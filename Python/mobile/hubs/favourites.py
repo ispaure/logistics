@@ -38,7 +38,7 @@ def reference(app, host=None, *, session=None):
         session = getattr(host, 'session', None) if host is not None else app.workspace.sessions.get(app.workspace.active)
     if session is None:
         raise ValueError('Open a file before adding it to favourites.')
-    notes = getattr(app, 'vault_browser', None)
+    notes = getattr(app, 'notes_library_browser', None)
     cipher = None
     if notes is not None and notes.session is session:
         if notes.path is None or not notes.valid():
@@ -160,7 +160,7 @@ def relocate_reference(app, origin, target=None, *, names=None):
     names = names if source == target else None
     def update_history():
         from services.documents.catalog import relocated_source, relocated_title, relocated_opener
-        notes = getattr(app, 'vault_browser', None)
+        notes = getattr(app, 'notes_library_browser', None)
         if notes is not None:
             retained = []
             for session in notes.recent_notes:
@@ -227,7 +227,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
             from ..documents.sources import local_document_path
             physical = local_document_path(app, source['path'])
             library_root = local_document_path(app, opener['root'])
-        current = getattr(app, 'vault_browser', None)
+        current = getattr(app, 'notes_library_browser', None)
         if current is not None and current.valid():
             if source['type'] == 'local':
                 same = ((current.provider.root / current.root).resolve() == library_root.resolve()
@@ -261,9 +261,9 @@ async def reopen(app, row, *, error_title='Open favourite'):
         else:
             raise ValueError('Notes Library requires Local or LocalCrypt storage.')
         try:
-            from features.notes_library.mobile.library_sessions import open_vault_note
+            from features.notes_library.mobile.library_sessions import open_library_note
             root = '' if source['type'] == 'local' else opener['root']
-            return await open_vault_note(app, provider, root, path)
+            return await open_library_note(app, provider, root, path)
         finally:
             if hasattr(provider, 'close'):
                 provider.close()

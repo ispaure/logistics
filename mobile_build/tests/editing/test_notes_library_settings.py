@@ -14,7 +14,7 @@ import json
 import unittest
 
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -29,7 +29,7 @@ class NotesLibrarySettingsTests(unittest.TestCase):
 
         async def exercise():
             (self.vault / 'Media' / 'Pasted').mkdir(parents=True)
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await show_library_settings(owner))
             view = owner.file_action_view
             form = view.content

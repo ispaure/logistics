@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from feature_registry.contributions import UIAction
-from features.notes_library.core.discovery import vault_root, local_library
+from features.notes_library.core.discovery import marked_library_root, local_library
 
 
 def sources(entry):
@@ -31,7 +31,7 @@ def actions(entry):
         provider = None
         try:
             provider = factory()
-            if local_library(provider) and vault_root(provider, '', provider.list('')) is not None:found.append((label, factory, remote))
+            if local_library(provider) and marked_library_root(provider, '', provider.list('')) is not None:found.append((label, factory, remote))
         except (OSError, ValueError, KeyError):
             continue
         finally:

@@ -271,7 +271,7 @@ class MobileRoutes(Routes):
             run()
 
     def retire_notes_routes(self, routes):
-        library = getattr(self.app, 'vault_browser', None)
+        library = getattr(self.app, 'notes_library_browser', None)
         if library is None:
             return
         action = getattr(library, 'file_action_view', None)
@@ -348,7 +348,7 @@ class MobileRoutes(Routes):
         if (browser is not None and browser.on_check_entry is not None
                 and contains(self.body(), browser.widget)):
             return self.invoke_back(browser.back_action())
-        library = getattr(self.app, 'vault_browser', None)
+        library = getattr(self.app, 'notes_library_browser', None)
         chooser = getattr(library, 'folder_chooser', None)
         if chooser is not None and contains(body, chooser.view):
             if chooser.browser.search_open:
@@ -606,7 +606,7 @@ class MobileRoutes(Routes):
         screens = self.screens[destination]
         count = len(screens)
         previous = screens[-1][0] if screens else ''
-        library = getattr(self.app, 'vault_browser', None)
+        library = getattr(self.app, 'notes_library_browser', None)
         action_view = getattr(library, 'file_action_view', None)
         action_side = (getattr(library, 'file_action_side', None)
                        if action_view is not None and contains(self.body(destination), action_view) else None)
@@ -792,7 +792,7 @@ class MobileRoutes(Routes):
             if contains(body, search.box):
                 return self.invoke_back(owner.toggle_search)
 
-        for name in ('documentation', 'vault_browser'):
+        for name in ('documentation', 'notes_library_browser'):
             owner = getattr(app, name, None)
             if owner is None or not contains(body, owner.view):
                 continue

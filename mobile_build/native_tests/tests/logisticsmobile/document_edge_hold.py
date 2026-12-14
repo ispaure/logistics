@@ -150,12 +150,12 @@ async def _scroll_to_end(app):
 
 async def _open_notes(app, state):
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.notes_library.mobile.library_sessions import open_vault
+    from features.notes_library.mobile.library_sessions import open_library_session
     root = Path(app.paths.cache) / 'document-edge-probe' / 'Library'
     if not (root / 'Long.md').exists():
         (root / '.obsidian').mkdir(parents=True, exist_ok=True)
         (root / 'Long.md').write_text(LONG_MARKDOWN)
-    owner = await open_vault(app, LocalFiles(root), '', 'files')
+    owner = await open_library_session(app, LocalFiles(root), '', 'files')
     await asyncio.sleep(1)
     assert await owner.open_note('Long.md')
     assert await _web_ready(owner.web, LAST_LINE), 'Notes page did not render'

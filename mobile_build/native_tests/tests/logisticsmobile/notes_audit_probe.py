@@ -18,7 +18,7 @@ from uuid import uuid4
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from . import start_native_check
 from .fixtures import capture_window
 
@@ -53,7 +53,7 @@ class NotesAuditProbe(LogisticsMobile):
                     (root / f'Note {i:04}.md').write_text(body)
             await asyncio.to_thread(seed)
             t = perf_counter()
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             report['library_open_ms'] = (perf_counter() - t) * 1000
             if getattr(owner, 'tree_task', None) is not None:
                 await owner.tree_task
@@ -164,7 +164,7 @@ class NotesAuditProbe(LogisticsMobile):
                 begin = perf_counter()
                 await asyncio.to_thread(library.link, 'Welcome.md', target)
                 timings[label] = (perf_counter() - begin) * 1000
-            owner = await open_vault(self, provider, '', 'files')
+            owner = await open_library_session(self, provider, '', 'files')
             assert await owner.open_note('Welcome.md')
             begin = perf_counter()
             assert await owner.open_note('Art', resolve_link=True)

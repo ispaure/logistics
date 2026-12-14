@@ -52,7 +52,7 @@ class NativeReaderReturnTests(unittest.TestCase):
             library.file_action_view = None
             library.file_action_side = None
         library.clear_file_action = Mock(side_effect=clear)
-        self.app.vault_browser = library
+        self.app.notes_library_browser = library
         self.routes.show(form, route='notes-manage')
         self.pop()
         self.assertIs(self.routes.body().children[0], library_view)
@@ -70,7 +70,7 @@ class NativeReaderReturnTests(unittest.TestCase):
             library.file_action_view = None
             library.file_action_side = None
         library.clear_file_action = Mock(side_effect=clear)
-        self.app.vault_browser = library
+        self.app.notes_library_browser = library
         self.routes.show(form, route='notes-copy')
         nav = self.navigation[self.host.destinations.index('files')]
         nav.viewControllers[:] = nav.viewControllers[:1]

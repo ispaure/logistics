@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from unittest.mock import AsyncMock, Mock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 
 
 class MarkdownLibraryWorkflowTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_formatted_preview_failure_uses_popup_and_keeps_source_mode(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await library.open_note('Vault/Home.md'))
             source = (self.vault / 'Home.md').read_text()
             with patch('services.documents.authoring.markdown_editor.FormattedMarkdownInput.load',
@@ -50,7 +50,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
             disposed.append(editor)
             original(editor)
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await library.open_note('Vault/Home.md'))
             async def popup(dialog):
                 self.assertTrue(await library.open_note('Vault/Projects/Plan.MD'))
@@ -69,7 +69,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         import toga
         from dataclasses import replace
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             show = Mock()
             with patch.object(library, 'host', replace(library.host, show_view=show)), \
                     patch.object(library, 'choose_location', new=AsyncMock()) as choose:
@@ -86,7 +86,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         import asyncio
         from threading import Event
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -124,7 +124,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_post_save_input_failure_keeps_published_baseline_for_retry(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -144,7 +144,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from threading import Event
 
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             path = self.vault / 'attachment.txt'
             for published in (False, True):
                 with self.subTest(published=published):
@@ -203,7 +203,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from threading import Event
 
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await library.open_text('Vault/attachment.txt'))
             editor = library.embedded
             resource = editor.resource
@@ -240,7 +240,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         import asyncio
         async def exercise():
             (self.vault / 'Home.md').write_text('# Home\nneedle\n[[Missing]]')
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -269,7 +269,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_failed_source_switch_and_snapshot_keep_tools_closed_and_draft_intact(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -293,7 +293,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_late_find_request_cannot_override_newer_formatted_mode(self):
         import asyncio
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -321,7 +321,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         async def exercise():
             path = self.vault / 'Home.md'
             path.write_text('---\ntitle: Original\ncount: 2\n---\n# Home\n')
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -348,7 +348,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         async def exercise():
             path = self.vault / 'Home.md'
             path.write_text('# Home\n\n🐢 Turtle and TURTLE. Cost $5.\n')
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -375,7 +375,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         import json
         from features.notes_library.mobile.library_tools import show_contents
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             with patch.object(library.web, 'evaluate_javascript', new=AsyncMock(return_value=json.dumps([
                     dict(title='Home', id='home', level=1)]))), \
@@ -412,7 +412,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
             path = self.vault / 'Home.md'
             body = '# Home\n\nUntouched **body**.\n'
             path.write_text('---\ntitle: Original # keep comment\ncount: 2\n---\n' + body)
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -441,7 +441,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         async def exercise():
             secret = 'Sensitive property value ' * 8
             (self.vault / 'Home.md').write_text('---\nprivate: "' + secret + '"\n---\n# Home')
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -469,7 +469,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from threading import Event
         from features.notes_library.mobile.library_document import prepare_editor
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -497,7 +497,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from threading import Event
         from features.notes_library.mobile.library_document import prepare_editor
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             retained = list(library.article.children)
             entered, release = Event(), Event()
@@ -522,7 +522,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_edit_stays_in_library_and_saved_read_refreshes_the_note(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             sessions = set(self.app.workspace.sessions)
             self.assertTrue(await library.open_editor())
@@ -545,7 +545,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         async def exercise():
             path = self.vault / 'Home.md'
             path.write_bytes(b'\xef\xbb\xbf# Home\r\nOld text\r\n')
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -556,7 +556,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_disposing_library_clears_retained_native_source_text(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -572,7 +572,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_cancel_and_failed_save_retain_the_library_draft(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -596,7 +596,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         path = NotesLibrary(self.provider, 'Vault').create('Sketch', 'Vault/Projects', extension='rmdoc')
         self.assertEqual(Notebook.read((self.root / path).read_bytes()).name, 'Sketch')
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             sessions = set(self.app.workspace.sessions)
             self.assertTrue(await library.open_note(path))
             self.assertEqual(set(self.app.workspace.sessions), sessions)
@@ -613,7 +613,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from features.notes_library.mobile.library_document import LibraryMarkdown
         async def exercise():
             for canvas in (False, True):
-                library = await open_vault(self.app, self.provider, 'Vault', 'files')
+                library = await open_library_session(self.app, self.provider, 'Vault', 'files')
                 await library.open_note('Vault/Home.md')
                 entered, release = asyncio.Event(), asyncio.Event()
                 stale = SimpleNamespace(dispose=Mock())
@@ -637,7 +637,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_corrupt_notebook_and_external_markdown_changes_keep_current_document(self):
         (self.vault / 'Broken.rmdoc').write_bytes(b'not a notebook')
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             self.assertFalse(await library.open_note('Vault/Broken.rmdoc'))
             self.assertEqual(library.path, 'Vault/Home.md')
@@ -654,7 +654,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_exit_flushes_queued_native_input_even_when_python_was_clean(self):
         from mobile.documents.session_workflows.transitions import transitions_for
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -679,7 +679,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_clean_embedded_close_flushes_without_prompt_or_rewrite(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
             await library.open_editor()
             editor = library.embedded
@@ -697,7 +697,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_remote_library_cannot_invoke_edit_or_create_even_directly(self):
         self.provider.remote_storage = True
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertIsNone(library)
             from features.notes_library.core.library import NotesLibrary
             with self.assertRaisesRegex(ValueError, 'local copy'):

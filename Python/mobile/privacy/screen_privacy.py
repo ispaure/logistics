@@ -206,7 +206,7 @@ class ScreenPrivacy:
         if not hasattr(self, '_paused_file_browsers'):
             self._paused_file_browsers = WeakSet()
         self._paused_file_browsers.update(pause_file_browser_searches(self.app))
-        notes = getattr(self.app, 'vault_browser', None)
+        notes = getattr(self.app, 'notes_library_browser', None)
         if notes is not None:
             notes.pause_index_work()
 
@@ -272,7 +272,7 @@ class ScreenPrivacy:
         output = getattr(self.app, 'audio_output', None)
         if output is not None:
             output.invalidate(pause=False)  # Reject dialogs without stopping permitted background speech.
-        notes = getattr(self.app, 'vault_browser', None)
+        notes = getattr(self.app, 'notes_library_browser', None)
         playlist = getattr(notes, 'playlist_panel', None)
         if playlist is not None:
             playlist.suspend_display()
@@ -453,7 +453,7 @@ class ScreenPrivacy:
         if video is not None:
             video.retire_changed_policy()
         self.sync_lock_view(gates)
-        notes = getattr(self.app, 'vault_browser', None)
+        notes = getattr(self.app, 'notes_library_browser', None)
         playlist = getattr(notes, 'playlist_panel', None)
         if playlist is not None:
             if hidden or self.inactive or self.resume_locked:

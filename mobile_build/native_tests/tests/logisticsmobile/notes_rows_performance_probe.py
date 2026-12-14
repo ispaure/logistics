@@ -24,8 +24,8 @@ from toga.style.pack import COLUMN
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
-from features.notes_library.mobile.notes_library import VaultBrowser
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.notes_library import NotesLibraryBrowser
+from features.notes_library.mobile.library_sessions import open_library_session
 from .document_workspace_probe import DocumentWorkspaceProbe
 from .notes_tree_helpers import activate_entry, native_row_control
 
@@ -236,11 +236,11 @@ class NotesRowsPerformanceProbe(DocumentWorkspaceProbe):
                 await asyncio.to_thread(populate)
                 for variant in config['order']:
                     assert variant in ('legacy', 'recycled')
-                    legacy = patch.object(VaultBrowser, 'new_panel_rows',
+                    legacy = patch.object(NotesLibraryBrowser, 'new_panel_rows',
                         lambda owner: toga.Box(style=Pack(direction=COLUMN))) if variant == 'legacy' else nullcontext()
                     view = provider if hasattr(provider, 'reopen') else LocalFiles(root)
                     with legacy:
-                        owner = await open_vault(app, view, 'Library', 'documents')
+                        owner = await open_library_session(app, view, 'Library', 'documents')
                     owner.sidebar.show_sidebar()
                     await self.settle(owner)
                     assert bool(getattr(owner.rows, 'recycled', False)) == (variant == 'recycled')

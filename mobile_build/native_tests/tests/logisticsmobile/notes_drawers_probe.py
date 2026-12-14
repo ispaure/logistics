@@ -19,7 +19,7 @@ from toga.style.pack import NONE
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from . import start_native_check
 from .fixtures import capture_window
 from .rotation_checks import rotate
@@ -52,7 +52,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
         with patch.object(owner.view.window, 'dialog', new=show):
             for path in ('Home.md', 'Long folder name for compact row preview'):
                 button = next(button for row in owner.rows.children for button in row.children
-                              if getattr(button, 'vault_path', None) == path)
+                              if getattr(button, 'tree_path', None) == path)
                 native = button._impl.native
                 frame = native.convertRect(native.bounds, toView=self.main_window._impl.native)
                 before = len(dialogs)
@@ -218,7 +218,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
             (root / 'Long folder name for compact row preview').mkdir(exist_ok=True)
             (root / 'Long folder name for compact row preview/Child.md').write_text('Child bytes')
             (root / 'Long document name to preview inside the sidebar.md').write_text('# Preview')
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             await asyncio.sleep(1)
             await capture_window(self, output / 'notes-landing.png')
             if not self.apple_probe or (output / 'drive-notes-touches').exists():

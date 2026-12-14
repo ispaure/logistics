@@ -57,7 +57,7 @@ class PickerCreationSteps:
             self.creation_layout.open_templates()
 
     async def create_notes_library(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notes_library.core.discovery import create_library
 
         app = self.app
@@ -84,7 +84,7 @@ class PickerCreationSteps:
         self.clear()
         app.show_documents_hub()
         try:
-            await open_vault(app, provider, root, 'documents')
+            await open_library_session(app, provider, root, 'documents')
         except (OSError, ValueError) as error:
             await prompt_message(app.main_window,
                 'Library created', 'The library could not be opened. ' + str(error)[:160], severity='error')

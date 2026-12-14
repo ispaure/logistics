@@ -85,13 +85,13 @@ class PDFProbe(LogisticsMobile):
             owner.clear_private_reader()
             assert not reader.pdf.data
             report['memory_cleared'] = True
-            from features.notes_library.mobile.library_sessions import open_vault
+            from features.notes_library.mobile.library_sessions import open_library_session
             from commonUtils.runtime.resources.local import LocalFiles
             root = output / 'vault'
             (root / '.obsidian').mkdir(parents=True, exist_ok=True)
             (root / 'Mixed.pdf').write_bytes(data.getvalue())
             (root / 'Readme.md').write_text('# Readme')
-            library = await open_vault(self, LocalFiles(root), '', 'documents')
+            library = await open_library_session(self, LocalFiles(root), '', 'documents')
             try:
                 assert await library.open_note('Mixed.pdf')
                 preview = library.embedded

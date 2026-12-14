@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.testing.stages import TestStage
 from mobile.app.composition import notes
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile.files.recycled_list import RecycledFileList
 from features.notes_library.mobile.tree_rows import NativeTreeRows
 from mobile_build.tests.support import notes as fixtures
@@ -39,7 +39,7 @@ class RecycledNotesRowsTests(unittest.TestCase):
         factory = notes.notes_host
         with patch.object(notes, 'notes_host', side_effect=lambda app: replace(factory(app),
                 tree_rows=lambda owner: NativeTreeRows(owner, RecycledFileList))):
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
         owner.sidebar.show_sidebar()
         return owner
 

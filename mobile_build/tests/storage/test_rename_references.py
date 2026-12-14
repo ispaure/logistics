@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from mobile_build.tests.support import notes as fixtures
 from mobile.hubs.favourites import catalog, resource_reference
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile.documents.workspace import Session
 
 TEST_STAGE = TestStage.REGRESSION
@@ -39,7 +39,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         store.remember(reference, 'Home.md', dict(kind='notes', root=str(self.vault)), favourite=True)
         committed, release = Event(), Event()
         async def exercise():
-            owner = await open_vault(app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note(source))
             move = owner.library.move_with_change
             def committed_move(*args, **kwargs):
@@ -72,7 +72,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         store.remember(reference, 'Home.md', dict(kind='notes', root=str(self.vault)), favourite=True)
         started, release = Event(), Event()
         async def exercise():
-            owner = await open_vault(app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(app, self.provider, 'Vault', 'documents')
             move = owner.library.move_with_change
             def pending_move(*args, **kwargs):
                 started.set()
@@ -102,7 +102,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         source, target = 'Vault/Home.md', 'Vault/Renamed.md'
 
         async def exercise():
-            owner = await open_vault(app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(app, self.provider, 'Vault', 'documents')
             other = 'Vault/Projects/Plan.MD'
             self.assertTrue(await owner.open_note(other))
             self.assertTrue(await owner.open_note(source))
@@ -146,7 +146,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         source, target = 'Vault/attachment.txt', 'Vault/Renamed.txt'
 
         async def exercise():
-            owner = await open_vault(app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note(source))
             self.assertIsNotNone(owner.embedded)
             owner.sidebar.show_sidebar()
@@ -191,7 +191,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         committed, release = Event(), Event()
 
         async def exercise():
-            owner = await open_vault(app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note(source))
             references_at_close = []
             close_provider = owner.release_provider = Mock(
@@ -240,7 +240,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         else:
             app.recent_documents.remember_file(session, source)
         if notes:
-            owner = await open_vault(app, provider, '', 'documents')
+            owner = await open_library_session(app, provider, '', 'documents')
             self.assertIsNotNone(owner)
         else:
             await app.show_files(location=('Local files', ''))
@@ -291,7 +291,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
                 self.assertEqual(stream.read(), data)
         from mobile.hubs.favourites import reopen
         self.assertTrue(await reopen(app, row))
-        reopened = app.vault_browser
+        reopened = app.notes_library_browser
         self.assertEqual(resource_reference(app, reopened.provider, reopened.path)[0],
                          resource_reference(app, provider, expected)[0])
         if notes:

@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from mobile.ui.appearance import surfaces
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -31,7 +31,7 @@ class FolderRenderingTests(unittest.TestCase):
         folder.mkdir()
         for index in range(count):
             (folder / f'Note {index}.md').write_text('# Fixture')
-        return await open_vault(self.app, self.provider, 'Vault', 'documents')
+        return await open_library_session(self.app, self.provider, 'Vault', 'documents')
 
     def test_reveal_extends_the_widget_page_and_reuses_mounted_rows(self):
         async def exercise():
@@ -49,8 +49,8 @@ class FolderRenderingTests(unittest.TestCase):
             self.assertEqual(owner.shown, len(expected))
             self.assertEqual(owner.rows.children[:len(mounted)], mounted)
             self.assertIs(owner.rows.children[-1], more)
-            paths = [button.vault_path for row in owner.rows.children[:-1]
-                     for button in row.children if hasattr(button, 'vault_path')]
+            paths = [button.tree_path for row in owner.rows.children[:-1]
+                     for button in row.children if hasattr(button, 'tree_path')]
             self.assertEqual(paths, expected)
             self.assertTrue(owner.rows.children[-2]._notes_selected)
             owner.dispose()

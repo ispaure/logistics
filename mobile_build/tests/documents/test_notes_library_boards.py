@@ -45,12 +45,12 @@ class BoardTreeTests(unittest.TestCase):
         return path
 
     def test_board_expands_in_files_and_its_notes_open_the_board(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notes_library.mobile import library_tree
         self.board()
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault", "documents")
+            owner = await open_library_session(self.app, self.provider, "Vault", "documents")
             projection = library_tree.TreeProjection(owner.root, owner.folders, owner.expanded,
                                                      owner.host.folder_visible, boards=owner.boards)
             entry, depth = next(item for item in projection.entries
@@ -87,7 +87,7 @@ class BoardTreeTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_stored_notebook_opens_in_place_and_saves_into_the_board(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notebooks.notebook import Notebook
         from features.notes_library.better_canvas.package import BoardArchive
         from features.notes_library.better_canvas.members import AttachmentResource
@@ -95,7 +95,7 @@ class BoardTreeTests(unittest.TestCase):
         member_path = "Vault/Trip.bettercanvas/" + NOTEBOOK
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault", "documents")
+            owner = await open_library_session(self.app, self.provider, "Vault", "documents")
             self.assertTrue(await owner.open_note("Vault/Trip.bettercanvas"))
             await owner.open_selected_note(member_path)
             self.assertEqual(owner.path, member_path)

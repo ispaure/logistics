@@ -190,9 +190,9 @@ class CredentialWorkflow:
                     return
                 cloud.cloud_remote.value = selected
                 cloud.cloud_location.value = ''
-                previous_notes = getattr(cloud.app, 'vault_browser', None)
+                previous_notes = getattr(cloud.app, 'notes_library_browser', None)
                 if await cloud.browse_cloud():
-                    if getattr(cloud.app, 'vault_browser', None) is previous_notes:
+                    if getattr(cloud.app, 'notes_library_browser', None) is previous_notes:
                         cloud.show_cloud()
             box.add(toga.Button(remote, on_press=browse, enabled=not cloud.cloud_busy, style=Pack(height=48)))
         if not names:

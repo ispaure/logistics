@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .notes_library_probe import NotesLibraryProbe
 from .fixtures import capture_window
 
@@ -151,7 +151,7 @@ class KanbanProbe(NotesLibraryProbe):
             board = root / 'Board.md'
             board.write_text(BOARD)
             (root / 'Spec.md').write_text('# Spec\n\nLinked from the board.\n')
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             assert await owner.open_note('Board.md'), owner.notice.text
             editor = owner.embedded
             assert editor.kind == 'kanban', editor.kind

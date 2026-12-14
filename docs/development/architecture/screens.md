@@ -217,7 +217,7 @@ session, folder or feature id added at run time.
 | `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Folder → Edit folder comics (local or encrypted) |
 | `archive-workspace` | `features/archives/mobile/workspace.py:ArchiveWorkspace` | archives | Opening an archive |
 | `notebook:…`, `notebook-error` | `features/notebooks/mobile/documents.py:open_notebook` | notebooks | Opening a notebook, or its error page |
-| `notes-library:…` | `features/notes_library/mobile/library_sessions.py:open_vault`, `features/notes_library/mobile/notes_library.py:VaultBrowser` | notes_library | Documents → Libraries → Notes |
+| `notes-library:…` | `features/notes_library/mobile/library_sessions.py:open_library_session`, `features/notes_library/mobile/notes_library.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
 | `notes-new`, `notes-new-location`, `notes-manage` | `features/notes_library/mobile/library_file_forms.py:LibraryFileForms` | notes_library | Notes → New Document → Choose location; Files drawer → manage |
 | `notes-move`, `notes-copy` | `features/notes_library/mobile/library_panels.py:LibraryPanels` | notes_library | Notes → Files drawer → Move… / Copy… |
 | `notes-properties` | `features/notes_library/mobile/library_tools.py:show_tool` | notes_library | Notes → page tools |

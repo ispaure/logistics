@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from features.notes_library.obsidian_compat.bases.config import NEW_BASE
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -19,7 +19,7 @@ class MobileBaseTests(TestCase):
     run_async = fixtures.run_async
 
     async def open_editor(self):
-        browser = await open_vault(self.app, self.provider, "Vault")
+        browser = await open_library_session(self.app, self.provider, "Vault")
         path = browser.library.create("Grid", extension="base")
         self.assertTrue(await browser.open_note(path))
         self.assertEqual(browser.embedded.kind, "base")

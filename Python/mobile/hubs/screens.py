@@ -91,7 +91,7 @@ class HubUI(HomeScreen, DocumentsHub):
             if self.session_visible(current):
                 live.update((identity, current) for identity in aliases)
         history = self.recent_documents.sessions()
-        notes = getattr(self.app, 'vault_browser', None)
+        notes = getattr(self.app, 'notes_library_browser', None)
         if notes is not None and notes.valid():
             history = sorted([*getattr(notes, 'recent_notes', ()), *history],
                              key=lambda session: getattr(session, 'opened_at', 0), reverse=True)

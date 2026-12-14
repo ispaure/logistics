@@ -102,7 +102,7 @@ class WorkspacesUI(WorkspacesScreen):
         self.refresh_folder_visibility()
 
     def refresh_folder_visibility(self):
-        vault = getattr(self.app, 'vault_browser', None)
+        vault = getattr(self.app, 'notes_library_browser', None)
         if vault is not None:
             vault.render_tree()
         if hasattr(self, 'folder_list'):

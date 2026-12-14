@@ -24,7 +24,7 @@ from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
 
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.core.discovery import vault_root
+from features.notes_library.core.discovery import marked_library_root
 from features.notes_library.playlists.queue import PlaylistQueue
 from features.notes_library.playlists.store import PlaylistStore
 
@@ -99,7 +99,7 @@ class PlaylistTests(unittest.TestCase):
         self.assertEqual((saved['name'], saved['entries'][0]['path']), ('Morning', 'Folder/a.md'))
         # Still recognised as a library, and its settings folder is not a note.
         rows = [self.library.provider.entry('.noteslibrary')]
-        self.assertEqual(vault_root(self.library.provider, '', rows), '')
+        self.assertEqual(marked_library_root(self.library.provider, '', rows), '')
         self.assertNotIn('.noteslibrary', [row['name'] for row in self.library.folders('')])
 
     def test_a_library_inside_a_folder_saves_paths_from_its_own_root(self):

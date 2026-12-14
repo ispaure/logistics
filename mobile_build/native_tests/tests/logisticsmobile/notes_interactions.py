@@ -178,7 +178,7 @@ class NotesInteractionChecks:
 
     async def check_private_copies(self, report):
         from features.rclone.localcrypt.mobile.resources import CryptFiles
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         self.show_cloud(present=False)
         restoring = getattr(self, 'cloud_restore_task', None)
         if restoring is not None:
@@ -192,7 +192,7 @@ class NotesInteractionChecks:
         provider.mkdir('Long folder name for compact row preview')
         provider.create_file('Long folder name for compact row preview/Child.md', BytesIO(b'Private child'))
         report['localcrypt_inventory'] = [row['path'] for row in await asyncio.to_thread(provider.list)]
-        owner = await open_vault(self, provider, '', 'files')
+        owner = await open_library_session(self, provider, '', 'files')
         if getattr(owner, 'tree_task', None) is not None:
             await owner.tree_task
         try:

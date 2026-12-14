@@ -21,7 +21,7 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile.ui.appearance import surfaces
 from .document_workspace_probe import DocumentWorkspaceProbe
 
@@ -54,7 +54,7 @@ class NotesFoldersProbe(DocumentWorkspaceProbe):
                     provider.mkdir(path)
                     provider.create_file(path + f'/Child {index}.md', BytesIO(b'# Landing'))
             await asyncio.to_thread(populate)
-            owner = await open_vault(app, provider, 'Library', 'documents')
+            owner = await open_library_session(app, provider, 'Library', 'documents')
             owner.sidebar.show_sidebar()
             await self.settle(owner)
             for cold in (True, False):

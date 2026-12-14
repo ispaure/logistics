@@ -12,7 +12,7 @@ __status__ = "Production"
 import asyncio
 from contextlib import contextmanager
 from pathlib import Path
-from features.notes_library.core.discovery import vault_root, local_library
+from features.notes_library.core.discovery import marked_library_root, local_library
 from commonUtils.runtime.operations import OperationCancelled
 
 
@@ -114,7 +114,7 @@ async def offer_notes(app, entry, box, button, status):
             provider.close()
             return None
         rows = provider.list(root, cancelled=lambda: not current())
-        return (provider, root) if vault_root(provider, root, rows) is not None else None
+        return (provider, root) if marked_library_root(provider, root, rows) is not None else None
     try:
         if app.cloud_busy and entry['source'] != 'Local':
             return
@@ -131,10 +131,10 @@ async def offer_notes(app, entry, box, button, status):
                 rows = await asyncio.to_thread(provider.list, root, cancelled=lambda: not valid())
                 if not valid() or app.navigation_generation != command_origin:
                     return
-                if vault_root(provider, root, rows) is None:
+                if marked_library_root(provider, root, rows) is None:
                     raise ValueError('This folder no longer has a Notes Library marker.')
-                from features.notes_library.mobile.library_sessions import open_vault
-                await open_vault(app, provider, root, title=entry['name'], rows=rows)
+                from features.notes_library.mobile.library_sessions import open_library_session
+                await open_library_session(app, provider, root, title=entry['name'], rows=rows)
             except (OSError, ValueError) as error:
                 status.text = str(error)[:180]
         button.on_press = open_notes

@@ -29,7 +29,7 @@ class AudioRouteProbe(LogisticsMobile):
         from java import dynamic_proxy, jclass
         from features.books.mobile.speech_view import ReadAloudPanel
         from features.video.mobile.player import open_video
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
 
         report = dict(success=False, cases=[])
         panel = video = notes = looper = None
@@ -141,7 +141,7 @@ class AudioRouteProbe(LogisticsMobile):
             panel = None
 
             (library / 'Home.md').write_text('![[route.webm]]')
-            notes = await open_vault(self, provider, '', 'files')
+            notes = await open_library_session(self, provider, '', 'files')
             assert await notes.open_note('Home.md')
             assert await notes.document.wait_readable('Home.md', lambda: True)
             await notes.web.evaluate_javascript("document.querySelector('.note-video-play').click()")

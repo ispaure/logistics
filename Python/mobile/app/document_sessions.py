@@ -24,7 +24,7 @@ class DocumentSessionCommands:
                 if not self.document_available(session.identity):
                     return
                 if session.provider == 'notes-library':
-                    owner = getattr(self, 'vault_browser', None)
+                    owner = getattr(self, 'notes_library_browser', None)
                     if owner is not None and owner.session is session:
                         owner.present()
                     else:

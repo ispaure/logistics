@@ -90,7 +90,7 @@ class NotesDiscoveryTests(TestCase):
             release.wait(WAIT_TIMEOUT)
             return reopened
 
-        async def exercise(open_vault):
+        async def exercise(open_library_session):
             populate(app, self.container, refresh=False)
             await asyncio.wait_for(app._notes_discovery_task, WAIT_TIMEOUT)
             button, = self.container.children[1].children
@@ -106,15 +106,15 @@ class NotesDiscoveryTests(TestCase):
             finally:
                 release.set()
                 await asyncio.wait_for(opening, WAIT_TIMEOUT)
-            open_vault.assert_not_called()
+            open_library_session.assert_not_called()
             self.assertTrue(reopened.closed)
 
         with (patch.object(app, 'ordinary_file_roots', return_value={}),
               patch.object(app, 'linked_crypt_locations',
                            return_value={'Fixture · Fixture - Encrypted Copy': linked}),
               patch('features.rclone.mobile.service.native_service', return_value=service),
-              patch('features.notes_library.mobile.library_sessions.open_vault', new_callable=AsyncMock) as open_vault):
-            app.loop.run_until_complete(exercise(open_vault))
+              patch('features.notes_library.mobile.library_sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
+            app.loop.run_until_complete(exercise(open_library_session))
 
     def _cancel_row_during_acquisition(self, reopen):
         app = self.app
@@ -132,7 +132,7 @@ class NotesDiscoveryTests(TestCase):
             finally:
                 finished.set()
 
-        async def exercise(storage_provider, open_vault):
+        async def exercise(storage_provider, open_library_session):
             populate(app, self.container, refresh=False)
             await asyncio.wait_for(app._notes_discovery_task, WAIT_TIMEOUT)
             rows, status = self.container.children[1:3]
@@ -152,7 +152,7 @@ class NotesDiscoveryTests(TestCase):
             # unobserved exception before restoring the loop's error handler.
             await asyncio.sleep(0)
             gc.collect()
-            open_vault.assert_not_called()
+            open_library_session.assert_not_called()
             self.assertEqual(status.text, '')
             self.assertEqual(loop_errors, [])
 
@@ -162,8 +162,8 @@ class NotesDiscoveryTests(TestCase):
             with (patch.object(app, 'ordinary_file_roots', return_value={'Fixture': None}),
                   patch.object(app, 'linked_crypt_locations', return_value={}),
                   patch.object(app, 'storage_provider', return_value=LocalFiles(root)) as storage_provider,
-                  patch('features.notes_library.mobile.library_sessions.open_vault', new_callable=AsyncMock) as open_vault):
-                app.loop.run_until_complete(exercise(storage_provider, open_vault))
+                  patch('features.notes_library.mobile.library_sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
+                app.loop.run_until_complete(exercise(storage_provider, open_library_session))
         finally:
             app.loop.set_exception_handler(previous_handler)
 

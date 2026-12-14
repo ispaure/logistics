@@ -141,7 +141,7 @@ class FileBrowsing:
                     self.file_destination.value = destination if destination in roots else 'Local files'
                 finally:
                     self.file_changing_location = False
-            previous_notes = getattr(self.app, 'vault_browser', None)
+            previous_notes = getattr(self.app, 'notes_library_browser', None)
             opened = None
             if location is not None:
                 self.file_browser.document_reveal_return = None
@@ -164,7 +164,7 @@ class FileBrowsing:
                     self.file_browser.search.value = ''
                     self.file_browser.history.clear()
                 opened = await self.browse_files()
-            if getattr(self.app, 'vault_browser', None) is not previous_notes:
+            if getattr(self.app, 'notes_library_browser', None) is not previous_notes:
                 return opened
             if opened is False:
                 return False
@@ -178,10 +178,10 @@ class FileBrowsing:
         self._build_file_browser(location, roots)
         self.refresh_file_source_tabs()
         # A direct folder shortcut must make the choice over its origin screen.
-        previous_notes = getattr(self.app, 'vault_browser', None)
+        previous_notes = getattr(self.app, 'notes_library_browser', None)
         opened = await self.browse_files()
         self.file_storage.on_change = self.change_file_storage
-        if getattr(self.app, 'vault_browser', None) is not previous_notes:
+        if getattr(self.app, 'notes_library_browser', None) is not previous_notes:
             return opened
         if not opened:
             return False

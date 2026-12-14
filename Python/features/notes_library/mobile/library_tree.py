@@ -212,7 +212,7 @@ def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, pre
         if widget is None:
             widget = _make_widget_row(owner, row)
         new_rows[key] = owner._row_cache[key] = widget
-        button = next(child for child in widget.children if hasattr(child, 'vault_path'))
+        button = next(child for child in widget.children if hasattr(child, 'tree_path'))
         selected = row.path == owner.selected_path
         if getattr(widget, '_notes_selected', None) != selected:
             owner.style_tree_selection(widget, button, selected)
@@ -228,7 +228,7 @@ def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, pre
             # Put the cache in a reusable state before yielding cleanup work.
             owner._row_cache.pop(key, None)
             for button in widget.children:
-                if hasattr(button, 'vault_path'):
+                if hasattr(button, 'tree_path'):
                     owner.release_file_hold(button)
             yield
     owner._row_cache = new_rows
@@ -291,7 +291,7 @@ def _make_widget_row(owner, row):
         style=Pack(height=BUTTON_HEIGHT, flex=1, font_size=host.style_font(FILENAME_SIZE))))
     host.middle_filename(button)
     compact_file_row_padding(button)
-    button.vault_path = row.path
+    button.tree_path = row.path
     owner.bind_file_hold(button, row.path, directory=row.directory)
 
     folder = row.directory and not row.searching

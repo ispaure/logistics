@@ -54,11 +54,11 @@ class NotesLibraryTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_recent_library_close_returns_to_home_or_documents(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
 
         async def exercise():
             self.app.show_home()
-            owner = await open_vault(self.app, self.provider, 'Vault')
+            owner = await open_library_session(self.app, self.provider, 'Vault')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             recent = next(session for session, _ in self.app.recent_items()
                           if session.title == 'Home.md')
@@ -68,7 +68,7 @@ class NotesLibraryTests(unittest.TestCase):
                 with self.subTest(destination=destination):
                     show()
                     await self.app.recent_opener(recent)()
-                    reopened = self.app.vault_browser
+                    reopened = self.app.notes_library_browser
                     self.assertEqual(reopened.path, 'Home.md')
                     self.assertEqual(self.app.native_host.state.destination, destination)
                     self.assertEqual(self.app._reader_returns[reopened.session.id][0], destination)
@@ -141,21 +141,21 @@ class NotesLibraryTests(unittest.TestCase):
         self.assertEqual(visible_colors, {ImageColor.getrgb(FILE_ICON_BLUE)})
 
     def test_search_folder_note_uses_folder_document_icon_and_opens_landing_page(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Projects/Projects.md').write_text('# Landing page')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             owner.select_panel_tab('Search')
             owner.search.value = 'Projects'
             await owner.search_task
             rows = [row for row in owner.rows.children if any(
-                hasattr(child, 'vault_path') for child in row.children)]
+                hasattr(child, 'tree_path') for child in row.children)]
             self.assertEqual(len(rows), 1)
             row = rows[0]
             self.assertEqual(row.children[1].browser_entry_kind, 'folder_document')
-            button = next(child for child in row.children if hasattr(child, 'vault_path'))
-            self.assertEqual(button.vault_path, 'Vault/Projects')
+            button = next(child for child in row.children if hasattr(child, 'tree_path'))
+            self.assertEqual(button.tree_path, 'Vault/Projects')
             self.assertEqual(button.style.font_size, 15)
             self.assertEqual(row.children[1]._impl._surface_roles[1], 'file_icon')
             await button.on_press()
@@ -167,9 +167,9 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_retained_native_title_stays_above_commands_and_breadcrumbs(self):
         from dataclasses import replace
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             # Apple promotes this toolbar into native navigation. Its retained
             # side-title row must stay first as an empty library gains a note.
             owner.toolbar.parent.remove(owner.toolbar)
@@ -217,9 +217,9 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_apple_actions_leave_content_and_keep_history_and_edit_handlers(self):
         from dataclasses import replace
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             owner.host = replace(owner.host, apple=True)
             for width in (390, 740, 1024, 390):
                 owner.reflow(width)
@@ -243,7 +243,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_cancelled_source_preparation_retires_resource_after_worker_finishes(self):
         from threading import Event
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notes_library.mobile.library_text import LibraryText
         from services.documents.storage import DocumentResource
         entered, finish = Event(), Event()
@@ -257,7 +257,7 @@ class NotesLibraryTests(unittest.TestCase):
                 raise ValueError('Preparation did not finish')
             return original(resource, **kwargs)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             with patch.object(DocumentResource, 'read', read):
                 task = asyncio.create_task(LibraryText.open(owner, 'Vault/draft.txt'))
                 try:
@@ -277,13 +277,13 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_reading_renders_callouts_and_preserves_note_source(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         path = self.vault / 'Home.md'
         source = b'> [!NOTE] Trail guide\n>\n> ### Directions\n>\n> - Cross the bridge.\n'
         path.write_bytes(source)
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             try:
                 with patch.object(owner.web, 'set_content') as publish:
                     self.assertTrue(await owner.open_note('Vault/Home.md'))
@@ -300,7 +300,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_nested_encoded_image_embeds_and_failure_reasons_reach_preview_and_editor(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from commonUtils.tests.formats.test_gif_headers import GIF
         from services.documents.authoring.markdown_editor import editor_blocks
         folder = self.vault / 'Archive/Katia Hair VFX Exploration'
@@ -309,7 +309,7 @@ class NotesLibraryTests(unittest.TestCase):
         source = r'![Photo]\(Katia%20Hair%20VFX%20Exploration/photo.gif)' + '\n\n![Missing](absent.png)\n'
         (self.vault / 'Home.md').write_text(source)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             with patch.object(owner.web, 'set_content') as publish:
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
             html = publish.call_args.args[1]
@@ -324,7 +324,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_breadcrumbs_and_underlines_follow_notes_images_and_source_files(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from mobile_build.tests.support.pdf import PNG
         (self.vault / 'Vault.md').write_text('# Library')
         (self.vault / 'Projects/Projects.md').write_text('# Projects')
@@ -336,7 +336,7 @@ class NotesLibraryTests(unittest.TestCase):
         deep.mkdir(parents=True)
         (deep / 'Current.md').write_text('# Deep note')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             for name in ('Current.md', 'Image.png', 'Data.json', 'Unknown.bin'):
                 self.assertTrue(await owner.open_note('Vault/Projects/Plain/' + name))
                 owner.reflow(1400)
@@ -390,10 +390,10 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_read_only_library_keeps_breadcrumbs_without_edit_button(self):
         from dataclasses import replace
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         async def exercise():
             with patch('features.notes_library.core.library.can_write', return_value=False):
-                owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+                owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
                 current, = owner.breadcrumbs.children
                 icon, filename = current.children
@@ -411,13 +411,13 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_breadcrumb_starts_at_first_folder_below_provider_root(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         parent = 'Projects/Long names for the complete project archive/2026 design references'
         directory = self.vault / parent
         directory.mkdir(parents=True)
         (directory / 'Plan.md').write_text('# Plan')
         async def exercise():
-            owner = await open_vault(self.app, LocalFiles(self.vault), '', 'documents')
+            owner = await open_library_session(self.app, LocalFiles(self.vault), '', 'documents')
             self.assertTrue(await owner.open_note(parent + '/Plan.md'))
             owner.reflow(320)
             links = [child.children[1] for child in owner.breadcrumbs.children[:-1] if isinstance(child, toga.Box)]
@@ -431,13 +431,13 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_images_pdf_and_unknown_files_replace_article_without_leaving_library(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from mobile_build.tests.support.pdf import PDF, PNG, native_pdf
         (self.vault / 'Image.png').write_bytes(PNG)
         (self.vault / 'Document.pdf').write_bytes(PDF)
         (self.vault / 'Unknown.binary').write_bytes(b'\x00binary')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             sessions = set(self.app.workspace.sessions)
             route = self.app.navigation_generation
@@ -462,12 +462,12 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_switching_to_file_preview_retires_previous_markdown_media(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'clip.mp4').write_bytes(b'video fixture')
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         (self.vault / 'LICENSE').write_text('License')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             media = owner.library.image_source('Vault/Home.md')
             self.assertIsNotNone(media('clip.mp4'))
@@ -484,13 +484,13 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_switching_document_rejects_pending_pdf_raster(self):
         from threading import Event
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from mobile_build.tests.support.pdf import PDF, PNG, native_pdf
         (self.vault / 'Document.pdf').write_bytes(PDF)
         entered, release = Event(), Event()
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             with patch('features.pdf.document.PDFDocument.open', native_pdf):
                 self.assertTrue(await owner.open_note('Vault/Document.pdf'))
                 preview = owner.embedded
@@ -521,10 +521,10 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_library_markdown_and_source_editing_work_with_text_editor_disabled(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         self.app.set_feature_enabled('text_editor', False, refresh=False)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertIsNotNone(owner)
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             self.assertTrue(await owner.open_editor())
@@ -534,11 +534,11 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertEqual((self.vault / 'Home.md').read_text(), '# Independent library editor')
             owner.dispose()
             self.app.set_feature_enabled('notes_library', False, refresh=False)
-            self.assertIsNone(await open_vault(self.app, self.provider, 'Vault', 'documents'))
+            self.assertIsNone(await open_library_session(self.app, self.provider, 'Vault', 'documents'))
         self.run_async(exercise())
 
     def test_video_embeds_open_native_fullscreen_from_reading_view(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from services.documents.authoring.markdown_editor import editor_blocks
         (self.vault / 'Media').mkdir()
         (self.vault / 'Media/potato.mp4').write_bytes(b'video fixture')
@@ -546,7 +546,7 @@ class NotesLibraryTests(unittest.TestCase):
         source = '![[potato.mp4]]\n\n![Second clip](Media/second.mp4)\n'
         (self.vault / 'Home.md').write_text(source)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             with patch.object(owner.web, 'set_content') as publish, \
                     patch.object(owner.library, 'link', wraps=owner.library.link) as lookup:
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
@@ -611,7 +611,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_switching_notes_cancels_pending_inline_video_before_publication(self):
         from threading import Event
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         started, release, finished = Event(), Event(), Event()
         cancellations = []
@@ -624,7 +624,7 @@ class NotesLibraryTests(unittest.TestCase):
             return 'http://127.0.0.1:1234/synthetic/video.mp4'
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             videos = owner.document._page.videos
             with patch.object(owner.library, 'open_embedded_video', side_effect=open_video), \
@@ -648,12 +648,12 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_play_on_protected_embed_uses_native_player_without_loading_a_web_video(self):
         from unittest.mock import AsyncMock
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         (self.vault / 'clip.mp4').write_bytes(b'synthetic video bytes')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             videos = owner.document._page.videos
             key = next(iter(videos.targets))
@@ -671,11 +671,11 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_android_inline_video_retires_only_the_current_output_on_dom_stop(self):
         from unittest.mock import AsyncMock
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             videos = owner.document._page.videos
             key = next(iter(videos.targets))
@@ -706,7 +706,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_protection_clears_inline_media_and_invalidates_pending_play_without_polling(self):
         from threading import Event
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         started, release = Event(), Event()
         media_url = 'http://127.0.0.1:1234/synthetic/video.mp4'
@@ -718,7 +718,7 @@ class NotesLibraryTests(unittest.TestCase):
             return media_url
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             videos = owner.document._page.videos
             start = owner.base + '?inline-video=' + next(iter(videos.targets))
@@ -754,11 +754,11 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_miscellaneous_files_are_visible_and_movable_but_dotfiles_are_hidden(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         for name in ('clip.mp4', 'archive.bin', 'LICENSE', '.secret'):
             (self.vault / name).write_bytes(b'content')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             names = {row['name'] for row in owner.folders['Vault']}
             self.assertTrue({'clip.mp4', 'archive.bin', 'LICENSE'} <= names)
             self.assertNotIn('.secret', names)
@@ -768,10 +768,10 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_drag_moves_files_and_folders_and_library_root_is_an_explicit_target(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Destination').mkdir()
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertFalse(hasattr(owner, 'root_drop_button'))
             await owner.open_note('Vault/Home.md')
             owner.sidebar.show_sidebar()
@@ -807,7 +807,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_android_local_drag_callbacks_keep_paths_out_of_native_payload(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from types import SimpleNamespace
         import sys
         class Native:
@@ -826,7 +826,7 @@ class NotesLibraryTests(unittest.TestCase):
                                  ACTION_DROP=4, ACTION_DRAG_EXITED=5, ACTION_DRAG_ENDED=6)
         view = SimpleNamespace(OnLongClickListener=object, OnDragListener=object, DragShadowBuilder=lambda native: native)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             drag = owner.file_drag
             source, target = Widget(), Widget()
             modules = {'android.view': SimpleNamespace(View=view, DragEvent=events),
@@ -877,10 +877,10 @@ class NotesLibraryTests(unittest.TestCase):
 
 
     def test_favourite_reopens_note_inside_its_library(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from mobile.hubs.favourites import reference, catalog, reopen
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             await owner.open_note('Vault/Home.md')
             self.assertEqual(owner.session.title, 'Vault')
             self.assertEqual(owner.view._native_reader_title(), 'Home.md')
@@ -890,19 +890,19 @@ class NotesLibraryTests(unittest.TestCase):
             row = catalog(self.app).entries()[0]
             owner.close()
             self.assertTrue(await reopen(self.app, row))
-            restored = self.app.vault_browser
+            restored = self.app.notes_library_browser
             self.assertEqual(restored.path, 'Home.md')
             self.assertTrue(restored.provider.root.samefile(self.vault))
             restored.close()
         self.run_async(exercise())
 
     def test_system_back_restores_browsing_after_each_document_kind(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notebooks.notebook import Notebook
         (self.vault / 'Code.json').write_text('{}')
         (self.vault / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             for path in ('Vault/Home.md', 'Vault/Code.json', 'Vault/Drawing.rmdoc'):
                 owner.sidebar.show_sidebar()
                 self.assertTrue(await owner.open_note(path))
@@ -917,7 +917,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_back_to_files_frames_note_opened_without_expanded_folders(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notes_library.mobile import library_tree
         inner = self.vault / 'Deep' / 'Inner'
         inner.mkdir(parents=True)
@@ -925,7 +925,7 @@ class NotesLibraryTests(unittest.TestCase):
             (inner / f'{index:02}.md').write_text('# Note')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             # Like a Recent open: the sidebar never expanded the note's folders.
             owner.sidebar.show_sidebar()
             self.assertTrue(await owner.open_note('Vault/Deep/Inner/30.md'))
@@ -951,14 +951,14 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_notebook_saves_before_navigation_and_keeps_failed_draft(self):
         from unittest.mock import AsyncMock, patch
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notebooks.notebook import Notebook
 
         path = self.vault / 'Drawing.rmdoc'
         path.write_bytes(Notebook.new('Drawing').to_bytes())
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Drawing.rmdoc'))
             editor = owner.embedded
             # The dummy canvas does not complete JS responses by itself.
@@ -999,13 +999,13 @@ class NotesLibraryTests(unittest.TestCase):
     def test_notebook_keeps_canvas_header_and_all_panel_commands_in_library(self):
         from dataclasses import replace
         from unittest.mock import AsyncMock, patch
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notebooks.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         path.write_bytes(Notebook.new('Drawing').to_bytes())
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Drawing.rmdoc'))
             editor = owner.embedded
             editor.panel.web.evaluate_javascript = AsyncMock(return_value=None)
@@ -1061,14 +1061,14 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_notebook_save_copy_keeps_library_binding_and_unsaved_draft(self):
         from unittest.mock import AsyncMock, patch
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from features.notebooks.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         original = Notebook.new('Drawing').to_bytes()
         path.write_bytes(original)
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Drawing.rmdoc'))
             editor = owner.embedded
             editor.panel.web.evaluate_javascript = AsyncMock(return_value=None)
@@ -1094,7 +1094,7 @@ class NotesLibraryTests(unittest.TestCase):
     def test_json_and_view_scripts_use_embedded_code_input_and_preserve_source_bytes(self):
         from dataclasses import replace
         from unittest.mock import AsyncMock
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from commonUtils.ui.native.code_input import CodeInput
         folder = self.vault / '_Resources/dataview'
         folder.mkdir(parents=True)
@@ -1102,7 +1102,7 @@ class NotesLibraryTests(unittest.TestCase):
         path.write_bytes(b'\xef\xbb\xbf{\r\n  "name": "Original"\r\n}\r\n')
         (folder / 'show.js').write_text('dv.paragraph("Script source");')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.load_folder('Vault/_Resources/dataview')
             self.assertEqual({row['name'] for row in owner.folders['Vault/_Resources/dataview']}, {'items.json', 'show.js'})
             self.assertTrue(await owner.open_note('Vault/_Resources/dataview/items.json'))
@@ -1134,10 +1134,10 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_data_view_heading_jump_waits_for_generated_content(self):
         from unittest.mock import AsyncMock
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         (self.vault / 'Home.md').write_text('```dataviewjs\ndv.header(2, "Generated target");\n```\n')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch.object(owner.document, 'scroll_fragment') as scroll, \
                     patch('features.notes_library.obsidian_compat.dataview.mobile.views.execute_views', new=AsyncMock(return_value='## Generated target\n')):
                 self.assertTrue(await owner.open_note('Vault/Home.md', fragment='generated-target'))
@@ -1153,11 +1153,11 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_data_view_output_does_not_change_authored_source_and_stale_output_is_discarded(self):
         from unittest.mock import AsyncMock
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         source = '# Dashboard\n\n```dataviewjs\nawait dv.view("views/inventory");\n```\n'
         (self.vault / 'Home.md').write_text(source)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch.object(owner.web, 'set_content') as publish:
                 await owner.open_note('Vault/Home.md')
                 initial = publish.call_args.args[1]
@@ -1307,14 +1307,14 @@ class NotesLibraryTests(unittest.TestCase):
 
 
     def test_close_and_page_history_are_separate_controls(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         from commonUtils.runtime.resources.local import LocalFiles
 
         async def exercise():
             for width in (390, 900):
                 with self.subTest(width=width):
                     self.app.show_documents_hub()
-                    owner = await open_vault(self.app, LocalFiles(self.root), 'Vault', 'documents')
+                    owner = await open_library_session(self.app, LocalFiles(self.root), 'Vault', 'documents')
                     owner.reflow(width)
                     panel = self.app.body
                     key = owner.session.id
@@ -1359,7 +1359,7 @@ class NotesLibraryTests(unittest.TestCase):
                     self.assertEqual(self.app.native_host.state.destination, 'documents')
 
             self.app.show_workspaces()
-            owner = await open_vault(self.app, LocalFiles(self.root), 'Vault', 'files')
+            owner = await open_library_session(self.app, LocalFiles(self.root), 'Vault', 'files')
             owner.close()
             self.assertEqual(self.app.native_host.state.destination, 'files')
 
@@ -1419,9 +1419,9 @@ class NotesLibraryTests(unittest.TestCase):
                 detected = next(button for button in buttons if button.text == 'Secret')
                 self.assertEqual(detected._source_caption.children[-1].text, 'Encrypted library')
                 await detected.on_press()
-                self.assertIsNotNone(getattr(self.app, 'vault_browser', None),
+                self.assertIsNotNone(getattr(self.app, 'notes_library_browser', None),
                                      self.app.document_notes_list.children[2].text)
-                discovered = self.app.vault_browser
+                discovered = self.app.notes_library_browser
                 self.assertEqual(self.app.native_host.state.destination, 'documents')
                 self.assertTrue(discovered.provider.private)
                 with patch.object(discovered.library, 'link', wraps=discovered.library.link) as lookup:
@@ -1462,7 +1462,7 @@ class NotesLibraryTests(unittest.TestCase):
                             continue
                         self.assertIn(button, box.children, status.text)
                         await button.on_press()
-                        owner = self.app.vault_browser
+                        owner = self.app.notes_library_browser
                         self.assertIsNotNone(owner)
                         self.assertTrue(await owner.open_note('Home.md'), owner.notice.text)
                         await owner.toggle_folder('Nested')
@@ -1519,7 +1519,7 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertEqual(hub._document_collection_body.style.direction, 'row')
                 await button.on_press()
                 self.assertIsNone(hub.visible_library_drawer())
-            owner = self.app.vault_browser
+            owner = self.app.notes_library_browser
             self.assertEqual(self.app.native_host.state.destination, 'documents')
             self.assertEqual(owner.session.provider, 'notes-library')
             self.assertIn(owner.session.id, self.app.workspace.sessions)
@@ -1586,12 +1586,12 @@ class NotesLibraryTests(unittest.TestCase):
         from features.notes_library.core.documents import MAX_PREVIEW_HTML
         from unittest.mock import AsyncMock
         from types import SimpleNamespace
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         class PrivateFiles(LocalFiles):
             private = True
         self.app.cloud_client = SimpleNamespace(generation=1, cancel=lambda: None)
         async def exercise():
-            owner = await open_vault(self.app, PrivateFiles(self.root), 'Vault', 'documents')
+            owner = await open_library_session(self.app, PrivateFiles(self.root), 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             history = list(owner.history)
             with patch('mobile.ui.markdown_preview.markdown_preview', return_value='x' * (MAX_PREVIEW_HTML + 1)), \

@@ -17,7 +17,7 @@ import asyncio
 from pathlib import PurePosixPath
 from uuid import uuid4
 from features.notes_library.config.app_settings import SEARCH_OPENING
-from features.notes_library.core.discovery import vault_root, local_library
+from features.notes_library.core.discovery import marked_library_root, local_library
 
 
 def find_note_library(provider, path):
@@ -36,7 +36,7 @@ def find_note_library(provider, path):
                     rows.append(provider.entry(key))
                 except (FileNotFoundError, ValueError):
                     continue
-            root = vault_root(provider, folder, rows)
+            root = marked_library_root(provider, folder, rows)
             if root is not None or not folder:
                 return root
             folder = folder.rpartition('/')[0]
@@ -75,10 +75,10 @@ async def open_search_note(app, provider, path, *, regular):
         return await regular()
     if mode != 'notes':
         return False
-    return await open_vault_note(app, provider, root, provider.relative(path), 'documents')
+    return await open_library_note(app, provider, root, provider.relative(path), 'documents')
 
 
-async def open_vault_note(app, provider, root, path, destination=None):
+async def open_library_note(app, provider, root, path, destination=None):
     from services.mobile_prompts import message
     try:
         release = app.notes_host().hold_document(provider, path)
@@ -86,13 +86,13 @@ async def open_vault_note(app, provider, root, path, destination=None):
         await message(app.main_window, 'Could not open document', str(error))
         return False
     try:
-        owner = await open_vault(app, provider, root, destination)
+        owner = await open_library_session(app, provider, root, destination)
         return owner is not None and await owner.open_note(path)
     finally:
         release()
 
 
-async def open_vault(app, provider, root, destination=None, *, title='', rows=None):
+async def open_library_session(app, provider, root, destination=None, *, title='', rows=None):
     if not app.feature_enabled('notes_library') or not local_library(provider):
         return None
     destination = destination or app.native_host.state.destination
@@ -106,13 +106,13 @@ async def open_vault(app, provider, root, destination=None, *, title='', rows=No
         await message(app.main_window, 'Could not open library', str(error))
         return None
     try:
-        return await _open_vault(app, provider, root, destination, identifier, private, rows)
+        return await _open_library_session(app, provider, root, destination, identifier, private, rows)
     finally:
         release()
 
 
-async def _open_vault(app, provider, root, destination, identifier, private, rows):
-    previous = getattr(app, 'vault_browser', None)
+async def _open_library_session(app, provider, root, destination, identifier, private, rows):
+    previous = getattr(app, 'notes_library_browser', None)
     if previous is not None and previous.valid() and not await previous.prepare_leave():
         return None
     if not app.active_host or not app.checkpoint():
@@ -120,7 +120,7 @@ async def _open_vault(app, provider, root, destination, identifier, private, row
     owned = provider.reopen() if callable(getattr(provider, 'reopen', None)) else None
     if owned is not None:
         provider = owned
-    previous = getattr(app, 'vault_browser', None)
+    previous = getattr(app, 'notes_library_browser', None)
     if previous is not None:
         previous.dispose()
     try:
@@ -133,7 +133,7 @@ async def _open_vault(app, provider, root, destination, identifier, private, row
     owner.release_provider = owned.close if owned is not None else lambda: None
     owner.session = app.workspace.open('notes-library', identifier, 'markdown',
         owner.library_title, transient=True, protected=private)
-    app.vault_browser = owner
+    app.notes_library_browser = owner
     if app.show_view(owner.view, destination=destination, route='notes-library:' + owner.session.id, title=owner.session.title) is False:
         owner.dispose()
         return None

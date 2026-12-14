@@ -295,7 +295,7 @@ class HostLifecycle:
         self._retire(getattr(host, '_transfer_notice_delivery', None), 'dispose')
         for panel in tuple(getattr(host, '_notebook_views', {}).values()):
             self._retire(panel, 'dispose')
-        for name in ('vault_browser', 'notebook_panel', 'memory_pressure', 'screen_privacy', 'audio_output'):
+        for name in ('notes_library_browser', 'notebook_panel', 'memory_pressure', 'screen_privacy', 'audio_output'):
             self._retire(getattr(host, name, None), 'dispose')
         if getattr(host, 'cloud_client', None) is not None:
             self._retire(host, 'cancel_cloud')

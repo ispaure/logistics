@@ -559,7 +559,7 @@ class WindowOwnerTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.notebooks.notebook import Notebook
         from mobile.documents.sources import open_local_document
-        from features.notes_library.mobile.library_sessions import open_vault_note
+        from features.notes_library.mobile.library_sessions import open_library_note
         from mobile_build.tests.support.app import mobile_app
         from features.notebooks.mobile.documents import open_notebook
         from services.documents.collection_drive import collection_path
@@ -579,7 +579,7 @@ class WindowOwnerTests(unittest.TestCase):
                 child.show_settings()
                 before = child.workspace.active, child.body, child.navigation_generation
                 with patch('services.mobile_prompts.message', new_callable=AsyncMock) as notice:
-                    self.assertFalse(await open_vault_note(child, LocalFiles(root), '', note.name))
+                    self.assertFalse(await open_library_note(child, LocalFiles(root), '', note.name))
                     notice.assert_awaited_once_with(child.main_window, 'Could not open document',
                         'This document is already open in another Logistics window.')
                 self.assertEqual((child.workspace.active, child.body, child.navigation_generation), before)

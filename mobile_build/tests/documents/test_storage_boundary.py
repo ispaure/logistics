@@ -24,7 +24,7 @@ from toga_dummy.utils import EventLog
 
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app
 from mobile_build.tests.support.notes import set_up_vault
@@ -107,7 +107,7 @@ class NotesFixtureCleanupTests(unittest.TestCase):
                 case.worker_finished = Event()
 
                 async def exercise():
-                    case.browser = await open_vault(case.app, case.provider, 'Vault', 'files')
+                    case.browser = await open_library_session(case.app, case.provider, 'Vault', 'files')
                     started = asyncio.Event()
 
                     async def search():
@@ -153,7 +153,7 @@ class NotesFixtureCleanupTests(unittest.TestCase):
         self.addCleanup(rmtree, case.root, ignore_errors=True)
         self.addCleanup(case.doCleanups)
         window = case.app.main_window
-        owner = case.app.loop.run_until_complete(open_vault(case.app, case.provider, 'Vault', 'files'))
+        owner = case.app.loop.run_until_complete(open_library_session(case.app, case.provider, 'Vault', 'files'))
         error = RuntimeError('synthetic browser disposal failure')
 
         def fail_after_disposal():

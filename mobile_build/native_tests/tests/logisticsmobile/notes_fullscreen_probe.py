@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from threading import Event
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from . import start_native_check
 from .rotation_checks import rotate, pose_snapshot
 from .fixtures import capture_window
@@ -45,7 +45,7 @@ class NotesFullscreenProbe(LogisticsMobile):
             (root / 'Projects/Projects.md').write_text('# Projects\n\nFolder landing note.\n')
             self.show_workspaces()
             await asyncio.sleep(.5)
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             assert owner.sidebar.side == 'files'
             assert owner.sidebar.overlay is not None
             assert landing_row(owner, 'Projects')
@@ -170,7 +170,7 @@ class NotesFullscreenProbe(LogisticsMobile):
                     assert dialog.await_count == 1, (choice, dialog.await_count)
                 await asyncio.sleep(.2)
                 if choice == 'notes':
-                    self.vault_browser.close()
+                    self.notes_library_browser.close()
                 else:
                     self.routes.back()
                 await asyncio.sleep(.2)

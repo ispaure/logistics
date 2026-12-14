@@ -171,7 +171,7 @@ def notes_host(app):
                 folder=folder, **inputs)
 
     return NotesHost(
-        library_browser=lambda host, provider, root, destination: hosted_vault_browser(
+        library_browser=lambda host, provider, root, destination: hosted_notes_library_browser(
             app, provider, root, destination, host=host),
         hold_document=reserve_document,
         playlists=partial(_playlists, app),
@@ -232,13 +232,13 @@ def notes_host(app):
 _HOSTED_BROWSER = None
 
 
-def hosted_vault_browser(app, provider, root, destination, *, host=None):
+def hosted_notes_library_browser(app, provider, root, destination, *, host=None):
     """Open the feature's library browser wired to the filename cache and layout reflow."""
     global _HOSTED_BROWSER
     if _HOSTED_BROWSER is None:
-        from features.notes_library.mobile.notes_library import VaultBrowser
+        from features.notes_library.mobile.notes_library import NotesLibraryBrowser
 
-        class HostedVaultBrowser(VaultBrowser):
+        class HostedNotesLibraryBrowser(NotesLibraryBrowser):
             def __init__(self, app, provider, root, destination, *, host):
                 from ...files.device_name_cache import device_name_listing, supports_device_name_cache
                 from ...ui.layout_participants import participants
@@ -255,7 +255,7 @@ def hosted_vault_browser(app, provider, root, destination, *, host=None):
                     subscription.dispose()
                 return super().dispose()
 
-        _HOSTED_BROWSER = HostedVaultBrowser
+        _HOSTED_BROWSER = HostedNotesLibraryBrowser
     return _HOSTED_BROWSER(app, provider, root, destination, host=host or notes_host(app))
 
 

@@ -95,7 +95,7 @@ document window counts as unhosted, so its Save shows whenever it can write.
 Notebooks' `can_autosave` and the library's `saves_on_leave` call
 `saves_itself`. The desktop library pane has one Save button for the document
 in front (`refresh_save`). On mobile, Save is always the system bar's
-checkmark, shown with `dirty`: the library's `VaultBrowser.refresh_save`, a
+checkmark, shown with `dirty`: the library's `NotesLibraryBrowser.refresh_save`, a
 notebook opened on its own (`install_notebook_controls`) and the text and
 Markdown editors. Web editors get the answer as a start option, as the board
 page's `showSave` does (always off on mobile, where the bar carries it). A new

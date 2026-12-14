@@ -17,7 +17,7 @@ from threading import Event
 import unittest
 from unittest.mock import AsyncMock, patch
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from features.notes_library import library_files
 
 TEST_STAGE = TestStage.REGRESSION
@@ -32,7 +32,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             for index in range(180):
                 (self.vault / f'Folder {index:03}').mkdir()
             (self.root / 'Outside').mkdir()
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.host = replace(owner.host, choose_type=AsyncMock(return_value='md'))
             owner.sidebar.show('files')
             owner.selected_path = 'Vault/Projects/Plan.MD'
@@ -97,7 +97,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         async def exercise():
             (self.vault / 'Later' / 'Child').mkdir(parents=True)
             (self.vault / 'Empty').mkdir()
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.sidebar.show('files')
             original = library_files.LibraryFolderProvider.list
             entered, release = Event(), Event()
@@ -144,7 +144,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     async def search_library(self, *, provider=None):
         for index in range(12):
             (self.vault / f'Match {index:02}.md').write_text(f'# Original {index}\n\nMatch fixture\n')
-        owner = await open_vault(self.app, provider or self.provider, 'Vault', 'files')
+        owner = await open_library_session(self.app, provider or self.provider, 'Vault', 'files')
         owner.reflow(390)
         owner.sidebar.show_sidebar()
         owner.select_panel_tab('Search')
@@ -156,7 +156,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     async def activate_search_note(self, owner, index):
         path = f'Vault/Match {index:02}.md'
         button = next(button for row in owner.rows.children for button in getattr(row, 'children', ())
-                      if getattr(button, 'vault_path', None) == path)
+                      if getattr(button, 'tree_path', None) == path)
         await button.on_press()
         return path
 
@@ -295,7 +295,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             release.wait(5)
             return connections(*args, **kwargs)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             await owner.open_note('Vault/Home.md')
             try:
                 with patch('features.notes_library.notes_links.connections', side_effect=slow):
@@ -317,7 +317,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_filename_search_default_and_tabs_retain_independent_rows(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertEqual(owner.search_mode.value, 'Search in File Names')
             files, files_scroll = owner.rows, owner.rows_scroll
             original = tuple(files.children)
@@ -345,7 +345,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         (self.vault / 'First.md').write_text('First')
         (self.vault / 'Second.md').write_text('Second')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             files = tuple(owner.rows.children)
             owner.search.value = 'Plan'
             await owner.search_task
@@ -374,7 +374,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             return presentation.surface(widget, **options)
         self.app._presentation = replace(presentation, surface=paint)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             await owner.open_note('Vault/Home.md')
             await owner.open_note('Vault/Projects/Plan.MD')
             owner.update_tree_selection()
@@ -386,7 +386,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from travertino.layout import Viewport
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             commands = [child for child in owner.panel_actions.children if isinstance(child, toga.Button)]
             for width in (264, 320, 600):
                 owner.tree.style.layout(Viewport(width=width, height=700))
@@ -399,7 +399,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_centered_commands_collapse_without_changing_document(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Projects/Plan.MD')
             owner.sidebar.show_sidebar()
             self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')
@@ -436,7 +436,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_menu_result_from_removed_library_visit_cannot_reopen_a_form(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.sidebar.show_sidebar()
             entered, answer = asyncio.Event(), self.app.loop.create_future()
             async def dialog(choice):
@@ -456,7 +456,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_late_delete_confirmation_after_navigation_or_new_menu_cannot_delete(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for change in ('leave-library', 'new-form', 'different-document'):
                 owner.present()
                 entered, answer = asyncio.Event(), self.app.loop.create_future()
@@ -481,7 +481,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_returning_to_library_retires_form_callbacks_in_same_destination(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.copy_entry_form('Vault/Home.md')
             form = owner.file_action_view
             next(child for child in form.children if isinstance(child, toga.TextInput)).value = 'Retired copy.md'
@@ -495,7 +495,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_file_form_back_respects_route_guard(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.manage_entry(folder=True)
             form = owner.file_action_view
             with patch.object(self.app.routes, 'guard', return_value=False):
@@ -507,7 +507,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_file_action_callbacks_cannot_change_files_or_destination_after_switching_tabs(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.copy_entry_form('Vault/Home.md')
             form = owner.file_action_view
             next(child for child in form.children if isinstance(child, toga.TextInput)).value = 'Hidden copy.md'
@@ -522,7 +522,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from dataclasses import replace
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             owner.sidebar.show_sidebar()
             owner.copy_entry_form('Vault/Home.md')
@@ -548,7 +548,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_superseded_file_menu_cannot_replace_or_cancel_newer_form(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for stale_result in ('move', 'cancel'):
                 owner.sidebar.show_sidebar()
                 answers = []
@@ -583,7 +583,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_old_file_form_cancel_and_submit_cannot_affect_replacement(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for action in ('move', 'copy'):
                 owner.selected_path = 'Vault/Home.md'
                 if action == 'move':
@@ -609,7 +609,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_file_action_menu_cancel_keeps_the_original_drawer(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             owner.sidebar.show_sidebar()
             history = list(owner.history)
@@ -629,7 +629,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_file_action_form_cancel_and_android_back_restore_files_without_retracing_document(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for loaded in (False, True):
                 if loaded:
                     await owner.open_note('Vault/Home.md')
@@ -662,7 +662,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_file_form_back_keeps_document_origin_and_waits_for_running_mutation(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             owner.sidebar.show_detail()
             owner.selected_path = owner.path
@@ -683,7 +683,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from dataclasses import replace
         from unittest.mock import Mock
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.search_mode.value = 'Search in File Names'
             owner.search.value = 'Plan'
             await owner.search_task
@@ -706,7 +706,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_deleting_other_note_preserves_current_duplicate_history_entry(self):
         (self.vault / 'Remove.md').write_text('# Remove')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for path in ('Vault/Home.md', 'Vault/Remove.md', 'Vault/Home.md', 'Vault/Projects/Plan.MD'):
                 await owner.open_note(path)
             await owner.navigate_history(-1)
@@ -724,7 +724,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from unittest.mock import Mock
         (self.vault / 'Projects/Deep').mkdir()
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertNotIn('Vault/Projects', owner.folders)
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='cancel')):
                 await owner.file_actions('Vault/Projects')
@@ -747,7 +747,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_tabs_mount_only_the_selected_content_and_preserve_search(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             pane_children = tuple(owner.tree.children)
             self.assertEqual(owner.panel_body.children, [owner.files_content])
             self.assertIsNone(owner.calendar_scroll.parent)
@@ -778,8 +778,8 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertIsNone(owner.calendar_scroll.parent)
             self.assertEqual(owner.search.value, 'Plan')
             self.assertIs(owner.rows_scroll.parent, owner.files_content)
-            self.assertEqual({child.vault_path for row in owner.rows.children for child in row.children
-                              if hasattr(child, 'vault_path')},
+            self.assertEqual({child.tree_path for row in owner.rows.children for child in row.children
+                              if hasattr(child, 'tree_path')},
                              {'Vault/Projects', 'Vault/attachment.txt', 'Vault/Home.md'})
             self.assertIs(owner.panel_actions.parent, owner.files_content)
             owner.select_panel_tab('invalid')
@@ -788,7 +788,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_calendar_pauses_search_and_search_tab_resumes_the_current_query(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             entered, release = asyncio.Event(), asyncio.Event()
             async def scan(*args):
                 entered.set()
@@ -821,9 +821,9 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_folder_icon_and_wider_disclosure_toggle_without_opening_landing_note(self):
         (self.vault / 'Projects' / 'Projects.md').write_text('# Projects')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             row = next(row for row in owner.rows.children
-                       if any(getattr(child, 'vault_path', None) == 'Vault/Projects'
+                       if any(getattr(child, 'tree_path', None) == 'Vault/Projects'
                               for child in row.children))
             icon, disclosure, filename = row.children[1:4]
             self.assertEqual((disclosure.style.width, disclosure.style.height), (44, 48))
@@ -844,11 +844,11 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_row_menus_reserve_a_full_target_separate_from_filename_and_disclosure(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertIs(owner.sidebar.opening_surface, owner.welcome)
             rows = list(owner.rows.children)
             for row in rows:
-                button = next((child for child in row.children if hasattr(child, 'vault_path')), None)
+                button = next((child for child in row.children if hasattr(child, 'tree_path')), None)
                 if button is None:
                     continue
                 menu = row.children[-1]
@@ -856,7 +856,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 self.assertEqual((menu.style.width, menu.style.height), (48, 48))
                 with patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
                     await menu.on_press()
-                    actions.assert_awaited_once_with(button.vault_path)
+                    actions.assert_awaited_once_with(button.tree_path)
             self.assertTrue(rows)
         self.run_async(exercise())
 
@@ -865,16 +865,16 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import Mock
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             button = next(button for row in owner.rows.children for button in row.children
-                          if getattr(button, 'vault_path', None) == 'Vault/Projects')
+                          if getattr(button, 'tree_path', None) == 'Vault/Projects')
             with patch.object(owner.file_drag, 'bind') as bind:
-                owner.bind_file_hold(button, button.vault_path, directory=True)
-                bind.assert_called_once_with(button, button.vault_path, source=False, target=True)
+                owner.bind_file_hold(button, button.tree_path, directory=True)
+                bind.assert_called_once_with(button, button.tree_path, source=False, target=True)
             with patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
                 button.notes_file_actions()
                 await asyncio.sleep(0)
-                actions.assert_awaited_once_with(button.vault_path)
+                actions.assert_awaited_once_with(button.tree_path)
             native = Mock()
             impl = type('AndroidButton', (), {'__module__': 'toga_android.widgets.button'})()
             impl.native = native
@@ -884,11 +884,11 @@ class NotesLibraryPanelTests(unittest.TestCase):
                     'java': SimpleNamespace(dynamic_proxy=lambda interface: object)}), \
                     patch.object(owner.file_drag, 'bind') as bind, \
                     patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
-                owner.bind_file_hold(android_button, button.vault_path, directory=True)
-                bind.assert_called_once_with(android_button, button.vault_path, source=False, target=True)
+                owner.bind_file_hold(android_button, button.tree_path, directory=True)
+                bind.assert_called_once_with(android_button, button.tree_path, source=False, target=True)
                 self.assertTrue(native.setOnLongClickListener.call_args.args[0].onLongClick(native))
                 await asyncio.sleep(0)
-                actions.assert_awaited_once_with(button.vault_path)
+                actions.assert_awaited_once_with(button.tree_path)
                 owner.release_file_hold(android_button)
             icon = button._notes_drag_icon
             with patch.object(owner.file_drag, 'unbind') as unbind:
@@ -899,7 +899,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_cancelled_row_cleanup_does_not_reuse_a_row_with_detached_file_actions(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             folders = owner.folders
             old_cache = dict(owner._row_cache)
             owner.folders = {owner.root: []}
@@ -918,17 +918,17 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 owner.folders = folders
             owner.render_tree()
             self.assertIsNot(owner._row_cache[key], row)
-            button = next(child for child in owner._row_cache[key].children if hasattr(child, 'vault_path'))
+            button = next(child for child in owner._row_cache[key].children if hasattr(child, 'tree_path'))
             with patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
                 button.notes_file_actions()
                 await asyncio.sleep(0)
-                actions.assert_awaited_once_with(button.vault_path)
+                actions.assert_awaited_once_with(button.tree_path)
         self.run_async(exercise())
 
     def test_search_without_early_matches_shows_progress_before_completion(self):
         from commonUtils.search.providers import SearchResult
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             entered, release = Event(), Event()
             def scan(*args, **kwargs):
                 entered.set()
@@ -949,7 +949,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_typing_cancels_unfinished_native_result_rendering(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.box'), \
                     patch('features.notes_library.mobile.notes_library.monotonic', side_effect=count()):
                 owner.render_tree()
@@ -968,7 +968,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_hidden_or_retired_calendar_callbacks_cannot_restart_work(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.select_panel_tab('Calendar')
             await owner.calendar_task
             owner.select_panel_tab('Files')
@@ -986,7 +986,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_native_tree_batches_yield_cancel_and_reuse_rows(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.box'), \
                     patch('features.notes_library.mobile.notes_library.monotonic', side_effect=count()):
                 owner.render_tree()
@@ -1013,7 +1013,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_equal_sized_new_search_publishes_partial_results_before_scan_finishes(self):
         from commonUtils.search.providers import SearchResult
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.search.value = 'Home'
             await owner.search_task
             self.assertEqual(len(owner.search_rows), 1)
@@ -1048,7 +1048,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         async def exercise():
             for name in ('Cached A.md', 'Cached B.md'):
                 (self.vault / name).write_text('# Cached note')
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await asyncio.to_thread(library_files.search, owner.library, 'Cached', include_text=False)
             (self.vault / 'Cached A.md').unlink()
             entered, release = Event(), Event()
@@ -1093,7 +1093,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                                  for name in names], len(names), not cached, [], cached=cached)
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             stage_two, finish = Event(), Event()
 
             def scan(*args, progress, **kwargs):
@@ -1129,7 +1129,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from commonUtils.search.providers import SearchResult
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             privacy = self.app.screen_privacy
             owner.sidebar.show_sidebar()
             for panel in ('Search', 'Calendar'):
@@ -1184,7 +1184,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_modal_drawers_have_no_close_button_or_storage_footer(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.sidebar.show_sidebar()
             self.assertTrue(owner.sidebar.overlay.dim)
             self.assertFalse(owner.sidebar.overlay.passthrough_controls)
@@ -1203,7 +1203,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_playlist_names_add_repair_drag_and_remove_through_library_pane(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             panel = owner.playlist_panel
             owner.select_panel_tab('Playlist')
             await panel.loading
@@ -1295,7 +1295,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         from mobile_build.tests.editing.test_markdown_speech import Engine
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             panel = owner.playlist_panel
             owner.select_panel_tab('Playlist')
             await panel.loading
@@ -1323,7 +1323,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_playlist_waits_for_current_native_document_before_mapping_words(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             document = owner.document
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.webview'):
@@ -1346,7 +1346,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         (self.vault / 'Plain/Other.md').write_text('# Other')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             panel = owner.playlist_panel
             owner.select_panel_tab('Playlist')
             await panel.loading
@@ -1369,7 +1369,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         (self.vault / '2026-02-30.md').write_text('Invalid date')
         (self.vault / '.obsidian/2026-12-14.md').write_text('Hidden')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.calendar_month = date(2027, 1, 1)
             with patch.object(owner.library, 'read', side_effect=AssertionError('Calendar read a body')):
                 owner.select_panel_tab('Calendar')
@@ -1396,7 +1396,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_missing_day_requires_confirmation_and_creates_only_in_root(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.select_panel_tab('Calendar')
             await owner.calendar_task
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=False)):
@@ -1412,7 +1412,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         (self.vault / '2026-10-15.md').write_text('Root')
         (self.vault / 'Projects/2026-10-15.md').write_text('Nested')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.select_panel_tab('Calendar')
             await owner.calendar_task
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='Vault/Projects/2026-10-15.md')):
@@ -1423,7 +1423,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_default_copy_form_keeps_folder_and_extension_and_numbers_conflicts(self):
         import toga
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for number in (1, 2):
                 owner.copy_entry_form('Vault/Projects/Plan.MD')
                 form = owner.file_action_view
@@ -1439,7 +1439,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_copy_preserves_source_and_refuses_collision_escape_and_recursion(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             library_files.copy(owner.library, 'Vault/Projects', 'Vault/Backup')
             self.assertEqual((self.vault / 'Backup/Plan.MD').read_bytes(), (self.vault / 'Projects/Plan.MD').read_bytes())
             with self.assertRaises(FileExistsError):
@@ -1453,7 +1453,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_edit_request_cannot_take_over_a_subsequent_selection(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             entered, release = asyncio.Event(), asyncio.Event()
 
@@ -1476,7 +1476,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_moving_open_note_resolves_draft_before_renaming_it(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             await owner.open_editor()
             owner.embedded.changed('# Edited before rename')
@@ -1507,7 +1507,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             await form.children[4].on_press()
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Projects/Projects.md')
             await rename(owner, 'Vault/Projects', 'Archive')
             self.assertEqual(owner.path, 'Vault/Archive/Archive.md')
@@ -1524,7 +1524,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_deleting_another_note_keeps_the_current_draft(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             await owner.open_editor()
             editor = owner.embedded
@@ -1540,7 +1540,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_delete_cancel_preserves_files_and_confirm_retires_open_page(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=False)):
                 await owner.delete_entry('Vault/Home.md')
@@ -1555,7 +1555,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_cancelled_slow_open_keeps_current_page_and_rejects_late_result(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             entered, release = Event(), Event()
             original = owner.library.read
@@ -1585,7 +1585,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         async def exercise():
             from copy import deepcopy
             from dataclasses import replace
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             samples = []
             owner.host = replace(owner.host, open_timing=lambda sample: samples.append(deepcopy(sample)))
@@ -1628,7 +1628,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_stalled_position_callback_cannot_hold_up_local_open(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             entered, retired = asyncio.Event(), asyncio.Event()
             async def stalled():
                 entered.set()
@@ -1651,7 +1651,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_refresh_and_second_tap_during_create_cannot_lose_success(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.select_panel_tab('Calendar')
             await owner.calendar_task
             entered, release = asyncio.Event(), asyncio.Event()
@@ -1681,7 +1681,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_read_only_calendar_can_open_and_file_actions_only_offer_playlists(self):
         (self.vault / '2026-10-15.md').write_text('Existing')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.select_panel_tab('Calendar')
             await owner.calendar_task
             with patch.object(owner.library, 'supports', return_value=False), \
@@ -1701,7 +1701,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_open_updates_selection_without_rebuilding_native_tree(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             rows = list(owner.rows.children)
             with patch.object(owner, 'render_tree', side_effect=AssertionError('Rebuilt file list')):
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
@@ -1711,7 +1711,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
     def test_document_and_filename_scopes_own_inputs_results_and_pagination(self):
         (self.vault / 'Body.md').write_text('Unique phrase in the body')
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             names_input = owner.search
             names_input.value = 'Plan'
             await owner.search_task
@@ -1751,7 +1751,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_search_scope_switch_cancels_late_document_results(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.search_mode.value = 'Search within Documents'
             started, release = Event(), Event()
             original = owner.library.read_text
@@ -1782,7 +1782,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_mutation_invalidates_inactive_scope_without_changing_its_query(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.search.value = 'Plan'
             await owner.search_task
             owner.search_mode.value = 'Search within Documents'

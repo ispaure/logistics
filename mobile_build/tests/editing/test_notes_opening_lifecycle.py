@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -27,7 +27,7 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
 
     def test_native_publication_rejection_keeps_draft_and_history(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             home = 'Vault/Home.md'
             self.assertTrue(await library.open_note(home))
             self.assertTrue(await library.open_editor())
@@ -53,7 +53,7 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
 
     def test_stale_prepared_markdown_keeps_newer_opening_active(self):
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             home = 'Vault/Home.md'
             stale = 'Vault/Projects/Plan.MD'
             newer = 'Vault/Replacement.md'
@@ -103,7 +103,7 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
             '![[old.mp4]]\n\n```dataviewjs\ndv.paragraph("Loading");\n```\n', encoding='utf-8')
 
         async def exercise():
-            library = await open_vault(self.app, self.provider, 'Vault', 'files')
+            library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             document = library.document
             original_preview = document.note_preview
             key = 'shared-video-key'

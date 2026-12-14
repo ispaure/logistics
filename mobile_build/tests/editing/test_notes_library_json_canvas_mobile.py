@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -19,7 +19,7 @@ class MobileCanvasTests(TestCase):
 
     def test_a_placeholder_load_cannot_drop_the_subsequent_canvas_load(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault")
+            owner = await open_library_session(self.app, self.provider, "Vault")
             path = owner.library.create("Board", extension="canvas")
             self.assertTrue(await owner.open_note(path))
             editor = owner.embedded
@@ -51,7 +51,7 @@ class MobileCanvasTests(TestCase):
 
     def test_normal_dispatch_cancel_leave_conflict_and_lock_retire_the_draft(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault")
+            owner = await open_library_session(self.app, self.provider, "Vault")
             path = owner.library.create("Board", extension="canvas")
             self.assertTrue(await owner.open_note(path))
             editor = owner.embedded
@@ -116,7 +116,7 @@ class MobileCanvasTests(TestCase):
         self,
     ):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault")
+            owner = await open_library_session(self.app, self.provider, "Vault")
             path = owner.library.create("Board", extension="canvas")
             self.assertTrue(await owner.open_note(path))
             editor = owner.embedded

@@ -197,7 +197,7 @@ class AdaptiveWorkspace:
             if returning:
                 self.app.mark_navigation()
                 from ...app.routes import contains
-                library = getattr(self.app, 'vault_browser', None)
+                library = getattr(self.app, 'notes_library_browser', None)
                 if library is not None and contains(self.detail_routes[-1][1],
                                                    getattr(library, 'file_action_view', None)):
                     side = library.file_action_side

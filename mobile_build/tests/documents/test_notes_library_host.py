@@ -23,29 +23,29 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
 from mobile.files.browser.file_browser import FileBrowser
-from features.notes_library.core.discovery import vault_root
-from features.notes_library.mobile.library_sessions import open_vault
-from mobile.app.composition.notes import hosted_vault_browser
+from features.notes_library.core.discovery import marked_library_root
+from features.notes_library.mobile.library_sessions import open_library_session
+from mobile.app.composition.notes import hosted_notes_library_browser
 
 
 class ObsidianTests(unittest.TestCase):
     def test_recent_note_reuses_loaded_library_at_selected_section(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Projects/Plan.MD'))
             recent = next(session for session, _ in self.app.recent_items()
                           if session.title == 'Plan.MD')
             self.assertEqual(recent.history_opener['kind'], 'notes')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             await self.app.recent_opener(recent)()
-            self.assertIs(self.app.vault_browser, owner)
+            self.assertIs(self.app.notes_library_browser, owner)
             self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')
         self.run_async(exercise())
 
     def test_native_rejection_preserves_document_and_editor_before_popup(self):
         from unittest.mock import AsyncMock
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             for editing in (False, True):
                 if editing:
@@ -71,7 +71,7 @@ class ObsidianTests(unittest.TestCase):
         from services.documents.storage import DocumentPolicy
         from unittest.mock import AsyncMock
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             owner.access.policy = DocumentPolicy(False, True)
             raw = '<html><body>' + '<a href="x">x</a>' * 10 + '</body></html>'
@@ -94,7 +94,7 @@ class ObsidianTests(unittest.TestCase):
         (self.vault / 'attachment.pdf').write_bytes(PDF)
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             with patch('features.pdf.document.PDFDocument.open', native_pdf), \
                     patch('features.pdf.document.PDFDocument.page', side_effect=ValueError('Preview limit')), \
@@ -117,7 +117,7 @@ class ObsidianTests(unittest.TestCase):
         (self.vault / 'attachment.pdf').write_bytes(PDF)
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch('features.pdf.document.PDFDocument.open', native_pdf):
                 self.assertTrue(await owner.open_embedded('Vault/attachment.pdf', LibraryFilePreview.open))
             surface = owner.embedded
@@ -158,7 +158,7 @@ class ObsidianTests(unittest.TestCase):
         Image.new('RGB', (1024, 768), 'blue').save(self.vault / 'photo.png', compress_level=0)
         (self.vault / 'Expanded.md').write_text('# Photo\n\n' + '![[photo.png]]\n\n' * 12)
         async def exercise():
-            owner = await open_vault(self.app, PrivateFiles(self.root), 'Vault', 'files')
+            owner = await open_library_session(self.app, PrivateFiles(self.root), 'Vault', 'files')
             self.assertFalse(owner.access.policy.persistent)
             self.assertEqual(owner.web.max_html_bytes, MAX_PREVIEW_HTML)
             with patch.object(self.app.main_window, 'dialog') as dialog, \
@@ -180,7 +180,7 @@ class ObsidianTests(unittest.TestCase):
         self.assertGreater(len(text.encode('utf-8')), 2 * 1024 * 1024)
         (self.vault / 'Large.md').write_text(text)
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch.object(owner.web, 'set_content', wraps=owner.web.set_content) as publish:
                 self.assertTrue(await owner.open_note('Vault/Large.md'))
                 self.assertIn('End sentinel', publish.call_args.args[1])
@@ -204,7 +204,7 @@ class ObsidianTests(unittest.TestCase):
         from services.documents.storage import DocumentPolicy
         from unittest.mock import AsyncMock
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             owner.access.policy = DocumentPolicy(False, True)
             history, base = list(owner.history), owner.base
@@ -233,7 +233,7 @@ class ObsidianTests(unittest.TestCase):
     def test_failed_cancelled_and_superseded_note_attempts_retire_only_abandoned_media(self):
         from dataclasses import replace
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             current = owner.library._media['Vault/Home.md']
             original_host = owner.host
@@ -282,16 +282,16 @@ class ObsidianTests(unittest.TestCase):
 
     def test_detection_requires_local_directory_marker_and_current_root(self):
         rows = self.provider.list('Vault')
-        self.assertEqual(vault_root(self.provider, 'Vault', rows), 'Vault')
-        self.assertEqual(vault_root(ResourceSelection(self.provider), 'Vault', rows), 'Vault')
-        self.assertIsNone(vault_root(SimpleNamespace(), 'Vault', rows))
-        self.assertIsNone(vault_root(self.provider, '', self.provider.list('')))
-        self.assertIsNone(vault_root(self.provider, 'Vault', [dict(path='Vault/.obsidian', directory=False)]))
-        self.assertEqual(vault_root(LocalFiles(self.vault), '', LocalFiles(self.vault).list('')), '')
+        self.assertEqual(marked_library_root(self.provider, 'Vault', rows), 'Vault')
+        self.assertEqual(marked_library_root(ResourceSelection(self.provider), 'Vault', rows), 'Vault')
+        self.assertIsNone(marked_library_root(SimpleNamespace(), 'Vault', rows))
+        self.assertIsNone(marked_library_root(self.provider, '', self.provider.list('')))
+        self.assertIsNone(marked_library_root(self.provider, 'Vault', [dict(path='Vault/.obsidian', directory=False)]))
+        self.assertEqual(marked_library_root(LocalFiles(self.vault), '', LocalFiles(self.vault).list('')), '')
 
     def test_library_owns_screen_and_nested_editor_returns_to_library(self):
         from mobile.reading.reader_lifecycle import document_route, session_route
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         route = 'notes-library:' + owner.session.id
         self.assertTrue(document_route(route))
         self.assertFalse(session_route(route))
@@ -313,7 +313,7 @@ class ObsidianTests(unittest.TestCase):
         app = self.app
         app.show_cloud(present=False)
         app.show_workspaces()
-        owner = self.run_async(open_vault(app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(app, self.provider, 'Vault', 'files'))
         key = owner.session.id
         entered, released = Event(), Event()
         original = self.provider.open
@@ -370,7 +370,7 @@ class ObsidianTests(unittest.TestCase):
             self.run_async(browser.close())
 
     def test_slow_note_and_history_reads_show_loading_and_clear_on_failure(self):
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         async def exercise():
             await owner.open_note('Vault/Home.md')
             await owner.open_note('Vault/Projects/Plan.MD')
@@ -407,9 +407,9 @@ class ObsidianTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_nested_markdown_preview_and_adaptive_tree_keep_provider_identity(self):
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         def paths():
-            return [next(child.vault_path for child in row.children if hasattr(child, 'vault_path')) for row in owner.rows.children]
+            return [next(child.tree_path for child in row.children if hasattr(child, 'tree_path')) for row in owner.rows.children]
         self.assertEqual(paths(), ['Vault/Projects', 'Vault/attachment.txt', 'Vault/Home.md'])
         self.assertEqual([row.children[1].browser_entry_kind for row in owner.rows.children], ['folder', 'file', 'file'])
         self.run_async(owner.toggle_folder('Vault/Projects'))
@@ -417,7 +417,7 @@ class ObsidianTests(unittest.TestCase):
         self.assertEqual(owner.rows.children[1].children[0].style.width, 12)
         self.assertTrue(self.run_async(owner.open_note('Vault/Projects/Plan.MD')))
         self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')
-        selected = next(row for row in owner.rows.children if any(getattr(child, 'vault_path', None) == owner.path for child in row.children))
+        selected = next(row for row in owner.rows.children if any(getattr(child, 'tree_path', None) == owner.path for child in row.children))
         self.assertEqual(selected._impl._surface_roles[0], 'notes_selection')
         owner.reflow(390)
         self.assertIs(owner.toolbar.parent, owner.view)
@@ -453,7 +453,7 @@ class ObsidianTests(unittest.TestCase):
             self.assertEqual(paths(), ['Vault/attachment.txt', 'Vault/Home.md'])
 
     def test_links_stay_within_vault_and_text_opens_in_library(self):
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         self.run_async(owner.open_note('Vault/Home.md'))
         owner.follow_link(owner.web, owner.base + '?target=Projects%2FPlan.MD')
         self.run_async(asyncio.sleep(.05))
@@ -471,29 +471,29 @@ class ObsidianTests(unittest.TestCase):
     def test_folder_landing_note_opens_directly_and_remains_a_manageable_child(self):
         landing = self.vault / 'Projects/Projects.md'
         landing.write_text('# Projects\n')
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         def folder_row():
             return next(row for row in owner.rows.children
-                        if any(getattr(child, 'vault_path', None) == 'Vault/Projects' for child in row.children))
+                        if any(getattr(child, 'tree_path', None) == 'Vault/Projects' for child in row.children))
         self.assertEqual(folder_row().children[1].browser_entry_kind, 'folder_document')
-        self.run_async(next(child for child in folder_row().children if hasattr(child, 'vault_path')).on_press())
+        self.run_async(next(child for child in folder_row().children if hasattr(child, 'tree_path')).on_press())
         self.assertEqual(owner.path, 'Vault/Projects/Projects.md')
         self.run_async(folder_row().children[2].on_press())
-        self.assertIn('Vault/Projects/Projects.md', [child.vault_path for row in owner.rows.children for child in row.children if hasattr(child, 'vault_path')])
+        self.assertIn('Vault/Projects/Projects.md', [child.tree_path for row in owner.rows.children for child in row.children if hasattr(child, 'tree_path')])
         self.assertEqual(owner.selected_path, 'Vault/Projects')
         child = next(child for row in owner.rows.children for child in row.children
-                     if getattr(child, 'vault_path', None) == 'Vault/Projects/Projects.md')
+                     if getattr(child, 'tree_path', None) == 'Vault/Projects/Projects.md')
         self.run_async(child.on_press())
         self.assertEqual(owner.selected_path, 'Vault/Projects/Projects.md')
         owner.library.move('Vault/Projects/Projects.md', 'Vault/Projects/Overview.md')
         self.run_async(owner.load_folder('Vault'))
         self.run_async(owner.load_folder('Vault/Projects'))
         self.assertEqual(folder_row().children[1].browser_entry_kind, 'folder')
-        self.assertIn('Vault/Projects/Overview.md', [child.vault_path for row in owner.rows.children for child in row.children if hasattr(child, 'vault_path')])
+        self.assertIn('Vault/Projects/Overview.md', [child.tree_path for row in owner.rows.children for child in row.children if hasattr(child, 'tree_path')])
 
     def test_oversized_and_linked_notes_do_not_replace_the_current_preview(self):
         from features.notes_library.core.documents import MAX_NOTE
-        owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         self.assertTrue(self.run_async(owner.open_note('Vault/Home.md')))
         (self.vault / 'Huge.md').write_bytes(b'x' * (MAX_NOTE + 1))
         (self.vault / 'Link.md').symlink_to(self.vault / 'Home.md')
@@ -513,8 +513,8 @@ class ObsidianTests(unittest.TestCase):
                     raise ValueError('Source access revoked')
             return check
         provider.capture_access = capture
-        owner = hosted_vault_browser(self.app, provider, 'Vault', 'files')
-        self.app.vault_browser = owner
+        owner = hosted_notes_library_browser(self.app, provider, 'Vault', 'files')
+        self.app.notes_library_browser = owner
         entered, released = Event(), Event()
         original = provider.open
         def delayed(path):
@@ -550,7 +550,7 @@ class ObsidianTests(unittest.TestCase):
         self.app.show_cloud(present=False)
         class PrivateFiles(LocalFiles):
             private = True
-        owner = self.run_async(open_vault(self.app, PrivateFiles(self.root), 'Vault', 'files'))
+        owner = self.run_async(open_library_session(self.app, PrivateFiles(self.root), 'Vault', 'files'))
         self.assertTrue(self.run_async(owner.open_note('Vault/Home.md')))
         self.app.clear_private_catalog()
         self.assertFalse(owner.valid())

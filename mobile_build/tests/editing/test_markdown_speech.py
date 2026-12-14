@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -146,7 +146,7 @@ class MarkdownSpeechTests(unittest.TestCase):
 
     def test_vault_playback_pause_navigation_and_late_dom_result(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             speech = owner.speech
             with patch('features.books.mobile.speech_view.NativeSpeech', Engine):

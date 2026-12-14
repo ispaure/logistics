@@ -17,7 +17,7 @@ import toga
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .documentation_header_probe import DocumentationHeaderProbe
 from .rotation_checks import rotate
 
@@ -74,7 +74,7 @@ class AndroidHeaderProbe(DocumentationHeaderProbe):
             name = 'Review the complete delivery schedule and documentation notes.md'
             target = (folder / name).relative_to(root).as_posix()
             (folder / name).write_text('# Production planning\n\nA native header fixture.')
-            owner = await open_vault(self, LocalFiles(root), '', 'documents')
+            owner = await open_library_session(self, LocalFiles(root), '', 'documents')
             assert await owner.open_note('Home.md')
             assert await owner.open_note('Other.md')
             await self.touch_native(owner.back_button._impl.native)

@@ -121,10 +121,10 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
         # A plain canvas links files: they are saved in the attachment folder.
         from ..files.attachments import save_attachment
         from ..better_canvas.package import decode_upload
-        from ..files.drops import vault_path
+        from ..files.drops import root_relative_path
         target = save_attachment(library, path, request["name"], decode_upload(request["data"]),
                                  cancelled=cancelled)
-        return "linked", (vault_path(library.root, target), request.get("point"), request.get("serial"))
+        return "linked", (root_relative_path(library.root, target), request.get("point"), request.get("serial"))
     if op in ("embed", "embeddedPreview", "promote"):
         if not getattr(snapshot, "container", False):
             raise ValueError("Only Better Canvas boards embed files.")

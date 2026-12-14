@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -18,7 +18,7 @@ class MobileNeuralViewTests(unittest.TestCase):
 
     def test_drawer_action_native_back_and_provider_disposal(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault", "files")
+            owner = await open_library_session(self.app, self.provider, "Vault", "files")
             try:
                 await owner.open_note("Vault/Home.md")
                 for retire in (False, True):
@@ -69,7 +69,7 @@ class MobileNeuralViewTests(unittest.TestCase):
         from features.notes_library.core.documents import NEURAL_VIEW_ENTRY
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, "Vault", "files")
+            owner = await open_library_session(self.app, self.provider, "Vault", "files")
             self.addCleanup(owner.dispose)
             await owner.open_note("Vault/Home.md")
             owner.sidebar.show_sidebar()
@@ -111,7 +111,7 @@ class MobileNeuralViewTests(unittest.TestCase):
         (other_root / "Second.md").write_text("# Second vault")
 
         async def exercise():
-            original = await open_vault(self.app, self.provider, "Vault", "files")
+            original = await open_library_session(self.app, self.provider, "Vault", "files")
             self.addCleanup(original.dispose)
             await original.open_note("Vault/Home.md")
             original.neural_view_button.on_press()
@@ -132,7 +132,7 @@ class MobileNeuralViewTests(unittest.TestCase):
 
             with patch.object(previous.web, "evaluate_javascript", new=delayed):
                 await asyncio.wait_for(entered.wait(), 2)
-                second = await open_vault(self.app, LocalFiles(other_root), "", "files")
+                second = await open_library_session(self.app, LocalFiles(other_root), "", "files")
                 self.addCleanup(second.dispose)
                 self.assertTrue(await second.open_note("Second.md"))
                 release.set()

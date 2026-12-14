@@ -77,7 +77,7 @@ class SessionTransitions:
         private = getattr(host, 'private_sessions', None)
         if private is not None:
             private.require_replacement_safe(receipt)
-        library = getattr(host, 'vault_browser', None)
+        library = getattr(host, 'notes_library_browser', None)
         if library is not None and library.embedded is not None:
             # A native DOM/ink event may still be queued even when dirty is false.
             raise OSError('Save or close the Notes Library document before replacing this workspace.')
@@ -99,7 +99,7 @@ class SessionTransitions:
         host = self.host
         if host.__dict__.get('_document_close_tasks'):
             return False
-        library = getattr(host, 'vault_browser', None)
+        library = getattr(host, 'notes_library_browser', None)
         if library is not None and library.embedded is not None:
             # Always flush through the async close path: a clean Python model can
             # still have native keystrokes or ink waiting for bridge delivery.
@@ -113,7 +113,7 @@ class SessionTransitions:
     def request_close_session(self, key, *, _markdown_flushed=False, _notebook_flushed=False,
                               _notebook_unflushed=False, _progress_flushed=False):
         host = self.host
-        library = getattr(host, 'vault_browser', None)
+        library = getattr(host, 'notes_library_browser', None)
         if not _markdown_flushed:
             if self._defer_notes_library_close(key, library) or self._defer_markdown_close(key):
                 return True
@@ -331,7 +331,7 @@ class SessionTransitions:
         private = host.provider_sessions().controllers.get(key)
         editor = host.text_views.get(key) or private
         notebook = getattr(host, '_notebook_views', {}).get(key)
-        notes = getattr(host, 'vault_browser', None)
+        notes = getattr(host, 'notes_library_browser', None)
         if getattr(getattr(notes, 'session', None), 'id', None) != key:
             notes = None
         tasks = (host.__dict__.get('_document_close_tasks', {}).get(key),

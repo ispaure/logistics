@@ -17,7 +17,7 @@ import toga
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .notes_drawers_probe import NotesDrawersProbe
 from .fixtures import capture_window
 from .rotation_checks import rotate
@@ -82,7 +82,7 @@ class NotesHeaderProbe(NotesDrawersProbe):
             deep_note = deep / 'Deeply nested.md'
             deep_note.write_text('# Deeply nested')
             self.show_documents_hub()
-            owner = await open_vault(self, LocalFiles(root), '', 'documents')
+            owner = await open_library_session(self, LocalFiles(root), '', 'documents')
             for orientation in ('landscape-left', 'portrait', 'landscape-right') if drive_touches else (
                     'portrait', 'landscape-left', 'portrait'):
                 await rotate(self, orientation, settle=.5)

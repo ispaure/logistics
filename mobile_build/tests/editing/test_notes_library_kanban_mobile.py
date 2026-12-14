@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from features.notes_library.kanban.board import NEW_KANBAN
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -18,7 +18,7 @@ class MobileKanbanTests(TestCase):
     run_async = fixtures.run_async
 
     async def open_board(self):
-        browser = await open_vault(self.app, self.provider, "Vault")
+        browser = await open_library_session(self.app, self.provider, "Vault")
         self.addCleanup(browser.dispose)
         path = browser.library.create("Tasks", extension="kanban")
         self.assertTrue(path.endswith("Tasks.md"))

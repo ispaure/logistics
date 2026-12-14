@@ -38,7 +38,7 @@ def _retire_document_app(app):
         if primary_editor is not None:
             cleanup.callback(primary_editor.dispose)
         # Retire these directly so disposal errors surface as fixture failures.
-        owner = getattr(app, 'vault_browser', None)
+        owner = getattr(app, 'notes_library_browser', None)
         if owner is not None:
             cleanup.callback(owner.dispose)
         panels = dict.fromkeys((*getattr(app, '_notebook_views', {}).values(),

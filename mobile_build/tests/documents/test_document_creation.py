@@ -496,7 +496,7 @@ class DocumentCreationTests(unittest.TestCase):
     def test_notes_library_creation_uses_storage_picker_and_opens_marked_folder(self):
         import toga
         from features.notes_library.config.library_folder import LIBRARY_MARKER
-        from features.notes_library.core.discovery import vault_root
+        from features.notes_library.core.discovery import marked_library_root
         from features.rclone.localcrypt.mobile.resources import CryptFiles
         from mobile.system.incoming_files import inbox_path
         from services.documents.collection_drive import collection_path, use_shared_local, _shared_local_roots
@@ -532,11 +532,11 @@ class DocumentCreationTests(unittest.TestCase):
                     await picker.create_picker_folder()
                     picker.save_as_name.value = 'Journal'
                     await picker.confirm_editor_file()
-                    owner = app.vault_browser
+                    owner = app.notes_library_browser
                     self.assertIsNotNone(owner, picker.save_as_status.value)
                     self.assertEqual(owner.root, 'Projects/Journal')
                     self.assertFalse(picker.visible())
-                    self.assertEqual(vault_root(owner.provider, owner.root,
+                    self.assertEqual(marked_library_root(owner.provider, owner.root,
                                                 owner.provider.list(owner.root)), owner.root)
                     marker = owner.root + '/' + LIBRARY_MARKER
                     if destination is None:
@@ -578,8 +578,8 @@ class DocumentCreationTests(unittest.TestCase):
             picker.save_as_name.value = 'Journal'
             await picker.confirm_editor_file()
             self.assertTrue((self.root / 'Files/Journal' / LIBRARY_MARKER).is_file())
-            self.assertEqual(app.vault_browser.root, 'Journal')
-            app.vault_browser.dispose()
+            self.assertEqual(app.notes_library_browser.root, 'Journal')
+            app.notes_library_browser.dispose()
             app.show_workspaces()
             overview = app.body
             app.folder_local_buttons['Others'].on_press()

@@ -16,7 +16,7 @@ import asyncio
 from unittest.mock import AsyncMock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 
 
 class NotesLibraryModeTests(unittest.TestCase):
@@ -36,13 +36,13 @@ class NotesLibraryModeTests(unittest.TestCase):
         (self.vault / '.obsidian/red turtle.md').write_text('# Hidden')
 
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.search_mode.value = 'Search within Documents'
 
             async def search(query):
                 owner.search.value = query
                 await owner.search_task
-                return [next(child for child in row.children if hasattr(child, 'vault_path')) for row in owner.rows.children]
+                return [next(child for child in row.children if hasattr(child, 'tree_path')) for row in owner.rows.children]
 
             buttons = await search('orange')
             self.assertEqual([button.text for button in buttons],
@@ -55,11 +55,11 @@ class NotesLibraryModeTests(unittest.TestCase):
                 self.assertEqual(owner.search.value, '')
                 owner.search.value = 'turtle red'
                 await owner.search_task
-                buttons = [next(child for child in row.children if hasattr(child, 'vault_path')) for row in owner.rows.children]
+                buttons = [next(child for child in row.children if hasattr(child, 'tree_path')) for row in owner.rows.children]
             self.assertCountEqual([button.text for button in buttons], ['Red sea TURTLE.md', 'Turtle red folder'])
             self.assertEqual([row.children[0].style.width for row in owner.rows.children], [0, 0])
             self.assertNotIn('Vault/Projects', owner.folders)
-            next(button for button in buttons if button.vault_path == 'Vault/Projects/Turtle red folder').on_press()
+            next(button for button in buttons if button.tree_path == 'Vault/Projects/Turtle red folder').on_press()
             for _ in range(100):
                 await asyncio.sleep(.01)
                 if owner.selected_path == 'Vault/Projects/Turtle red folder':
@@ -84,8 +84,8 @@ class NotesLibraryModeTests(unittest.TestCase):
         (self.vault / 'Projects/Tech.md').write_text('# Tech')
         async def exercise():
             provider = LocalFiles(self.vault)
-            owner = await open_vault(self.app, provider, '', 'files')
-            self.assertIs(owner, self.app.vault_browser)
+            owner = await open_library_session(self.app, provider, '', 'files')
+            self.assertIs(owner, self.app.notes_library_browser)
             self.assertTrue(await owner.open_note('Home.md'))
             self.assertIn('href="Tech"', markdown_preview('# **[[Tech]]**', local_links=True))
             owner.follow_link(owner.web, owner.base + '?target=Tech')
@@ -113,7 +113,7 @@ class NotesLibraryModeTests(unittest.TestCase):
                 self.assertEqual(self.app.file_path, 'Notes')
                 self.assertTrue(contains(self.app.body, self.app.files_view))
                 self.assertIsNotNone(self.app.file_browser.tree)
-                self.assertIsNone(getattr(self.app, 'vault_browser', None))
+                self.assertIsNone(getattr(self.app, 'notes_library_browser', None))
         self.run_async(exercise())
 
     def test_folder_choice_keeps_parent_contents_until_files_are_chosen(self):
@@ -246,7 +246,7 @@ class NotesLibraryModeTests(unittest.TestCase):
             self.app.cloud_location.value = ''
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='notes')):
                 await self.app.browse_cloud_path()
-            self.assertIsNone(getattr(self.app, 'vault_browser', None))
+            self.assertIsNone(getattr(self.app, 'notes_library_browser', None))
             self.assertEqual(self.app.cloud_client.calls, [('list', '')])
         self.run_async(exercise())
 
@@ -265,7 +265,7 @@ class NotesLibraryModeTests(unittest.TestCase):
                 return super().entry(path)
         async def exercise():
             browser_provider = Reopenable(self.root)
-            owner = await open_vault(self.app, browser_provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, browser_provider, 'Vault', 'files')
             self.assertIsNot(owner.provider, browser_provider)
             browser_provider.close()
             self.assertTrue(await owner.open_note('Vault/Home.md'))
@@ -296,7 +296,7 @@ class NotesLibraryModeTests(unittest.TestCase):
             def close(self):
                 self.closed = True
         async def exercise():
-            owner = await open_vault(self.app, Leased(self.root), 'Vault', 'files')
+            owner = await open_library_session(self.app, Leased(self.root), 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             picker = await owner.move_picker(owner.path)
             browser = owner.folder_chooser.browser
@@ -319,7 +319,7 @@ class NotesLibraryModeTests(unittest.TestCase):
         import toga
         from dataclasses import replace
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             created = []
             factory = owner.host.folder_browser
             def supplied_browser(**callbacks):
@@ -345,7 +345,7 @@ class NotesLibraryModeTests(unittest.TestCase):
 
     def test_create_folder_and_move_note_update_history_and_names(self):
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             owner.search.value = 'New folder'
             await owner.search_task

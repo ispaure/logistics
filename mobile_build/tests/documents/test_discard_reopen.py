@@ -155,9 +155,9 @@ class LibraryDiscardTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_notes_library_discard_reopens_saved_text_and_code(self):
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         async def exercise():
-            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             for suffix in ('txt', 'md', 'json', 'js', 'html'):
                 with self.subTest(suffix=suffix):
                     path = self.vault / ('discard.' + suffix)

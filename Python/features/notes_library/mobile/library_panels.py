@@ -286,7 +286,7 @@ class LibraryPanels:
         for state in self._row_panels.values():
             for row in state['_row_cache'].values():
                 for button in row.children:
-                    if hasattr(button, 'vault_path'):
+                    if hasattr(button, 'tree_path'):
                         self.release_file_hold(button)
             state['_row_cache'].clear()
             if getattr(state['rows'], 'recycled', False):
@@ -634,9 +634,9 @@ class LibraryPanels:
         # Opening changes only selection. Keep the detached native file rows
         # instead of rebuilding up to fifty buttons on the opening path.
         for row in self.rows.children:
-            button = next((child for child in row.children if hasattr(child, 'vault_path')), None)
+            button = next((child for child in row.children if hasattr(child, 'tree_path')), None)
             if button is not None:
-                selected = button.vault_path == self.selected_path
+                selected = button.tree_path == self.selected_path
                 if getattr(row, '_notes_selected', None) != selected:
                     self.style_tree_selection(row, button, selected)
 

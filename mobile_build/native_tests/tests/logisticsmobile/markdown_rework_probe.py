@@ -139,12 +139,12 @@ class MarkdownReworkProbe(LogisticsMobile):
             report['mode_scroll_retained'] = True
             self.close_session(long_owner.session.id, choice='discard')
 
-            from features.notes_library.mobile.library_sessions import open_vault
+            from features.notes_library.mobile.library_sessions import open_library_session
             root = self.storage_root / 'library'
             (root / '.obsidian').mkdir(parents=True)
             (root / 'Writing.md').write_text(TEXT)
             (root / 'Next.md').write_text('# Another note\n')
-            library = await open_vault(self, LocalFiles(root), '', 'files', title='My notes')
+            library = await open_library_session(self, LocalFiles(root), '', 'files', title='My notes')
             await library.open_note('Writing.md')
             await wait_for_text(library.web, 'A calmer place to write')
             await asyncio.sleep(.5)
@@ -166,7 +166,7 @@ class MarkdownReworkProbe(LogisticsMobile):
             # remote status must win over any locally available write methods.
             remote = LocalFiles(root)
             remote.remote_storage = True
-            remote_library = await open_vault(self, remote, '', 'files', title='Cloud notes')
+            remote_library = await open_library_session(self, remote, '', 'files', title='Cloud notes')
             await remote_library.open_note('Writing.md')
             assert not remote_library.edit.enabled
             assert not await remote_library.open_editor()
@@ -194,7 +194,7 @@ class MarkdownReworkProbe(LogisticsMobile):
             crypt = encrypted_storage(self.private_root, client, 'Secret')
             crypt.mkdir('.obsidian')
             crypt.create_file('Private.md', BytesIO(TEXT.encode()))
-            private_library = await open_vault(self, crypt, '', 'files', title='Private notes')
+            private_library = await open_library_session(self, crypt, '', 'files', title='Private notes')
             assert await private_library.open_note('Private.md'), private_library.notice.text
             assert await private_library.open_editor()
             private_editor = self.private_sessions.active

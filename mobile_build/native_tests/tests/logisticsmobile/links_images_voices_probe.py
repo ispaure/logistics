@@ -27,7 +27,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.speech import NativeSpeech
 from features.notes_library.notes_links import connections
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from . import start_native_check
 from .fixtures import capture_window
 from .rotation_checks import rotate
@@ -78,7 +78,7 @@ class LinksImagesVoicesProbe(LogisticsMobile):
     async def links(self, root):
         (root / 'Home.md').write_text('# Home\n\n[Other](Other.md) [Missing](Missing.md)')
         (root / 'Other.md').write_text('[Home](Home.md)')
-        owner = await open_vault(self, LocalFiles(root), '', 'documents')
+        owner = await open_library_session(self, LocalFiles(root), '', 'documents')
         release, started = Event(), Event()
         task = None
         def slow(*args, **kwargs):

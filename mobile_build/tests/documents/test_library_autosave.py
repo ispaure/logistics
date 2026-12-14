@@ -100,7 +100,7 @@ class MobileSaveCheckmarkTests(unittest.TestCase):
     """The library's Save checkmark follows the shared save rule."""
 
     def browser(self, embedded, *, persistent=False, writable=True):
-        from features.notes_library.mobile.notes_library import VaultBrowser
+        from features.notes_library.mobile.notes_library import NotesLibraryBrowser
         synced = []
         fake = SimpleNamespace(
             library=SimpleNamespace(writable=writable),
@@ -108,9 +108,9 @@ class MobileSaveCheckmarkTests(unittest.TestCase):
             embedded=embedded, valid=lambda: True, neural_view_showing=False,
             save_button=SimpleNamespace(enabled=False), view=object(),
             host=SimpleNamespace(sync_document_bar=synced.append))
-        fake.save_shown = lambda: VaultBrowser.save_shown(fake)
-        fake.refresh_save = lambda: VaultBrowser.refresh_save(fake)
-        fake.native_note_buttons = lambda: VaultBrowser.native_note_buttons(fake)
+        fake.save_shown = lambda: NotesLibraryBrowser.save_shown(fake)
+        fake.refresh_save = lambda: NotesLibraryBrowser.refresh_save(fake)
+        fake.native_note_buttons = lambda: NotesLibraryBrowser.native_note_buttons(fake)
         fake.host.apple, fake.links_button = True, 'links'
         return fake, synced
 

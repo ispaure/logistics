@@ -78,7 +78,7 @@ async def exercise_obsidian(app, encrypted):
             assert button.parent is not None
             await capture_window(app, output / (label + '-button.png'))
             await button.on_press()
-        owner = app.vault_browser
+        owner = app.notes_library_browser
         assert app.native_host.state.destination == 'documents'
         assert owner.destination == 'documents'
         assert owner.session.provider == 'notes-library'
@@ -111,7 +111,7 @@ async def exercise_obsidian(app, encrypted):
                       if session.title == 'Plan.md' and getattr(session, 'history_opener', None))
         assert await owner.open_note('Native Obsidian Vault/Home.md')
         await app.recent_opener(recent)()
-        assert app.vault_browser is owner and owner.path == 'Native Obsidian Vault/Projects/Plan.md'
+        assert app.notes_library_browser is owner and owner.path == 'Native Obsidian Vault/Projects/Plan.md'
 
         for _ in range(150):
             text = await owner.web.evaluate_javascript('document.body ? document.body.textContent : ""')

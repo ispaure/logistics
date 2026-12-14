@@ -20,13 +20,13 @@ TEST_STAGE = TestStage.REGRESSION
 def row_paths(owner):
     if getattr(owner.rows, 'recycled', False):
         return {row.path for row in owner.rows.children}
-    return {child.vault_path for row in owner.rows.children for child in row.children
-            if hasattr(child, 'vault_path')}
+    return {child.tree_path for row in owner.rows.children for child in row.children
+            if hasattr(child, 'tree_path')}
 
 
 def legacy_row(owner, path):
     return next(row for row in owner.rows.children
-                if any(getattr(child, 'vault_path', None) == path for child in row.children))
+                if any(getattr(child, 'tree_path', None) == path for child in row.children))
 
 
 def landing_row(owner, path):
@@ -40,7 +40,7 @@ async def native_row_control(owner, path, control='title'):
     if not getattr(rows, 'recycled', False):
         row = legacy_row(owner, path)
         button = (row.children[-1] if control == 'actions' else row.children[2] if control == 'disclosure'
-                  else next(child for child in row.children if hasattr(child, 'vault_path')))
+                  else next(child for child in row.children if hasattr(child, 'tree_path')))
         return button._impl.native
     names = dict(title='getRowTitleView', actions='getRowActionView', disclosure='getRowDisclosureView',
                  icon='getRowIconView')
@@ -96,7 +96,7 @@ async def activate_entry(owner, path, *, expand=False):
         await asyncio.gather(*tuple(rows.tasks))
     else:
         row = legacy_row(owner, path)
-        button = row.children[2] if expand else next(child for child in row.children if hasattr(child, 'vault_path'))
+        button = row.children[2] if expand else next(child for child in row.children if hasattr(child, 'tree_path'))
         result = button.on_press()
         if inspect.isawaitable(result):
             await result

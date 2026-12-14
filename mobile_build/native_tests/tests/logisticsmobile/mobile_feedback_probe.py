@@ -22,7 +22,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from . import enable_native_fault_log
 from .fixtures import capture_window
 from .rotation_checks import rotate
@@ -90,7 +90,7 @@ class FeedbackProbe(LogisticsMobile):
             (root / 'Folder').mkdir(exist_ok=True)
             (root / 'Home.md').write_text('# Home\n\nFeedback fixture.')
             (root / 'Folder/Note.md').write_text('# Nested note')
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             report['items']['18'] = []
             for orientation in ('portrait', 'landscape-left'):
                 try:

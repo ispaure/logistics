@@ -79,7 +79,7 @@ class CredentialDocumentListTests(unittest.TestCase):
         (self.root / 'Vault/Note.md').write_text('# Note')
         owner = SimpleNamespace(valid=lambda: True, provider=provider, root='Vault',
                                 path='Vault/Note.md', recent_notes=[])
-        self.app.vault_browser = owner
+        self.app.notes_library_browser = owner
         try:
             remember_note(self.app, owner)
             self.assertEqual(len(owner.recent_notes), 1)
@@ -100,7 +100,7 @@ class CredentialDocumentListTests(unittest.TestCase):
                 if path.is_file() and path.name != 'Note.md':
                     self.assertNotIn(b'Vault/Note.md', path.read_bytes())
         finally:
-            del self.app.vault_browser
+            del self.app.notes_library_browser
 
     def test_passwordless_session_note_recent_is_memory_only(self):
         from commonUtils.runtime.resources.local import LocalFiles
@@ -114,7 +114,7 @@ class CredentialDocumentListTests(unittest.TestCase):
         provider.storage_namespace = 'c' * 64
         owner = SimpleNamespace(valid=lambda: True, provider=provider, root='Vault',
                                 path='Vault/Note.md', recent_notes=[])
-        self.app.vault_browser = owner
+        self.app.notes_library_browser = owner
         try:
             remember_note(self.app, owner)
             self.assertEqual(len(owner.recent_notes), 1)
@@ -124,7 +124,7 @@ class CredentialDocumentListTests(unittest.TestCase):
             owner.valid = lambda: False
             self.assertFalse(any(s.title == 'Note.md' for s, _ in self.app.recent_items()))
         finally:
-            del self.app.vault_browser
+            del self.app.notes_library_browser
 
     def test_rename_retargets_restored_open_placeholder_before_reopening(self):
         self.client.unlock()

@@ -13,7 +13,7 @@ from features.text_editor.mobile.editor_view import TextEditorView
 
 
 def close_notes_library(host, key, choice, *, leaving_reader=False):
-    owner = getattr(host, 'vault_browser', None)
+    owner = getattr(host, 'notes_library_browser', None)
     if owner is not None and owner.session is host.workspace.sessions[key]:
         editor = getattr(owner, 'embedded', None)
         if editor is not None and (editor.busy or (editor.dirty and choice != 'discard'

@@ -585,13 +585,13 @@ class AndroidBackTests(unittest.TestCase):
 
     def test_notes_library_back_closes_browse_then_retraces_links(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         app = self.app
         vault = app.private_root / 'Vault'
         vault.mkdir()
         (vault / 'First.md').write_text('# First')
         (vault / 'Second.md').write_text('# Second')
-        owner = app.loop.run_until_complete(open_vault(app, LocalFiles(app.private_root), 'Vault'))
+        owner = app.loop.run_until_complete(open_library_session(app, LocalFiles(app.private_root), 'Vault'))
         self.addCleanup(owner.dispose)
         async def exercise():
             await owner.open_note('Vault/First.md')

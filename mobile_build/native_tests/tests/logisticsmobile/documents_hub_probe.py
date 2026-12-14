@@ -334,8 +334,8 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         library = next(w for w in walk(self.document_notes_list)
                        if isinstance(w, toga.Button) and w.text == 'Notes')
         await library.on_press()
-        assert self.vault_browser.session.provider == 'notes-library'
-        key = self.vault_browser.session.id
+        assert self.notes_library_browser.session.provider == 'notes-library'
+        key = self.notes_library_browser.session.id
         assert self.hub_controller().visible_library_drawer() is None
         await asyncio.sleep(.35)
         await capture_window(self, Path(self.paths.cache) / 'documents-notes-library.png')

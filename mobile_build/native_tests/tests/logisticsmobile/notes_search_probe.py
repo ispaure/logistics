@@ -19,7 +19,7 @@ import traceback
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .chat_settings_probe import ChatSettingsProbe
 from .fixtures import capture_window
 from .notes_tree_helpers import activate_entry, native_row_control, row_paths
@@ -64,7 +64,7 @@ class NotesSearchProbe(ChatSettingsProbe):
             capabilities = ResourceCapabilities()
 
         provider = LocalFiles(root) if writable else ReadOnly(root)
-        owner = await open_vault(self, provider, '', 'files')
+        owner = await open_library_session(self, provider, '', 'files')
         try:
             owner.sidebar.show_sidebar()
             assert owner.sidebar.side == 'files' and not owner.sidebar.expanded
@@ -144,7 +144,7 @@ class NotesSearchProbe(ChatSettingsProbe):
             (root / '.obsidian').mkdir(parents=True)
             (root / 'Plan.md').write_text('# Plan')
             (root / 'Body.md').write_text('Unique phrase in document content')
-            owner = await open_vault(self, LocalFiles(root), '', 'files')
+            owner = await open_library_session(self, LocalFiles(root), '', 'files')
             owner.search.value = 'Plan'
             await owner.search_task
             names_input, names_rows, names_scroll = owner.search, owner.rows, owner.rows_scroll

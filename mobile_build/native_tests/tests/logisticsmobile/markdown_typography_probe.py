@@ -50,7 +50,7 @@ class MarkdownTypographyProbe(LogisticsMobile):
     async def probe(self):
         report = dict(success=False, samples=[])
         try:
-            from features.notes_library.mobile.library_sessions import open_vault
+            from features.notes_library.mobile.library_sessions import open_library_session
             from mobile.settings.documentation import show_documentation
             root = self.storage_root / 'sample'
             (root / '.obsidian').mkdir(parents=True)
@@ -84,7 +84,7 @@ class MarkdownTypographyProbe(LogisticsMobile):
                 report['samples'].append(dict(name='file-source', size=size, native_size=native_size))
                 self.show_preview()
                 await measure(f'file-read-{size}', owner.preview, size)
-                library = await open_vault(self, LocalFiles(root), '', 'files')
+                library = await open_library_session(self, LocalFiles(root), '', 'files')
                 await library.open_note('Sample.md')
                 await measure(f'notes-read-{size}', library.web, size)
                 assert await library.open_editor()

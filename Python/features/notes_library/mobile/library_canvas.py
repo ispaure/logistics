@@ -217,7 +217,7 @@ class LibraryCanvas:
                 # iPhone Duo's stylus reports no usable pressure, as in notebooks.
                 duo = getattr(self.browser.host.presentation, "is_iphone_duo", None)
                 options["constantPenPressure"] = bool(duo and duo())
-                # Save is the system bar's checkmark here (VaultBrowser.refresh_save),
+                # Save is the system bar's checkmark here (NotesLibraryBrowser.refresh_save),
                 # as for every library document, so the page draws none of its own.
                 options["showSave"] = False
                 if self.edges is not None:

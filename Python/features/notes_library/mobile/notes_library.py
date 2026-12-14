@@ -104,7 +104,7 @@ class NotesHost:
     neural_view_cache: Callable = lambda: (False, None)
     # Redraws the system bar buttons of a shown view after they change.
     sync_document_bar: Callable = lambda view: None
-    # (host, provider, root, destination) -> the app-wired VaultBrowser for this host
+    # (host, provider, root, destination) -> the app-wired NotesLibraryBrowser for this host
     library_browser: Callable = None
 
 
@@ -134,7 +134,7 @@ class NoticeLabel(toga.Label):
             self.style.height = height
 
 
-class VaultBrowser(LibraryFileForms, LibraryPanels):
+class NotesLibraryBrowser(LibraryFileForms, LibraryPanels):
     def __init__(self, host, provider, root, destination, *, index_database=None, filename_listing=None):
         self.host, self.provider, self.destination = host, provider, destination
         self.release_provider = lambda: None

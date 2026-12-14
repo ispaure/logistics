@@ -145,7 +145,7 @@ class DocumentStorageProbe(LogisticsMobile):
                 report['cases'].append(('localcrypt' if provider.private else 'local') + '-text-save-' + suffix)
         from features.notes_library.core.library import NotesLibrary
         from services.documents.mobile_storage import document_source
-        from features.notes_library.mobile.library_sessions import open_vault
+        from features.notes_library.mobile.library_sessions import open_library_session
         for provider in (local, crypt):
             provider.mkdir('BoundaryNotes')
             provider.mkdir('BoundaryNotes/.obsidian')
@@ -155,7 +155,7 @@ class DocumentStorageProbe(LogisticsMobile):
             reader = await asyncio.to_thread(copies.open, mapped)
             await asyncio.to_thread(copies.save, reader, '# Shared storage note\n')
             assert await asyncio.to_thread(library.read, key) == b'# Shared storage note\n'
-            browser = await open_vault(self, provider, 'BoundaryNotes', 'files')
+            browser = await open_library_session(self, provider, 'BoundaryNotes', 'files')
             assert browser is not None and await browser.open_note(key)
             if provider.private:
                 assert browser.web.private_configured

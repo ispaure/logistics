@@ -423,7 +423,7 @@ class DocumentsHub:
             if self.window_id == 'primary':
                 self.app.credential_document_lists.clear_recent()
             self.recent_documents.clear()
-            notes = getattr(self.app, 'vault_browser', None)
+            notes = getattr(self.app, 'notes_library_browser', None)
             if notes is not None:
                 notes.recent_notes.clear()
         except (OSError, ValueError) as error:

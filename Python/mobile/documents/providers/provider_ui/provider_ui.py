@@ -80,7 +80,7 @@ class ProviderUI(ProviderPaging, ProviderMetadataEditing, ProviderTextControls, 
         factory = getattr(self.app, 'folder_controller', None)
         if factory is not None:
             factory().invalidate_folder_discovery()
-        vault = getattr(self, 'vault_browser', None)
+        vault = getattr(self, 'notes_library_browser', None)
         if vault is not None and vault.provider.private:
             vault.dispose()
         self.hub_crypt_locations = []

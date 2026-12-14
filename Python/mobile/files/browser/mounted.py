@@ -37,7 +37,7 @@ def sync_browser_population(app, body=None):
         if browser.closed or contains(body, browser.widget):
             paused.discard(browser)
             browser.resume_search_work()
-    notes = getattr(app, 'vault_browser', None)
+    notes = getattr(app, 'notes_library_browser', None)
     if notes is not None and notes._index_work_suspended and contains(body, notes.view):
         notes.resume_index_work()
 

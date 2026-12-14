@@ -26,7 +26,7 @@ def local_library(provider):
     return not document_remote(provider)
 
 
-def vault_root(provider, directory, rows):
+def marked_library_root(provider, directory, rows):
     if not local_library(provider):
         return None
     provider = getattr(provider, 'provider', provider)
@@ -54,7 +54,7 @@ def find_libraries(provider, *, cancelled=lambda: False):
                 continue
             seen.add(folder)
             rows = provider.list(folder, cancelled=cancelled)
-            if vault_root(provider, folder, rows) is not None:
+            if marked_library_root(provider, folder, rows) is not None:
                 found.append(folder)
                 # A library owns its subtree; nested notebooks aren't libraries.
                 continue

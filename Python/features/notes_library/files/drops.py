@@ -105,7 +105,7 @@ def usable_files(target, items):
     return usable, refused
 
 
-def vault_path(library_root, path):
+def root_relative_path(library_root, path):
     """A library path as the vault spells it: relative to the library root."""
     root = (library_root or '').strip('/')
     path = path.strip('/')
@@ -121,9 +121,9 @@ def link_target(path, by_name, library_root=''):
     ``NotesLibrary.file_inventory``). The result is what the shared link
     resolver turns back into ``path``.
     """
-    relative = vault_path(library_root, path)
+    relative = root_relative_path(library_root, path)
     parts = relative.split('/')
-    others = [vault_path(library_root, other) for other in by_name.get(parts[-1], ())]
+    others = [root_relative_path(library_root, other) for other in by_name.get(parts[-1], ())]
     others = [other for other in others if other != relative]
     for count in range(1, len(parts) + 1):
         suffix = '/'.join(parts[-count:])
@@ -145,7 +145,7 @@ def wiki_link(path, by_name, library_root=''):
         label = PurePosixPath(target).stem
         for char in '\\[]':
             label = label.replace(char, '\\' + char)
-        return f'{embed}[{label}](<{quote(vault_path(library_root, path), safe="/")}>)'
+        return f'{embed}[{label}](<{quote(root_relative_path(library_root, path), safe="/")}>)'
     if suffix == '.md':
         target = target[:-3]
     return f'{embed}[[{target}]]'
@@ -231,7 +231,7 @@ def prepare_drop(library, target, document, items, *, local=False, cancelled=lam
         copied.append(path)
     if target == 'markdown':
         return PreparedDrop(prepare_links(library, paths, cancelled=cancelled), tuple(copied))
-    return PreparedDrop([vault_path(library.root, path) for path in paths], tuple(copied))
+    return PreparedDrop([root_relative_path(library.root, path) for path in paths], tuple(copied))
 
 
 def _picture(library, item, local, cancelled):

@@ -675,7 +675,7 @@ async def assert_welcome_actions_reachable(app):
     """Exercise both ends of the empty Notes Library's scrollable actions."""
     if sys.platform != 'ios':
         return
-    owner = app.vault_browser
+    owner = app.notes_library_browser
     scroll = owner.welcome
     original = scroll.vertical_position
     window = app.main_window._impl.native

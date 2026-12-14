@@ -16,7 +16,7 @@ import traceback
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .links_images_voices_probe import LinksImagesVoicesProbe
 
 TEST_STAGE = TestStage.REGRESSION
@@ -35,7 +35,7 @@ class PlaylistSpeechProbe(LinksImagesVoicesProbe):
             (root / 'One.md').write_text(' '.join(['First passage'] * 15))
             (root / 'Silent.md').write_text('![Hidden](missing.png)')
             (root / 'Two.md').write_text(' '.join(['Second passage'] * 120))
-            owner = await open_vault(self, LocalFiles(root), '', 'documents')
+            owner = await open_library_session(self, LocalFiles(root), '', 'documents')
             owner.select_panel_tab('Playlist')
             pane = owner.playlist_panel
             await self.until(lambda: pane.loading is not None and pane.loading.done(), 'Playlist tab did not load')

@@ -165,9 +165,9 @@ class CloudUI(LocalCryptUI):
         self.app.presentation.fill_scroll_bottom(self.cloud_view, self.remote_browser.native_list, self.remote_browser._tile_scroll)
 
     async def browse_cloud_path(self, widget=None, **kwargs):
-        previous_notes = getattr(self.app, 'vault_browser', None)
+        previous_notes = getattr(self.app, 'notes_library_browser', None)
         if await self.browse_cloud(preserve_path=True):
-            if getattr(self.app, 'vault_browser', None) is previous_notes:
+            if getattr(self.app, 'notes_library_browser', None) is previous_notes:
                 self.show_cloud()
 
     def show_cloud_actions(self, widget=None, **kwargs):

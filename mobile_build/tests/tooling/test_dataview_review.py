@@ -19,7 +19,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.core.discovery import vault_root
+from features.notes_library.core.discovery import marked_library_root
 from mobile_build.validation.dataview_review import write_archive
 
 TEST_STAGE = TestStage.REGRESSION
@@ -35,7 +35,7 @@ class DataViewReviewTests(unittest.TestCase):
                 archive.extractall(folder / 'Local')
             provider = LocalFiles(folder / 'Local')
             root = 'Data view review'
-            self.assertEqual(vault_root(provider, root, provider.list(root)), root)
+            self.assertEqual(marked_library_root(provider, root, provider.list(root)), root)
             library = NotesLibrary(provider, root)
             self.addCleanup(library.close)
             source = (folder / 'Local' / root / 'Home.md').read_text()

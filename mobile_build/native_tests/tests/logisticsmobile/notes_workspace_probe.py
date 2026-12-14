@@ -8,7 +8,7 @@ import traceback
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from .notes_library_probe import NotesLibraryProbe
 from .notes_canvas_checks import check_json_canvas
 from .notes_bases_checks import check_bases
@@ -34,7 +34,7 @@ class NotesWorkspaceProbe(NotesLibraryProbe):
                 (root / 'Projects/Tech.md').write_text('# Technology')
                 try:
                     async with asyncio.timeout(budget):
-                        owner = await open_vault(self, LocalFiles(root), '', 'files')
+                        owner = await open_library_session(self, LocalFiles(root), '', 'files')
                         assert await owner.open_note('Home.md')
                         report[name] = await check(self, owner, root, evidence) or True
                 except Exception:

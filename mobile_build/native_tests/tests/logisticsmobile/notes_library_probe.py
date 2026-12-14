@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_vault
+from features.notes_library.mobile.library_sessions import open_library_session
 from features.notes_library.core.library import NotesLibrary
 from . import start_native_check
 from .fixtures import capture_window
@@ -232,7 +232,7 @@ class NotesLibraryProbe(LogisticsMobile):
             (root / 'Projects/Tech.md').write_text('# Technology\n')
             provider = LocalFiles(root)
             NotesLibrary(provider).create('Sketch', extension='rmdoc')
-            owner = await open_vault(self, provider, '', 'files')
+            owner = await open_library_session(self, provider, '', 'files')
             await asyncio.sleep(.5)
             assert owner.path is None and owner.welcome in owner.article.children
             assert not owner.sidebar.sidebar_open
