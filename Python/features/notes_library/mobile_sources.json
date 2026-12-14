@@ -41,6 +41,8 @@
     "links/connection_index.py",
     "obsidian_compat/dataview/query.py",
     "obsidian_compat/dataview/script.py",
+    "obsidian_compat/dataview/pages.py",
+    "obsidian_compat/dataview/values.py",
     "files/drops.py",
     "neural_view/feed.py",
     "neural_view/cache.py",

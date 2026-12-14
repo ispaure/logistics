@@ -1,4 +1,9 @@
-"""Shared browser-worker runtime. Only structured messages reach native code."""
+"""Shared browser-worker runtime. Only structured messages reach native code.
+
+The worker runs ``dataviewjs`` blocks against a read-only ``dv`` object (pages
+as data arrays, links, display helpers) and renders ``dataview`` query results
+that the host evaluates. Desktop and mobile load the same script.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -19,18 +24,403 @@ SCRIPT = r'''
         const text = value => value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
         const literal = value => text(value).replace(/\\/g, '\\\\').replace(/[\x00-\x1f]/g, ' ')
             .replace(/[|`*_{}\[\]<>()#!+\-.]/g, '\\$&');
-        function read(kind, path, origin, metadata = false) {
+        function read(kind, path, origin, metadata = false, query = undefined) {
             if (pending.size >= 128) throw Error('Too many pending data view reads.');
             return new Promise((resolve, reject) => {
                 const id = ++serial;
                 pending.set(id, {resolve, reject});
-                postMessage({type: 'read', id, kind, path, origin, metadata});
+                postMessage({type: 'read', id, kind, path, origin, metadata, query});
             });
         }
         const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
         async function execute(code, dv, app, input) {
             return await new AsyncFunction('dv', 'dataview', 'app', 'input', code)(dv, dv, app, input);
         }
+
+        // Values ---------------------------------------------------------------------------
+        class Link {
+            constructor(path, display, embed = false, subpath) {
+                this.path = path;
+                this.display = display == null ? undefined : String(display);
+                this.embed = !!embed;
+                this.subpath = subpath == null ? undefined : String(subpath);
+                this.type = this.subpath ? 'header' : 'file';
+            }
+            fileName() { return this.path.split('/').pop().replace(/\.(md|markdown)$/i, ''); }
+            withDisplay(display) { return new Link(this.path, display, this.embed, this.subpath); }
+            withPath(path) { return new Link(path, this.display, this.embed, this.subpath); }
+            withHeader(header) { return new Link(this.path, this.display, this.embed, header); }
+            toEmbed() { return new Link(this.path, this.display, true, this.subpath); }
+            fromEmbed() { return new Link(this.path, this.display, false, this.subpath); }
+            equals(other) { return other instanceof Link && linkKey(this) === linkKey(other); }
+            markdown() {
+                return (this.embed ? '!' : '') + '[[' + this.path + (this.subpath ? '#' + this.subpath : '')
+                    + (this.display ? '|' + this.display : '') + ']]';
+            }
+            obsidianLink() { return this.markdown(); }
+            toString() { return this.markdown(); }
+            toObject() { return {path: this.path, display: this.display, embed: this.embed, subpath: this.subpath, type: this.type}; }
+            toJSON() { return this.toObject(); }
+        }
+        const linkKey = link => link.path.replace(/\.(md|markdown)$/i, '').toLowerCase() + '#' + (link.subpath || '');
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+            'October', 'November', 'December'];
+        function formatDate(date) {
+            const day = MONTHS[date.getMonth()] + ' ' + String(date.getDate()).padStart(2, '0') + ', ' + date.getFullYear();
+            if (!date.getHours() && !date.getMinutes() && !date.getSeconds()) return day;
+            const hour = date.getHours() % 12 || 12;
+            return hour + ':' + String(date.getMinutes()).padStart(2, '0') + ' ' + (date.getHours() < 12 ? 'AM' : 'PM') + ' - ' + day;
+        }
+        function decode(value, depth = 0) {
+            if (depth > 32 || value == null || typeof value !== 'object') return value;
+            if (Array.isArray(value)) return value.map(item => decode(item, depth + 1));
+            if (typeof value.$link === 'string') return new Link(value.$link, value.display, value.embed, value.subpath);
+            if (typeof value.$date === 'string')
+                return new Date(value.$date.length === 10 ? value.$date + 'T00:00:00' : value.$date);
+            const result = {};
+            for (const [key, item] of Object.entries(value)) result[key] = decode(item, depth + 1);
+            return result;
+        }
+        const TYPE_ORDER = ['null', 'boolean', 'number', 'string', 'date', 'duration', 'link', 'array', 'object', 'function'];
+        function typeOf(value) {
+            if (value == null) return 'null';
+            if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return typeof value;
+            if (value instanceof Date) return 'date';
+            if (value instanceof Link) return 'link';
+            if (Array.isArray(value) || isDataArray(value)) return 'array';
+            if (typeof value === 'function') return 'function';
+            return 'object';
+        }
+        function compare(a, b) {
+            const left = typeOf(a), right = typeOf(b);
+            if (left !== right) return TYPE_ORDER.indexOf(left) - TYPE_ORDER.indexOf(right);
+            switch (left) {
+                case 'boolean': case 'number': return a === b ? 0 : a < b ? -1 : a > b ? 1 : 0;
+                case 'string': return a.localeCompare(b);
+                case 'date': return Math.sign(a.getTime() - b.getTime());
+                case 'link': return linkKey(a).localeCompare(linkKey(b));
+                case 'array': {
+                    const x = Array.from(a), y = Array.from(b);
+                    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+                        const result = compare(x[i], y[i]);
+                        if (result) return result;
+                    }
+                    return x.length - y.length;
+                }
+                case 'object': return text(a).localeCompare(text(b));
+                default: return 0;
+            }
+        }
+        const equal = (a, b) => compare(a, b) === 0;
+
+        // Data arrays: Dataview's chainable, swizzling array API ------------------------------
+        const DATA_ARRAY = Symbol('data array');
+        const isDataArray = value => !!(value && typeof value === 'object' && value[DATA_ARRAY] === true);
+        function toArray(value) {
+            if (isDataArray(value)) return value.array();
+            if (Array.isArray(value)) return value;
+            if (value == null) return [];
+            if (typeof value !== 'string' && typeof value[Symbol.iterator] === 'function') return Array.from(value);
+            return [value];
+        }
+        const INDEX = /^(?:0|[1-9]\d*)$/;
+        const PASSIVE = new Set(['then', 'catch', 'finally', 'toJSON', 'constructor', 'asymmetricMatch', '$$typeof']);
+        function sortValues(values, key, direction, comparator) {
+            const keyOf = typeof key === 'function' ? key : value => value;
+            const order = String(direction ?? 'asc').toLowerCase().startsWith('desc') ? -1 : 1;
+            const compareKeys = comparator ?? compare;
+            const decorated = values.map((value, index) => [keyOf(value), value, index]);
+            decorated.sort((a, b) => order * compareKeys(a[0], b[0]) || a[2] - b[2]);
+            values.splice(0, values.length, ...decorated.map(entry => entry[1]));
+            return values;
+        }
+        function dataArray(raw) {
+            const values = Array.isArray(raw) ? raw : toArray(raw);
+            const swizzle = key => {
+                const result = [];
+                for (const value of values) {
+                    const item = value == null ? undefined : value[key];
+                    if (item == null) continue;
+                    if (Array.isArray(item) || isDataArray(item)) for (const child of item) result.push(child);
+                    else result.push(item);
+                }
+                return dataArray(result);
+            };
+            const methods = {
+                [DATA_ARRAY]: true,
+                get values() { return values; },
+                get length() { return values.length; },
+                where: predicate => dataArray(values.filter(predicate)),
+                filter: predicate => dataArray(values.filter(predicate)),
+                map: mapper => dataArray(values.map(mapper)),
+                flatMap: mapper => dataArray(values.flatMap((value, index, array) => {
+                    const result = mapper(value, index, array);
+                    return isDataArray(result) ? result.array() : result;
+                })),
+                mutate: mutator => { values.forEach(mutator); return proxy; },
+                limit: count => dataArray(values.slice(0, count)),
+                slice: (start, end) => dataArray(values.slice(start, end)),
+                concat: other => dataArray(values.concat(toArray(other))),
+                indexOf: (element, from) => {
+                    for (let index = from ?? 0; index < values.length; index++)
+                        if (equal(values[index], element)) return index;
+                    return -1;
+                },
+                find: predicate => values.find(predicate),
+                findIndex: (predicate, from) => {
+                    for (let index = from ?? 0; index < values.length; index++)
+                        if (predicate(values[index], index, values)) return index;
+                    return -1;
+                },
+                includes: element => values.some(value => equal(value, element)),
+                join: separator => values.map(value => value instanceof Link ? value.markdown() : text(value)).join(separator ?? ', '),
+                sort: (key, direction, comparator) => dataArray(sortValues(values.slice(), key, direction, comparator)),
+                sortInPlace: (key, direction, comparator) => { sortValues(values, key, direction, comparator); return proxy; },
+                groupBy: (key, comparator) => {
+                    const keyOf = typeof key === 'function' ? key : value => value;
+                    const compareKeys = comparator ?? compare;
+                    const decorated = values.map((value, index) => [keyOf(value), value, index])
+                        .sort((a, b) => compareKeys(a[0], b[0]) || a[2] - b[2]);
+                    const groups = [];
+                    for (const [groupKey, value] of decorated) {
+                        const last = groups[groups.length - 1];
+                        if (last && compareKeys(last.key, groupKey) === 0) last.rows.push(value);
+                        else groups.push({key: groupKey, rows: [value]});
+                    }
+                    return dataArray(groups.map(group => ({key: group.key, rows: dataArray(group.rows)})));
+                },
+                distinct: (key, comparator) => {
+                    const keyOf = typeof key === 'function' ? key : value => value;
+                    const compareKeys = comparator ?? compare;
+                    const simple = new Set(), others = [], result = [];
+                    for (const value of values) {
+                        const distinctKey = keyOf(value);
+                        if (!comparator && (typeof distinctKey !== 'object' || distinctKey === null)) {
+                            const token = typeof distinctKey + ':' + String(distinctKey);
+                            if (simple.has(token)) continue;
+                            simple.add(token);
+                        } else {
+                            if (others.some(seen => compareKeys(seen, distinctKey) === 0)) continue;
+                            others.push(distinctKey);
+                        }
+                        result.push(value);
+                    }
+                    return dataArray(result);
+                },
+                every: predicate => values.every(predicate),
+                some: predicate => values.some(predicate),
+                none: predicate => !values.some(predicate),
+                first: () => values[0],
+                last: () => values[values.length - 1],
+                to: key => swizzle(key),
+                into: key => {
+                    const result = [];
+                    for (const value of values) {
+                        const item = value == null ? undefined : value[key];
+                        if (item == null) continue;
+                        if (Array.isArray(item) || isDataArray(item)) for (const child of item) result.push(child);
+                        else result.push(item);
+                    }
+                    return dataArray(result.flatMap(item => Array.isArray(item) || isDataArray(item) ? Array.from(item) : [item]));
+                },
+                forEach: callback => values.forEach(callback),
+                array: () => values.slice(),
+                toJSON: () => values,
+                toString: () => values.map(value => value instanceof Link ? value.markdown() : text(value)).join(', '),
+                [Symbol.iterator]: () => values[Symbol.iterator](),
+            };
+            const proxy = new Proxy(methods, {
+                get(target, key, receiver) {
+                    if (typeof key === 'symbol' || key in target) return Reflect.get(target, key, receiver);
+                    if (INDEX.test(key)) return values[Number(key)];
+                    if (PASSIVE.has(key)) return undefined;
+                    return swizzle(key);
+                },
+                set(target, key, value) {
+                    if (typeof key === 'string' && INDEX.test(key)) { values[Number(key)] = value; return true; }
+                    return false;
+                },
+                has(target, key) {
+                    return key in target || (typeof key === 'string' && INDEX.test(key) && Number(key) < values.length);
+                }
+            });
+            return proxy;
+        }
+
+        // Pages -----------------------------------------------------------------------------
+        // The first index has names, folders and sizes only. Reading a property, tag or link
+        // marks the block to run again once the host has sent every page's metadata.
+        const CONTENT_FILE_KEYS = ['tags', 'etags', 'inlinks', 'outlinks', 'frontmatter', 'aliases', 'day',
+            'ctime', 'mtime', 'cday', 'mday', 'starred', 'tasks', 'lists'];
+        let contentWanted = false;
+        class ContentNeeded extends Error {}
+        function needContent() {
+            contentWanted = true;
+            throw new ContentNeeded('Note metadata is still loading.');
+        }
+        function fileFields(row) {
+            const path = row.file.path;
+            return {path, name: row.file.name, folder: row.file.folder, ext: path.split('.').pop(),
+                link: new Link(path), size: row.file.size};
+        }
+        function lightPage(row) {
+            const file = fileFields(row);
+            for (const key of CONTENT_FILE_KEYS) Object.defineProperty(file, key, {get: needContent, enumerable: true});
+            return new Proxy({file}, {
+                get(target, key, receiver) {
+                    if (typeof key === 'symbol' || key in target || PASSIVE.has(key)) return Reflect.get(target, key, receiver);
+                    needContent();
+                },
+                has(target, key) {
+                    if (typeof key === 'symbol' || key in target) return key in target;
+                    needContent();
+                },
+                ownKeys() { needContent(); },
+                getOwnPropertyDescriptor(target, key) {
+                    if (typeof key === 'symbol' || key in target) return Reflect.getOwnPropertyDescriptor(target, key);
+                    needContent();
+                }
+            });
+        }
+        function fullPage(row) {
+            const page = decode(row);
+            page.file = Object.assign(fileFields(row), page.file, {link: new Link(row.file.path)});
+            return page;
+        }
+        function library(index) {
+            const make = index.content ? fullPage : lightPage;
+            const pages = index.pages.map(make);
+            const byPath = new Map(pages.map((page, position) => [index.pages[position].file.path, page]));
+            const current = byPath.get(index.current.file.path) ?? make(index.current);
+            const folder = index.current.file.folder;
+            const names = new Map();
+            for (const row of index.pages) {
+                const parts = row.file.path.replace(/\.(md|markdown)$/i, '').split('/');
+                for (let start = 0; start < parts.length; start++) {
+                    const key = parts.slice(start).join('/').toLowerCase();
+                    if (!names.has(key)) names.set(key, []);
+                    names.get(key).push(row.file.path);
+                }
+            }
+            function resolve(target) {
+                if (target instanceof Link) target = target.path;
+                if (target && typeof target === 'object' && typeof target.path === 'string') target = target.path;
+                if (typeof target !== 'string') return undefined;
+                target = target.trim();
+                const wiki = /^!?\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/.exec(target);
+                if (wiki) target = wiki[1];
+                target = target.split('#')[0].trim().replace(/^\/+/, '');
+                if (!target) return index.current.file.path;
+                const candidates = [target, target + '.md', target + '.markdown'];
+                if (folder) candidates.push(...candidates.slice(0, 3).map(name => folder + '/' + name));
+                for (const candidate of candidates) if (byPath.has(candidate)) return candidate;
+                const matches = names.get(target.replace(/\.(md|markdown)$/i, '').toLowerCase()) ?? [];
+                return matches.slice().sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b))[0];
+            }
+            return {pages, byPath, current, folder, resolve, content: !!index.content, rows: index.pages,
+                page: target => byPath.get(resolve(target))};
+        }
+        function selectPages(library, source) {
+            if (source == null || source === '') return library.pages.slice();
+            if (typeof source !== 'string') throw Error('Unsupported Dataview page source.');
+            const pattern = /\s*(?:("[^"\x00-\x1f]*")|(\[\[[^\[\]]*\]\])|(#[^\s#()"\[\]]+)|(outgoing)\s*\(|\b(and|or)\b|([()\-!]))/iy;
+            const tokens = [];
+            pattern.lastIndex = 0;
+            while (pattern.lastIndex < source.length) {
+                const start = pattern.lastIndex;
+                const match = pattern.exec(source);
+                if (!match) {
+                    if (!source.slice(start).trim()) break;
+                    throw Error('Unsupported Dataview page source: use "folder", #tag or [[link]].');
+                }
+                const [, folder, link, tag, outgoing, word, symbol] = match;
+                tokens.push(folder ? {folder: folder.slice(1, -1)} : link ? {link} : tag ? {tag}
+                    : outgoing ? {outgoing: true} : word ? {word: word.toLowerCase()} : {symbol});
+            }
+            let position = 0;
+            const all = () => new Set(library.pages.map(page => page.file.path));
+            const peek = () => tokens[position];
+            function union() {
+                let result = intersection();
+                while (peek()?.word === 'or') { position++; for (const path of intersection()) result.add(path); }
+                return result;
+            }
+            function intersection() {
+                let result = negation();
+                while (peek()?.word === 'and') {
+                    position++;
+                    const other = negation();
+                    result = new Set([...result].filter(path => other.has(path)));
+                }
+                return result;
+            }
+            function negation() {
+                if (peek()?.symbol === '-' || peek()?.symbol === '!') {
+                    position++;
+                    const excluded = negation();
+                    return new Set([...all()].filter(path => !excluded.has(path)));
+                }
+                return atom();
+            }
+            function linked(token, outgoing) {
+                if (!library.content) needContent();
+                const page = library.page(token.link);
+                if (!page) return new Set();
+                const links = toArray(outgoing ? page.file.outlinks : page.file.inlinks);
+                const known = all();
+                return new Set(links.map(link => link.path).filter(path => known.has(path)));
+            }
+            function atom() {
+                const token = tokens[position++];
+                if (!token) throw Error('Unsupported Dataview page source: incomplete source.');
+                if (token.symbol === '(') {
+                    const result = union();
+                    if (tokens[position++]?.symbol !== ')') throw Error('Unsupported Dataview page source: missing ")".');
+                    return result;
+                }
+                if (token.folder !== undefined) {
+                    const folder = token.folder.trim().replace(/\/+$/, '');
+                    if (folder.startsWith('/') || folder.includes('\\') || folder.split('/').some(part => part.startsWith('.')))
+                        throw Error('Data view page sources require library folder paths.');
+                    return new Set(library.pages.map(page => page.file.path).filter(path => !folder
+                        || path.startsWith(folder + '/') || path === folder || path === folder + '.md'));
+                }
+                if (token.tag) {
+                    if (!library.content) needContent();
+                    const wanted = token.tag.toLowerCase();
+                    return new Set(library.pages.filter(page => toArray(page.file.tags)
+                        .some(tag => String(tag).toLowerCase() === wanted)).map(page => page.file.path));
+                }
+                if (token.link) return linked(token, false);
+                if (token.outgoing) {
+                    const target = tokens[position++];
+                    if (!target?.link || tokens[position++]?.symbol !== ')')
+                        throw Error('Unsupported Dataview page source: use outgoing([[link]]).');
+                    return linked(target, true);
+                }
+                throw Error('Unsupported Dataview page source: use "folder", #tag or [[link]].');
+            }
+            const selected = union();
+            if (position < tokens.length) throw Error('Unsupported Dataview page source: unexpected text.');
+            return library.pages.filter(page => selected.has(page.file.path));
+        }
+        function toDate(library, value) {
+            if (value instanceof Date) return value;
+            if (value instanceof Link) return library.page(value)?.file?.day ?? null;
+            if (typeof value !== 'string') return null;
+            const word = value.trim().toLowerCase();
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (word === 'now') return now;
+            if (word === 'today') return today;
+            if (word === 'tomorrow') return new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+            if (word === 'yesterday') return new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+            const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(value.trim());
+            if (!match) return null;
+            const date = new Date(value.trim().length === 10 ? value.trim() + 'T00:00:00' : value.trim());
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
         async function run(scripts) {
             const results = [];
             let index;
@@ -39,26 +429,31 @@ SCRIPT = r'''
                 postMessage({type: 'done', results: scripts.map(() => 'Data view error: ' + literal(error.message))});
                 return;
             }
-            for (const code of scripts) {
+            let pages = library(index);
+            const app = {vault: {getMarkdownFiles: () => index.pages.map(page => ({
+                path: page.file.path, basename: page.file.name,
+                name: page.file.path.split('/').pop(), extension: page.file.path.split('.').pop(),
+                stat: {size: page.file.size}
+            }))}};
+            async function block(source, language) {
                 let output = [], depth = 0, nodes = 0, written = 0;
-                const links = new WeakSet();
-                const app = {vault: {getMarkdownFiles: () => index.pages.map(page => ({
-                    path: page.file.path, basename: page.file.name,
-                    name: page.file.path.split('/').pop(), extension: page.file.path.split('.').pop(),
-                    stat: {size: page.file.size}
-                }))}};
-                const cell = value => value && typeof value === 'object' && links.has(value)
-                    ? render({tag: 'a', _text: value.display, children: [], dataset: {}, href: value.path})
-                    : literal(value);
+                const cell = value => {
+                    if (value instanceof Link)
+                        return render({tag: 'a', _text: value.display ?? value.fileName(), children: [], dataset: {}, href: value.path});
+                    if (Array.isArray(value) || isDataArray(value)) return Array.from(value, cell).join(', ');
+                    if (value instanceof Date) return literal(formatDate(value));
+                    return literal(value);
+                };
                 function emit(value) {
                     written += value.length;
                     if (emitted + written > 524288) throw Error('Data view output exceeds its limit.');
                     api.container.children.push(value);
                 }
+                const TAGS = ['ul', 'ol', 'li', 'a', 'p', 'span', 'div', 'strong', 'b', 'em', 'i',
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
                 // A small detached element tree: scripts never receive the browser DOM.
                 function element(tag, options = {}, parent = null) {
-                    if (!['ul', 'ol', 'li', 'a', 'p', 'span', 'div'].includes(tag))
-                        throw Error('Unsupported data view element: ' + tag);
+                    if (!TAGS.includes(tag)) throw Error('Unsupported data view element: ' + tag);
                     if (++nodes > 10000) throw Error('Data view elements exceed 10,000.');
                     const node = {tag, children: [], dataset: {},
                         _text: text(options.text), className: text(options.cls), href: text(options.href),
@@ -100,45 +495,85 @@ SCRIPT = r'''
                         const target = [...base.map(() => '..'), ...parts].map(encodeURIComponent).join('/');
                         return '[' + content + children + '](<' + target + '>)';
                     }
+                    if (/^h[1-6]$/.test(node.tag)) return '#'.repeat(Number(node.tag[1])) + ' ' + content + children + '\n\n';
+                    if (node.tag === 'strong' || node.tag === 'b') return content || children ? '**' + content + children + '**' : '';
+                    if (node.tag === 'em' || node.tag === 'i') return content || children ? '*' + content + children + '*' : '';
                     return content + children + (['p', 'div'].includes(node.tag) ? '\n\n' : '');
                 }
+                function list(values) {
+                    return Array.from(values, value => '- ' + cell(value)).join('\n') + '\n\n';
+                }
+                function table(headers, rows) {
+                    const head = Array.from(headers);
+                    if (!head.length) throw Error('A table needs at least one column.');
+                    const line = cells => '| ' + cells.map(cell).join(' | ') + ' |';
+                    return [line(head), '| ' + head.map(() => '---').join(' | ') + ' |',
+                        ...Array.from(rows, row => line(Array.from(row)))].join('\n') + '\n\n';
+                }
+                function queryItems(items, indent) {
+                    return items.map(item => {
+                        const identity = 'id' in item ? cell(decode(item.id)) : '';
+                        const value = 'value' in item ? cell(decode(item.value)) : '';
+                        return ' '.repeat(indent) + '- ' + (identity && 'value' in item ? identity + ': ' + value : identity || value)
+                            + '\n' + (Array.isArray(item.children) ? queryItems(item.children, indent + 4) : '');
+                    }).join('');
+                }
+                function queryMarkdown(result) {
+                    if (result?.type === 'list')
+                        return result.items.length ? queryItems(result.items, 0) + '\n' : literal('No results to show.') + '\n\n';
+                    if (result?.type === 'table')
+                        return result.rows.length ? table(result.headers, result.rows.map(row => row.map(value => decode(value))))
+                            : literal('No results to show.') + '\n\n';
+                    throw Error('Invalid data view query result.');
+                }
+                const query = source => {
+                    if (typeof source !== 'string') throw Error('Data view queries must be text.');
+                    return read('query', undefined, undefined, false, source);
+                };
                 const api = {
                     app,
                     fileLink: (path, embed = false, display) => {
-                        if (typeof path !== 'string' || embed) throw Error('Data views support non-embedded file links only.');
-                        const link = {path, display: display == null ? path.split('/').pop().replace(/\.(md|markdown)$/i, '') : text(display)};
-                        links.add(link);
-                        return link;
+                        if (path instanceof Link) path = path.path;
+                        if (typeof path !== 'string') throw Error('dv.fileLink expects a library path.');
+                        return new Link(path, display == null ? undefined : text(display), embed);
                     },
-                    current: () => index.current,
-                    pages: source => {
-                        let pages = index.pages;
-                        if (source != null && source !== '') {
-                            if (typeof source !== 'string' || !/^"[^"\x00-\x1f]*"$/.test(source))
-                                throw Error('Unsupported Dataview page source: use a quoted folder path.');
-                            const folder = source.slice(1, -1).replace(/\/+$/, '');
-                            if (folder.startsWith('/') || folder.includes('\\') || folder.split('/').some(part => part.startsWith('.')))
-                                throw Error('Data view page sources require library folder paths.');
-                            pages = pages.filter(page => !folder || page.file.folder === folder || page.file.folder.startsWith(folder + '/'));
-                        }
-                        return {array: () => pages.slice(), [Symbol.iterator]: () => pages[Symbol.iterator]()};
-                    },
+                    sectionLink: (path, section, embed = false, display) =>
+                        new Link(String(path), display == null ? undefined : text(display), embed, text(section)),
+                    blockLink: (path, block, embed = false, display) =>
+                        new Link(String(path), display == null ? undefined : text(display), embed, '^' + text(block)),
+                    current: () => pages.current,
+                    page: path => pages.page(path),
+                    pages: source => dataArray(selectPages(pages, source)),
+                    pagePaths: source => dataArray(selectPages(pages, source).map(page => page.file.path)),
+                    array: value => isDataArray(value) ? value : dataArray(toArray(value)),
+                    isArray: value => Array.isArray(value) || isDataArray(value),
+                    compare,
+                    equal,
+                    date: value => toDate(pages, value),
                     container: element('div'),
                     io: {load: async (path, origin) => (await read('load', path, origin)) ?? undefined},
                     paragraph: value => emit(cell(value) + '\n\n'),
                     span: value => emit(cell(value)),
+                    el: (tag, value, options = {}) => {
+                        const node = element(tag, {cls: options?.cls}, api.container);
+                        if (value instanceof Link) node.createEl('a', {text: value.display ?? value.fileName(), href: value.path});
+                        else node._text = Array.isArray(value) || isDataArray(value) || value instanceof Date ? '' : text(value);
+                        if (Array.isArray(value) || isDataArray(value) || value instanceof Date)
+                            node.children.push(cell(value));
+                        return node;
+                    },
                     header: (level, value) => {
                         if (!Number.isInteger(level) || level < 1 || level > 6) throw Error('Heading level must be 1–6.');
-                        emit('#'.repeat(level) + ' ' + literal(value) + '\n\n');
+                        emit('#'.repeat(level) + ' ' + cell(value) + '\n\n');
                     },
-                    list: values => emit(Array.from(values, value => '- ' + cell(value)).join('\n') + '\n\n'),
-                    table: (headers, rows) => {
-                        const head = Array.from(headers);
-                        if (!head.length) throw Error('A table needs at least one column.');
-                        const line = cells => '| ' + cells.map(cell).join(' | ') + ' |';
-                        emit([line(head), '| ' + head.map(() => '---').join(' | ') + ' |',
-                            ...Array.from(rows, row => line(Array.from(row)))].join('\n') + '\n\n');
+                    list: values => emit(list(values)),
+                    table: (headers, rows) => emit(table(headers, rows)),
+                    execute: async source => emit(queryMarkdown(await query(source))),
+                    query: async source => {
+                        try { return {successful: true, value: decode(await query(source))}; }
+                        catch (error) { return {successful: false, error: String(error?.message || error)}; }
                     },
+                    tryQuery: async source => decode(await query(source)),
                     view: async (path, input) => {
                         if (++depth > 16) { --depth; throw Error('Custom view nesting exceeds 16.'); }
                         try { const file = await read('view', path); await execute(file.code, dv, app, input); }
@@ -151,13 +586,29 @@ SCRIPT = r'''
                     return target[key];
                 }});
                 try {
-                    await execute(code, dv, app);
+                    if (language === 'dataview') emit(queryMarkdown(await query(source)));
+                    else await execute(source, dv, app);
                     output = output.map(value => render(value));
-                    emitted += output.reduce((total, value) => total + value.length, 0);
-                    if (emitted > 524288) throw Error('Data view output exceeds its limit.');
                 }
-                catch (error) { output = ['Data view error: ' + literal(error?.message || error) + '\n']; }
-                results.push(output.join(''));
+                catch (error) {
+                    output = ['Data view error: ' + literal(error?.message || error) + '\n'];
+                }
+                return output.join('');
+            }
+            for (const {language, source} of scripts) {
+                let result;
+                for (;;) {
+                    contentWanted = false;
+                    result = await block(source, language);
+                    if (contentWanted && !pages.content) {
+                        try { index = await read('pages'); pages = library(index); continue; }
+                        catch (error) { result = 'Data view error: ' + literal(error?.message || error) + '\n'; }
+                    }
+                    break;
+                }
+                emitted += result.length;
+                if (emitted > 524288) result = 'Data view error: Data view output exceeds its limit.\n';
+                results.push(result);
             }
             postMessage({type: 'done', results});
         }

@@ -26,6 +26,7 @@ from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource, DocumentSizeExceeded
 from ...core.documents import MARKDOWN
 from services.documents.storage import document_operation
+from .pages import Pages
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 8 * 1024 * 1024
@@ -41,6 +42,10 @@ def source_lines(text):
 
 @dataclass
 class ViewPlan:
+    """A note's source, each executable fence's line span and its block.
+
+    Every entry in `scripts` is a ``{"language", "source"}`` block.
+    """
     source: str
     spans: list
     scripts: list
@@ -54,14 +59,18 @@ class ViewPlan:
         return ''.join(lines)
 
 
+LANGUAGES = ('dataviewjs',)
+
+
 def view_plan(text):
-    """Only complete, top-level dataviewjs fences execute; examples stay literal."""
+    """Only complete, top-level Dataview fences execute; examples stay literal."""
     spans, scripts = [], []
     parts = split_frontmatter(text)
     offset = len(source_lines(parts.prefix))
     lines = source_lines(text)
     for token in MarkdownIt('commonmark').parse(parts.body):
-        if token.type != 'fence' or token.level or token.info.strip().lower() != 'dataviewjs':
+        language = token.info.strip().lower()
+        if token.type != 'fence' or token.level or language not in LANGUAGES:
             continue
         start, end = token.map
         start, end = start + offset, end + offset
@@ -70,8 +79,8 @@ def view_plan(text):
         if len(closing) < len(token.markup) or closing.strip(token.markup[0]):
             continue
         spans.append((start, end))
-        scripts.append(token.content)
-    if len(scripts) > 64 or sum(len(code.encode('utf-8')) for code in scripts) > MAX_OUTPUT:
+        scripts.append(dict(language=language, source=token.content))
+    if len(scripts) > 64 or sum(len(block['source'].encode('utf-8')) for block in scripts) > MAX_OUTPUT:
         raise ValueError('Data views exceed the 64-block / 1 MiB script limit.')
     return ViewPlan(text, spans, scripts)
 
@@ -81,6 +90,7 @@ class ViewFiles:
     def __init__(self, library, note):
         self.library, self.note = library, library.contained(note)
         self.requests = self.total = 0
+        self._pages = self._sized_index = None
 
     def page_index(self, cancelled, *, metadata=False):
         """Discover Markdown files inside this library and this render."""
@@ -130,12 +140,26 @@ class ViewFiles:
                         folders.append(path)
                     elif PurePosixPath(path).suffix.lower() in MARKDOWN:
                         pages.append(page(path, row['size'] if metadata else None))
-        value = dict(current=page(self.note), pages=sorted(pages, key=lambda row: row['file']['path']))
+        value = self.counted(dict(current=page(self.note), pages=sorted(pages, key=lambda row: row['file']['path'])))
+        if metadata:
+            self._sized_index = value
+        return value
+
+    def counted(self, value):
+        """Charge a reply to the worker against the render's 8 MiB budget."""
         size = len(json.dumps(value).encode('utf-8'))
         if self.total + size > MAX_TOTAL:
             raise ValueError('Data view reads exceed the 8 MiB limit.')
         self.total += size
         return value
+
+    def pages(self, cancelled):
+        """This render's pages, shared by every block; metadata loads on first use."""
+        if self._pages is None:
+            index = self._sized_index or self.page_index(cancelled, metadata=True)
+            self._pages = Pages(self.library, index, cancelled=cancelled)
+        self._pages.cancelled = cancelled
+        return self._pages
 
     def resolve(self, path, origin=None, *, view=False):
         if not isinstance(path, str) or not path or len(path) > 4096:
@@ -220,6 +244,8 @@ class ViewFiles:
             kind = message.get('kind')
             if kind == 'index':
                 return dict(id=identity, value=self.page_index(cancelled, metadata=bool(message.get('metadata'))))
+            if kind == 'pages':
+                return dict(id=identity, value=self.counted(self.pages(cancelled).wire_index()))
             path = self.resolve(message.get('path'), message.get('origin'), view=kind == 'view')
             if kind == 'load':
                 candidates = [path]
