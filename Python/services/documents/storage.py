@@ -181,6 +181,12 @@ def persistent_local_document(resource):
     return resource.policy.persistent and isinstance(resource.provider, LocalFiles)
 
 
+def local_folder_storage(provider):
+    """Whether a provider browses ordinary, non-private local folders (including device wrappers)."""
+    from commonUtils.runtime.resources.local import LocalFiles
+    return isinstance(provider, LocalFiles) and not provider.private
+
+
 def ordinary_local_path(provider, path):
     """The filesystem path of an entry in ordinary local storage, otherwise None."""
     from commonUtils.runtime.resources.local import LocalFiles
