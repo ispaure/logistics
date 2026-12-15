@@ -95,6 +95,56 @@ class MobileHubTests(unittest.TestCase):
                 bad.save(font_size='20')
             self.assertEqual(store.path.read_bytes(), b'not an INI\xff')
 
+    def test_an_existing_users_file_loads_and_saves_as_it_always_has(self):
+        # Bytes written by the INI layer before it moved onto commonUtils
+        # INIPreferenceFile: comments, other sections, a BOM, legacy keys.
+        written_before = (b'\xef\xbb\xbf; written by an older Logistics\n[Other]\nkeep = yes\n\n[Mobile]\n'
+                          b'; my sizes\nfont_size = 20\nepub_font_size = 14\nrestore_last_document = false\n'
+                          b'show_legacy = true\nnotes_library_migrated = true\n')
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / 'preferences.ini').write_bytes(written_before)
+            store = Preferences(root)
+            self.assertEqual(store.error, '')
+            self.assertEqual({key: store.values[key] for key in (
+                'font_size', 'markdown_font_size', 'text_font_size', 'epub_font_size', 'document_restart', 'show_legacy')},
+                dict(font_size='20', markdown_font_size='20', text_font_size='20', epub_font_size='14',
+                     document_restart='home', show_legacy='false'))
+            self.assertTrue(store.is_set('document_restart'))
+            self.assertTrue(store.is_set('markdown_font_size'), 'it still follows the size chosen before')
+            self.assertFalse(store.is_set('reading_theme'))
+            self.assertEqual(store.path.read_bytes(), written_before, 'loading never rewrites a current file')
+            store.save(reading_theme='dark')
+            self.assertEqual(store.path.read_bytes(), (
+                b'\xef\xbb\xbf; written by an older Logistics\n[Other]\nkeep = yes\n\n[Mobile]\n; my sizes\n'
+                b'font_size = 20\nepub_font_size = 14\nrestore_last_document = false\nshow_legacy = false\n'
+                b'notes_library_migrated = true\nreading_theme = dark\ndocument_card_overview = false\n'))
+            store.reset('markdown_font_size', 'document_restart')
+            self.assertEqual(store.path.read_bytes(), (
+                b'\xef\xbb\xbf; written by an older Logistics\n[Other]\nkeep = yes\n\n[Mobile]\n; my sizes\n'
+                b'epub_font_size = 14\nshow_legacy = false\nnotes_library_migrated = true\nreading_theme = dark\n'
+                b'document_card_overview = false\ntext_font_size = 20\n'),
+                'the text size the person had keeps following their old shared size')
+            self.assertEqual((store.values['markdown_font_size'], store.values['document_restart']), ('16', 'resume'))
+            reread = Preferences(root)
+            self.assertEqual(reread.values, store.values)
+            self.assertEqual(reread.explicit, store.explicit)
+
+    def test_a_stored_default_stays_chosen_and_observers_hear_each_change(self):
+        with TemporaryDirectory() as directory:
+            store = Preferences(Path(directory).resolve())
+            heard = []
+            store.observe(heard.append)
+            self.assertEqual(store.default('markdown_font_size'), '16')
+            store.save(markdown_font_size='16')
+            self.assertTrue(store.is_set('markdown_font_size'), 'a size chosen to equal the default is still chosen')
+            self.assertIn('markdown_font_size', heard[-1])
+            store.reset('markdown_font_size')
+            self.assertFalse(store.is_set('markdown_font_size'))
+            self.assertIn('markdown_font_size', heard[-1])
+            self.assertIn('[Mobile]', store.path.read_text())
+            self.assertNotIn('markdown_font_size', store.path.read_text())
+
     def test_mobile_markdown_preview_is_offline_and_escapes_active_content(self):
         html = markdown_preview('# Title\n- **bold**\n```\n<script>alert(1)</script>\n```\n'
                                 '<img src="https://example.invalid/x">\n[link](https://example.invalid)')

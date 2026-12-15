@@ -29,10 +29,16 @@ A feature with its own options keeps them in `features/<id>/preferences.py`.
 ## Mobile preference ownership
 
 `mobile/app/preference_schema.py` owns defaults and validation. `mobile/app/preferences.py`
-owns private `preferences.ini`, `[Mobile]`, bounded reads, migrations and atomic
-publication. Keep `mobile.app.preferences.DEFAULTS` and `Preferences.validate()`
-compatible. Invalid or oversized input blocks saving until repaired. Widgets
-use the API. Run `python3 dev.py test mobile test_mobile_preferences.py`.
+owns private `preferences.ini`, `[Mobile]`: it reads and writes through commonUtils
+`INIPreferenceFile` (bounded reads, symbolic-link refusal, the changed-on-disk
+check, atomic publication) and layers the mobile rules on top: legacy restart
+and shared-size keys, retired keys kept in the file, the Notes Library and
+session-only connection migrations, and validation of all values together.
+`is_set`, `reset`, `default` and `observe` serve the Settings reset control.
+Keep `mobile.app.preferences.DEFAULTS` and `Preferences.validate()` compatible,
+and keep existing files byte-for-byte as they are written today
+(`test_mobile_hub.py` holds an older user's file). Invalid or oversized input
+blocks saving until repaired. Widgets use the API.
 
 ## Central software/personal configuration
 
