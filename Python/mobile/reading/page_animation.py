@@ -104,7 +104,7 @@ def begin_page_slide(content, direction, preferences):
                     (float(window.bounds.size.width), float(window.bounds.size.height))), afterScreenUpdates=True)
         image = renderer.imageWithActions(Block(draw, None, objc_id))
         snapshot = ObjCClass('UIImageView').alloc().initWithImage(image)
-        snapshot.opaque = False
+        snapshot.setOpaque_(False)  # Rubicon ignores `.opaque =`; read back on the simulator.
         snapshot.userInteractionEnabled = False
         snapshot.accessibilityElementsHidden = True
         impl._ios_page_slide = SimpleNamespace(snapshot=snapshot, root=root,
