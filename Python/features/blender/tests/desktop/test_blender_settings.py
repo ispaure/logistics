@@ -99,11 +99,11 @@ class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
         editor.fields[identity].setText(original)
         self.assertTrue(editor.save())
         self.assertEqual(editor.store.overrides(), {identity: original})
-        self.assertEqual(editor.indicators[identity].text(), 'Override')
+        self.assertFalse(editor.resets[identity].isHidden(), 'A stored choice offers its reset')
         editor._reset(identity)
         self.assertTrue(editor.save())
         self.assertEqual(editor.store.overrides(), {})
-        self.assertEqual(editor.indicators[identity].text(), 'Inherited')
+        self.assertTrue(editor.resets[identity].isHidden(), 'A default has nothing to reset')
 
     def test_both_settings_scopes_have_custom_panels_without_duplicate_raw_ini(self):
         from feature_registry.contributions import RegisteredContribution
