@@ -65,8 +65,10 @@ def paint_webview_background(view):
     # Private and inline-video views subclass the platform's backend in our modules.
     backend = view.factory.WebView.__module__ if impl is not None else ''
     if backend.startswith('toga_iOS.'):
-        # A dynamic colour, so it follows light and dark by itself.
-        impl.native.opaque = False
+        # A dynamic colour, so it follows light and dark by itself. Call the
+        # setter: Rubicon maps ``opaque`` (getter ``isOpaque``) to no setter on
+        # WKWebView, so assigning the attribute left the view opaque and white.
+        impl.native.setOpaque_(False)
         impl.native.backgroundColor = apple_color('window')
         impl.native.scrollView.backgroundColor = apple_color('window')
     elif backend.startswith('toga_android.'):

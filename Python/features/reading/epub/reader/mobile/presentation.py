@@ -508,6 +508,10 @@ def chapter_view(content, view=None, *, offset=0, on_event=None, on_link=None, m
     native = getattr(impl, 'native', None)
     from toga.platform import get_factory
     backend = get_factory().WebView.__module__ if native is not None else ''
+    if backend.startswith(('toga_iOS.', 'toga_android.')):
+        # The window colour, not white, until the chapter draws.
+        from services.mobile_host import host_object
+        host_object('paint_webview_background')(view)
     if backend.startswith('toga_iOS.'):
         # The reader host owns safe/title/footer clearances, including compact
         # vertical bars. WebKit must not reserve that space a second time.

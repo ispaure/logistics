@@ -43,6 +43,8 @@ class ManagedDocumentWorkflows:
         if owner.preview is None:
             owner.preview = toga.WebView(on_navigation_starting=lambda widget, url, **kw: False,
                                          style=Pack(flex=1))
+            from ..ui.appearance.surfaces import paint_webview_background
+            paint_webview_background(owner.preview)
             owner.preview_digest = None
         from ..reading.font_scaling import bind
         bind(self, owner.preview, lambda: owner.session.kind, web=True)
