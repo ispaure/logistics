@@ -15,7 +15,7 @@ def create_page(parent=None):
 
 
 def create_settings(parent=None):
-    from .desktop.application_settings import GitPreferencesPanel
+    from .desktop.settings_page import GitPreferencesPanel
     return GitPreferencesPanel(parent)
 
 

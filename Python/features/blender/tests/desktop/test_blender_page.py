@@ -128,7 +128,7 @@ class BlenderPageTests(QtTestCase):
         self.assertEqual(len(page.launch_cards), 3)
 
     def test_settings_contains_versions_and_presets_with_default_optional_bluehole(self):
-        from features.blender.desktop.settings import BlenderSettings
+        from features.blender.desktop.settings_page import BlenderSettings
         self.manager.create_preset(self.builds[0], 'Art')
         with patch('features.blender.addons.bluehole.DEFAULT', {'enabled': True, 'branch': 'main'}):
             panel = BlenderSettings(manager=self.manager)
@@ -219,7 +219,7 @@ class BlenderPageTests(QtTestCase):
 
     def test_shared_library_groups_versions_and_preset_import_is_private(self):
         import zipfile
-        from features.blender.desktop.settings import BlenderSettings
+        from features.blender.desktop.settings_page import BlenderSettings
         self.manager.create_preset(self.builds[0], 'Art')
         self.manager.create_preset(self.builds[0], 'Other')
         panel = BlenderSettings(manager=self.manager)

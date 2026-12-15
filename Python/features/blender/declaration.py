@@ -15,7 +15,7 @@ def create_page(parent=None):
 
 
 def create_settings(parent, scope):
-    from .desktop.settings import BlenderSettings
+    from .desktop.settings_page import BlenderSettings
     return BlenderSettings(parent, scope=scope)
 
 

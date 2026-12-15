@@ -1,4 +1,4 @@
-"""Personal push filter editor; exclusions never authorize local deletion."""
+"""rclone's settings page: personal push exclusions (which never authorize local deletion) and the software downloads note."""
 
 # AUTHORSHIP INFORMATION
 
@@ -11,6 +11,13 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from features.rclone.transfers.push_policy import load_excludes, save_excludes, DEFAULT_EXCLUDES
+
+
+def software_downloads_note(parent):
+    """The note above the software downloads INI file."""
+    note = qt.QLabel('When changing a version, update its URLs and SHA-256 hashes together.', parent)
+    note.setWordWrap(True)
+    return note
 
 
 class PushSettings(qt.QWidget):

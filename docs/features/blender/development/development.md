@@ -21,7 +21,7 @@ python3 dev.py test desktop --exact-file Python/features/blender/tests/desktop/t
 
 | Change | Owner under `Python/features/blender/` |
 | --- | --- |
-| Release config and migration | `config/config-<version>.ini` (packaged release defaults; personal overrides keep `configuration/features/blender/config-<version>.ini`), `installation/releases.py`, `desktop/settings.py` (Settings panel) |
+| Release config and migration | `config/config-<version>.ini` (packaged release defaults; personal overrides keep `configuration/features/blender/config-<version>.ini`), `installation/releases.py`, `desktop/settings_page.py` (Settings panel) |
 | Install and isolated launch | `installation/install.py`, `presets/manager.py` |
 | Library and preset apply | `addons/library.py`, `addons/scanning.py`, `addons/metadata.py` |
 | Special package | [Blue Hole consumer maintenance](blue-hole-maintenance.md) |

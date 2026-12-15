@@ -29,10 +29,8 @@ PDF = 'features.reading.pdf.reader.file_type:PDFFile'
 # Settings
 
 def create_settings(parent=None):
-    from commonUtils.ui import pyside as qt
-    label = qt.QLabel('Applies to every book. The Reading font is shared with Markdown in Appearance & shared controls.', parent)
-    label.setWordWrap(True)
-    return label
+    from .desktop.settings_page import reader_defaults_note
+    return reader_defaults_note(parent)
 
 
 # File browser

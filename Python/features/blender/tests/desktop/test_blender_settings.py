@@ -28,7 +28,7 @@ from features.blender.installation.releases import (
 )
 from features.blender.addons.library import AddonLibrary
 from features.blender.presets.manager import BlenderManager
-from features.blender.desktop.settings import BlenderReleaseSettings
+from features.blender.desktop.settings_page import BlenderReleaseSettings
 from feature_registry.settings import migration_ledger
 
 
@@ -55,7 +55,7 @@ class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
         self.app = qt.QApplication.instance() or qt.QApplication([])
         temporary = self.temporary_directory()
         self.configure_stores(temporary.name)
-        self.enterContext(patch('features.blender.desktop.settings.settings_store', side_effect=self.store))
+        self.enterContext(patch('features.blender.desktop.settings_page.settings_store', side_effect=self.store))
         self.manager = BlenderManager(self.root / 'managed')
         for target, options in (
                 ('features.blender.desktop.page.get_manager', {'return_value': self.manager}),
@@ -116,7 +116,7 @@ class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
             panel = FeatureSettingsPanel(state, scope='personal')
             personal = panel.custom['blender_release_overrides']
             default = panel.custom['blender_release_defaults']
-            from features.blender.desktop.settings import BlenderSettings
+            from features.blender.desktop.settings_page import BlenderSettings
             self.assertIsInstance(personal, BlenderSettings)
             self.assertIsInstance(personal.versions, BlenderReleaseSettings)
             self.assertEqual(personal.scope, 'personal')

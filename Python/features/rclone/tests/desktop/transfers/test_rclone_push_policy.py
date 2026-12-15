@@ -214,7 +214,7 @@ class PushPolicyUITests(QtTestCase):
                 transfer.assert_not_called()
 
     def test_settings_widget_saves_filters_without_changing_cleanup_names(self):
-        from features.rclone.transfers.desktop.push_settings import PushSettings
+        from features.rclone.desktop.settings_page import PushSettings
         with self.temporary_directory() as directory, patch.object(push_policy, 'settings_path', return_value=Path(directory) / 'rules.json'):
             widget = PushSettings()
             widget.patterns.setPlainText('*.pdf\ncustom.tmp')

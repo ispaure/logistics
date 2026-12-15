@@ -24,7 +24,7 @@ python3 dev.py test desktop --exact-file Python/features/git/tests/desktop/test_
 | History, paging, graph | `history/desktop/controller.py`, `history/graph.py` |
 | Forms, capture, dispatch, execution | `repository/desktop/commands/forms.py`, `repository/desktop/commands/requests.py`, `desktop/jobs.py`, `repository/operations.py`, `repository/runner.py` |
 | Conflict review and working-file editing | `repository/desktop/commands/working_copy.py` |
-| Repository and application settings | `repository/desktop/settings.py` (repository dialog), `desktop/application_settings.py` (Settings panel), `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/git/config.ini`), `config/settings.py` (fields, defaults and validation), `config/options.py` (validated options and Git defaults), `config/preferences.py` (saved preferences), `repository/accounts.py` |
+| Repository and application settings | `repository/desktop/settings.py` (repository dialog), `desktop/settings_page.py` (Settings panel), `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/git/config.ini`), `config/settings.py` (fields, defaults and validation), `config/options.py` (validated options and Git defaults), `config/preferences.py` (saved preferences), `repository/accounts.py` |
 
 Capture repository and expected branch before modal input and recheck at dispatch and execution. One worker serializes jobs per pane. Refresh after failed writes and wait for worker retirement on close. Preserve draft vetoes.
 

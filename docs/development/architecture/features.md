@@ -162,6 +162,27 @@ Legacy browser installers still work, with one binding style per feature.
 Keep feature defaults in its own `config/config.ini`. Shared app settings belong with the
 host. A consumer uses its dependency's published behavior.
 
+## Settings pages
+
+Each feature has one page under Settings → Features on each platform: its
+switch, its settings while it is on, then its sub-features' switches. Its
+settings are found in one place per platform:
+
+| Platform | Where | Built by |
+| --- | --- | --- |
+| Desktop | `features/<id>/desktop/settings_page.py` (a sub-feature's: `subfeatures/<name>/desktop/settings_page.py`) | `create_settings` (or `create_<name>_settings`) in `declaration.py` imports it lazily for a `SettingsContribution`; the declaration builds no widgets itself |
+| Mobile | `mobile/settings/feature_pages/<id>.py` with `settings_controls(app, box)`, listed in `SETTINGS_MODULES` | `mobile/settings/feature_pages/pages.py:feature_page` |
+
+A section that is only an INI file declares `config_files` and needs no module:
+the host builds its editor. Mobile pages stay in the host because they use its
+settings form kit (`mobile/settings/forms.py`), and Reading's page its reader
+sections; mobile features must not import the mobile application. A mobile
+page may mount a section the feature owns when that section needs nothing from
+the host (Image Tools' `mobile/burst_camera.py:settings_controls`, LM Chat's
+`mobile/chat_settings.py:ChatSettingsPanel`). A sub-feature's settings belong
+on its feature's page, after the feature's own. `test_settings_pages.py`
+checks these rules and the [screen index](screens.md) lists every page.
+
 ## Remote folder source context
 
 `desktop/pages/workspaces/source_categories.py` projects Local, Cloud and Home Server.

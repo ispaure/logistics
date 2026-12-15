@@ -63,7 +63,9 @@ Declared as `PageContribution` in each feature's `declaration.py`, built by its
 Features, then Connections, About and Reset (red, last) without headings. Each
 feature gets a row with its checkbox under **Features**, built by
 `desktop/settings/feature_settings.py:FeatureSettingsPanel`: its **Enabled**
-switch first, then its `SettingsContribution` entries.
+switch first, then its `SettingsContribution` entries. A feature's own settings
+widgets are in its `desktop/settings_page.py`
+([Settings pages](features.md#settings-pages)).
 
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
@@ -80,9 +82,10 @@ switch first, then its `SettingsContribution` entries.
 | About | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings |
 | Reset | `desktop/settings/reset.py:ResetPanel` | desktop-shell | Settings, last |
 | Cache & history | `desktop/settings/saved_data.py:SavedDataPanel`, `desktop/settings/reader_history.py:ReaderHistoryPanel` | desktop-shell | Settings → Reset |
-| Git preferences | `features/git/desktop/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
-| Blender configuration | `features/blender/desktop/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
-| Push exclusions | `features/rclone/transfers/desktop/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
+| Git preferences | `features/git/desktop/settings_page.py:GitPreferencesPanel` | git | Settings → Features → Git |
+| Blender configuration | `features/blender/desktop/settings_page.py:BlenderSettings` | blender | Settings → Features → Blender |
+| Push exclusions, Software downloads | `features/rclone/desktop/settings_page.py:PushSettings`, `features/rclone/desktop/settings_page.py:software_downloads_note` | rclone | Settings → Features → rclone |
+| Reader defaults | `features/reading/desktop/settings_page.py:reader_defaults_note` | reading | Settings → Features → Reading |
 
 ### Document windows
 
@@ -184,7 +187,8 @@ Settings → Features opens one page per feature from
 `mobile/settings/feature_pages/pages.py:feature_page`: the feature's switch,
 then its settings while it is on, then a **Sub-features** section with one
 switch per sub-feature (`pages.py:_add_sub_feature`). A feature with settings has a module named
-after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`).
+after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`;
+[Settings pages](features.md#settings-pages)).
 
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |

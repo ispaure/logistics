@@ -197,15 +197,13 @@ def _open_push_workflow(data=None, parent=None):
 
 
 def create_push_settings(parent=None):
-    from features.rclone.transfers.desktop.push_settings import PushSettings
+    from .desktop.settings_page import PushSettings
     return PushSettings(parent)
 
 
 def create_software_settings(parent):
-    from commonUtils.ui import pyside as qt
-    note = qt.QLabel('When changing a version, update its URLs and SHA-256 hashes together.', parent)
-    note.setWordWrap(True)
-    return note
+    from .desktop.settings_page import software_downloads_note
+    return software_downloads_note(parent)
 
 
 def initialize() -> None:
