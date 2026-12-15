@@ -132,7 +132,8 @@ def reset_personal_configuration():
         try:
             rename_exclusive(replacement, root)
             published = True
-            ledger.complete(*LEGACY_SETTINGS_MIGRATIONS)
+            from .migrations import migration_ids
+            ledger.complete(*LEGACY_SETTINGS_MIGRATIONS, *migration_ids())
             yield root
             validate_published_root()
         except BaseException:

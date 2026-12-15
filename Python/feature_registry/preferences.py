@@ -61,6 +61,8 @@ class PreferenceState:
                 legacy_disabled = None
                 self._migrate_feature_overrides(store)
                 self._migrate_notes_library(store)
+                from .migrations import migrate_feature_ids
+                migrate_feature_ids(store)
             except (OSError, UnicodeError, Error, ValueError) as error:
                 log(Severity.ERROR, 'Feature settings', f'Could not migrate preferences; original files preserved: {error}')
             disabled = self._effective_disabled_features(store, fallback=legacy_disabled)
@@ -68,6 +70,7 @@ class PreferenceState:
             disabled = load_disabled(path)
             if path.exists():
                 disabled = migrate_notes_library(path, disabled)
+                disabled = migrate_renamed_features(path, disabled)
         self.disabled.clear()
         self.disabled.update(disabled)
         self.path = path
@@ -209,6 +212,29 @@ def save_disabled(path, disabled):
     stream = StringIO()
     parser.write(stream)
     atomic_write_bytes(path, stream.getvalue().encode('utf-8'))
+
+
+def migrate_renamed_features(path, disabled, renamed=None):
+    """Apply feature id renames once each in legacy unlayered settings."""
+    from .migrations import RENAMED_FEATURES, rename_disabled
+    pending = [(migration, renames) for migration, renames in (RENAMED_FEATURES if renamed is None else renamed)]
+    parser = _read(path, saving=True)
+    pending = [(migration, renames) for migration, renames in pending
+               if parser.get('Migrations', migration, fallback='false').lower() != 'true']
+    if not pending:
+        return disabled
+    for _, renames in pending:
+        disabled = rename_disabled(disabled, renames)
+    for section in ('Migrations', 'Features'):
+        if not parser.has_section(section):
+            parser.add_section(section)
+    for migration, _ in pending:
+        parser.set('Migrations', migration, 'true')
+    parser.set('Features', 'disabled', '\n'.join(sorted(disabled)))
+    stream = StringIO()
+    parser.write(stream)
+    atomic_write_bytes(path, stream.getvalue().encode('utf-8'))
+    return disabled
 
 
 def migrate_notes_library(path, disabled):

@@ -96,6 +96,12 @@ standard layout as a feature's.
   feature's owner. On mobile it ships through its own `mobile_sources.json`;
   an underscored sub-feature is not staged.
 
+To turn a feature into a sub-feature, or to bundle features, add the id change
+to `RENAMED_FEATURES` in `feature_registry/migrations.py` under a new
+migration id. On the next start each person's stored choice moves to the new
+id (personal `FeatureOverrides`) and the application default list names the new
+id; each migration runs once, so a bundle may keep the old feature's id.
+
 ## Feature tests
 
 A feature's tests sit beside its code. `tests/desktop/` runs with the desktop
