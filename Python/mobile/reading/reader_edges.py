@@ -104,7 +104,9 @@ def clear_material_tint(blur):
     rebuild the overlays (appearance changes), so every layout clears them
     again; if its structure differs, the material keeps its usual look.
     """
-    for subview in list(blur.subviews):
+    from ..privacy.screen_privacy import native_value
+    # Rubicon can return ``subviews`` as a bound method on a UIVisualEffectView.
+    for subview in list(native_value(blur, 'subviews')):
         try:
             name = str(subview.objc_class.name)
         except AttributeError:

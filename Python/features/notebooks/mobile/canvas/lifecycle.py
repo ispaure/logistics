@@ -1,6 +1,7 @@
 """Mount, refresh and retire the notebook panel's canvas WebView with its native pen and Pencil attachments."""
 
 import asyncio
+import logging
 from pathlib import Path
 
 from commonUtils.ui.native.inline_html import set_inline_html
@@ -140,7 +141,13 @@ class CanvasLifecycleMixin:
     def refresh_native_canvas_layout(self):
         # Canvas mounting can follow the native container's last layout pass.
         if getattr(self.view, '_notebook_canvas', None) is not None:
-            self.app.presentation.refresh_notebook_layout(self.view)
+            try:
+                self.app.presentation.refresh_notebook_layout(self.view)
+            except Exception:
+                # Host edge and rail placement only adjusts the canvas. A failure
+                # there must not stop the page from loading: mounting used to end
+                # before the editor HTML was set, leaving a blank page.
+                logging.getLogger(__name__).exception('Notebook canvas layout refresh failed')
 
     def refresh_fold(self):
         if self.web is None or not getattr(self, '_canvas_ready', False):

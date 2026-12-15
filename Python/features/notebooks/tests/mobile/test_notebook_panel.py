@@ -100,6 +100,24 @@ class NotebookPanelTests(unittest.TestCase):
         self.assertNotEqual(panel.editor.notebook.name, 'Stale')
         self.assertFalse(panel.document.dirty)
 
+    def test_failed_native_layout_refresh_still_loads_the_editor_page(self):
+        # On the iPhone Duo's side rail the host layout raised while the canvas
+        # mounted, and the WebView stayed blank because its page was never set.
+        from dataclasses import replace
+        from unittest.mock import Mock, patch
+        app = self.app
+        app.loop.run_until_complete(open_notebook(app))
+        panel = app.notebook_panel
+        panel.view._notebook_canvas = object()  # The iOS canvas the host lays out.
+        failing = replace(app.presentation, refresh_notebook_layout=Mock(side_effect=TypeError('rail')))
+        with patch.object(app, '_presentation', failing), \
+                patch('features.notebooks.mobile.canvas.lifecycle.set_inline_html') as load, \
+                self.assertLogs('features.notebooks.mobile.canvas.lifecycle', 'ERROR'):
+            panel.mount_canvas()
+        load.assert_called_once()
+        self.assertIs(load.call_args.args[0], panel.web)
+        self.assertIn('notebook-mobile', load.call_args.args[2])
+
     def test_close_acknowledges_before_cancelled_dirty_guard(self):
         from unittest.mock import AsyncMock, patch
         app = self.app

@@ -115,5 +115,13 @@ class MaterialTintTests(unittest.TestCase):
         reader_edges.clear_material_tint(blur)
         self.assertEqual(tint.alpha, 0)
 
+    def test_subviews_read_as_a_bound_method_still_clear_the_tint(self):
+        # On a UIVisualEffectView Rubicon returned ``subviews`` as a method; iterating
+        # it raised and stopped the notebook layout before its page was loaded.
+        tint = NS(objc_class=NS(name='_UIVisualEffectSubview'), alpha=1.0)
+        blur = NS(subviews=lambda: [tint])
+        reader_edges.clear_material_tint(blur)
+        self.assertEqual(tint.alpha, 0)
+
 if __name__ == '__main__':
     unittest.main()
