@@ -54,6 +54,37 @@ class MobilePreferencesTests(unittest.TestCase):
         preferences.save(disabled_features='["text_editor"]')
         self.assertEqual(Preferences(self.root).values['disabled_features'], '["text_editor"]')
 
+    def test_only_chosen_values_are_stored_and_reset_removes_them(self):
+        preferences = Preferences(self.root)
+        preferences.save(text_font_size=DEFAULTS['text_font_size'])
+        text = self.path.read_text()
+        self.assertIn('text_font_size', text)
+        for key in ('markdown_font_size', 'epub_font_size', 'document_restart'):
+            self.assertNotIn(key, text, 'saving one value stores no other setting')
+            self.assertFalse(preferences.is_set(key))
+        self.assertTrue(preferences.is_set('text_font_size'), 'a chosen default is still a choice')
+        self.assertTrue(Preferences(self.root).is_set('text_font_size'))
+        preferences.reset('text_font_size')
+        self.assertNotIn('text_font_size', self.path.read_text())
+        self.assertFalse(Preferences(self.root).is_set('text_font_size'))
+        with self.assertRaises(ValueError):
+            preferences.reset('future_setting')
+
+    def test_reset_clears_retired_sources_and_keeps_sibling_sizes(self):
+        self.path.write_text('[Mobile]\nnotes_library_migrated = true\nfont_size = 20\n'
+                             'restore_last_document = false\n')
+        preferences = Preferences(self.root)
+        self.assertEqual(preferences.values['document_restart'], 'home')
+        self.assertTrue(preferences.is_set('document_restart'))
+        self.assertTrue(preferences.is_set('epub_font_size'))
+        preferences.reset('document_restart', 'text_font_size')
+        restored = Preferences(self.root)
+        self.assertEqual(restored.values['document_restart'], DEFAULTS['document_restart'])
+        self.assertFalse(restored.is_set('document_restart'))
+        self.assertEqual([restored.values[key] for key in ('markdown_font_size', 'text_font_size', 'epub_font_size')],
+                         ['20', DEFAULTS['text_font_size'], '20'])
+        self.assertNotIn('font_size =', self.path.read_text().replace('_font_size =', ''))
+
     def test_session_associations_are_removed_on_load_and_never_saved(self):
         retained = dict(zip='Public.zip', remotes=['synthetic'], session_only=False)
         session = dict(zip='Private.zip', remotes=['ephemeral'], session_only=True)

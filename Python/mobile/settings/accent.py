@@ -19,6 +19,8 @@ from commonUtils.ui.native.appearance import accessible_name
 from ..ui.appearance.surfaces import surface
 from ..ui.appearance.theme import refresh_appearance
 from ..ui.palette import DEFAULT_ACCENT, accent_colors, set_accent
+
+ACCENT_KEYS = ('accent_hue', 'accent_saturation')
 from ..reading.reader_progress import style_slider
 
 
@@ -46,8 +48,10 @@ class AccentControls(toga.Box):
             slider.on_press = self.begin_drag
             slider.on_change = self.changed
             slider.on_release = self.save
-        self.add(surface(toga.Button('Reset to Default Accent Color', on_press=self.reset, style=Pack(height=BUTTON_HEIGHT)),
-                         foreground='accent'))
+        self.reset_button = surface(toga.Button('Reset to Default Accent Color', on_press=self.reset,
+                                                style=Pack(height=BUTTON_HEIGHT)), foreground='accent')
+        self.add(self.reset_button)
+        self.show_reset()
         self.preview_color()
 
     def update_labels(self):
@@ -113,6 +117,7 @@ class AccentControls(toga.Box):
         set_accent(self.hue.value, self.saturation.value)
         refresh_appearance(self._settings_app)
         self.preview_color()
+        self.show_reset()
         self._settings_app.settings_status.text = ''
 
     def set_values(self, hue, saturation):
@@ -124,6 +129,23 @@ class AccentControls(toga.Box):
             self.hue.on_change = self.saturation.on_change = self.changed
         self.preview_color()
 
+    def show_reset(self):
+        # A full-width row leaves no gap while there is nothing to reset.
+        preferences = self._settings_app.preferences
+        stored = any(preferences.is_set(key) for key in ACCENT_KEYS)
+        self.reset_button.enabled = stored
+        self.reset_button.style.display = 'pack' if stored else 'none'
+
     def reset(self, widget=None, **kwargs):
+        app = self._settings_app
+        try:
+            app.preferences.reset(*ACCENT_KEYS)
+        except (OSError, ValueError) as error:
+            app.settings_status.text = str(error)
+            return
         self.set_values(*DEFAULT_ACCENT)
-        self.save()
+        set_accent(self.hue.value, self.saturation.value)
+        refresh_appearance(app)
+        self.preview_color()
+        self.show_reset()
+        app.settings_status.text = ''

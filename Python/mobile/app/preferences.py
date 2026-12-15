@@ -13,10 +13,18 @@ from configparser import Error
 import json
 from pathlib import Path
 
+from commonUtils.configuration.layered import remove_fields
 from commonUtils.formats.iniType import INIFile
 from commonUtils.persistence import atomic_write_bytes
 from ..reading.magnifier import normalize_saved_zoom
 from .preference_schema import DEFAULTS, validate as validate_preferences
+
+FONT_KEYS = frozenset({'markdown_font_size', 'text_font_size', 'epub_font_size'})
+# Older files chose the restart behaviour and the shared size with these keys.
+LEGACY_RESTART = ('clear_unmodified_documents_on_restart', 'restore_last_document')
+LEGACY_SOURCES = (*LEGACY_RESTART, 'font_size')
+# Written for compatibility but never read back.
+RETIRED = frozenset({'show_legacy', 'document_card_overview'})
 
 
 class Preferences:
@@ -34,6 +42,7 @@ class Preferences:
         self.original = None
         self.text = ''
         self.values = dict(DEFAULTS)
+        self.explicit = set()
         try:
             if self.path.is_symlink():
                 raise ValueError('Preferences cannot be a symbolic link.')
@@ -45,15 +54,17 @@ class Preferences:
                 self.text = self.original.decode('utf-8-sig')
                 parser = INIFile.parse(self.text)
                 for key in DEFAULTS:
-                    if key not in {'show_legacy', 'document_card_overview'} and parser.has_option('Mobile', key):
+                    if key not in RETIRED and parser.has_option('Mobile', key):
                         self.values[key] = parser['Mobile'][key]
+                        self.explicit.add(key)
+                self.explicit.update(key for key in LEGACY_SOURCES if parser.has_option('Mobile', key))
                 if not parser.has_option('Mobile', 'document_restart'):
                     if parser.get('Mobile', 'clear_unmodified_documents_on_restart', fallback='true') == 'false':
                         self.values['document_restart'] = 'keep_open'
                     elif parser.get('Mobile', 'restore_last_document', fallback='true') == 'false':
                         self.values['document_restart'] = 'home'
                 # Seed each new category from the old shared size only when absent.
-                for key in ('markdown_font_size', 'text_font_size', 'epub_font_size'):
+                for key in FONT_KEYS:
                     if not parser.has_option('Mobile', key):
                         self.values[key] = self.values['font_size']
                 self.values['magnifier_zoom'] = normalize_saved_zoom(self.values['magnifier_zoom'])
@@ -72,7 +83,35 @@ class Preferences:
         except (OSError, ValueError, UnicodeError, Error) as error:
             self.error = 'Preferences were preserved; using defaults. ' + str(error)
             self.values = dict(DEFAULTS)
+            self.explicit = set()
         return self.values
+
+    def is_set(self, key):
+        """Whether the person chose this value, even one equal to its default."""
+        if key == 'document_restart':
+            return bool(self.explicit & {key, *LEGACY_RESTART})
+        if key in FONT_KEYS:
+            return key in self.explicit or self.values[key] != DEFAULTS[key]
+        return key in self.explicit
+
+    def reset(self, *keys):
+        """Remove stored choices so their defaults apply again."""
+        if self.error:
+            raise ValueError('Repair or move the preserved preferences file before saving settings.')
+        remove = set(keys)
+        if not remove <= set(DEFAULTS) or remove & RETIRED:
+            raise ValueError('Choose stored mobile settings to reset.')
+        keep = {}
+        if 'document_restart' in remove:
+            remove.update(LEGACY_RESTART)
+        if remove & FONT_KEYS:
+            # The other sizes still follow the retired shared size; keep them.
+            keep = {key: self.values[key] for key in FONT_KEYS - remove
+                    if key not in self.explicit and self.values[key] != DEFAULTS[key]}
+            remove.add('font_size')
+        remove &= self.explicit
+        if remove or keep:
+            self._write(keep, remove)
 
     @staticmethod
     def validate(values):
@@ -82,18 +121,22 @@ class Preferences:
         if self.error:
             raise ValueError('Repair or move the preserved preferences file before saving settings.')
         # Retain retired keys for INI compatibility, but keep cards and the saved legacy toggle off.
+        # Only the values passed here become stored choices; the rest keep following their defaults.
         changes = dict(changes, show_legacy='false', document_card_overview='false', notes_library_migrated='true')
-        changes.setdefault('document_restart', self.values['document_restart'])
-        for key in ('markdown_font_size', 'text_font_size', 'epub_font_size'):
-            changes.setdefault(key, self.values[key])
+        self._write(changes, set(), window=_window)
+
+    def _write(self, changes, remove, *, window=None):
         values = dict(self.values, **changes)
+        for key in remove & set(DEFAULTS):
+            values[key] = DEFAULTS[key]
         self.validate(values)
         # Session-only associations must never reach disk, including through autosave.
         packages = json.loads(values['remote_packages'])
         retained = [item for item in packages if not item['session_only']]
         if retained != packages:
             values['remote_packages'] = changes['remote_packages'] = json.dumps(retained)
-        text = INIFile.updated_text(self.text, {('Mobile', key): value for key, value in changes.items()})
+        text = remove_fields(self.text, {('Mobile', key) for key in remove}) if remove else self.text
+        text = INIFile.updated_text(text, {('Mobile', key): value for key, value in changes.items()})
         def check():
             if self.path.is_symlink():
                 raise ValueError('Preferences cannot be a symbolic link.')
@@ -110,9 +153,10 @@ class Preferences:
         atomic_write_bytes(self.path, data, validate=check)
         previous = self.values
         self.original, self.text, self.values = data, text, values
+        self.explicit = (self.explicit - remove) | (set(changes) - RETIRED)
         modified = {key for key, value in values.items() if value != previous[key]}
         if modified and self.changed is not None:
-            self.changed(_window, modified)
+            self.changed(window, modified)
 
 
 class WindowPreferences:
@@ -141,6 +185,14 @@ class WindowPreferences:
     def reload(self):
         self.feature_preferences.reload()
         return self.values
+
+    def is_set(self, key):
+        return self.feature_preferences.is_set(key)
+
+    def reset(self, *keys):
+        if {'remote_packages', 'workspace_local_group'} & set(keys):
+            raise ValueError('Use the original window to change connections.')
+        self.feature_preferences.reset(*keys)
 
     def save(self, **changes):
         if 'remote_packages' in changes:

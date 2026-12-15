@@ -13,7 +13,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
-from ..app.preferences import DEFAULTS
+from commonUtils.ui.native.forms import borderless_field, show_reset
 from .forms import page, SettingsLabel, switch_row, group_rows, OPTION_FONT_SIZE
 
 
@@ -43,16 +43,38 @@ def text_size(app, title, key, *, register=True, status=None):
             status.text = str(error)
             return
         refresh(app)
+        sync()
         status.text = ''
     choice.on_change = save_size
 
+    def sync():
+        # The reader's own Appearance page is not registered with the app.
+        if choice.value != app.preferences.values[key]:
+            choice.on_change = None
+            try:
+                choice.value = app.preferences.values[key]
+            finally:
+                choice.on_change = save_size
+        show_reset(reset_button, app.preferences.is_set(key))
+
     def reset(widget, **kwargs):
-        choice.value = DEFAULTS[key]
+        from ..reading.font_scaling import refresh
+        try:
+            app.preferences.reset(key)
+        except (OSError, ValueError) as error:
+            status.text = str(error)
+            return
+        refresh(app)
+        sync()
+        status.text = ''
 
     choice.style.flex = 1
     choice.style.font_size = OPTION_FONT_SIZE
+    borderless_field(choice)
     reset_button = icon_button('reset', f'Reset {title} font size to default', on_press=reset)
     reset_button.style.margin_left = 8
+    choice._settings_reset = reset_button
+    show_reset(reset_button, app.preferences.is_set(key))
     row = toga.Box(children=[choice, reset_button], style=Pack(direction=ROW, align_items=CENTER))
     row._settings_size_row = True
     group = group_rows([row])

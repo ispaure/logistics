@@ -585,29 +585,41 @@ class SettingsUITests(unittest.TestCase):
             factory.assert_called_once()
             self.assertLess(len(label.text.splitlines()), len(first.splitlines()))
 
-    def test_each_font_reset_saves_only_its_size_and_restores_on_error(self):
+    def test_font_reset_shows_only_for_a_stored_size_and_removes_it(self):
         from mobile.app.preferences import DEFAULTS, Preferences
         app = self.make_app()
         keys = ('markdown_font_size', 'text_font_size', 'epub_font_size')
-        app.preferences.save(**dict.fromkeys(keys, '23'))
         app.show_settings()
         app.settings_navigation.choose('Appearance')
         from mobile.settings.feature_pages.pages import show_feature
         show_feature(app, 'books')
+        resets = {key: getattr(app, key + '_choice').parent.children[1] for key in keys}
+        self.assertTrue(all(reset.style.visibility == 'hidden' for reset in resets.values()),
+                        'nothing is stored yet')
+        # A chosen size stays resettable even when it equals the default.
+        app.text_font_size_choice.value = '20'
+        app.text_font_size_choice.value = DEFAULTS['text_font_size']
+        self.assertTrue(app.preferences.is_set('text_font_size'))
+        self.assertEqual(resets['text_font_size'].style.visibility, 'visible')
+        for key in ('markdown_font_size', 'epub_font_size'):
+            getattr(app, key + '_choice').value = '23'
         for title, key in zip(('Markdown', 'Text', 'EPUB'), keys, strict=True):
-            choice = getattr(app, key + '_choice')
-            reset = choice.parent.children[1]
+            choice, reset = getattr(app, key + '_choice'), resets[key]
             self.assertEqual(reset.accessible_name, f'Reset {title} font size to default')
-            with patch.object(app.preferences, 'save', side_effect=OSError('Save failed')):
+            self.assertEqual(reset.style.visibility, 'visible')
+            stored = choice.value
+            with patch.object(app.preferences, 'reset', side_effect=OSError('Save failed')):
                 reset.on_press()
-            self.assertEqual(choice.value, '23')
+            self.assertEqual(choice.value, stored)
             self.assertEqual(app.settings_status.text, 'Save failed')
-            with patch.object(app.preferences, 'save', wraps=app.preferences.save) as save:
+            with patch.object(app.preferences, 'reset', wraps=app.preferences.reset) as removed:
                 reset.on_press()
-                save.assert_called_once_with(**{key: DEFAULTS[key]})
+                removed.assert_called_once_with(key)
             self.assertEqual(choice.value, DEFAULTS[key])
-        self.assertEqual([Preferences(app.private_root).values[key] for key in keys],
-                         [DEFAULTS[key] for key in keys])
+            self.assertEqual(reset.style.visibility, 'hidden')
+        saved = Preferences(app.private_root)
+        self.assertFalse(any(saved.is_set(key) for key in keys))
+        self.assertFalse(any(key in saved.path.read_text() for key in keys))
 
     def test_restart_setting_only_saves_its_own_value_and_recovers_after_failure(self):
         app = self.make_app()

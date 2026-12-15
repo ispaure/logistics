@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import logging
 import weakref
+from commonUtils.ui.native.forms import show_reset
 from commonUtils.ui.native.text_size import TextSizeBinding
 
 FONT_KEYS = ('markdown_font_size', 'text_font_size', 'epub_font_size')
@@ -35,6 +36,9 @@ def refresh(host):
             choice.on_change = None
             choice.value = app.preferences.values[key]
             choice.on_change = handler
+        reset = getattr(choice, '_settings_reset', None)
+        if reset is not None:
+            show_reset(reset, app.preferences.is_set(key))
     for key in ('markdown_justify', 'epub_justify'):
         choice = getattr(app, key + '_choice', None)
         value = app.preferences.values.get(key, 'false') == 'true'

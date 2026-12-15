@@ -151,6 +151,7 @@ def settings_presentation(section):
         elif isinstance(child, (toga.Selection, toga.NumberInput)):
             child.style.font_size = OPTION_FONT_SIZE
             surface(child, radius=0, background='transparent', outlined=False, eink_outlined=True)
+            _forms.borderless_field(child)
             child.style.margin_top = 4
             child.style.margin_bottom = 8
             rows.append(child)
@@ -164,6 +165,7 @@ def settings_presentation(section):
                 choice = children[index + 1]
                 choice.style.font_size = OPTION_FONT_SIZE
                 surface(choice, radius=0, background='transparent', outlined=False, eink_outlined=True)
+                _forms.borderless_field(choice)
                 consumed.add(choice)
                 choice.style.margin_top = 4
                 choice.style.margin_bottom = 12
