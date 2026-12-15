@@ -58,7 +58,7 @@ class RepositoryMenus(qt.QObject):
             title = action.text()
             destination = 'Actions' if title.startswith(('Cherry-pick', 'Revert', 'Compare', 'External')) or action.menu() is view.custom_menu else 'Repository'
             self.menus[destination].addAction(action)
-            rule = 'commit' if title.startswith(('Cherry-pick', 'Revert', 'Compare')) else 'file' if title.startswith('External diff') else 'conflict' if title.startswith('External merge') else 'idle' if title == 'Git preferences…' else 'ready'
+            rule = 'commit' if title.startswith(('Cherry-pick', 'Revert', 'Compare')) else 'file' if title.startswith('External diff') else 'conflict' if title.startswith('External merge') else 'idle' if title == 'Git preferences' else 'ready'
             self.rules.append((action, rule))
         self.menus['Actions'].addSeparator()
         for title in ('View Remote', 'Show in Finder', 'Open Folder', 'Terminal'):

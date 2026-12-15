@@ -489,7 +489,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertEqual(window.document_tabs.path(document), 'Start.md')
                 playback.controls._range_changed(0, 5)
                 self.assertTrue(document.viewer.browser.extraSelections())
-                self.assertEqual(document.viewer.speech.action.text(), 'Playlist read aloud…')
+                self.assertEqual(document.viewer.speech.action.text(), 'Playlist read aloud')
                 self.assertEqual(panel.notice.text(), '')
                 with patch.object(playback, 'play') as show:
                     document.viewer.speech.action.trigger()

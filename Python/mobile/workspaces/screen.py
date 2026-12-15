@@ -179,7 +179,7 @@ class WorkspacesScreen:
         self.folder_add_share_button = toga.Button('Add share…', on_press=self.show_smb_connection,
                                                   style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         toolbar_button(self.folder_add_share_button, 'plus')
-        self.folder_add_remote_button = toga.Button('Add Remote…', on_press=self.show_cloud_connections,
+        self.folder_add_remote_button = toga.Button('Add remote…', on_press=self.show_cloud_connections,
                                                    style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         toolbar_button(self.folder_add_remote_button, 'plus')
         self.folder_loading_status = toga.Label('', style=Pack(font_size=12, margin_bottom=4))

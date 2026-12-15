@@ -202,7 +202,7 @@ class WorkspacesUI(WorkspacesScreen):
                 toga.Label(fill(self.folder_hub_error, 40), style=Pack(font_size=12)),
                 toga.Button('Try again', on_press=self.refresh_folder_hub, style=Pack(height=48)),
                 toga.Button('Browse local files', on_press=local, style=Pack(height=48)),
-                toga.Button('Connections…', on_press=self.show_cloud_connections, style=Pack(height=48))],
+                toga.Button('Connections', on_press=self.show_cloud_connections, style=Pack(height=48))],
                 style=Pack(direction=COLUMN, margin=12, flex=1))
 
     def credential_associations(self):

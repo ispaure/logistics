@@ -107,7 +107,7 @@ class RetrievalDialog(qt.QDialog):
         self.download_button.clicked.connect(self.choose_download_folder)
         self.retry_button = buttons.addButton('Retry unfinished', qt.QDialogButtonBox.ButtonRole.ActionRole)
         self.retry_button.clicked.connect(self.start_download)
-        self.results_button = buttons.addButton('Download results…', qt.QDialogButtonBox.ButtonRole.ActionRole)
+        self.results_button = buttons.addButton('Download results', qt.QDialogButtonBox.ButtonRole.ActionRole)
         self.results_button.clicked.connect(self.show_download_results)
         self.send_button = buttons.addButton('Send to tablet…', qt.QDialogButtonBox.ButtonRole.ActionRole)
         self.send_button.clicked.connect(self.choose_send_file)
@@ -154,7 +154,7 @@ class RetrievalDialog(qt.QDialog):
         destination = SendDestination.from_snapshot(self.browser.snapshot, self.browser.directory)
         self.upload.update(idle, connected, destination)
         pending = _pending_sends.get(self.connected_endpoint) if route is not None else None
-        self.send_button.setText('Check Send Status…' if pending else 'Send to tablet…')
+        self.send_button.setText('Check Send Status' if pending else 'Send to tablet…')
         if pending is not None:
             can_send = pending.route is route and not pending.busy
             status = f'A send to {pending.target.destination.label} is awaiting verification.'

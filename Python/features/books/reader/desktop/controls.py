@@ -70,7 +70,7 @@ def _build_reader_menus(page, layout):
     page.fullscreen = ReaderFullscreen(page, page.menus.fullscreen_action)
     page.sidebar_action = page.menus.action('View', 'Show sidebar', page.toggle_sidebar, keys('sidebar'), checkable=True)
     page.sidebar_action.setChecked(True)
-    page.appearance_action = page.menus.action('View', 'Reading appearance…', page.show_appearance)
+    page.appearance_action = page.menus.action('View', 'Reading appearance', page.show_appearance)
     page.previous_action = page.menus.action('Navigate', 'Previous chapter', lambda: page.go_chapter(page._current - 1), keys('previous-chapter'))
     page.next_action = page.menus.action('Navigate', 'Next chapter', lambda: page.go_chapter(page._current + 1), keys('next-chapter'))
     page.previous_page_action = page.menus.action('Navigate', 'Previous page', lambda: page.turn_page(-1))

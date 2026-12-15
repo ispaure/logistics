@@ -97,7 +97,7 @@ the online copy.
 
 ## Local / LocalCrypt location
 
-On Android, choose **Settings → Workspaces → File storage…** to change
+On Android, choose **Settings → Workspaces → File storage** to change
 where collections live. Keep Logistics open if you choose to copy files
 and switch. **Use these files** selects existing collection folders after
 checking their paths. To verify file contents during a move, use the copy

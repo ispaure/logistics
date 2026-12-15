@@ -404,14 +404,14 @@ class SettingsUITests(unittest.TestCase):
 
         expected = {
             'Privacy & Security': {
-                'Trusted Wi-Fi networks…': True, 'Approve current output…': False,
+                'Trusted Wi-Fi networks': True, 'Approve current output…': False,
             },
             'Workspaces': {
                 'Migrate protected reader history…': False,
             },
             'Connections': {
-                'rclone connections…': True, 'SMB connections…': True, 'Add SMB connection…': True,
-                'Tablets & passwords…': True,
+                'rclone connections': True, 'SMB connections': True, 'Add SMB connection…': True,
+                'Tablets & passwords': True,
             },
             # Reader history lives on the Cache & history page it opens.
             'Reset': {
@@ -425,8 +425,8 @@ class SettingsUITests(unittest.TestCase):
                 with self.subTest(category=title, label=label):
                     self.assertEqual(bool(getattr(actual[label], '_settings_disclosure', False)), opens_page)
         self.assertNotIn('Migrate protected reader history…', buttons('App'))
-        self.assertNotIn('Trusted Wi-Fi networks…', buttons('Workspaces'))
-        self.assertNotIn('rclone connections…', buttons('Workspaces'))
+        self.assertNotIn('Trusted Wi-Fi networks', buttons('Workspaces'))
+        self.assertNotIn('rclone connections', buttons('Workspaces'))
         self.assertNotIn('SMB shares…', buttons('Workspaces'))
         self.assertIn(app.show_legacy_choice, list(descendants(sections['Workspaces'])))
         self.assertIn(app.session_speech_choice, list(descendants(sections['Privacy & Security'])))
@@ -765,7 +765,7 @@ class SettingsUITests(unittest.TestCase):
             for child in widget.children:
                 yield from descendants(child)
         entry = next(widget for widget in descendants(more) if isinstance(widget, toga.Button)
-                     and widget.text.replace('\n', ' ') == 'Android Developer Settings…')
+                     and widget.text.replace('\n', ' ') == 'Android Developer Settings')
         self.assertFalse(getattr(entry, '_settings_disclosure', False))
         self.assertTrue(hasattr(entry, '_settings_available_width'))
         app.loop.run_until_complete(entry.on_press())

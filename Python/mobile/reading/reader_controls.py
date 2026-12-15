@@ -22,9 +22,9 @@ PAGE_BUTTON_ICON_SIZE = 18
 
 # One comic menu contract; storage adapters only supply supported callbacks.
 COMIC_COMMANDS = (
-    ('pages', 'Comic pages…'), ('appearance', 'Appearance…'),
+    ('pages', 'Comic pages'), ('appearance', 'Appearance…'),
     ('reading_mode', 'Reading mode'), ('fit', 'Fit comic page'),
-    ('metadata', 'Edit metadata…'), ('info', 'Info…'),
+    ('metadata', 'Edit metadata…'), ('info', 'Info'),
     ('close', 'Close comic'),
 )
 

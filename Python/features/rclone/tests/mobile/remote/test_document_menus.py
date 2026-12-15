@@ -149,11 +149,11 @@ class NativeDocumentMenuTests(TestCase):
         from mobile.ui.action_menu import file_command_groups
         from mobile.system.outbound_share import SEND
         titles = ['Open', 'Details', 'Rename…', 'Move…', 'Duplicate', SEND, 'Mark as Read',
-                  'Manage archive…', 'Create archive…', 'Delete…']
+                  'Manage archive', 'Create archive…', 'Delete…']
         groups = file_command_groups([(title, None) for title in titles])
         self.assertEqual([[title for title, _ in group] for group in groups],
                          [['Open', 'Details'], ['Rename…', 'Move…', 'Duplicate'], [SEND, 'Mark as Read'],
-                          ['Manage archive…', 'Create archive…'], ['Delete…']])
+                          ['Manage archive', 'Create archive…'], ['Delete…']])
         # Unknown feature commands stay beside the command before them, in caller order.
         groups = file_command_groups([(title, None) for title in ('Browse Cloud', 'Pull…', 'Delete local folder…')])
         self.assertEqual([[title for title, _ in group] for group in groups],

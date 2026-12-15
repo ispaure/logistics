@@ -345,12 +345,12 @@ def show_browser_actions(browser, actions):
 # Labels outside these groups (feature or view commands) stay with the group
 # before them, so callers keep their own order and only gain dividers.
 FILE_GROUPS = (
-    ('Open', 'Open folder', 'Open preview', 'Details', 'Info…', 'Show in folder', 'Show in parent folder',
+    ('Open', 'Open folder', 'Open preview', 'Details', 'Info', 'Show in folder', 'Show in parent folder',
      'Show cached copy in folder', 'Refresh folder', 'List', 'Tiles'),
     ('New folder…', 'Select items', 'Rename…', 'Move…', 'Copy…', 'Duplicate', 'Download locally…'),
     (SEND, 'Add to Favourites', 'Remove from Favourites', 'Mark as Read', 'Mark as Unread',
      'Mark as Watched', 'Mark as Unwatched', 'Add to playlist…'),
-    ('Manage archive…', 'Create archive…', 'Extract all…', 'Extract selected…', 'Add item…', 'Remove selected…'),
+    ('Manage archive', 'Create archive…', 'Extract all…', 'Extract selected…', 'Add item…', 'Remove selected…'),
     ('Delete…', 'Delete local folder…', 'Close archive'),
 )
 _FILE_GROUP = {title: group for group, titles in enumerate(FILE_GROUPS) for title in titles}
@@ -371,11 +371,11 @@ def file_command_groups(actions):
 # Reading, presentation, file operations, navigation, then destructive actions.
 DOCUMENT_GROUPS = (
     ('View document', 'View Markdown', 'Edit Markdown', 'View source text',
-     'Chapters and bookmarks…', 'Comic pages…', 'Pages and search',
+     'Chapters and bookmarks', 'Comic pages', 'Pages and search',
      'Find and replace…', 'Find in this page…', 'Find in chapter…', 'Read aloud…'),
-    ('Appearance…', 'Fullscreen', 'Reading mode', 'Fit comic page', 'Fit image'),
-    ('File actions…', 'Reader tools…', 'Rename document…',
-     'Edit metadata…', 'Info…', 'Save', 'Save a copy', 'Save As…', 'Export…'),
+    ('Appearance', 'Appearance…', 'Fullscreen', 'Reading mode', 'Fit comic page', 'Fit image'),
+    ('File actions', 'Reader tools…', 'Rename document…',
+     'Edit metadata…', 'Info', 'Save', 'Save a copy', 'Save As…', 'Export…'),
     ('Open beside another document', 'Show in folder', 'Show cached copy in folder',
      'New document', 'Open from Files…', 'Import…'),
     ('Close document', 'Delete document…'),

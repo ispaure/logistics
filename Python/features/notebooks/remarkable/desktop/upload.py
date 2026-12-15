@@ -108,7 +108,7 @@ class FolderUpload:
         self.choose.clicked.connect(self.pick)
         self.retry = qt.QPushButton('Retry folder upload')
         self.retry.clicked.connect(self.resume)
-        self.results = qt.QPushButton('Upload results…')
+        self.results = qt.QPushButton('Upload results')
         self.results.clicked.connect(self.show_results)
         for button in (self.choose, self.retry, self.results):
             row.addWidget(button)

@@ -579,7 +579,7 @@ class TabletSendTests(unittest.TestCase):
             self.send(app, panel, source)
             self.assertIn('Check Send Status', panel.status.text)
             self.assertEqual(len(_pending_sends), 1)
-            self.assertIn('Check Send Status…', self.buttons(panel))
+            self.assertIn('Check Send Status', self.buttons(panel))
             self.assertNotIn('Send notebook here…', self.buttons(panel))
             sends = client.calls.count('remarkable_send')
             client.status_value = 'absent'

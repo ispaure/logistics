@@ -210,7 +210,7 @@ class BulkRenameWidget(qt.QWidget):
         filters.addWidget(self.filter_regex)
         filters.addWidget(self.filter_case)
         scope_button = qt.QToolButton()
-        scope_button.setText('Scope…')
+        scope_button.setText('Scope')
         scope_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
         scope_menu = qt.QMenu(scope_button)
         scope_widget = qt.QWidget(scope_menu)
@@ -379,7 +379,7 @@ class BulkRenameWidget(qt.QWidget):
         """Keep preset menu actions tied to their existing button readiness state."""
         presets = qt.QToolButton()
         self.presets_button = presets
-        presets.setText('Rule presets…')
+        presets.setText('Rule presets')
         presets.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
         presets_menu = qt.QMenu(presets)
         for button in (self.load_preset_button, self.save_preset_button):

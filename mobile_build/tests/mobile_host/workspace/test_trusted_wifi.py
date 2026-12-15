@@ -189,7 +189,7 @@ class WifiSettingsTests(unittest.TestCase):
             for enabled in (False, True, False, True, False):
                 switch.value = enabled
                 buttons = [widget for widget in descendants(section) if isinstance(widget, toga.Button)
-                           and widget.text == 'Trusted Wi-Fi networks…']
+                           and widget.text == 'Trusted Wi-Fi networks']
                 self.assertEqual(len(buttons), int(enabled))
 
     def test_denial_keeps_manual_entry_and_reopening_asks_again(self):

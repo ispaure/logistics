@@ -64,7 +64,7 @@ available.
 | **PDF Reader** | Magnifier zoom |
 | **Image Tools** | **Burst camera** lens and pictures per second, on devices with a camera |
 | **Video Player** | **Native AirPlay video** on iPhone and iPad |
-| **LM Chat** | **Server & generation settings…** |
+| **LM Chat** | **Server & generation settings** |
 | **rclone** | A pointer to **Connections** |
 
 ### Comic and PDF magnifier
@@ -135,7 +135,7 @@ Notebooks' internal ink and image actions use their own commands.
 ## Trusted Wi-Fi session resume
 
 Open **Privacy & Security → Skip session password on trusted Wi-Fi** and add
-an exact network name in **Trusted Wi-Fi networks…**. **Add current network**
+an exact network name in **Trusted Wi-Fi networks**. **Add current network**
 requires precise foreground location access. Use **Add network name** to type
 the SSID instead.
 
@@ -156,7 +156,7 @@ ordinary files and incoming shares. **Rclone Copies** holds managed copies.
   separate backup because the shared root is excluded from device backup.
   Encrypted copies and credentials stay in private app storage. If migration
   reports a conflict, resolve it before reopening Logistics.
-- **Android.** Open **Settings → Workspaces → File storage…** to review exact
+- **Android.** Open **Settings → Workspaces → File storage** to review exact
   paths, change drives or remove old copies. Android 11 and newer can use
   shared-drive folders after granting **All files access**. Android 7–10 use
   app-owned folders, which are removed by uninstall or app data reset.
@@ -187,13 +187,13 @@ run First Aid.
 **Settings → Connections** holds every connection on one page. It appears while
 rclone or Notebooks is on, and shows a section for each.
 
-- **rclone** (with rclone): **rclone connections…** imports and unlocks
+- **rclone** (with rclone): **rclone connections** imports and unlocks
   credential ZIPs. **Parallel folder downloads** copies up to 10 files at once.
-- **SMB shares** (with rclone): **SMB connections…** lists direct shares and
+- **SMB shares** (with rclone): **SMB connections** lists direct shares and
   lets you browse or remove each one, lock the session and troubleshoot. **Add
   SMB connection…** opens the connection form. See [managing SMB
   connections](../../features/rclone/user_mobile/connections.md#manage-and-remove-smb-connections).
-- **reMarkable** (with Notebooks): **Tablets & passwords…** holds the tablet
+- **reMarkable** (with Notebooks): **Tablets & passwords** holds the tablet
   address, SSH port and one saved root password per verified tablet.
   Workspaces uses these settings to connect without asking. See [setting up
   your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
@@ -250,7 +250,7 @@ source information. **Open-source licenses** supports search and works offline.
 
 Open **Settings → Help → Mobile documentation**. See [Using documentation](../documentation/documentation.md)
 for offline browsing and search. On Android,
-**Help → More → Android Developer Settings…** opens system developer options.
+**Help → More → Android Developer Settings** opens system developer options.
 
 ## Speech while locked
 

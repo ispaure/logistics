@@ -144,7 +144,7 @@ class CredentialPanels:
         layout.addWidget(package_group)
         layout.addWidget(remotes_group, 1)
         self.manage_button = pyside.QToolButton()
-        self.manage_button.setText('Manage credentials…')
+        self.manage_button.setText('Manage credentials')
         self.manage_button.setCheckable(True)
         self.manage_button.toggled.connect(global_group.setVisible)
         global_group.hide()

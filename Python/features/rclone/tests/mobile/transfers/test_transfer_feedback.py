@@ -575,7 +575,7 @@ class TransferFeedbackTests(TestCase):
         menu = reader.reader_actions
         with patch.object(app._impl, 'native', object(), create=True):
             self.assertIs(menu.native_context(), app._impl.native)
-        command = next(callback for title, callback in menu.actions if title == 'Comic pages…')
+        command = next(callback for title, callback in menu.actions if title == 'Comic pages')
         menu.invoke(command)
         self.assertTrue(app.transfer_busy)
         from mobile.app.routes import contains

@@ -29,7 +29,7 @@ def controls(app, box):
         'Skip the repeat password prompt when you return from sleep or another app on a listed '
         'network. A password prompt that is already pending still requires your password. '
         'Network names can be copied, so list only networks you trust.'))
-    manage = page_button('Trusted Wi-Fi networks…', enabled=choice.value,
+    manage = page_button('Trusted Wi-Fi networks', enabled=choice.value,
         on_press=lambda widget, **kwargs: show(app), style=Pack(height=BUTTON_HEIGHT))
     management = toga.Box(style=Pack(direction=COLUMN))
     if choice.value:

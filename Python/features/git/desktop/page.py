@@ -54,7 +54,7 @@ class GitPage(qt.QWidget):
                                  detail=str(path), pinned=bool(entry['pinned']), available=path.is_dir())
         actions = [('Manage bookmarks…', view.manage_repositories)]
         if hasattr(view, 'application_settings_dialog'):
-            actions.append(('Git preferences…', view.application_settings_dialog))
+            actions.append(('Git preferences', view.application_settings_dialog))
         return LaunchMenuSpec('Repository', open=view.open_dialog, create=view.init_dialog,
                               create_title='Init Repository…', clone=view.clone_dialog, recent=recent,
                               more=view.manage_repositories, actions=actions)

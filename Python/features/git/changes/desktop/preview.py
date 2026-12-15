@@ -35,7 +35,7 @@ class Preview(qt.QWidget):
         for label,name in (('Stage file','stage_button'),('Unstage file','unstage_button'),('Discard file…','discard_button')):
             button=qt.QToolButton(); button.setText(label); setattr(self,name,button)
             self.file_buttons.append(button); row.addWidget(button); button.hide()
-        self.compare_button = qt.QToolButton(); self.compare_button.setText("Compare sides…")
+        self.compare_button = qt.QToolButton(); self.compare_button.setText("Compare sides")
         self.compare_button.setToolTip("Review full file versions side by side")
         self.compare_button.hide(); row.addWidget(self.compare_button)
         layout.addLayout(row)

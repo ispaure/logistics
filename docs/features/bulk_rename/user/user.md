@@ -6,12 +6,12 @@ is missing, enable it in **Settings → Features**.
 
 ## Using the window
 
-1. Choose a folder and filename wildcard or Python regex. Use **Scope…** for
+1. Choose a folder and filename wildcard or Python regex. Use **Scope** for
    folders, hidden entries and subfolders, then **Apply filter**. Depth 0 scans
    all levels without following directory symlinks.
 2. Select the rows to rename. They start selected. Numbering follows natural
    path order (`page2` before `page10`).
-3. Set rules and review **Preview**. **Rule presets…** saves or loads JSON.
+3. Set rules and review **Preview**. **Rule presets** saves or loads JSON.
    **Rules** hides the controls while keeping them active.
 
 Rules run in this order: regex, stem, replace, case, remove, move/copy characters,

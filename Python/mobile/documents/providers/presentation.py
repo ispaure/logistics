@@ -113,11 +113,11 @@ def _private_actions(self, view, comic):
     else:
         actions = []
         if view.crypt_reader.editable and writable:
-            actions.append(('File actions…', self.show_private_tools))
+            actions.append(('File actions', self.show_private_tools))
         if view.crypt_reader.book is not None:
-            actions.extend([('Chapters and bookmarks…', self.show_provider_epub_navigation),
+            actions.extend([('Chapters and bookmarks', self.show_provider_epub_navigation),
                 ('Read aloud…', self.show_provider_read_aloud), ('Find in chapter…', self.show_provider_epub_find),
-                ('Appearance…', self.show_provider_layout)])
+                ('Appearance', self.show_provider_layout)])
             if writable:
                 actions.append(('Edit metadata…', self.edit_crypt_metadata))
         elif view.crypt_reader.kind == '.pdf':

@@ -38,7 +38,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     folder_path = folder.path
 
     ui_actions = [UIAction(
-        name='Open Comics Library...',
+        name='Open Comics Library',
         workflow_id='comics_library',
         workflow_data=folder_path,
         description='Browse folders and edit CBZ ComicInfo metadata.'
@@ -64,27 +64,27 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
     ui_actions.extend([
         UIAction(
-            name='Convert CBR to CBZ...',
+            name='Convert CBR to CBZ…',
             workflow_id='debug_comics_convert_cbr',
             description='Open the batch conversion dialog.'
         ),
         UIAction(
-            name='Set ComicInfo Author...',
+            name='Set ComicInfo Author…',
             workflow_id='debug_comics_author',
             description='Open the author replacement dialog.'
         ),
         UIAction(
-            name='Set ComicInfo Series...',
+            name='Set ComicInfo Series…',
             workflow_id='debug_comics_series',
             description='Open the series replacement dialog.'
         ),
         UIAction(
-            name='Move CBZ into Individual Folders...',
+            name='Move CBZ into Individual Folders…',
             workflow_id='debug_comics_individual_folders',
             description='Open the CBZ organization dialog.'
         ),
         UIAction(
-            name='Compress CBZ...',
+            name='Compress CBZ…',
             workflow_id='debug_comics_compress_cbz',
             workflow_data=folder_path,
             description='Open the CBZ compression dialog with this folder pre-selected.'

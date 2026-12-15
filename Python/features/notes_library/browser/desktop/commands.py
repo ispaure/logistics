@@ -125,7 +125,7 @@ def notebook_commands(workspace):
         Command("redo", "Redo", command("redo"), "Edit", keys('redo'), lambda: state("redo"), group="history",
                 scope="document"),
         Command("ink", "Draw", ui("ink"), "Edit", None, ready, group="tools"),
-        Command("erase", "Eraser…", ui("erase"), "Edit", None, ready, group="tools"),
+        Command("erase", "Eraser", ui("erase"), "Edit", None, ready, group="tools"),
         Command("select", "Select and Move", ui("select"), "Edit", None, ready, group="tools"),
         Command("zoom-in", "Zoom In", ui("zoom-in"), "View", keys('zoom-in'), ready, group="zoom"),
         Command("zoom-out", "Zoom Out", ui("zoom-out"), "View", keys('zoom-out'), ready, group="zoom"),

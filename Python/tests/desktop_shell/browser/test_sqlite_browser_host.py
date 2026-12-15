@@ -43,7 +43,7 @@ class SQLiteHostTests(QtTestCase):
         browser = view.file_browser
         menu = browser.context_menu_for(browser.model.index(str(self.path)))
         self.addCleanup(menu.deleteLater)
-        next(action for action in menu.actions() if action.text() == 'Inspect SQLite…').trigger()
+        next(action for action in menu.actions() if action.text() == 'Inspect SQLite').trigger()
         editor = browser.sqlite_browser.windows[-1]
         from shiboken6 import isValid
         def cleanup_editor():

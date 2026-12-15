@@ -78,7 +78,7 @@ def archive_commands(app, provider, row, workspace):
     item = ArchiveItem.from_row(provider, row)
     commands = [('Create archive…', lambda: workspace().create((item,)))]
     if not row['directory'] and archives.is_supported_archive(item.path):
-        commands.insert(0, ('Manage archive…', lambda: workspace().open(item)))
+        commands.insert(0, ('Manage archive', lambda: workspace().open(item)))
     return commands
 
 

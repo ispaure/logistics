@@ -51,7 +51,7 @@ def _get_folder_actions(entry: FolderEntry) -> list[UIAction]:
 
     return [
         UIAction(
-            name='Manage PMS...',
+            name='Manage PMS…',
             workflow_id='plex_manage',
             workflow_data=entry,
             description='Back up or restore Plex Media Server data using the matching -PMSDATA remote.'
@@ -86,7 +86,7 @@ def declare() -> Feature:
         ],
         debug_actions=[
             DebugActionContribution(
-                name='Plex - Compare Databases...',
+                name='Plex - Compare Databases…',
                 callback=database.test_script,
                 description='Select two Plex database copies and compare movies and episodes.'
             )

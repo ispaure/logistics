@@ -463,7 +463,7 @@ renderEraserChoices();
   }
   dp.append(files);
   let viewToggle = document.createElement('button');
-  viewToggle.textContent = 'View and input…';
+  viewToggle.textContent = 'View and input';
   viewToggle.onclick = () => openSheet('view', more);
   viewToggle.className = 'view-options';
   dp.append(viewToggle);

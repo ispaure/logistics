@@ -253,7 +253,7 @@ class BrowserHeader:
                 document.extend([('Formatted editing', self.embedded.choose_mode),
                     ('Source editing', lambda: self.embedded.choose_mode(False)),
                     ('Find / replace…', self.embedded.show_find),
-                    ('Properties…', self.embedded.show_properties),
+                    ('Properties', self.embedded.show_properties),
                     ('Edit YAML…', self.embedded.edit_yaml)])
             elif kind == 'text':
                 document.append(('Find / replace…', self.embedded.show_find))
@@ -266,7 +266,7 @@ class BrowserHeader:
             from ...editors.mobile.tools import show_contents
             async def contents(widget=None, **kwargs):
                 return await show_contents(self)
-            document.append(('Contents…', contents))
+            document.append(('Contents', contents))
             if self.host.add_attachment is not None:
                 from services.documents.authoring.media_attachments import LABEL
                 document.append((LABEL, lambda: self.host.add_attachment(self)))
@@ -274,7 +274,7 @@ class BrowserHeader:
             document.append(("Find in this page…", self.show_page_search))
             speech = self.playlist_panel.speech
             active = speech is not None and speech.active
-            document.append(('Playlist read aloud…' if active else 'Read aloud…', self.show_read_aloud))
+            document.append(('Playlist read aloud' if active else 'Read aloud…', self.show_read_aloud))
             async def add_to_playlist(widget=None, path=self.path, **kwargs):
                 await self.playlist_panel.add_note(path)
             document.append(('Add to playlist…', add_to_playlist))

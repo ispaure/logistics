@@ -22,7 +22,7 @@ The top navigation bar shows the filename and storage location between the docum
 
 ### Set up your tablets
 
-Open **Settings → Connections → Tablets & passwords…**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **Use USB defaults** restores both values.
+Open **Settings → Connections → Tablets & passwords**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **Use USB defaults** restores both values.
 
 Tap **Add tablet…**, enter a name and the tablet’s root password. The password is on the tablet under **Settings → Help → Copyrights and licenses** (**General → About** on newer tablets). With the tablet connected, tap **Verify & save**. Compare the displayed SHA256 fingerprint with a trusted copy before choosing **Trust**. Logistics checks the password and saves both. **Save without verifying** stores the password for later; verify it while the tablet is connected before Workspaces can use it.
 
@@ -47,7 +47,7 @@ Open folders under **My files**. Tap a notebook or choose **⋯ → Retrieve…*
 
 The tablet receives a notebook with a new ID. To show it, the tablet’s interface closes and reopens for a few seconds. **Move** removes the local file after Logistics verifies the tablet copy. **Send notebook here…** keeps the local file.
 
-If the tablet’s interface restarted less than two minutes ago, the send is refused; wait, then send again. Any refusal sends nothing. If the connection drops mid-send, the button becomes **Check Send Status…**: it checks the original copy without sending again and allows a new send only once that copy is found or confirmed absent. An unresolved send is remembered until the app closes.
+If the tablet’s interface restarted less than two minutes ago, the send is refused; wait, then send again. Any refusal sends nothing. If the connection drops mid-send, the button becomes **Check Send Status**: it checks the original copy without sending again and allows a new send only once that copy is found or confirmed absent. An unresolved send is remembered until the app closes.
 
 Sending changes files on the tablet, unlike retrieval. Try it first with a notebook you also keep elsewhere.
 

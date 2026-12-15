@@ -1,9 +1,9 @@
 # Archives on mobile
 
 Open **Workspaces → Local** and browse to your files. Open a file's actions and
-choose **Manage archive…** to see its contents. TAR archives also open directly
+choose **Manage archive** to see its contents. TAR archives also open directly
 from File Browser. ZIP and CBZ keep their existing reader action, so use
-**Manage archive…** when you want to work with the files inside.
+**Manage archive** when you want to work with the files inside.
 
 ## Create from a selection
 

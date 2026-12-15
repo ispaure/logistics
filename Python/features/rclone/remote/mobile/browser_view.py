@@ -137,7 +137,7 @@ class CloudUI(LocalCryptUI):
         # the browser header; advanced actions never temporarily adopt them.
         self.cloud_advanced_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=[
             toga.Label('Remote files', style=Pack(font_size=22)),
-            toga.Button('Manage connections…', on_press=self.show_cloud_connections, style=Pack(height=44)),
+            toga.Button('Manage connections', on_press=self.show_cloud_connections, style=Pack(height=44)),
             self.cloud_remote_heading, self.cloud_remote_help, self.cloud_location,
             toga.Button('Browse folder', on_press=self.browse_cloud_path, style=Pack(height=44)),
             toga.Label('Downloaded copies', style=Pack(font_size=18, margin_top=12)), self.download_selector,

@@ -192,7 +192,7 @@ class ReaderChrome:
                 close=lambda: self.app.request_close_session(self.session.id))
         else:
             actions = [('Edit metadata…', self.show_book_metadata),
-                ('Chapters and bookmarks…', self.show_reader_tools), ('Appearance…', self.show_reader_appearance),
+                ('Chapters and bookmarks', self.show_reader_tools), ('Appearance', self.show_reader_appearance),
                 ('Fullscreen', self.toggle_reading_mode), ('Read aloud…', self.show_read_aloud),
                 ('Find in chapter…', self.show_epub_search),
                 ('Open beside another document', self.app.adaptive.show_pair_picker)]

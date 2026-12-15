@@ -100,7 +100,7 @@ class ChatSettingsPanel:
             field('Context tokens', self.chat_context, 'Limits how much conversation history is sent.'),
             field('Maximum reply tokens', self.chat_max_tokens, 'Limits the length of each reply.'),
         )], style=Pack(direction=COLUMN))
-        self.chat_generation_toggle = toga.Button('Generation limits…',
+        self.chat_generation_toggle = toga.Button('Generation limits',
             on_press=self.toggle_chat_generation, style=Pack(height=BUTTON_HEIGHT))
         self.chat_model_section = toga.Box(children=[label('Model', heading=True),
             group(self.chat_model_choices, self.chat_manual_toggle, self.chat_manual_box),
@@ -166,7 +166,7 @@ class ChatSettingsPanel:
     def toggle_chat_generation(self, widget=None, **kwargs):
         if self.chat_generation_fields in self.chat_generation_box.children:
             self.chat_generation_box.remove(self.chat_generation_fields)
-            self.chat_generation_toggle.text = 'Generation limits…'
+            self.chat_generation_toggle.text = 'Generation limits'
         else:
             self.chat_generation_box.add(self.chat_generation_fields)
             self.chat_generation_toggle.text = 'Hide generation limits'

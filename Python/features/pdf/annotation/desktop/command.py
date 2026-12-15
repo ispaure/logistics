@@ -59,4 +59,4 @@ def annotation_actions(selected, context):
         with local_document_resource(path, max_bytes=MAX_PDF) as resource:
             return annotate_pdf(resource.provider, resource.path, ctx.widget.window(), refresh=ctx.browser.refresh)
 
-    return (BrowserAction('pdf.annotate', 'Duplicate as Notebook to Annotate…', run, source='PDF', order=30),)
+    return (BrowserAction('pdf.annotate', 'Duplicate as Notebook to Annotate', run, source='PDF', order=30),)

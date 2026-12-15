@@ -60,7 +60,7 @@ class BlenderPage(qt.QWidget, PresetAddonPresentation):
         self.refresh_button.clicked.connect(self._inspect)
         self.addon_folder.clicked.connect(self._open_addon)
         if not settings_mode:
-            self.add_configuration.setText('Configure Blender…')
+            self.add_configuration.setText('Configure Blender')
         self.refresh()
         if settings_mode:
             self.stack.setCurrentWidget(self.preset_splitter if self.settings_mode else self.manage)

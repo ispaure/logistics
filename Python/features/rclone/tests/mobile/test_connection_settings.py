@@ -48,7 +48,7 @@ class ConnectionSettingsTests(unittest.TestCase):
         buttons = {getattr(w, '_settings_source_text', w.text): w
                    for section in ('Workspaces', 'Connections')
                    for w in self.descendants(sections[section]) if isinstance(w, toga.Button)}
-        buttons['rclone connections…'].on_press()
+        buttons['rclone connections'].on_press()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'connections')
         self.assertNotIn(app.cloud_password, set(self.descendants(app.cloud_connections_view.content)))
         self.assertNotIn(app.cloud_probe, set(self.descendants(app.cloud_connections_view.content)))
@@ -59,7 +59,7 @@ class ConnectionSettingsTests(unittest.TestCase):
         app.show_cloud_import()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'import-credentials')
         self.assertNotIn(app.cloud_password, set(self.descendants(app.cloud_import_view.content)))
-        self.assertIn('SMB connections…', buttons)
+        self.assertIn('SMB connections', buttons)
         buttons['Add SMB connection…'].on_press()
         self.assertEqual(app.native_host.state.destination, 'settings')
         self.assertEqual(app.routes.screens['settings'][-1][0], 'smb-connection')

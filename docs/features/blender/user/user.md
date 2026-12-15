@@ -24,7 +24,7 @@ under `Python/features/blender`.
 In **Settings → Blender → Presets**, click **+**, select a version and name it.
 Launch from its card or **Launch Blender**. Presets have independent `config`,
 `scripts`, `extensions` and `datafiles` directories. Use
-**More… → Open Preset Folder** to access `config/userpref.blend`, legacy
+**More → Open Preset Folder** to access `config/userpref.blend`, legacy
 `scripts/addons` or other preset files.
 
 Enable **Open console window** in a preset's **Launch options** to start Blender
@@ -115,7 +115,7 @@ Re-enabling restores them. Updates refresh `envFiles/default`.
 
 ## Inspect installed addons
 
-**Installed files** reads addon files without running them. **More… → Refresh
+**Installed files** reads addon files without running them. **More → Refresh
 Addons** reads saved enabled state through background Blender and can run addon
 startup code. Save preferences before refreshing. Use **Open Addon Folder** to
 inspect the selected row. Failed inspection leaves enabled state unknown.
@@ -128,7 +128,7 @@ on Linux (normally `~/.config/logistics`). Installations use
 `software/blender/<exact-version>` and presets use
 `preferences/blender/<exact-version>/<preset>`.
 
-Close Blender, then choose **More… → Remove Installation** to remove a complete
+Close Blender, then choose **More → Remove Installation** to remove a complete
 managed installation while keeping its presets. A stale `.version.lock` folder
 can be removed after checking that no installation or removal is running.
 

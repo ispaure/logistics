@@ -24,7 +24,7 @@ def declare() -> Feature:
         id='media', label='Media Tools',
         debug_actions=[
             DebugActionContribution(
-                name='Rename MKA from CSV...',
+                name='Rename MKA from CSV…',
                 workflow_id='debug_media_rename_mka',
                 destructive=True
             )

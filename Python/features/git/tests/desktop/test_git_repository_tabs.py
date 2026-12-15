@@ -115,7 +115,7 @@ class GitRepositoryTabsTests(QtTestCase):
             texts = [action.text() for action in menu.actions()]
             # Same order as the IDE and Notes Library "+": Open, create, Clone, Recent, management.
             self.assertEqual(texts[:4], ['Open Repository…', 'Init Repository…', 'Clone Repository…', 'Recent'])
-            self.assertEqual(texts[-3:], ['', 'Manage bookmarks…', 'Git preferences…'])
+            self.assertEqual(texts[-3:], ['', 'Manage bookmarks…', 'Git preferences'])
             menu.actions()[1].trigger()
             init.assert_called_once_with()
         self.assertFalse(any(button.text() == '+ Repositories' for button in view.toolbar.findChildren(qt.QToolButton)))

@@ -628,11 +628,11 @@ class RemarkableRetrievalTests(QtTestCase):
             dialog = self.fake_dialog(tablet)
             self.send(dialog, path, 'My files')
             self.assertIn('uncertain', dialog.progress.message.text())
-            self.assertEqual(dialog.send_button.text(), 'Check Send Status…')
+            self.assertEqual(dialog.send_button.text(), 'Check Send Status')
             dialog.reject()
             tablet.offline = False
             dialog = self.fake_dialog(tablet)
-            self.assertEqual(dialog.send_button.text(), 'Check Send Status…')
+            self.assertEqual(dialog.send_button.text(), 'Check Send Status')
             with patch.object(qt.QFileDialog, 'getOpenFileName') as picker:
                 dialog.send_button.click()
                 self.wait_until(lambda: not dialog.progress.busy)

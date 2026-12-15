@@ -117,7 +117,7 @@ async def notes_editor(app, library, path):
         def notebook_commands(self):
             return [(label, lambda name=name: self.notebook_action(name)) for label, name in (
                 ('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
-                ('View and input…', 'view'), ('Notebook actions…', 'document'))]
+                ('View and input', 'view'), ('Notebook actions', 'document'))]
 
         def native_buttons(self):
             controls = getattr(self.panel.view, '_native_reader_buttons', None)

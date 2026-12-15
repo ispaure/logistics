@@ -25,7 +25,7 @@ def help(app):
     box.add(page_button('About', on_press=lambda widget, **kw: show_about(app), style=Pack(height=BUTTON_HEIGHT)))
     if type(app._impl).__module__.startswith('toga_android.'):
         from .forms import connection_disclosure, settings_presentation, fit_section
-        developer = toga.Button('Android Developer Settings…',
+        developer = toga.Button('Android Developer Settings',
             on_press=app.open_android_developer_settings, style=Pack(height=BUTTON_HEIGHT))
         more, _ = connection_disclosure('More', [developer],
             on_toggle=lambda panel: fit_section(panel, app.settings_navigation.detail_width - 32))

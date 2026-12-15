@@ -43,7 +43,7 @@ Logistics offers to restore protected history.
 
 ## Remove a loaded config
 
-Open **Manage credentials…** for the selected package. **Forget Credentials**
+Open **Manage credentials** for the selected package. **Forget Credentials**
 removes its saved and session access and remembered remotes while keeping the
 ZIP and local files. **Lock All Session Credentials** retires session access.
 **Clear All Saved Configs** also affects saved configurations outside Logistics

@@ -160,7 +160,7 @@ class EditingCommands:
             )
         self.action(self._view_menu, "font", "Choose Font…", self.choose_font)
         from desktop.settings.window import open_settings
-        self.action(self._view_menu, 'logistics_settings', 'Logistics Settings…',
+        self.action(self._view_menu, 'logistics_settings', 'Logistics Settings',
                     lambda: open_settings(self, 'feature:text_editor'))
         self.action(
             self._view_menu,

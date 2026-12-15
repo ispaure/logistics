@@ -62,7 +62,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
     return [
         UIAction(
-            name='Conflicting Copies...',
+            name='Conflicting Copies…',
             description='Analyze or safely delete conflicting copies in this Dropbox folder.',
             workflow_id='debug_dropbox_conflicts',
             workflow_data=entry.local.path,

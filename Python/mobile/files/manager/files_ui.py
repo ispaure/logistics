@@ -42,7 +42,7 @@ class FilesUI(FileBrowsing, FileItemActions, EditorPickerDelegation, FileSelecti
             self.file_selection.value = 'Select an item…'
 
     def build_file_manager(self):
-        return toga.Button('Manage local files and folders…', on_press=self.show_files, style=Pack(height=48))
+        return toga.Button('Manage local files and folders', on_press=self.show_files, style=Pack(height=48))
 
 
     async def edit_local_comic_folder(self, widget=None, **kwargs):

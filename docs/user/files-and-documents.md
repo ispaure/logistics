@@ -45,7 +45,7 @@ Rename](../features/bulk_rename/user/user.md) to preview a rename across many
 files. Trash or Recycle Bin requires confirmation. If the location cannot
 use Trash, the originals stay in place. Permanent deletion has no Undo.
 
-An ordinary local SQLite database also has an **Inspect SQLite…** action.
+An ordinary local SQLite database also has an **Inspect SQLite** action.
 The inspector opens read-only. Supported primary-key tables allow staged
 edits through **Enable editing → Save changes**. A failed save keeps the
 database and pending edits. Managed databases stay read-only. See the
@@ -96,7 +96,7 @@ Search and size charts use saved folder metadata. If you can see a file in
 its folder and search omits it, choose **Refresh index** and let the
 scan finish. That checks the whole subtree and takes priority over automatic
 indexing once the current work can yield. **Queued for indexing** appears while
-the refresh is waiting its turn. Open **Index details…** to
+the refresh is waiting its turn. Open **Index details** to
 find scan errors, and use **Measure** in the size chart to switch between
 allocated disk space and file contents. **Settings → File indexing** controls
 automatic scan depth and refreshes.
@@ -105,7 +105,7 @@ automatic scan depth and refreshes.
 
 Open Logistics instances share indexing jobs. When you close a browser, its
 live updates stop. The job can continue in another instance or resume on
-the next launch. If **Index details…** reports an unreadable folder, restore
+the next launch. If **Index details** reports an unreadable folder, restore
 access and refresh to try again.
 
 ## Work in several panes

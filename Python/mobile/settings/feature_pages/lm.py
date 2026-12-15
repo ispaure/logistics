@@ -16,5 +16,5 @@ from ..forms import page_button
 
 
 def settings_controls(app, box):
-    box.add(page_button('Server & generation settings…', style=Pack(height=BUTTON_HEIGHT), on_press=lambda widget=None, **kw:
+    box.add(page_button('Server & generation settings', style=Pack(height=BUTTON_HEIGHT), on_press=lambda widget=None, **kw:
                         app.show_chat_configuration(destination='settings')))

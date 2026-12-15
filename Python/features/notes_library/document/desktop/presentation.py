@@ -298,7 +298,7 @@ class DocumentPresentation(DocumentSaving, EditorPages):
     def sync_speech_action(self):
         speech = self.playlist_speech()
         active = speech is not None and speech.active
-        self.viewer.speech.action.setText('Playlist read aloud…' if active else 'Read aloud…')
+        self.viewer.speech.action.setText('Playlist read aloud' if active else 'Read aloud…')
         self.viewer.speech.action.setToolTip('Control the active playlist. Stop it to read this note on its own.'
                                            if active else 'Read selected text, or this document')
 

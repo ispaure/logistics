@@ -36,7 +36,7 @@ Books and Comics. Test those adapters with their owners.
 
 `mobile/workspace.py:ArchiveWorkspace` browses archive members and sends
 create, extract and add actions to the app's destination picker.
-`archive_commands` offers **Manage archive…** and **Create archive…** for
+`archive_commands` offers **Manage archive** and **Create archive…** for
 ordinary rows. The workspace reaches the app only through `ArchiveHost`:
 status labels, icon buttons, the file menu and row commands, Favourites,
 visibility and the retiring worker. `Python/mobile/app/composition/archives.py`

@@ -234,7 +234,7 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertTrue(owner.editing)
                 await owner.edit.on_press()
                 self.assertFalse(owner.editing)
-                self.assertIn('Contents…', [label for label, _ in owner.reader_actions.actions])
+                self.assertIn('Contents', [label for label, _ in owner.reader_actions.actions])
                 self.assertFalse({'New document…', 'New folder…', 'All documents'} & dict(owner.reader_actions.actions).keys())
             await owner.open_note('Vault/attachment.txt')
             self.assertNotIn(owner.edit, owner.view._native_reader_buttons())
@@ -1021,7 +1021,7 @@ class NotesLibraryTests(unittest.TestCase):
             actions = dict(owner.reader_actions.actions)
             with patch.object(editor.panel.web, 'evaluate_javascript', new_callable=AsyncMock) as evaluate:
                 for label, name in [('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
-                                    ('View and input…', 'view'), ('Notebook actions…', 'document')]:
+                                    ('View and input', 'view'), ('Notebook actions', 'document')]:
                     await actions[label]()
                     evaluate.assert_awaited_with('window.notebookNativeAction?.("' + name + '")')
             buttons = [object(), object(), object(), object()]

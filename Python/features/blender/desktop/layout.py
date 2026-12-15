@@ -158,7 +158,7 @@ def _build_configuration_controls(page, settings_mode, manage_layout):
         page.create_button.hide()
     primary.addWidget(page.launch_button)
     page.actions = qt.QToolButton()
-    page.actions.setText('More…')
+    page.actions.setText('More')
     page.actions.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
     menu = qt.QMenu(page.actions)
     for button in (page.duplicate_button, page.copy_button, page.rename_button, page.delete_button,

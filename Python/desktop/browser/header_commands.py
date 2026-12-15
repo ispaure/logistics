@@ -54,7 +54,7 @@ class BrowserMenus(qt.QObject):
         self.add('Navigate', 'Home Folder', lambda: self.view._open_location(Path.home()))
         self.add('Index', 'Refresh Index', self.browser.refresh)
         self.pause = self.add('Index', 'Pause Indexing', self.browser._toggle_index_pause)
-        self.add('Index', 'Index Details…', self.browser.show_index_details)
+        self.add('Index', 'Index Details', self.browser.show_index_details)
         self.add('Help', 'File Browser Guide', self.guide)
         for menu in self.menus.values():
             menu.aboutToShow.connect(self.update)

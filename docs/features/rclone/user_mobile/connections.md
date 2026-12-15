@@ -2,7 +2,7 @@
 
 ## Remote files and credential ZIPs
 
-1. Open **Settings → Connections → rclone connections… → Import credential ZIP…**
+1. Open **Settings → Connections → rclone connections → Import credential ZIP…**
    and select **Choose credential ZIP…**. An unencrypted ZIP continues directly.
    For an encrypted ZIP, enter its password and tap **Unlock**. A failed password
    keeps the ZIP selected for retry.
@@ -93,7 +93,7 @@ under their package in **Cloud**. To keep a share offline, open it and
 
 ### Manage and remove SMB connections
 
-Open **Settings → Connections → SMB connections…** to see each direct share with
+Open **Settings → Connections → SMB connections** to see each direct share with
 its state: **Persistent save**, **Session-Only** or **Locked**. Tap one to
 **Browse shares** or **Remove this connection**. Removing deletes the
 connection and its saved password from this device; files on the server and

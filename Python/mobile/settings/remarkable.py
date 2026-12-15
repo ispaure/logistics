@@ -32,7 +32,7 @@ PASSWORD_HELP = ('Find the root password on the tablet under Settings → Help �
 
 def remarkable(app):
     box = page('reMarkable')
-    box.add(page_button('Tablets & passwords…', on_press=lambda widget=None, **kw: show_tablets(app),
+    box.add(page_button('Tablets & passwords', on_press=lambda widget=None, **kw: show_tablets(app),
                         style=Pack(height=BUTTON_HEIGHT)),
             SettingsLabel('Set the tablet address and SSH port, and save the root password of each tablet you use. '
                           'Workspaces → Server → reMarkable connects with these settings.'))

@@ -25,7 +25,7 @@ Search the current document by case, whole word, regex or captured selection. Re
 
 ## Appearance and preferences
 
-Use the status bar for Encoding, Line Endings, Indentation or Syntax. Choose a language manually or use Automatic. **View → Logistics Settings…** opens [preferences](preferences.md).
+Use the status bar for Encoding, Line Endings, Indentation or Syntax. Choose a language manually or use Automatic. **View → Logistics Settings** opens [preferences](preferences.md).
 
 **File → Keep Session and Close Editors** checkpoints buffers without writing originals. **Restore Editor Session…** opens an older available checkpoint. Recovery covers unsaved files and both views, up to 64 MiB and 100 documents. A crash can lose changes since the last checkpoint. Disk conflicts still apply. Private LocalCrypt buffers have no ordinary recovery.
 

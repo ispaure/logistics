@@ -15,7 +15,7 @@ in **Settings → Features → Git → Git executable**.
 
 Use a tab’s **+** menu for these commands. Below them, **Recent** lists remembered
 repositories, pinned ones first (★); missing folders are greyed out. **Manage
-bookmarks…** and **Git preferences…** close the menu. The IDE and Notes Library
+bookmarks…** and **Git preferences** close the menu. The IDE and Notes Library
 **+** menus use the same layout. The **Repository** menu keeps its **Bookmarks** submenu. Drag a tab outside
 the tab bar to detach it. Menus follow the active repository. Use Cmd/Ctrl+O to
 open, Cmd/Ctrl+F to search, or Cmd/Ctrl+1/2/3 to switch views.
@@ -31,9 +31,9 @@ Authentication failures appear in **Operation log**.
 2. Check files or choose **Stage file**. **Stage all** includes untracked files
    and deletions. **Unstage** keeps the working file.
 3. Enter a subject and choose **Commit**. Set a repository author under
-   **More… → Commit identity…** if prompted.
+   **More → Commit identity…** if prompted.
 
-**Compare sides…** shows complete versions side by side. Use **Stage Hunk**,
+**Compare sides** shows complete versions side by side. Use **Stage Hunk**,
 **Unstage Hunk** or **Discard Hunk…** on a current, complete patch for an ordinary
 tracked text file. Use file-level actions for untracked files, mode changes,
 renames, conflicts, submodules or conversion filters.
@@ -66,14 +66,14 @@ searches loaded commits. **Load 200 more commits** extends the view up to 5,000.
 Use **Branch…** at HEAD or a selected commit, or double-click a local branch to
 switch. Its context menu offers merge, rename, setting or clearing the upstream
 and merged-branch deletion.
-Remote branches can create local tracking branches. **More…** offers merge,
+Remote branches can create local tracking branches. **More** offers merge,
 cherry-pick, revert, comparison against HEAD and **Create tag…**. Commit actions
 use the selected commit from History or Search. For a merge commit, pick the
 mainline parent when cherry-picking or reverting.
 
 ## Remotes and publishing
 
-- **More… → Add remote…** saves a name and URL. Remote editors show the saved
+- **More → Add remote…** saves a name and URL. Remote editors show the saved
   address, including any alias configured in Git.
 - **Fetch** updates remote references and incoming/outgoing counts.
 - **Pull…** offers fast-forward only, merge or rebase for the current upstream.
@@ -85,7 +85,7 @@ mainline parent when cherry-picking or reverting.
 
 ## Git preferences
 
-Open **Settings → Features → Git** or **More… → Git preferences…**.
+Open **Settings → Features → Git** or **More → Git preferences**.
 **Options** controls refresh, pull strategy, previews and staging. Switch between
 software defaults and personal settings. Use **↶** to clear a personal override.
 
@@ -113,12 +113,12 @@ before **Continue**. Resolve binary, delete/modify, symlink, submodule and filte
 conflicts manually. **Abort…** asks Git to restore the operation’s starting state.
 For conflicts from stash application, resolve and stage manually.
 
-Use **More… → Recover from reflog…** to create a rescue branch at a recent HEAD
+Use **More → Recover from reflog…** to create a rescue branch at a recent HEAD
 position while keeping your current branch and files.
 
 ## Worktrees, submodules, and subtrees
 
-Under **More…**, open **Worktrees…** to list, open or add linked checkouts. Use
+Under **More**, open **Worktrees…** to list, open or add linked checkouts. Use
 **Submodules…** to inspect or update recorded child commits. Commit changes in
 the child before staging its reference in the parent. **Subtrees…** needs your
 installation’s subtree extension. Start with a clean working tree and check the

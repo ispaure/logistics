@@ -17,7 +17,7 @@ from .forms import SettingsLabel, page, page_button
 
 def smb(app):
     box = page('SMB shares')
-    box.add(page_button('SMB connections…', on_press=app.show_smb_connections, style=Pack(height=BUTTON_HEIGHT)),
+    box.add(page_button('SMB connections', on_press=app.show_smb_connections, style=Pack(height=BUTTON_HEIGHT)),
             page_button('Add SMB connection…', on_press=app.show_smb_connection, style=Pack(height=BUTTON_HEIGHT)),
             SettingsLabel('Review, browse or remove connections to a Mac, PC or NAS. '
                           'Troubleshooting options are under SMB connections.'))

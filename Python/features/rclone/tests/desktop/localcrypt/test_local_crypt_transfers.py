@@ -48,7 +48,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
                 entry, = get_folder_entries(source.get_remote_names(), remote_source='rclone',
                                             remote_context=source.context, local_folders=source.get_local_folders(),
                                             include_local_only=False)
-                self.assertEqual([action.name for action in declaration._get_actions(entry)], ['Push...', 'Pull'])
+                self.assertEqual([action.name for action in declaration._get_actions(entry)], ['Push…', 'Pull'])
                 with patch.object(actions, 'pull_remote', return_value=True) as pull:
                     next(action for action in declaration._get_actions(entry) if action.name == 'Pull').callback()
                 pull.assert_called_once_with('Secret', item.context, package=f.package, review=True)
@@ -137,7 +137,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
             entry.local = SimpleNamespace(name='Secret')
             names = [a.name for a in _get_actions(entry)]
             self.assertIn('Pull', names)
-            self.assertEqual(names, ['Push...', 'Pull'])
+            self.assertEqual(names, ['Push…', 'Pull'])
             with patch.object(actions, 'pull_remote') as plain:
                 next(action for action in _get_actions(entry) if action.name == 'Pull').callback()
                 plain.assert_called_once_with('Secret', f.context, review=True)
@@ -147,7 +147,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
                 choices['Pull'].callback()
                 encrypted.assert_called_once_with('Secret', f.context, item=f.item, review=True)
                 plain.assert_not_called()
-                self.assertEqual(set(choices), {'Push...', 'Pull'})
+                self.assertEqual(set(choices), {'Push…', 'Pull'})
             with patch('services.folders.entries.get_local_folders', return_value=[]):
                 self.assertIsInstance(_matching_local_folders(f.context)[0], local_crypt.LocalCryptFolder)
             ordinary = SimpleNamespace(name='Secret')

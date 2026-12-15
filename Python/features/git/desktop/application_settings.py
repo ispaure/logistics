@@ -264,7 +264,7 @@ class GitPreferencesForm(qt.QWidget):
         box = self.page('Diff')
         form = settings_form()
         box.addLayout(form)
-        self.font_button = qt.QPushButton('Shared code font in Logistics Settings…')
+        self.font_button = qt.QPushButton('Shared code font in Logistics Settings')
         def choose_font():
             from desktop.settings.window import open_settings
             open_settings(self, 'commonutils')
@@ -523,7 +523,7 @@ class GitPreferencesPanel(qt.QWidget):
             title = self.form.tabs.tabText(index)
             if title in ('Commit', 'Diff', 'Git', 'Updates', 'Mercurial'):
                 self.form.tabs.setTabVisible(index, False)
-        self.form.font_button.setText('Shared code font in Logistics Settings…')
+        self.form.font_button.setText('Shared code font in Logistics Settings')
 
     def _changed(self, *args):
         self.dirty = True

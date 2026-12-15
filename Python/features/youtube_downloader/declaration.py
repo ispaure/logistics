@@ -28,7 +28,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
     return [
         UIAction(
-            name='YouTube Downloader...',
+            name='YouTube Downloader…',
             workflow_id='youtube_downloader_manage',
             workflow_data=entry,
             description='Download configured channels/playlists and manage YouTube-specific remote sync operations.'

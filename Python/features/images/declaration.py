@@ -48,7 +48,7 @@ def declare() -> Feature:
         browser=BrowserExtension(activation=[FileActivation('features.images.viewer.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress, order=60)]),
         debug_actions=[
             DebugActionContribution(
-                name='JPG EXIF - Set Comments...',
+                name='JPG EXIF - Set Comments…',
                 workflow_id='debug_images_exif_comments',
                 destructive=True,
                 order=20

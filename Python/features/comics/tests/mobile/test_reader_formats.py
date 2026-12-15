@@ -143,7 +143,7 @@ class ReaderFormatTests(unittest.TestCase):
                 tools_text = '\n'.join(labels(tools)).lower()
                 form = '\n'.join(labels(appearance)).lower()
                 if is_comic:
-                    self.assertIn('Info…', menu)
+                    self.assertIn('Info', menu)
                     for title in ('Read aloud…', 'Find in chapter…', 'Contents and bookmarks…',
                                   'Previous comic', 'Next comic', 'First comic page', 'Last comic page'):
                         self.assertNotIn(title, menu)
@@ -159,8 +159,8 @@ class ReaderFormatTests(unittest.TestCase):
                     if tools is not None:
                         self.assertIn('bookmark', tools_text)
                     else:
-                        self.assertIn('Chapters and bookmarks…', menu)
-                    self.assertIn('epub\nfont size', form)
+                        self.assertIn('Chapters and bookmarks', menu)
+                    self.assertIn('epub\ntext size', form)
                     self.assertNotIn('comic page layout', form)
                     self.assertNotIn('Fit comic page', menu)
                     self.assertNotIn('Previous comic', menu)
@@ -211,7 +211,7 @@ class ReaderFormatTests(unittest.TestCase):
                             self.assertIsNone(provider.crypt_tools_view)
                             self.assertEqual('Edit metadata…' in menu, not read_only)
                             self.assertTrue(app.routes.back())
-                            await menu['Chapters and bookmarks…']()
+                            await menu['Chapters and bookmarks']()
                             tools = provider.provider_epub_view.tools
                             self.assertIn(tools.panel, tools.widget.children)
                             tools.close()

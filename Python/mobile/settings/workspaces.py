@@ -19,7 +19,7 @@ from .forms import page, switch_row, page_button
 def workspaces(app):
     box = page('Workspaces')
     if type(app._impl).__module__.startswith('toga_android.'):
-        box.add(page_button('File storage…', on_press=app.show_collection_storage, style=Pack(height=BUTTON_HEIGHT)))
+        box.add(page_button('File storage', on_press=app.show_collection_storage, style=Pack(height=BUTTON_HEIGHT)))
     app.show_legacy_choice = toga.Switch('Show Legacy',
         value=getattr(app, 'show_legacy_session', False),
         on_change=app.change_show_legacy, style=Pack(height=BUTTON_HEIGHT))

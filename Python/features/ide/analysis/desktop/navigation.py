@@ -22,7 +22,7 @@ class Navigation:
         for label, callback, shortcut in [
             ('Find in project…', self.find_project, 'Ctrl+Shift+F'),
             ('Definition', lambda: self.query('definition'), 'F12'),
-            ('Find usages…', lambda: self.query('usages'), 'Shift+F12'),
+            ('Find usages', lambda: self.query('usages'), 'Shift+F12'),
             ('Back', lambda: self.travel(-1), 'Alt+Left'),
             ('Forward', lambda: self.travel(1), 'Alt+Right'),
             ('Go to line…', self.go_line, 'Ctrl+L'),

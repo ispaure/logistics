@@ -59,7 +59,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     if entry.local is not None and entry.remote_name is not None:
         ui_actions.append(
             UIAction(
-                name='Push...',
+                name='Push…',
                 description=(
                     'Configure and push local data to the matching rclone remote.'
                 ),

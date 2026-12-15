@@ -89,7 +89,7 @@ class RepositoryLayout:
         for title, icon, callback in (
                 ('View Remote', 'remote', lambda: self.view_remote()), ('Show in Finder' if sys.platform == 'darwin' else 'Open Folder', 'folder', self.open_folder),
                 ('Terminal', 'terminal', self.open_terminal), ('Refresh', 'fetch', self.refresh),
-                ('Settings', 'settings', self.settings_dialog), ('More…', 'more', self.show_more)):
+                ('Settings', 'settings', self.settings_dialog), ('More', 'more', self.show_more)):
             button = toolbar_button(title, icon, callback, self.toolbar)
             self.action_buttons[title] = button
         layout.insertWidget(0, self.toolbar)

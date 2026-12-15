@@ -29,7 +29,7 @@ class NotebookMenus:
                  group='close')
         self.add('Edit', 'undo', 'Undo', lambda: self.command('undo'), group='history')
         self.add('Edit', 'redo', 'Redo', lambda: self.command('redo'), group='history')
-        for key, title in [('ink', 'Draw'), ('erase', 'Eraser Type and Size…'), ('select', 'Select and Move')]:
+        for key, title in [('ink', 'Draw'), ('erase', 'Eraser Type and Size'), ('select', 'Select and Move')]:
             self.add('Edit', key, title, lambda key=key: self.ui(key), group='tools')
         self.add('View', 'toolbar', 'Drawing Toolbar', lambda: self.ui('toolbar'), checkable=True)
         self.add('View', 'grayscale', 'Grayscale Preview', lambda: self.ui('grayscale'), checkable=True)
@@ -54,7 +54,7 @@ class NotebookMenus:
             action.triggered.connect(lambda checked=False, value=value: self.ui('zoom', value))
         self.zoom_menu = zoom
         self.add('Page', 'template', 'Page Template…', lambda: self.ui('template'), group='setup')
-        self.add('Page', 'pages-overview', 'Pages Overview…', lambda: self.ui('pagesOverview'), group='setup')
+        self.add('Page', 'pages-overview', 'Pages Overview', lambda: self.ui('pagesOverview'), group='setup')
         for key, label in [('prev', 'Previous Page'), ('next', 'Next Page'),
                            ('add-page', 'Add Page'), ('duplicate-page', 'Duplicate Page'),
                            ('delete-page', 'Delete Page…'), ('move-earlier', 'Move Earlier'),

@@ -215,7 +215,7 @@ class HubUI(HomeScreen, DocumentsHub):
                     if browser.on_item_actions is not None:
                         browser.on_item_actions(entry.payload)
                 return await show_folder_location(app, location, on_selected=selected)
-            actions.append(('File actions…', remote_actions))
+            actions.append(('File actions', remote_actions))
         opener = getattr(session, 'history_opener', None) or dict(kind=session.kind)
         if matching:
             _, item_provider, item_row = matching

@@ -4,7 +4,7 @@ Enable **Books & Comics** in Settings.
 
 ## Open a library
 
-Select a configured folder in **Workspaces → Open Comics Library…**. Put this in the collection root's `remoteConfig.ini`.
+Select a configured folder in **Workspaces → Open Comics Library**. Put this in the collection root's `remoteConfig.ini`.
 
 ```ini
 [LogisticsComics]

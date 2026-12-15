@@ -196,7 +196,7 @@ class TabletPanel:
         from features.notebooks.remarkable.send import SendDestination
         pending = _pending_sends.get(self.send_key())
         if pending is not None:
-            self.view.add(toga.Button('Check Send Status…', enabled=not self.sending, on_press=self.check_send))
+            self.view.add(toga.Button('Check Send Status', enabled=not self.sending, on_press=self.check_send))
         elif SendDestination.from_snapshot(self.snapshot, self.folder) is not None:
             self.view.add(toga.Button('Sending…' if self.sending else 'Send notebook here…',
                                       enabled=not self.sending, on_press=self.choose_send))

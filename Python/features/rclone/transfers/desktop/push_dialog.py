@@ -51,9 +51,9 @@ class RclonePushDialog(pyside.QDialog):
         self.track_renames = pyside.QCheckBox('Track renames')
 
         self.specific_path = pyside.QLineEdit()
-        self.specific_path.setPlaceholderText('Choose a folder to add or update on the remote...')
+        self.specific_path.setPlaceholderText('Choose a folder to add or update on the remote…')
 
-        self.browse_button = pyside.QPushButton('Browse...')
+        self.browse_button = pyside.QPushButton('Browse…')
 
         self.bandwidth_limit = pyside.QLineEdit()
         self.bandwidth_limit.setPlaceholderText('Unlimited')
