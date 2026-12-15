@@ -15,6 +15,8 @@ import weakref
 
 import toga
 
+from commonUtils.ui.native.keyboard import native_value
+from commonUtils.ui.native.multi_pane import layout_now
 from commonUtils.ui.native.routes import Routes
 
 
@@ -150,7 +152,10 @@ class MobileRoutes(Routes):
             # to the retained Home, Documents or workspace screen.
             self.trim(target, len(screens) - 1)
         self.retire_other_presentations(view, target, route)
+        top = screens[-1] if screens else None
         super().show(view, destination=destination, route=route, title=title, root=root)
+        if target == 'settings' and not root and screens and screens[-1] is not top:
+            self.settle_settings_push()
         if previous_library is not None:
             previous_library.retire_library()
         if (not root and route is not None and target != origin
@@ -498,6 +503,28 @@ class MobileRoutes(Routes):
         nav.prepare_return(target, outgoing_size=(size.width, size.height) if size is not None else None)
         self._sidebar_moved = True
 
+    def settle_settings_push(self):
+        """Give a just-pushed Settings page its bar and final layout before UIKit draws it.
+
+        UIKit would otherwise draw the new page once at its pre-push state:
+        without its navigation bar, and with its scroll content at a stale
+        width, so a wide window cut the detail column's buttons short until
+        the next run-loop turn applied both.
+        """
+        if self._retired or not self._uikit():
+            return
+        _, panel, pane = self.screens['settings'][-1]
+        if pane is None:
+            return
+        adapter = self.host.adapter
+        # The route's own render runs a turn later, and even then defers the
+        # bar; the push has mounted the page, so apply both now.
+        self.app.adaptive.render('settings')
+        self.app.adaptive.sync_destination_bar('settings')
+        native_value(adapter.navigation_for('settings').view).layoutIfNeeded()
+        adapter.layout_content(pane)
+        layout_now(panel)
+
     def finish_settings_sidebar(self):
         """Drop the Back snapshot; True when the sidebar was moved for it."""
         snapshot, self._sidebar_snapshot = getattr(self, '_sidebar_snapshot', None), None
@@ -525,7 +552,6 @@ class MobileRoutes(Routes):
         destination = adapter.destination_for_navigation(navigation)
         if destination is None or destination in ('home', 'files'):
             return
-        from commonUtils.ui.native.keyboard import native_value
         from ..ui.appearance.surfaces import apple_color
         color = apple_color('window')
         adapter.outer_navigation.view.backgroundColor = color

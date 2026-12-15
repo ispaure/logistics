@@ -129,7 +129,9 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
    page through commonUtils `PersistentSidebar.prepare_return`; while it is
    `returning`, `SettingsNavigation.reflow` keeps the sidebar there and fits
    that page, even though the route stack lists the outgoing page until the
-   pop ends.
+   pop ends. On a push, `routes.py:settle_settings_push` shows the page's bar
+   and applies its native layout (`layout_now`) before returning, so UIKit's
+   first frame of the new page is already beside the sidebar at full width.
 2. Put defaults/validation in `mobile/app/preference_schema.py`, persistence/migrations in
    `mobile/app/preferences.py`, and register new mobile files in the owning source manifest.
    Give every control with a default the shared ↶: `switch_row(..., key=...)` for a

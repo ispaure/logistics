@@ -429,6 +429,49 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertIs(nav.sidebar.parent, first_panel)
         self.assertTrue(app.routes.finish_settings_sidebar())
 
+    def test_each_settings_push_is_settled_before_returning(self):
+        app, nav = self.app, self.nav
+        self.width.return_value = 900
+        nav.reflow()
+        nav.choose('Workspaces')
+        with patch.object(app.routes, 'settle_settings_push') as settle:
+            app.show_view(toga.Box(), destination='settings', route='settings-nested', title='Saved books')
+            app.show_view(toga.Box(), destination='settings', route='settings-nested-book', title='Book')
+            self.assertEqual(settle.call_count, 2, 'every pushed page is settled')
+            app.show_settings()
+            app.show_view(toga.Box(), destination='home', root=True)
+            self.assertEqual(settle.call_count, 2, 'root pages and other tabs are not')
+
+    def test_wide_push_shows_the_bar_and_lays_out_the_page_before_uikit_draws_it(self):
+        app, nav = self.app, self.nav
+        self.width.return_value = 900
+        nav.reflow()
+        nav.choose('Reset')
+        events = []
+        navigation = SimpleNamespace(view=SimpleNamespace(layoutIfNeeded=lambda: events.append('navigation layout')))
+        adapter = SimpleNamespace(navigation_for=lambda destination: navigation,
+                                  layout_content=lambda pane: events.append(('content', pane)))
+        pane = SimpleNamespace(controller=object())
+        page = toga.Box(children=[toga.Label('Cache & history')])
+        with patch.object(app.routes, 'settle_settings_push'):
+            app.show_view(page, destination='settings', route='saved-data', title='Cache & history')
+        route, panel, _ = app.routes.screens['settings'][-1]
+        app.routes.screens['settings'][-1] = (route, panel, pane)
+        self.assertIs(nav.sidebar.parent, panel, 'the push already mounted the sidebar beside the page')
+        with patch.object(app.native_host, 'adapter', adapter), patch.object(app.routes, '_uikit', return_value=True), \
+                patch.object(app.adaptive, 'render', side_effect=lambda *args: events.append(('render', args))), \
+                patch.object(app.adaptive, 'sync_destination_bar',
+                             side_effect=lambda *args: events.append(('bar', args))), \
+                patch('mobile.app.routes.layout_now', side_effect=lambda widget: events.append(('page', widget))):
+            app.routes.settle_settings_push()
+        self.assertEqual(events, [('render', ('settings',)), ('bar', ('settings',)), 'navigation layout',
+                                  ('content', pane), ('page', panel)],
+                         'the bar shows at once, then the pane and its scroll content take their final frames')
+        events.clear()
+        with patch.object(app.routes, '_uikit', return_value=False):
+            app.routes.settle_settings_push()
+        self.assertEqual(events, [])
+
     def test_wide_child_can_switch_categories_with_one_sidebar(self):
         app, nav = self.app, self.nav
         self.width.return_value = 900
