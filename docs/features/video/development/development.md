@@ -503,5 +503,6 @@ snapshot, while the separate cloud probe exercises the real range service.
 - [Video storage and playback contracts](video-player.md)
 - [iOS HDR pause and resume](hdr-play-pause.md)
 - [Hardware acceptance](hardware-acceptance.md)
+- [MKA chapter renaming (Media Tools)](media-tools.md)
 - [Desktop controls](../user/user.md)
 - [Mobile controls](../user_mobile/user_mobile.md)

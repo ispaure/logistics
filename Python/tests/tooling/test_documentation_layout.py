@@ -205,7 +205,7 @@ class DocumentationLayoutTests(unittest.TestCase):
             ])
 
     def test_mobile_owners_and_systemic_hub_have_separate_scopes(self):
-        for owner in ('books', 'comics', 'lm', 'rclone', 'text_editor'):
+        for owner in ('reading', 'video', 'lm', 'rclone', 'text_editor'):
             scope = FEATURES / owner
             self.assertTrue((scope / 'user_mobile/user_mobile.md').is_file())
         guide = ROOT / 'docs/user_mobile/user_mobile.md'

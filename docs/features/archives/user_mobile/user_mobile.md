@@ -51,5 +51,5 @@ view. This hides the manager and its shortcuts. The archive files and comic
 reader settings stay available.
 
 - [Archives on desktop](../user/user.md)
-- [Comics on mobile](../../comics/user_mobile/user_mobile.md)
+- [Comics on mobile](../../reading/user_mobile/user_mobile.md)
 - [Using Logistics on mobile](../../../user_mobile/user_mobile.md)

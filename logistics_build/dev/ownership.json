@@ -184,7 +184,7 @@
       "sources": [
         "Python/features/reading"
       ],
-      "guide": "docs/features/books/development/development.md",
+      "guide": "docs/features/reading/development/development.md",
       "tests": {
         "desktop": [
           "Python/features/reading/tests/desktop",

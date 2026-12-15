@@ -23,7 +23,7 @@ The right-click menu is grouped the same way in File Browser and in the
 Workspaces **Files** pane: ways to open the item, then **Cut**, **Copy**,
 **Paste** and **Copy Path**, then **Rename**, **Bulk Rename…**, **Make Link** and
 **Move to Trash…**. Feature tools follow under their feature's name, such as
-**Books & Comics**, **Archives**, **Images** and **File Tools**, and **Reveal in
+**Reading**, **Archives**, **Images** and **File Tools**, and **Reveal in
 Finder** (Explorer on Windows) comes last. Right-click empty space to paste,
 refresh or reveal the folder you are viewing.
 

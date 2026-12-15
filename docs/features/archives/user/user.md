@@ -48,7 +48,7 @@ An empty or missing key in the nearest section stops inheritance. The INI stores
 
 ## Cancel or recover
 
-Cancel to discard staged output. If creation fails, check the reported error, space and permissions before retrying. For in-place CBZ encryption, see [Comics](../../comics/user/user.md).
+Cancel to discard staged output. If creation fails, check the reported error, space and permissions before retrying. For in-place CBZ encryption, see [Comics](../../reading/user/comics.md).
 
 ## More help
 

@@ -20,3 +20,7 @@ Sleep, lock or loss of audio output pauses playback. Press Play after returning.
 ## Cloud playback
 
 Remote and crypt videos stream through rclone, with up to 128 MiB of memory cache per open movie and no decrypted file on disk. Startup and seeks depend on provider and network support. Reopen to retry or make a Local or LocalCrypt copy. Cloud resume requires the matching credentials and revision.
+
+## Media tools
+
+The Video Player also renames MKA audio files from chapter numbers and titles in a CSV. See [Media tools](media-tools.md).

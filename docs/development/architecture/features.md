@@ -111,7 +111,7 @@ list alike; the mobile catalogue applies the same rule to its stored list
 | Feature | Sub-features (id) | Default | Guide |
 | --- | --- | --- | --- |
 | Notes Library | `notes_library.obsidian_compat` | On | [Compatibility](../../features/notes_library/obsidian_compat.md) |
-| Reading | `reading.calibre` (formerly the `calibre` feature) | On | [Calibre](../../features/calibre/development/development.md) |
+| Reading | `reading.calibre` (formerly the `calibre` feature) | On | [Calibre](../../features/reading/development/calibre.md) |
 | rclone | `rclone.fuse` (formerly the `fuse` feature) | Off | [FUSE mounts](../../features/rclone/development/fuse.md) |
 | System Tools | `system_tools.maintenance` (formerly `system_tools`), `system_tools.file_tools` (formerly `file_tools`), `system_tools.bulk_rename` (formerly `bulk_rename`) | On | [System Tools development](../../features/system_tools/development/development.md) |
 

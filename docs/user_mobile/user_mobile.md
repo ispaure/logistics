@@ -25,10 +25,10 @@ files are stored and how to find them.
 - Write and preview [text or Markdown](../features/text_editor/user_mobile/user_mobile.md),
   edit [reMarkable notebooks](../features/notebooks/user_mobile/user_mobile.md)
   or open a folder in [Notes Library](../features/notes_library/user_mobile/user_mobile.md).
-- Read [books](../features/books/user_mobile/user_mobile.md),
-  [comics](../features/comics/user_mobile/user_mobile.md) or
-  [PDFs](../features/pdf/user_mobile/user_mobile.md), or browse a
-  [local Calibre library](../features/calibre/user_mobile/user_mobile.md).
+- Read [books](../features/reading/user_mobile/user_mobile.md),
+  [comics](../features/reading/user_mobile/user_mobile.md) or
+  [PDFs](../features/reading/user_mobile/pdf.md), or browse a
+  [local Calibre library](../features/reading/user_mobile/calibre.md).
 - Create, edit and extract [archives](../features/archives/user_mobile/user_mobile.md) in File Browser.
 - Browse [images and use Burst camera](../features/images/user_mobile/user_mobile.md)
   or watch [video](../features/video/user_mobile/user_mobile.md).

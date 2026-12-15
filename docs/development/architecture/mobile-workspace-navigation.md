@@ -137,7 +137,7 @@ and action placement to the available pane and the native reservations.
 Books and Comics keep one retained folder route across width changes. Its
 wide layout keeps the selected library visible beside the folder. Choosing
 a Documents collection returns to the overview. Revalidate credentials
-before opening retained library shortcuts. [Library discovery](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel)
+before opening retained library shortcuts. [Library discovery](../../features/reading/development/books.md#find-the-mobile-books-and-comics-panel)
 
 `DocumentSearch` owns one Search route per window, shared by Documents
 and Workspaces. A route and credential generation fence results. Lock

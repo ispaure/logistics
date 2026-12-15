@@ -70,8 +70,7 @@ on desktop.
 | --- | --- |
 | **Notes Library** | Where notes found by search open |
 | **Notebooks** | **Muted Paper Pro colors** |
-| **Books & Comics** | **EPUB books** (font, size, spacing, width, margins, theme), **Comics** magnifier zoom, **Outer display** cover on iPhone Duo |
-| **PDF Reader** | Magnifier zoom |
+| **Reading** | **EPUB books** (font, size, spacing, width, margins, theme), **Comics & PDFs** magnifier zoom, **Outer display** cover on iPhone Duo |
 | **Image Tools** | **Burst camera** lens and pictures per second, on devices with a camera |
 | **Video Player** | **Native AirPlay video** on iPhone and iPad |
 | **LM Chat** | **Server & generation settings** |
@@ -79,8 +78,8 @@ on desktop.
 
 ### Comic and PDF magnifier
 
-Use **Features → Books & Comics → Comic & PDF magnifier zoom** (or **PDF
-Reader**) or the magnifier's **−** and **+**. Both save the same setting, from
+Use **Features → Reading → Comic & PDF magnifier zoom** or the magnifier's
+**−** and **+**. Both save the same setting, from
 150% to 300% in 25-percentage-point steps, with 200% as the default.
 
 ### Video

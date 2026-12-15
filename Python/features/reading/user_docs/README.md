@@ -1,3 +1,3 @@
-# Books & Comics
+# Reading
 
-Documentation has moved to the [Books & Comics guide](../../../../docs/features/books/user/user.md).
+Documentation has moved to the [Reading guide](../../../../docs/features/reading/user/user.md).

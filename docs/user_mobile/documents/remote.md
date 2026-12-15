@@ -21,7 +21,7 @@ closes associated private readers.
 Text, Markdown and INI previews accept up to 1 MiB. PNG, JPEG and WebP have no
 size limit; the whole image is read into memory. The remote EPUB and CBZ/ZIP preview cache allows 128 MiB per
 archive and 128 MiB total. Close a reader to free its cache. Separate limits
-apply to [PDF](../../features/pdf/user_mobile/user_mobile.md) and
+apply to [PDF](../../features/reading/user_mobile/pdf.md) and
 [video](../../features/video/user_mobile/user_mobile.md).
 
 For a password-protected archive, the closest parent folder with a

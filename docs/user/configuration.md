@@ -105,7 +105,7 @@ Use **About** in Settings to read installed open-source notices offline.
 
 Each feature defines how its folder settings apply. See
 [Archives](../features/archives/user/user.md) and
-[Comics](../features/comics/user/user.md) for archive passwords.
+[Comics](../features/reading/user/comics.md) for archive passwords.
 
 ## Feature INI settings
 

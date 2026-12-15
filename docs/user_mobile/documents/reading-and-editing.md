@@ -24,7 +24,7 @@ or in Settings. Comics open with controls hidden. Tap the page to reveal
 them or use **Show reading controls** when available. On supported wide
 layouts, use **Open beside another document** for a second pane. Swipe
 toolbar actions sideways on narrow Android screens to reach hidden
-buttons. See [comic gestures](../../features/comics/user_mobile/gestures.md)
+buttons. See [comic gestures](../../features/reading/user_mobile/gestures.md)
 for page navigation and magnification.
 
 If opening another document fails because the workspace is full, close
@@ -80,7 +80,7 @@ See [Samsung's voice setup guide](https://www.samsung.com/us/support/answer/ANS1
 Open PDFs read-only from Local, LocalCrypt, or a remote. Enter a page number
 and tap **Go**, or swipe up or down. If an inline tool is open, tap Back to
 dismiss it and keep reading.
-See the [mobile PDF guide](../../features/pdf/user_mobile/user_mobile.md).
+See the [mobile PDF guide](../../features/reading/user_mobile/pdf.md).
 
 ## Images beneath iOS side controls
 

@@ -1,3 +1,3 @@
-# Calibre Feature
+# Calibre
 
-Documentation has moved to the [Calibre Feature guide](../../../../../docs/features/calibre/development/development.md).
+Documentation has moved to the [Calibre developer guide](../../../../../docs/features/reading/development/calibre.md).

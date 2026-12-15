@@ -15,7 +15,7 @@ entry fails, find the file in its current folder, reconnect the remote or
 unlock the credential.
 
 **Libraries** finds Notes, Comics and
-[Books](../../features/books/user_mobile/library.md) libraries. Home also
+[Books](../../features/reading/user_mobile/library.md) libraries. Home also
 has shortcuts under **Your libraries**. In a wide window, the library list
 can stay beside the open folder. **Saved files** lists app-managed text
 files and notebooks. Use **Unlock** above the Documents lists when a saved

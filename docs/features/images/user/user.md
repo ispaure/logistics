@@ -17,7 +17,7 @@ Use **Debug → JPG EXIF - Set Comments…** and enter the Windows EXIF Comments
 ## More help
 
 - [Using Logistics](../../../user/user.md)
-- [Compress CBZ pages](../../comics/user/user.md)
+- [Compress CBZ pages](../../reading/user/comics.md)
 
 ## Choose compression settings
 

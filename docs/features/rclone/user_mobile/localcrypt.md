@@ -41,7 +41,7 @@ For a password-protected EPUB or comic, enter the inner archive password when
 prompted. For an EPUB, use **Edit metadata… → Save encrypted metadata** (on iOS,
 the checkmark in the toolbar; **Back to reader** sits on the left). A comic opens
 the comic metadata editor: choose **Review changes**, then **Save**. See [editing
-comic metadata](../../comics/user_mobile/reading.md#edit-comic-metadata). Logistics preserves
+comic metadata](../../reading/user_mobile/comics.md#edit-comic-metadata). Logistics preserves
 the archive contents, unrelated metadata, and the inner password. It verifies
 the replacement before publishing it. Failed validation keeps the original
 and your draft. Upload separately through a [reviewed Push](workflows.md#review-file-changes).
@@ -50,7 +50,7 @@ When an unlocked LocalCrypt folder supplies a comic password in
 `remoteConfig.ini`, Logistics can show the cover in File Browser, Search,
 Recent, and Favourites. The cover is held in memory and cleared on lock.
 LocalCrypt previews read up to 16 MiB per archive member. See
-[mobile comic page limits](../../comics/user_mobile/reading.md#supported-formats-and-page-limits).
+[mobile comic page limits](../../reading/user_mobile/comics.md#supported-formats-and-page-limits).
 Transfers and verified metadata saves stream data.
 
 ## LocalCrypt session and screen privacy

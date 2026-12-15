@@ -52,7 +52,7 @@ Briefcase launcher that imports `mobile.app.application.main`.
 | Library and provider sessions | `reading/reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reading/reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
 | Screen lock and reader privacy | `privacy/screen_privacy.py`; source data rules in [document storage](document-storage.md#privacy-and-lifetime) |
-| Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |
+| Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/reading/development/books.md#find-the-mobile-books-and-comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |
 
 Formats own decoding and document-specific controls. Rclone owns cloud,
 collections and encrypted-copy adapters. commonUtils owns shared toolkit
@@ -473,8 +473,10 @@ the captured connection. `test_cloud_import_ui.py` covers these paths.
 ### Mobile feature selection
 
 `Python/services/mobile_features.py` maps shipped groups and document kinds.
-`Mobile.disabled_features` defaults to `[]`. Books & Comics preserve both
-portable IDs and toggle atomically. Secondary scenes share the primary feature
+`Mobile.disabled_features` defaults to `[]`. Stored lists that name former
+ids (`books`, `comics`, `pdf` for Reading; `media` for the Video Player) are
+read through `MERGED_FEATURES`: the merged feature is off only if all its
+former ids were off. Secondary scenes share the primary feature
 owner through `app/feature_settings.py`. Refuse disabling a group with open
 documents or active chat/storage work. Admission, creation and Settings use the
 same catalogue, with provider names rechecked after decoding. Local document
