@@ -12,8 +12,8 @@ bottom, **Reset**. Mobile Settings uses the same order.
 | Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
 | Change update channels | [Logistics updates](#logistics-updates) |
 | Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
-| Clear recent files or saved positions | **Reset → Saved data & caches**, see [Reader history](reader-history.md) |
-| Delete saved neural views, the file index or all saved data | **Reset → Saved data & caches**, see [Saved data and caches](saved-data.md) |
+| Clear recent files or saved positions | **Reset → Cache & history**, see [Reader history](reader-history.md) |
+| Delete the neural view cache, the file index or all cache and history | **Reset → Cache & history**, see [Cache and history](saved-data.md) |
 | Return to the default settings | [Software defaults and personal settings](#software-defaults-and-personal-settings) |
 
 ## Connections
@@ -42,7 +42,7 @@ Settings…**, which removes overrides and unsaved personal configuration edits
 across all categories, including which features are on, and **Use Default
 Features**, which only returns every feature to its software default. Both keep
 documents, accounts, workspaces, reading progress and Blender presets. Launcher
-changes take effect on the next launch. **Saved data & caches** clears
+changes take effect on the next launch. **Cache & history** clears
 history, neural views and the file index.
 
 ## Appearance and workspace layout

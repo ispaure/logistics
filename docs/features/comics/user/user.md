@@ -21,6 +21,8 @@ Double-click a CBZ or choose **File → Open comic…**. Arrow keys, page button
 
 Select comics or folders and choose **Edit Metadata…** under **Books & Comics**. Folders include descendants. Change only the fields you want to write. Editing a mixed list replaces it for each comic. Clear a field to remove it. **Apply** writes immediately. **OK** saves and closes.
 
+Names, tags and similar fields suggest values from the open comics library and from the comics you are editing. The library keeps them in a `LogisticsComicsData` folder inside the library folder; deleting that folder only means they are gathered again. Password-protected comics are never read for suggestions. On a phone or tablet, see [editing comic metadata on mobile](../user_mobile/reading.md#edit-comic-metadata).
+
 Page bytes are preserved. Earlier successes remain if a later save fails. Reopen externally changed files and inspect errors before retrying. Keep original copies because these edits have neither Undo nor automatic backup.
 
 ## Library suggestions and reading state

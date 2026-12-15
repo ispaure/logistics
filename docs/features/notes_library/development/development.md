@@ -256,5 +256,5 @@ a LocalCrypt playlist is encrypted; `test_playlist_speech.py` checks locked seek
 
 Earlier versions kept playlists in app storage (`NotesPlaylists`); none were in use,
 so `LocationCache.migrate` deletes that folder at launch (`retire_app_playlists`)
-instead of moving it. Playlists are not cache, so Saved data has no playlist actions;
+instead of moving it. Playlists are not cache, so Cache & history has no playlist actions;
 a playlist is deleted from its library's **Playlist actions** menu.

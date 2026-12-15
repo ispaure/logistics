@@ -21,6 +21,14 @@ can stay beside the open folder. **Saved files** lists app-managed text
 files and notebooks. Use **Unlock** above the Documents lists when a saved
 credential is locked.
 
+Libraries you have seen before appear at once from the **library cache**, while
+Logistics checks each location again in the background. New libraries are
+added and removed ones disappear when the check finishes; the tabs and buttons
+stay in place meanwhile. A locked connection's libraries show only once it is
+unlocked. To make Logistics look again from scratch, use **Settings → Reset →
+Cache & history → Delete library cache…** (or a location's **Library cache**
+switch). This never deletes a library. See [cache and history](../../user/saved-data.md).
+
 ## Find the file in its folder
 
 Open **Documents → Search documents** to find names in device folders or

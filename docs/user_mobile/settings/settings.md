@@ -198,10 +198,10 @@ rclone or Notebooks is on, and shows a section for each.
   Workspaces uses these settings to connect without asking. See [setting up
   your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
 
-## Saved data and caches
+## Cache and history
 
-Open **Settings → Reset → Saved data & caches** to see every location, each with
-a line saying what it keeps:
+Open **Settings → Reset → Cache & history** to see every location, each with a
+line saying what it keeps:
 
 - **On this device**: **On My Phone** (or **On My Tablet**), the files shown under
   that Workspaces tab with their subfolders, and each rclone copy kept on the
@@ -210,21 +210,25 @@ a line saying what it keeps:
 - **Server**: network shares on your computer.
 - **Rclone Remotes**: other rclone remotes.
 
-Tap a location to open its page, which lists its saved neural views,
-reading positions, bookmarks, recent files, favourites and folder listings
-(encrypted for LocalCrypt), with switches and **Delete…**. No password is needed, even for a
-locked location.
+Tap a location to open its page. It lists the location's cache (Neural view
+cache, Folder listing cache, Library cache) and reading history (reading
+positions, bookmarks, recent files, favourites), with switches and **Delete…**.
+Deleting a cache entry never changes your files or libraries, and no password is
+needed, even for a locked location.
+
 The main page holds the actions for every location: clearing saved positions,
-recent files and favourites, **Delete all neural views…** and **Delete all saved data…**. A session-only connection's
-encrypted recent files are counted and deleted with that connection. With **Workspaces → Show Legacy** on, legacy
-connections are listed and **From earlier versions** appears while encrypted
-data saved by an earlier version is not sorted by location yet. Unlocking a
-connection, or opening Saved data, sorts it for every connection that is unlocked
-now, including session-only ones, and refreshes the list; the rest is sorted when you next open those
-documents, and **Delete unsorted data…** removes it. Going back to the list
-refreshes its counts. Use the back arrow to return to the previous page. Files, settings, bookmarks, favourites and
-credentials are kept unless you choose them.
-See [saved data and caches](../../user/saved-data.md).
+recent files and favourites, **Delete neural view cache…**, **Delete library
+cache…** and **Delete all cache and history…**. A session-only connection's
+encrypted recent files are counted and deleted with that connection.
+
+With **Workspaces → Show Legacy** on, legacy connections are listed and **From
+earlier versions** appears while encrypted data saved by an earlier version is
+not sorted by location yet. Unlocking a connection, or opening Cache & history,
+sorts it for every connection that is unlocked now, including session-only ones,
+and refreshes the list. The rest is sorted when you next open those documents,
+and **Delete unsorted data…** removes it. Going back to the list refreshes its
+counts. Files, settings, bookmarks, favourites and credentials are kept unless
+you choose them. See [cache and history](../../user/saved-data.md).
 
 ## Erase all app data
 
@@ -270,15 +274,14 @@ stops its playback.
 
 Open **Settings → Reset**, the last category, and choose the scope to clear.
 
-- **Saved data & caches** holds reader history: it clears saved reading/video
-  positions or recent-file lists, for one location or all of them. Files are kept.
-  See [saved data and caches](../../user/saved-data.md) and
-  [reader history](../../user/reader-history.md).
-- **Cached documents** opens a review of legacy imports. Tap a copy to clear it
-  on its own. **Clear redundant
-  copies…** removes verified duplicates and their import reading records. It
-  keeps originals, unsaved drafts, changed copies and copies whose originals
-  cannot be verified.
+- **Cache & history** holds the cache and reader history of every location: it
+  clears saved reading/video positions or recent-file lists, for one location or
+  all of them. Files are kept. See [cache and history](../../user/saved-data.md)
+  and [reader history](../../user/reader-history.md).
+- **Cached documents** opens a review of cached copies of imports. Tap a copy to
+  delete it on its own. **Delete unneeded cached copies…** removes verified
+  duplicates and their import reading records. It keeps originals, unsaved
+  drafts, changed copies and copies whose originals cannot be verified.
 - Use [Erase all app data](#erase-all-app-data) for the full reset.
 
 ## Audio playback

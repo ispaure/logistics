@@ -130,7 +130,7 @@ names no connection; `claim_history` tries each unsorted file once per run with
 the keys of connections unlocked now (`saved_data.unlocked_owners`, mobile
 `MobileCredentialCipher.transform(..., True)`), and a file that opens joins
 `key_of([kind, record['authority'], label])`, the folder its documents save
-into. Mobile Saved data runs it in the background on open and redraws the list
+into. Mobile Cache & history runs it in the background on open and redraws the list
 when files moved; routes call the revealed page's `_on_revealed` on Back.
 Protected ones use the connection folder, the same one that holds their sealed
 Neural view caches. The names are hashes, so the list reveals no document. Recording happens
@@ -162,7 +162,7 @@ LocalCrypt's folder listings are the encrypted counterpart of the plain
 written the same way on desktop and mobile. They are attributed like the lists:
 `DirectoryIndex._track` calls `index_tracker`, which lists the database in the
 connection folder's `index.json`. `delete_index_files` removes it, with SQLite
-`-wal`/`-shm` siblings, and needs no key. Settings shows them as **Folder listings
+`-wal`/`-shm` siblings, and needs no key. Settings shows them as **Folder listing cache
 (encrypted)** and counts them in folders (`index_stats`: the database's `folders`
 rows, whose scopes are hashes, so no name is read); their size joins the
 location's size. Earlier versions also wrote one sealed ZIP per folder
@@ -184,7 +184,7 @@ Notes Library or name index at a connection's root gets that connection's locati
 `LocationCache(root, history_root, mobile=, app=, **options)`, made with
 `for_mobile(app)` or `for_desktop()`, offers `summary()`, `describe(item)`,
 `choices(items)`, `delete(item, keys)`, `delete_all(keys)`, `unsorted()`,
-`delete_unsorted()`, `claim(owners)` and `migrate()`. Both Saved data pages, desktop
+`delete_unsorted()`, `claim(owners)` and `migrate()`. Both Cache & history pages, desktop
 launch and the mobile startup storage job use it rather than calling
 `location_data` directly.
 
@@ -204,6 +204,20 @@ once, so a new cache appears on both pages with no page changes:
   (not the listings) and gives each location its share of the database's size by
   listing count. It deletes only that location's rows. Encrypted storage never
   has listings (`supports_device_name_cache`).
+- `services/location_cache/known_libraries.KnownLibraries` (`libraries`, mobile) is
+  the **Library cache**: the Notes, Books and Comics libraries the Documents page
+  found in each location, one file per location under `Location Data/Libraries`.
+  `sealing.keeping` chooses the form: `<key>.json` when the location's data is kept
+  plain (On My Phone, rclone copies, a LocalCrypt connection with a saved
+  credential); `<key>.zip` sealed with the connection key plus a plain
+  `<key>.counts.json` (location name and count only) for a session-only
+  connection; nothing while a connection is locked. `mobile/libraries/library_cache.py`
+  maps Documents-page places to locations (`place`), reads remembered entries
+  before discovery (`read`) and records each completed discovery (`record`), so
+  the hub draws known libraries at once and discovery only updates them. Entries
+  hold folder paths and names only; deleting them never touches a library. One
+  store covers all three kinds, so Cache & history offers it per location and as
+  **Delete library cache…** for all.
 - `services/location_cache/file_index.FileIndex` (`file_index`, desktop) counts the
   file index's roots per location: a root inside a synced share
   (`config.LogisticsConfig().path_remote_local/<share>`) belongs to that share, every
@@ -236,7 +250,7 @@ not once per location.
 `claim(owners)` runs each store's claim with the connections unlocked now.
 `claim_history` sorts older sealed reader files; `claim_index` sorts older
 LocalCrypt folder listings (the first sealed batch of a copies database) into the existing LocalCrypt location whose key opens them. Mobile runs it
-when Saved data opens and whenever credentials change (`saved_data.watch_unlocks`
+when Cache & history opens and whenever credentials change (`saved_data.watch_unlocks`
 observes `CloudClient.credential_state`). Nothing is kept inside synced folders, so a
 push never carries it.
 
@@ -253,7 +267,7 @@ required=)` combines both; `required=True` raises PermissionError instead of ans
 memory-only. `unlocked(app=None, contexts=)` lists one sealed keeping per unlocked session-only
 credential. Recent, favourites, download records and password migration ask these.
 `cipher_for(source, app=, client=)` hands a connection's key only to stores that seal
-everything they hold (encrypted reading state, LocalCrypt names, Saved data's sealed-list
+everything they hold (encrypted reading state, LocalCrypt names, Cache & history's sealed-list
 reader). `logistics_build/dev/architecture.py` (`cipher_errors`) refuses
 `DesktopCredentialCipher(...)` or `MobileCredentialCipher(...)` anywhere else in
 `Python/`, and `cipher_for(...)` outside those listed stores, tests excepted;
@@ -278,7 +292,7 @@ nothing is written back. Clearing all favourites or recent files removes manifes
 their lists. There is no separate session-only list row or action.
 
 `entries`, `delete`, `delete_all_graphs` and `summary` remain the built-in stores'
-implementation. **Settings → Reset → Saved data & caches** also holds the former Reader
+implementation. **Settings → Reset → Cache & history** also holds the former Reader
 history controls. `delete` refuses links and paths outside the root. `run_migration`
 runs from `LocationCache.migrate` at desktop launch (on a background thread) and in
 the mobile startup storage job on iOS and Android.

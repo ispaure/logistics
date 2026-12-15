@@ -15,7 +15,7 @@ One file per location under ``Location Data/Libraries``:
 
 ``sealing.keeping`` decides which (callers pass the ``Keeping`` it returns).
 The cache holds only library folders and names; deleting it never touches a
-library. ``KnownLibraries`` plugs it into Saved data as one store for every
+library. ``KnownLibraries`` plugs it into Cache & history as one store for every
 kind of library, per location and for all locations.
 """
 
@@ -188,7 +188,7 @@ def plain():
 
 
 class KnownLibraries(Store):
-    """The library cache in Saved data: one entry per library, any kind."""
+    """The library cache in Cache & history: one entry per library, any kind."""
 
     key = 'libraries'
     title = 'Library cache'

@@ -40,7 +40,7 @@ For interface, startup and storage preferences, see
 [configuration and resources](configuration.md). To remove old filenames from Recent or reset
 where readers resume, see [reader history and saved positions](reader-history.md).
 To review or delete saved neural views, the file index and other caches, see
-[saved data and caches](saved-data.md).
+[cache and history](saved-data.md).
 
 Use the [feature catalog](../features/features.md) to find a tool or compare
 desktop and mobile availability. Check [feature settings](features.md) if an

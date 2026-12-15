@@ -47,7 +47,26 @@ Wide pages default to split in portrait, with 8% overlap and manga traversal. Ol
 
 At the first or last page, `reader/mobile/boundary_feedback.py` shows a direction hint and opens the neighbouring volume only on a deliberate repeat swipe within 2.5 seconds. `reader/mobile/boundary_cue.py` draws that hint as a passive native overlay on iOS and Android. It stays outside page and export surfaces, avoids the fold through `app.presentation.fold_division` and stays over the page canvas through `app.presentation.comic_canvas`. The feedback registers relayout through `app.presentation.register_layout`. Check `test_comic_feedback.py` and the native `comic_guidance_probe.py`. `reader/mobile/password_archive.py` reads password-protected ordinary local CBZ/ZIP files through the host's native descriptor decoder. The caller supplies that decoder as `archive_client`.
 
-`mobile/collection/workflows.py:ComicBatchController` runs **Edit comic folder** batches on ordinary local folders and private copies; it reads browser state through the app's workflow host and registers its privacy gate with `app.protection`. `metadata/mobile/private_batch.py` keeps bounded private edit baselines in memory and wipes them on revocation. See [managed-copy publication](../../../development/architecture/document-storage.md#imported-metadata-publication). Add new mobile imports to `mobile_sources.json`.
+`mobile/collection/workflows.py:ComicBatchController` runs folder and selection batches on ordinary local folders and unlocked LocalCrypt folders; it reads browser state through the app's workflow host and registers its privacy gate with `app.protection`. Workspaces offers **Edit comic metadata…** for the open folder (`mobile/files/manager/item_actions.py:can_edit_comic_metadata`) and **Metadata…** in selection mode, which passes the selected roots as `scan_comics(..., only=paths)`. `metadata/mobile/private_batch.py` keeps bounded private edit baselines in memory and wipes them on revocation. See [managed-copy publication](../../../development/architecture/document-storage.md#imported-metadata-publication). Add new mobile imports to `mobile_sources.json`.
+
+## Mobile metadata editor
+
+`metadata/mobile/editor.py:metadata_editor` is the one mobile editor for a single comic (`mobile/reading/library_reader_controls.py`, `mobile/documents/providers/provider_ui/metadata.py`), imported selections (`mobile/collection/imported.py`) and folder batches (`ComicBatchController`). It takes snapshots from `form_values.values`, a `save(changes)` coroutine that writes and returns a status, and optional `reload`, `cancel` and `destination`. Its state is `MetadataEditState` (`metadata/edit_state.py`), the same model the desktop form uses, so mixed values, per-field revert and change sets match desktop. `metadata/field_groups.py` names the categories, labels and editing kinds (list, choice, language, value, text, multiline); fields it does not name go under **Other**.
+
+The layout follows `MultiPaneGeometry.measure`: wide windows keep the category list beside the open category, narrow ones show one page with **All categories**. The editor follows window changes through `app.follow_layout`, the app service that registers a layout participant, so the feature never imports the mobile host. Every save passes through the review page; `save_changes` writes only `changes()`, keeps every edit when `save` raises, and afterwards reloads the snapshots and resets the baseline. `view.dispose_metadata` clears fields and suggestions; private hosts call it on close, backgrounding and lock. Check `test_metadata_editor.py`, `test_collection_parity.py` and `test_reader_parity.py`.
+
+### Where metadata suggestions are kept
+
+Suggestions are the values offered for list and value fields (names, tags, series, publisher…). Every editor merges the library's suggestions with the values of the comics being edited (`field_groups.merged_suggestions`, using `collection.suggestions`), as the desktop value popup does.
+
+| Where | Kept in | Lifetime |
+| --- | --- | --- |
+| Desktop comics library | `<library folder>/LogisticsComicsData/metadata.json` (`metadata/catalog.py:LibraryCatalog`, version 4, plain JSON) | Refreshed by the Comics library window; rebuilt when its version or file revisions change |
+| Mobile imported library | `.metadata.sqlite3` in the import store (`features/books/mobile/library/catalog.py`, `CollectionIndex`) | Disposable index, rebuilt on refresh |
+| Mobile local folder or selection batch | Memory, from the batch's own comics | Until the editor closes |
+| Mobile LocalCrypt comic or batch | Memory, from the comics being edited | Cleared on close, backgrounding or lock |
+
+Neither catalog reads password-protected or encrypted archives, and private providers never feed the imported-library index, so no suggestion reveals a protected comic. The comic archive password (`remoteConfig.ini`, `[LogisticsZIP] archive_password`) is used only to open and save protected comics, never to build suggestions.
 
 `Python/mobile/system/external_display.py` blanks on privacy gates and temporarily chooses paired whole pages. Disconnect restores saved layout. iOS 27 registers the current host's `UISceneAccessory`. Android uses Presentation. Check `test_external_display.py` and `test_comic_sharing.py`. Wireless receiver page-turn synchronization remains open.
 

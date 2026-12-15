@@ -184,7 +184,7 @@ want is missing, use **+ rclone** to open credential settings or unlock the
 matching package. **Refresh folders** reloads the source. **Settings →
 Workspaces → Show Legacy (session only)** reveals hidden legacy names until
 the next launch. The same choice applies to every list of locations: credential
-packages, Saved data and the storages offered by Open, Save As and Choose folder.
+packages, Cache & history and the storages offered by Open, Save As and Choose folder.
 With **All** credentials chosen, workspaces that come only from a hidden legacy
 credential stay hidden too.
 

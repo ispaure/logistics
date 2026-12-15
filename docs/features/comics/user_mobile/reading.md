@@ -16,7 +16,7 @@ In Workspaces, CBZ thumbnails in Local and unlocked LocalCrypt use `archive_pass
 
 In Books and Comics library folders, tap **⋯** beside a list entry or touch and hold a tile to open the same file or folder menu as in Workspaces.
 
-Tap the page for controls. Use **Comic pages** or the footer slider to jump to a page. Use the separate buttons above the image for neighboring comics. Manga reverses reading order. **Close comic** keeps the file. **Show in folder** reveals its location when available, and **… → Info…** shows the current path.
+Tap the page for controls. Use **Comic pages** or the footer slider to jump to a page. Use the separate buttons above the image for neighboring comics. Manga reverses reading order. **Close comic** keeps the file. **Show in folder** reveals its location when available, and **… → Info** shows the current path.
 
 Use **Appearance → Comic page layout** for Single, Automatic or Two pages. Automatic uses a spread in wide panes. Landscape and ComicInfo DoublePage pages display alone. **Split wide pages in portrait** shows wide art as two overlapping halves, in reading order, with source-page numbers and a **1/2** or **2/2** badge. Use **Fit comic page** to resume swipes after panning. See [comic gestures](gestures.md) for the magnifier and boundary swipes.
 
@@ -25,15 +25,51 @@ Logistics to save the current page and bookmarks across restarts. Reading
 progress follows the unchanged comic if its LocalCrypt file is replaced with
 another copy of the same content.
 
-To inspect retained imports, open **Settings → Reset → Cached documents**. **Clear redundant copies…** removes verified duplicate copies and their reading records after confirmation. Changed copies, drafts and originals are kept.
+To inspect retained imports, open **Settings → Reset → Cached documents**. **Delete unneeded cached copies…** removes verified duplicate copies and their reading records after confirmation. Changed copies, drafts and originals are kept.
 
 ### Edit comic metadata
 
-Use **Edit metadata…** in an ordinary imported reader. Successful saves preserve page images and the external import source. Standalone encrypted imports support reading and have no metadata writer.
+You can edit one comic or many at once:
 
-In an unlocked LocalCrypt comic, use **Edit metadata… → Save encrypted metadata**. See [encrypted archive saves](../../rclone/user_mobile/localcrypt.md#edit-encrypted-archive-metadata).
+- **One comic**: use **Edit metadata…** in the reader. In an ordinary imported
+  reader, saves go to the imported copy and leave the original file alone.
+  Standalone encrypted imports can be read but have no metadata editor.
+- **A folder**: in Workspaces, open a folder in local storage or an unlocked
+  LocalCrypt connection and choose **… → Edit comic metadata…**. Comics in its
+  subfolders are included, up to 200 comics.
+- **Selected comics and folders**: choose **… → Select items**, tick comics or
+  folders, then **Metadata…**.
 
-Unlocked LocalCrypt needs the configured inner password for protected archives. Saves update ciphertext locally. Push separately to update the remote. Closing, backgrounding or locking clears draft fields and suggestions. Already published edits remain saved.
+The editor groups fields like Settings: **Title & series**, **Credits**,
+**Publication**, **Story**, **Genre & rating** and **Notes**. A category shows
+**Edited** once you change one of its fields. When you edit several comics, it
+shows **Mixed** where their values differ. On a phone, tap a category to open
+it and **All categories** to go back. On a tablet, a wide window or an unfolded
+phone, the categories stay beside their fields.
+
+- A **Mixed** field keeps each comic's own value until you change it. **Clear in
+  all** empties it in every comic.
+- **Undo** beside a field puts back the value it had when you opened the editor.
+- Names, tags, characters and similar fields are lists. Type a value and tap
+  **Add**, or tap a suggestion. Suggestions come from your comics library and
+  from the comics you are editing. Adding to a mixed list replaces it in every
+  comic.
+- **Language**, **Manga**, **Black and white** and **Age rating** are menus.
+  **Not set** leaves the field empty. **Format** suggests the usual formats as you
+  type.
+
+Nothing is written until you choose **Review changes**. The review lists every
+change with its value before and after, and where it will be written. You can
+still undo a change there. Choose **Save** (or **Save to N comics**) to write,
+or **Keep editing** to go back. Saving keeps page images, other files in the
+archive and any inner archive password. If a save fails, your edits stay in the
+editor.
+
+For a LocalCrypt comic or folder, enter the configured inner password for
+protected archives when asked. Saves update the encrypted files on the device;
+push separately to update the remote. Closing, backgrounding or locking clears
+the edits and suggestions of a LocalCrypt editor. Comics already saved stay
+saved. See [encrypted archive saves](../../rclone/user_mobile/localcrypt.md#edit-encrypted-archive-metadata).
 
 ### iOS edge-to-edge reading
 

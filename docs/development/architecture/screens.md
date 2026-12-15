@@ -79,7 +79,7 @@ switch first, then its `SettingsContribution` entries.
 | reMarkable | `desktop/settings/accounts.py:RemarkablePanel` | desktop-shell | Settings → Connections (with Notebooks) |
 | About | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings |
 | Reset | `desktop/settings/reset.py:ResetPanel` | desktop-shell | Settings, last |
-| Saved data & caches | `desktop/settings/saved_data.py:SavedDataPanel`, `desktop/settings/reader_history.py:ReaderHistoryPanel` | desktop-shell | Settings → Reset |
+| Cache & history | `desktop/settings/saved_data.py:SavedDataPanel`, `desktop/settings/reader_history.py:ReaderHistoryPanel` | desktop-shell | Settings → Reset |
 | Git preferences | `features/git/desktop/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
 | Blender configuration | `features/blender/desktop/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
 | Push exclusions | `features/rclone/transfers/desktop/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
@@ -222,11 +222,11 @@ session, folder or feature id added at run time.
 | `private-tools` | `mobile/documents/providers/provider_ui/text_controls.py:show_private_tools` | mobile-host | Provider document → tools |
 | `reader:…`, `library` | `mobile/reading/reader_sessions.py:ReaderController`, `mobile/reading/library_reader_controls.py:show_library` | mobile-host | Books & Comics library and an open book or comic |
 | `tools`, `appearance` | `mobile/reading/reader_chrome.py:show_reader_tools`, `mobile/reading/reader_chrome.py:show_reader_appearance` | mobile-host | Reader → Comic pages; Reader → Reading appearance |
-| `metadata` | `mobile/reading/library_reader_controls.py:show_book_metadata` | mobile-host | Reader or library → Edit metadata |
+| `metadata` | `mobile/reading/library_reader_controls.py:show_book_metadata` | mobile-host | Reader or library → Edit metadata (comics open the categorised editor of `features/comics/metadata/mobile/editor.py`) |
 | `search` | `features/books/reader/mobile/reader_controller.py:show_epub_search` | books | EPUB reader → Find in chapter |
 | `provider-archive-unlock` | `mobile/reading/reader_host.py:show_archive_unlock` | mobile-host | Opening a protected archive from a provider |
-| `metadata-batch` | `features/comics/mobile/collection/imported.py:edit_imported_comics` | comics | Imported comics → Edit comic metadata |
-| `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Folder → Edit folder comics (local or encrypted) |
+| `metadata-batch` | `features/comics/mobile/collection/imported.py:edit_imported_comics` | comics | Selected imported comics → comic metadata editor |
+| `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Workspaces → … → Edit comic metadata…, or Select items → Metadata… (local or LocalCrypt) |
 | `archive-workspace` | `features/archives/mobile/workspace.py:ArchiveWorkspace` | archives | Opening an archive |
 | `notebook:…`, `notebook-error` | `features/notebooks/documents/mobile/workspace.py:open_notebook` | notebooks | Opening a notebook, or its error page |
 | `notes-library:…` | `features/notes_library/mobile/sessions.py:open_library_session`, `features/notes_library/browser/mobile/browser.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
@@ -246,7 +246,7 @@ session, folder or feature id added at run time.
 | `settings-about` | `mobile/settings/help.py:show_about` | mobile-host | Settings → About |
 | `settings-feature` | `mobile/settings/feature_pages/pages.py:show_feature` | mobile-host | Settings → Features → a feature |
 | `documentation` | `mobile/settings/documentation.py:show_documentation` | mobile-host | Settings → Help → Mobile documentation |
-| `saved-data`, `saved-data-location` | `mobile/settings/saved_data.py:show` | mobile-host | Settings → Reset → Saved data & caches |
+| `saved-data`, `saved-data-location` | `mobile/settings/saved_data.py:show` | mobile-host | Settings → Reset → Cache & history |
 | `saved-files` | `mobile/settings/saved_files.py:show_saved_files` | mobile-host | Settings → Reset → Cached documents |
 | `collection-storage-progress` | `mobile/settings/storage.py:StorageUI` | mobile-host | File storage progress |
 | `app-reset` | `mobile/settings/reset.py:show_app_reset` | mobile-host | Settings → Reset → Erase all app data |

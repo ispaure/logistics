@@ -3,7 +3,7 @@
 A store owns one kind of saved data (Neural view layouts, reading positions, a file
 index…). The manager asks each store what it keeps per location, deletes
 through it, and lets it sort older data and migrate at launch. Features plug
-their own store in with ``register``; the Saved data pages list whatever is
+their own store in with ``register``; the Cache & history pages list whatever is
 registered, so a new cache appears there without page changes.
 """
 

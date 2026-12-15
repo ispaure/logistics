@@ -216,9 +216,9 @@ Lists never test these prefixes themselves. Desktop asks
 `.filter(items, workspace=lambda item: …)` and refreshes on its `changed`
 signal; mobile asks `app.location_visible(…)` or `app.folder_path_visible(path)`.
 Workspaces, the desktop credential and remote lists, Open Remote
-(`choose_remote`), Saved data and the Open, Save As and Choose folder storages
+(`choose_remote`), Cache & history and the Open, Save As and Choose folder storages
 (`choose_editor_resource`) follow it, as do mobile's
-browsers, storage pickers, credentials and Saved data. Under the **All**
+browsers, storage pickers, credentials and Cache & history. Under the **All**
 credential choice, workspaces that only a hidden credential provides are left
 out too (desktop `_hidden_credential_sources`, mobile
 `credential_hidden_remotes` with `folder_hub.without_hidden_credentials`).
