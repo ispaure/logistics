@@ -26,6 +26,13 @@ from mobile.privacy.trusted_wifi import WifiResume, network_names, trusted, curr
 from mobile.app.preferences import Preferences
 
 
+def _descendants(widget):
+    """Every widget below ``widget``; the entry sits inside its grouped row."""
+    for child in getattr(widget, 'children', None) or ():
+        yield child
+        yield from _descendants(child)
+
+
 class WifiResumeTests(unittest.TestCase):
     def setUp(self):
         self.app = NS(preferences=NS(values={'session_trusted_wifi': 'true',
@@ -170,7 +177,7 @@ class WifiSettingsTests(unittest.TestCase):
                 self.assertEqual(remove.style.width, 48)
                 remove.on_press()
                 self.assertEqual(network_names(app.preferences.values['trusted_wifi_networks']), [])
-                entry = next(child for child in content.children if isinstance(child, toga.TextInput))
+                entry = next(field for field in _descendants(content) if isinstance(field, toga.TextInput))
                 entry.value = 'x' * 33
                 button('Add network name').on_press()
                 self.assertEqual(entry.value, 'x' * 33)
@@ -220,7 +227,7 @@ class WifiSettingsTests(unittest.TestCase):
                 read.assert_not_awaited()
                 request.assert_not_awaited()
                 # The manual controls work even while the permission decision is pending.
-                entry = next(child for child in content.children if isinstance(child, toga.TextInput))
+                entry = next(field for field in _descendants(content) if isinstance(field, toga.TextInput))
                 entry.value = ' Manual home '
                 buttons['Add network name'].on_press()
                 self.assertEqual(network_names(app.preferences.values['trusted_wifi_networks']), [' Manual home '])

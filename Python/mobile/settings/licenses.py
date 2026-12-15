@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from services.open_source import installed_notices, Notice
-from .forms import SettingsLabel, page_button, fit_section, settings_presentation
+from .forms import SettingsLabel, page_button, fit_section, settings_presentation, group_rows
 from .titles import page_title
 
 
@@ -68,7 +68,7 @@ def show_licenses(app, widget=None, **kwargs):
     search = toga.TextInput(placeholder='Search components', on_change=DebouncedCallback(render_notices))
     body = toga.Box(children=[page_title('Open-source licenses'),
         SettingsLabel('Licenses and notices for this app and its installed components. Available offline.'),
-        search, rows], style=Pack(direction=COLUMN, margin=12))
+        group_rows([search]), rows], style=Pack(direction=COLUMN, margin=12))
     render_notices()
     view = toga.ScrollContainer(content=body, horizontal=False, style=Pack(flex=1))
     app.show_view(view, destination='settings', route='open-source-licenses', title='Open-source licenses')

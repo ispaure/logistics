@@ -16,7 +16,7 @@ from toga.style.pack import COLUMN
 
 from commonUtils.ui.native.adaptive import allocated_width
 from commonUtils.ui.native.appearance import accessible_name
-from commonUtils.ui.native.forms import FittedLabel, fit_section, group_rows
+from commonUtils.ui.native.forms import FittedLabel, borderless_field, fit_section, group_rows
 from commonUtils.ui.native.password_input import PasswordInput
 
 from ..generation.mobile.on_device import MODELS, PROVIDERS, platform_provider
@@ -30,6 +30,8 @@ class ChatSettingsPanel:
             placeholder='e.g. http://192.168.1.10:1234', style=Pack(height=BUTTON_HEIGHT))
         self.chat_key = PasswordInput(placeholder='API key (session only)', style=Pack(height=BUTTON_HEIGHT))
         self.chat_model = toga.TextInput(value=self.chat_profile['model'], placeholder='Exact model ID', style=Pack(height=BUTTON_HEIGHT))
+        # Shown later inside a grouped row, which frames it.
+        borderless_field(self.chat_model)
         self.chat_models = toga.Selection(on_change=self.select_chat_model, style=Pack(height=BUTTON_HEIGHT))
         self.chat_refresh = toga.Button('Connect & load models', on_press=self.refresh_chat_models, style=Pack(height=BUTTON_HEIGHT))
 

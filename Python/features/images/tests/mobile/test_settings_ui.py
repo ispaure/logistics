@@ -620,6 +620,38 @@ class SettingsUITests(unittest.TestCase):
                 self.assertIsNotNone(binding.button, 'its row shows the ↶ control')
                 self.assertIs(binding.button.style.visibility == 'visible', binding.stored)
 
+    def test_no_settings_text_number_or_choice_field_has_its_own_outline(self):
+        import toga
+        from services.mobile_features import FEATURES
+        from mobile.settings.feature_pages.pages import show_feature
+        from mobile.settings.remarkable import TabletSettingsPage
+        from mobile.settings import trusted_wifi
+        from mobile.settings.licenses import show_licenses
+        app = self.make_app()
+        app.show_settings()
+        nav = app.settings_navigation
+        pages = []
+        for title in list(nav.sections):
+            nav.choose(title)
+            pages.append((title, nav.sections[title]))
+        for feature in FEATURES:
+            app.set_feature_enabled(feature.name, True)
+            pages.append((feature.label, show_feature(app, feature.name)))
+        shown = []
+        with patch.object(app, 'show_view', side_effect=lambda view, **kwargs: shown.append(view)), \
+                patch.object(app.loop, 'create_task', side_effect=lambda coroutine: coroutine.close()), \
+                patch('mobile.settings.licenses.installed_notices', return_value=[]):
+            trusted_wifi.show(app)
+            show_licenses(app)
+        pages += [('Trusted Wi-Fi networks', shown[0]), ('Open-source licenses', shown[1]),
+                  ('reMarkable', TabletSettingsPage(app).view)]
+        fields = [(title, widget) for title, page in pages for widget in walk(page)
+                  if isinstance(widget, (toga.TextInput, toga.NumberInput, toga.Selection))]
+        self.assertGreater(len(fields), 12)
+        outlined = [(title, getattr(widget, 'placeholder', '') or type(widget).__name__)
+                    for title, widget in fields if not getattr(widget, '_form_borderless', False)]
+        self.assertEqual(outlined, [], f'settings fields sit borderless in their grouped row: {outlined}')
+
     def test_reset_stores_nothing_and_applies_the_default_for_each_kind_of_control(self):
         from mobile.app.preferences import DEFAULTS, Preferences
         from mobile.settings.feature_pages.pages import show_feature

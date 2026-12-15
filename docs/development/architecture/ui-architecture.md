@@ -137,7 +137,9 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
    slider (`value=` converts a stored key to what the control shows). It resets
    through the control's own `on_change` handler; `test_settings_ui.py` fails for a
    Settings control without one. Desktop instant-save settings use commonUtils
-   `ui/settings/forms.py:reset_button`.
+   `ui/settings/forms.py:reset_button`. Put text, number and choice fields in a grouped
+   row (`group_rows`, `connection_group` or a presented section): the group frames them,
+   so they show no outline of their own on iOS.
 3. Add desktop application panels in `desktop/settings/` and wire `SettingsPage`.
    Feature panels use [SettingsContribution](extension-points.md#feature-settings).
    Preserve scope, close vetoes and the `CommonUtilsPanel` alias. Lay out

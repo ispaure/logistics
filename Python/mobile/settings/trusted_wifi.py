@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from ..ui.appearance.surfaces import surface
 from ..ui.control_icons import apply_icon
-from .forms import SettingsLabel, switch_row, fit_section, settings_presentation, page_button
+from .forms import SettingsLabel, switch_row, fit_section, settings_presentation, page_button, group_rows
 from ..privacy.trusted_wifi import read_ssid, request_access, access_state, network_names
 
 
@@ -161,7 +161,8 @@ def show(app):
     add_button = toga.Button('Add current network', on_press=add_current,
         enabled=False, style=Pack(height=BUTTON_HEIGHT))
     box.add(add_button)
-    box.add(entry)
+    # The grouped row frames the entry, so it has no outline of its own.
+    box.add(group_rows([entry]))
     box.add(toga.Button('Add network name', on_press=lambda widget, **kwargs: add(entry.value), style=Pack(height=BUTTON_HEIGHT)))
     box.add(rows)
     box.add(status)
