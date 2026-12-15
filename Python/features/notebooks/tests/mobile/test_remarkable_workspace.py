@@ -275,6 +275,23 @@ class TabletCredentialTests(unittest.TestCase):
             settings.with_tablet(SavedTablet('paper', 'x'))
         self.assertNotIn('fixture', repr(settings))
 
+    def test_saved_connection_fields_read_from_files_with_and_without_the_record(self):
+        def written(**values):
+            return json.dumps(dict(values, tablets=[])).encode()
+        # Files from before the record kept only host and port: a value other
+        # than the USB default can only have been saved by the person.
+        self.assertEqual(decode(written(host='10.11.99.1', port='22')).chosen, frozenset())
+        self.assertEqual(decode(written(host='192.168.1.20', port='22')).chosen, frozenset({'host'}))
+        self.assertEqual(decode(written(host='10.11.99.1', port='2222')).chosen, frozenset({'port'}))
+        # The record keeps a saved default, and an untouched custom value is impossible to write.
+        chosen = TabletSettings('10.11.99.1', '22', (), frozenset({'host'}))
+        record = json.loads(encode(chosen))
+        self.assertEqual((record['host'], record['port'], record['tablets']), ('10.11.99.1', '22', []))
+        self.assertEqual(decode(encode(chosen)), chosen)
+        self.assertEqual(decode(written(host='10.11.99.1', port='22', chosen=[])).chosen, frozenset())
+        with self.assertRaisesRegex(ValueError, 'unreadable'):
+            decode(written(host='10.11.99.1', port='22', chosen=['password']))
+
     def test_connect_saved_uses_only_verified_passwords_in_order(self):
         client = Fixture()
         with self.assertRaisesRegex(TabletSetupError, 'No tablet root passwords'):
@@ -324,6 +341,52 @@ class TabletSettingsPageTests(unittest.TestCase):
                 self.assertEqual(store.settings.port, '2222')
                 self.assertEqual(store.settings.tablets, (VERIFIED,))
                 self.assertNotIn('remarkable_list', client.calls[:1])
+
+    def test_address_and_port_reset_shows_only_for_a_saved_field(self):
+        from mobile.settings.remarkable import TabletSettingsPage
+
+        class MemoryStore(Store):
+            def save(self, settings):
+                self.settings = settings
+                return settings
+
+        def shown(owner):
+            return [field._preference_reset.button.style.visibility == 'visible' for field in (owner.host, owner.port)]
+
+        def press_reset(field):
+            pending = []
+            with patch.object(app.loop, 'create_task', side_effect=pending.append):
+                field._preference_reset.button.on_press()
+            run(*pending)
+
+        with mobile_app() as app:
+            store = MemoryStore(TabletSettings())
+            run = app.loop.run_until_complete
+            with patch('mobile.settings.remarkable._store', return_value=store):
+                owner = TabletSettingsPage(app)
+                run(owner.load())
+                self.assertEqual(shown(owner), [False, False], 'untouched fields follow the USB default')
+                # The person types the default address and saves: it is their choice now.
+                owner.host.value = '10.11.99.1'
+                run(owner.save_endpoint())
+                self.assertEqual(store.settings.chosen, frozenset({'host'}))
+                self.assertEqual(shown(owner), [True, False])
+                press_reset(owner.host)
+                self.assertEqual((store.settings.host, store.settings.chosen), ('10.11.99.1', frozenset()))
+                self.assertEqual(shown(owner), [False, False], 'reset follows the default again')
+                owner.port.value = '2222'
+                run(owner.save_endpoint())
+                self.assertEqual((store.settings.port, store.settings.chosen), ('2222', frozenset({'port'})))
+                self.assertEqual(shown(owner), [False, True])
+                press_reset(owner.port)
+                self.assertEqual((store.settings.port, owner.port.value, store.settings.chosen), ('22', '22', frozenset()))
+                self.assertEqual(shown(owner), [False, False])
+            # A file written before the record: a custom port reads as saved, the default address does not.
+            with patch('mobile.settings.remarkable._store',
+                       return_value=MemoryStore(decode(json.dumps(dict(host='10.11.99.1', port='2222', tablets=[])).encode()))):
+                owner = TabletSettingsPage(app)
+                run(owner.load())
+                self.assertEqual(shown(owner), [False, True])
 
 
 class SendFixture(Fixture):

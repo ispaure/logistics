@@ -38,15 +38,23 @@ class SavedTablet:
     fingerprint: str = ''  # Empty until the tablet is verified from Settings.
 
 
+ENDPOINT_DEFAULTS = {'host': DEFAULT_HOST, 'port': DEFAULT_PORT}
+
+
 @dataclass(frozen=True)
 class TabletSettings:
     host: str = DEFAULT_HOST
     port: str = DEFAULT_PORT
     tablets: tuple = ()
+    # The connection fields the person saved, even at their USB default. The
+    # others follow the default, and Settings shows no reset (↶) for them.
+    chosen: frozenset = frozenset()
 
     def validate(self):
         from .tablet import tablet_endpoint
         tablet_endpoint(self.host, self.port)
+        if not set(self.chosen) <= set(ENDPOINT_DEFAULTS):
+            raise ValueError('Saved tablet settings are unreadable. Forget them in Settings → reMarkable.')
         if len(self.tablets) > MAX_TABLETS:
             raise ValueError(f'Save up to {MAX_TABLETS} tablets.')
         labels = set()
@@ -118,15 +126,21 @@ def encode(settings):
     settings.validate()
     return json.dumps({'host': settings.host, 'port': settings.port, 'tablets': [
         {'label': item.label, 'password': item.password, 'fingerprint': item.fingerprint}
-        for item in settings.tablets]}).encode()
+        for item in settings.tablets], 'chosen': sorted(settings.chosen)}).encode()
 
 
 def decode(data):
     try:
         values = json.loads(data)
-        settings = TabletSettings(str(values['host']), str(values['port']), tuple(
+        host, port = str(values['host']), str(values['port'])
+        chosen = values.get('chosen')
+        if chosen is None:
+            # Written before the saved fields were recorded: a value other
+            # than the USB default can only have been saved by the person.
+            chosen = [name for name, value in (('host', host), ('port', port)) if value != ENDPOINT_DEFAULTS[name]]
+        settings = TabletSettings(host, port, tuple(
             SavedTablet(str(item['label']), str(item['password']), str(item.get('fingerprint', '')))
-            for item in values['tablets']))
+            for item in values['tablets']), frozenset(str(name) for name in chosen))
     except (ValueError, KeyError, TypeError) as error:
         raise ValueError('Saved tablet settings are unreadable. Forget them in Settings → reMarkable.') from error
     return settings.validate()

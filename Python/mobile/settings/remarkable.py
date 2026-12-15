@@ -75,15 +75,17 @@ class TabletSettingsPage:
         self.rows = toga.Box(style=Pack(direction=COLUMN))
         self.status = connection_note('')
         save = toga.Button('Save address and port', on_press=self.save_endpoint, style=Pack(height=BUTTON_HEIGHT))
-        # The encrypted tablet store always holds an address and port, so ↶
-        # shows while the saved value differs from the USB default.
+        # ↶ shows for a field the person saved, even at its USB default, and
+        # not for one that follows the default. Typing marks a field edited;
+        # values the page shows itself do not.
         from features.notebooks.remarkable.mobile.tablet_credentials import DEFAULT_HOST, DEFAULT_PORT
         self.resets = []
+        self._edited, self._showing = set(), False
         for field, name, default, title in ((self.host, 'host', DEFAULT_HOST, 'tablet address'),
                                             (self.port, 'port', DEFAULT_PORT, 'SSH port')):
+            field.on_change = lambda widget=None, name=name, **kw: self._field_edited(name)
             resettable(app, field, title=title, store=self, status=self.status,
-                       is_set=lambda name=name, default=default: (
-                           self.settings is not None and getattr(self.settings, name) != default),
+                       is_set=lambda name=name: self.settings is not None and name in self.settings.chosen,
                        reset=lambda name=name, default=default: app.loop.create_task(self.use_default(name, default)))
             self.resets.append(field._preference_reset)
         add = toga.Button('Add tablet…', on_press=lambda widget=None, **kw: self.show_tablet(None), style=Pack(height=BUTTON_HEIGHT))
@@ -113,9 +115,23 @@ class TabletSettingsPage:
             self.status.text = str(error) or 'Saved tablet settings are unavailable. Unlock the device and try again.'
             self.render(TabletSettings())
             return
-        self.host.value, self.port.value = self.settings.host, self.settings.port
+        self._show_values(host=self.settings.host, port=self.settings.port)
+        self._edited.clear()
         self.render(self.settings)
         self.refresh_resets()
+
+    def _field_edited(self, name):
+        if not self._showing:
+            self._edited.add(name)
+
+    def _show_values(self, **values):
+        """Put stored values in the fields without counting them as the person's edits."""
+        self._showing = True
+        try:
+            for name, value in values.items():
+                getattr(self, name).value = value
+        finally:
+            self._showing = False
 
     def refresh_resets(self):
         for binding in self.resets:
@@ -150,15 +166,22 @@ class TabletSettingsPage:
     async def save_endpoint(self, widget=None, **kwargs):
         if self.settings is None:
             return
-        await self._save(replace(self.settings, host=self.host.value.strip(), port=self.port.value.strip()),
-                         'Address and port saved.')
+        values = dict(host=self.host.value.strip(), port=self.port.value.strip())
+        # A field counts as saved by the person once they typed in it or its
+        # value changed; the other keeps following its default.
+        saved = {name for name, value in values.items()
+                 if name in self._edited or value != getattr(self.settings, name)}
+        if await self._save(replace(self.settings, **values, chosen=self.settings.chosen | saved),
+                            'Address and port saved.'):
+            self._edited.clear()
 
     async def use_default(self, name, default):
-        """↶ for the address or port: save the USB default, keeping the other value."""
+        """↶ for the address or port: follow the USB default again, keeping the other value."""
         if self.settings is None:
             return
-        (self.host if name == 'host' else self.port).value = default
-        await self._save(replace(self.settings, **{name: default}),
+        self._show_values(**{name: default})
+        self._edited.discard(name)
+        await self._save(replace(self.settings, **{name: default}, chosen=self.settings.chosen - {name}),
                          'Address set to the USB default.' if name == 'host' else 'Port set to the USB default.')
 
     async def test(self, widget=None, **kwargs):

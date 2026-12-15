@@ -26,8 +26,9 @@ empty, so nothing moves. Every setting with a default has one: switches,
 choices, numbers and sliders, including text sizes, the reader and magnifier
 options, Read aloud, Privacy & Security, rclone, the camera and each feature
 page. A feature's switch shows **↶** while the feature is off, since on is its
-default. On **reMarkable**, **↶** appears while the address or port differs
-from the USB default. **Show Legacy** has none: it lasts only until the app
+default. On **reMarkable**, **↶** appears beside an address or port you saved,
+even one equal to the USB default, and sets it back to the USB value.
+**Show Legacy** has none: it lasts only until the app
 closes. Lists you build yourself (trusted Wi-Fi networks, approved audio
 outputs) and LM Chat's settings, which save with **Save settings**, have no **↶**.
 

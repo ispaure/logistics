@@ -22,7 +22,7 @@ The top navigation bar shows the filename and storage location between the docum
 
 ### Set up your tablets
 
-Open **Settings → Connections → Tablets & passwords**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **↶** beside the address or port restores the USB value.
+Open **Settings → Connections → Tablets & passwords**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **↶** appears beside an address or port you saved, even one equal to the USB value, and restores the USB value.
 
 Tap **Add tablet…**, enter a name and the tablet’s root password. The password is on the tablet under **Settings → Help → Copyrights and licenses** (**General → About** on newer tablets). With the tablet connected, tap **Verify & save**. Compare the displayed SHA256 fingerprint with a trusted copy before choosing **Trust**. Logistics checks the password and saves both. **Save without verifying** stores the password for later; verify it while the tablet is connected before Workspaces can use it.
 
