@@ -1412,12 +1412,12 @@ def describe(item):
     """Plain words for what a location keeps, for the settings pages."""
     parts = []
     if item.graphs:
-        parts.append('neural view' if item.graphs == 1 else f'{item.graphs} neural views')
+        parts.append('cached neural view' if item.graphs == 1 else f'{item.graphs} cached neural views')
     for count, one, many in ((item.positions, 'reading position', 'reading positions'),
                              (item.bookmarks, 'bookmark', 'bookmarks'),
                              (item.recent, 'recent file', 'recent files'),
                              (item.favourites, 'favourite', 'favourites'),
-                             (item.indexes, 'encrypted folder listing', 'encrypted folder listings')):
+                             (item.indexes, 'cached encrypted folder listing', 'cached encrypted folder listings')):
         if count:
             parts.append(f'{count} {one if count == 1 else many}')
     return ', '.join(parts)

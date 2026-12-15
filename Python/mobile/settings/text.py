@@ -22,7 +22,7 @@ def text_size(app, title, key, *, register=True, status=None):
     if status is None:
         status = app.settings_status
     from ..ui.control_icons import icon_button
-    box.add(SettingsLabel('Font size', style=Pack(font_weight='bold')))
+    box.add(SettingsLabel('Text size', style=Pack(font_weight='bold')))
     choice = toga.Selection(items=[str(size) for size in range(12, 33)],
         value=app.preferences.values[key], style=Pack(height=BUTTON_HEIGHT))
     if register:

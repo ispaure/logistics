@@ -48,17 +48,17 @@ class SavedFilesController:
         items, failures = inventory(self.app)
         total = sum(item['size'] for item in items)
         self.saved_files_summary = connection_note(
-            f'{len(items)} saved file(s) · {stored_size(total)}' if items else 'No cached documents.')
+            f'{len(items)} cached document(s) · {stored_size(total)}' if items else 'No cached documents.')
         self.saved_files_status = connection_note(getattr(self, 'saved_files_message', ''))
         children = [self.saved_files_status, self.saved_files_summary]
         if items:
-            clear = toga.Button('Clear redundant copies…', on_press=self.delete_all_saved_files, style=Pack(height=BUTTON_HEIGHT))
+            clear = toga.Button('Delete unneeded cached copies…', on_press=self.delete_all_saved_files, style=Pack(height=BUTTON_HEIGHT))
             group = connection_group([clear])
             surface(clear, radius=0, background='transparent', foreground='destructive',
                     outlined=False, eink_outlined=False)
             children += [group, connection_note(
-                'Only copies identical to an available original are cleared. Editing drafts, changed copies and '
-                'originals are kept. Clearing a book or comic copy also removes its progress and bookmarks.')]
+                'Deletes only cached copies identical to an available original. Originals, drafts and changed copies '
+                'stay. A deleted book or comic copy loses its progress and bookmarks.')]
             rows = []
             for item in items:
                 async def delete(widget=None, key=item['id'], provider=item['provider'], **kw):
@@ -66,11 +66,12 @@ class SavedFilesController:
                 rows.append(credential_package_row(item['name'], f"{item['kind']} · {stored_size(item['size'])}",
                                                    delete, icon='archive', opens_page=False))
             children += [connection_heading('Copies'), connection_group(rows),
-                         connection_note('Tap a copy to clear it on its own.')]
+                         connection_note('Tap a copy to delete it on its own.')]
         if failures:
             children.append(connection_note(f'{len(failures)} item(s) could not be measured; they were kept.'))
         self.show_view(ConnectionSettingsPage(self.app, 'Cached documents',
-                                              'Copies of imported books, comics and text documents.', children),
+                                              'Cached copies of imported books, comics and text documents. Deleting '
+                                              'a copy never changes its original.', children),
                        destination='settings', route='saved-files', title='Cached documents')
 
     async def delete_saved_file(self, key):
@@ -99,15 +100,15 @@ class SavedFilesController:
                 self.show_saved_files()
                 return
             if key is None:
-                title = 'Clear cached documents?'
+                title = 'Delete unneeded cached copies?'
                 description = (f"Check {len(targets)} imported document copies "
                                f"({stored_size(sum(item['size'] for item in targets))}) from this device, ")
             else:
-                title = 'Clear cached copy?'
+                title = 'Delete cached copy?'
                 description = f"Check {targets[0]['name']} ({stored_size(targets[0]['size'])}), "
             if not await prompt_confirm(self.main_window, title, description +
-                    'and clear copies identical to their originals, including imported reading progress and bookmarks? '
-                    'Original files, unsaved drafts, changed copies and copies with missing originals are kept.'):
+                    'and delete the cached copies identical to their originals, with their reading progress and '
+                    'bookmarks? Originals, unsaved drafts, changed copies and copies without an original stay.'):
                 return
             if not self.active_host:
                 return
@@ -131,7 +132,7 @@ class SavedFilesController:
                     continue
                 for session in list(self.workspace.sessions.values()):
                     if session.identity == (source_provider, target) and not self.app.close_session(session.id):
-                        raise ValueError('Wait for the document operation to finish before clearing.')
+                        raise ValueError('Wait for the document operation to finish before deleting.')
                 # Check again after closing/checkpointing; never erase a draft
                 # that changed while the confirmation or file comparison ran.
                 if not await asyncio.to_thread(duplicate_source, self.app, item, text_paths):
@@ -151,15 +152,15 @@ class SavedFilesController:
             self.refresh_library()
             self.app.refresh_documents()
             self.save_workspace()
-            self.saved_files_message = (f'{deleted} local copies deleted.' if key is None else 'Local copy deleted.')
+            self.saved_files_message = (f'{deleted} cached copies deleted.' if key is None else 'Cached copy deleted.')
             if preserved:
-                self.saved_files_message = f'{deleted} copies cleared; {preserved} kept because they have edits, differ from the original, or lack a verified original.'
+                self.saved_files_message = f'{deleted} cached copies deleted; {preserved} kept because they have edits, differ from the original, or lack a verified original.'
             self.show_saved_files()
         except (OSError, ValueError) as error:
             if deleted:
                 self.refresh_library()
                 self.save_workspace()
-            self.saved_files_message = (f'{deleted} local copies deleted. ' if deleted else '') + 'Could not delete local copy: ' + str(error)
+            self.saved_files_message = (f'{deleted} cached copies deleted. ' if deleted else '') + 'Could not delete cached copy: ' + str(error)
             self.show_saved_files()
         finally:
             self._clearing = False

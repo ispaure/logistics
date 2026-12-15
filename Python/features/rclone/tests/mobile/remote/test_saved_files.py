@@ -58,7 +58,7 @@ class SavedFilesTests(unittest.TestCase):
                 yield from walk(child)
         button = next(widget for widget in walk(page) if getattr(widget, 'text', '') == 'Cached documents')
         button.on_press()
-        self.assertIn('5 saved file(s)', app.saved_files_summary.text)
+        self.assertIn('5 cached document(s)', app.saved_files_summary.text)
         with patch.object(app.main_window, 'dialog', AsyncMock(return_value=True)):
             app.loop.run_until_complete(app.delete_all_saved_files())
         self.assertFalse(app.store.path(documents['clean.txt'].id, '.data').exists())
@@ -147,7 +147,7 @@ class SavedFilesTests(unittest.TestCase):
             app.loop.run_until_complete(app.open_book(record['id']))
             self.assertTrue(any(item['resource'] == record['id'] for item in app.recent_documents.items))
             app.show_saved_files()
-            self.assertIn('2 saved file(s)', app.saved_files_summary.text)
+            self.assertIn('2 cached document(s)', app.saved_files_summary.text)
             with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value=False)):
                 app.loop.run_until_complete(app.delete_saved_file(record['id']))
             self.assertTrue(store.path(record['id'], '.cbz').exists())
@@ -161,7 +161,7 @@ class SavedFilesTests(unittest.TestCase):
             self.assertTrue(comic.exists())
             self.assertTrue(source.exists())
             self.assertIsNone(ResourceImports(app.private_root).find(source))
-            self.assertIn('1 saved file(s)', app.saved_files_summary.text)
+            self.assertIn('1 cached document(s)', app.saved_files_summary.text)
             self.drain(app)
 
     def test_delete_all_confirms_once_and_preserves_sources_and_local_folders(self):
@@ -199,7 +199,7 @@ class SavedFilesTests(unittest.TestCase):
             self.assertTrue(epub.exists())
             self.assertTrue(comic.exists())
             self.assertEqual((local / 'note.txt').read_text(), 'keep')
-            self.assertIn('2 local copies deleted', app.saved_files_status.text)
+            self.assertIn('2 cached copies deleted', app.saved_files_status.text)
             self.drain(app)
 
     def test_remote_preview_never_becomes_a_saved_import_or_recent_after_restart(self):

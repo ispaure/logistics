@@ -1,6 +1,6 @@
 """Mobile stores for the location cache manager.
 
-Folder listings (``Cache/device-filenames.sqlite3``) let ordinary folders on
+The folder listing cache (``Cache/device-filenames.sqlite3``) let ordinary folders on
 the device open without listing them again. One database serves every
 folder; each saved listing belongs to On My Phone or to the rclone copy it
 lists, so each location counts and deletes only its own. It never holds
@@ -27,8 +27,8 @@ from .device_name_cache import FILENAME_DATABASE
 
 class FolderListings(Store):
     key = 'listings'
-    title = 'Folder listings'
-    one, many = 'saved folder listing', 'saved folder listings'
+    title = 'Folder listing cache'
+    one, many = 'cached folder listing', 'cached folder listings'
     platforms = (MOBILE,)
 
     @staticmethod
@@ -115,7 +115,7 @@ class FolderListings(Store):
             connection.commit()
         except sqlite3.Error as error:
             connection.rollback()
-            raise OSError(f'Folder listings are in use: {error}') from error
+            raise OSError(f'The folder listing cache is in use: {error}') from error
         finally:
             connection.close()
 

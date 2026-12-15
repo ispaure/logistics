@@ -25,8 +25,8 @@ class Store:
     """One kind of saved data. Override what applies; the defaults keep nothing."""
 
     key = ''
-    title = ''          # A switch or checkbox label: 'Saved neural views'
-    one = many = ''     # Counted in a summary: '1 neural view', '3 neural views'
+    title = ''          # A switch or checkbox label: 'Neural view cache'
+    one = many = ''     # Counted in a summary: '1 cached neural view', '3 cached neural views'
     kept_by_default = False   # Your own choices (bookmarks) stay unless chosen.
     platforms = (DESKTOP, MOBILE)
     built_in = False    # Counted by ``location_data.summary`` itself.
@@ -75,7 +75,7 @@ class _BuiltIn(Store):
 
 class _NeuralViewStore(_BuiltIn):
     def describe(self, count):
-        return ('neural view' if count == 1 else f'{count} neural views') if count else ''
+        return ('cached neural view' if count == 1 else f'{count} cached neural views') if count else ''
 
     def delete_all(self, cache):
         location_data.delete_all_graphs(cache.root)
@@ -102,7 +102,7 @@ class _NameIndex(_BuiltIn):
 
 
 BUILT_IN = (
-    _NeuralViewStore('graphs', 'Saved neural views', 'neural view', 'neural views'),
+    _NeuralViewStore('graphs', 'Neural view cache', 'cached neural view', 'cached neural views'),
     _HistoryStore('positions', 'Reading positions', 'reading position', 'reading positions'),
     _HistoryStore('bookmarks', 'Bookmarks', 'bookmark', 'bookmarks', kept_by_default=True),
     _BuiltIn('recent', 'Recent files', 'recent file', 'recent files'),
@@ -110,7 +110,8 @@ BUILT_IN = (
     # LocalCrypt's folder listings: its sealed name index, counted in folders (a
     # whole connection can sit in one or two index files). Plain listings
     # (mobile ``listings``) never cover encrypted storage.
-    _NameIndex('indexes', 'Folder listings (encrypted)', 'encrypted folder listing', 'encrypted folder listings'),
+    _NameIndex('indexes', 'Folder listing cache (encrypted)', 'cached encrypted folder listing',
+               'cached encrypted folder listings'),
 )
 
 _registered = list(BUILT_IN)

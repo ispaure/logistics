@@ -413,9 +413,9 @@ class SettingsUITests(unittest.TestCase):
                 'rclone connections…': True, 'SMB connections…': True, 'Add SMB connection…': True,
                 'Tablets & passwords…': True,
             },
-            # Reader history lives on the Saved data & caches page it opens.
+            # Reader history lives on the Cache & history page it opens.
             'Reset': {
-                'Saved data & caches': True, 'Erase all app data…': True,
+                'Cache & history': True, 'Erase all app data…': True,
             },
             'Help': {'Mobile documentation': True},
         }

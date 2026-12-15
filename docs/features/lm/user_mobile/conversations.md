@@ -42,4 +42,4 @@ status and partial reply. If a record is invalid or changed externally, export
 the current valid copy before reopening. Requests are text-only and capped at
 1 MiB, replies at 256 KiB and conversations at 200 messages. Markdown export
 uses the platform picker and is capped at 1 MiB. Change the transcript and
-composer text size under **Settings → Appearance → Markdown → Font size**.
+composer text size under **Settings → Appearance → Markdown → Text size**.

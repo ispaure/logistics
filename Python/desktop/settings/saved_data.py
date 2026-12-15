@@ -1,7 +1,7 @@
-"""Saved data & caches: review and delete what Logistics keeps, per location.
+"""Cache & history: review and delete what Logistics keeps, per location.
 
 Like the mobile page, locations are listed first (this computer, each synced
-share, each connection) and choosing one shows what it keeps. Saved neural views
+share, each connection) and choosing one shows what it keeps. The neural view cache
 and indexed folders are named for the folder they belong to, so the page is
 never one long list of paths.
 """
@@ -31,9 +31,9 @@ from services.location_cache import LocationCache
 from services.location_cache import file_index
 from services.location_cache.file_index import FileIndex, THIS_COMPUTER, name_of, place_of
 
-INTRO = ('Logistics saves neural views, a file index and reading history so locations open faster. '
-         'Choose a location to see what it keeps. Deleting never changes your files, and locked '
-         'locations can be cleared without their password.')
+INTRO = ('What Logistics keeps for each location: a cache to open things faster (neural views, the file '
+         'index) and your reading history. Deleting it never changes your files or libraries and needs no '
+         'password.')
 
 OLDER = 'older'
 GROUP_TITLES = {location_data.LOCAL: 'On this computer', location_data.LOCALCRYPT: 'LocalCrypt',
@@ -127,7 +127,7 @@ class SavedDataPanel(qt.QWidget):
         from .workspaces import workspace_visibility
         workspace_visibility().changed.connect(self.refresh)
         layout = qt.QVBoxLayout(self)
-        title = qt.QLabel('Saved data & caches')
+        title = qt.QLabel('Cache & history')
         font = title.font()
         font.setBold(True)
         title.setFont(font)
@@ -161,7 +161,7 @@ class SavedDataPanel(qt.QWidget):
         self.delete_button = qt.QPushButton('Delete…')
         self.delete_button.clicked.connect(self.delete_checked)
         detail_layout.addWidget(self.delete_button, 0, qt.Qt.AlignmentFlag.AlignLeft)
-        detail_layout.addWidget(qt.QLabel('Your files are not changed.'))
+        detail_layout.addWidget(qt.QLabel('Your files and libraries are not changed.'))
         splitter.addWidget(detail)
         splitter.setStretchFactor(0, 2)
         splitter.setStretchFactor(1, 3)
@@ -169,11 +169,11 @@ class SavedDataPanel(qt.QWidget):
 
         layout.addWidget(self._heading('All locations'))
         row = qt.QHBoxLayout()
-        self.delete_all_neural_views = qt.QPushButton('Delete all neural views…')
+        self.delete_all_neural_views = qt.QPushButton('Delete neural view cache…')
         self.delete_all_neural_views.clicked.connect(self.delete_every_neural_view)
         self.delete_all_index = qt.QPushButton('Delete entire file index…')
         self.delete_all_index.clicked.connect(self.delete_every_index)
-        everything = qt.QPushButton('Delete all saved data…')
+        everything = qt.QPushButton('Delete all cache and history…')
         everything.clicked.connect(self.delete_everything)
         for button in (self.delete_all_neural_views, self.delete_all_index, everything):
             row.addWidget(button)
@@ -226,7 +226,7 @@ class SavedDataPanel(qt.QWidget):
         generation = self._generation
         if not self.places:
             self.locations.clear()
-            counting = qt.QTreeWidgetItem(['Counting saved data…'])
+            counting = qt.QTreeWidgetItem(['Counting…'])
             counting.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.locations.addTopLevelItem(counting)
         worker = ResultWorker(gather)
@@ -238,7 +238,7 @@ class SavedDataPanel(qt.QWidget):
             if not isValid(self) or generation != self._generation:
                 return
             if worker.error:
-                self.status.setText(f'Saved data could not be counted: {worker.error}')
+                self.status.setText(f'Could not count what is kept: {worker.error}')
             self._show_places(worker.result or [], selected)
         # Queued: done runs on the UI thread, where the worker object lives.
         worker.finished.connect(done, qt.Qt.ConnectionType.QueuedConnection)
@@ -297,7 +297,7 @@ class SavedDataPanel(qt.QWidget):
             if place.key == selected:
                 chosen = row
         if not found:
-            empty = qt.QTreeWidgetItem(['No saved data'])
+            empty = qt.QTreeWidgetItem(['Nothing kept'])
             empty.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.locations.addTopLevelItem(empty)
         self.locations.expandAll()
@@ -362,7 +362,7 @@ class SavedDataPanel(qt.QWidget):
                 # Nothing starts ticked: a whole-disk index takes hours to rebuild.
                 checked = False
                 if store.key == 'graphs':
-                    parent = self._row(None, 'Saved neural views', f'{count:,}', ('store', 'graphs'), checked)
+                    parent = self._row(None, 'Neural view cache', f'{count:,}', ('store', 'graphs'), checked)
                     for item, name, path in place.graphs:
                         child = self._row(parent, name, format_size(item.size, binary_units=True),
                                           ('graph', item), checked)
@@ -436,9 +436,9 @@ class SavedDataPanel(qt.QWidget):
                              + ('folders' if row.data(0, _ROLE)[1] == FileIndex.key else 'libraries'))
             else:
                 parts.append(row.text(0).lower())
-        if not self._confirm('Delete saved data?',
-                             f'Delete {", ".join(parts)} for {place.title}? No password is needed and your '
-                             'files are not changed.'):
+        if not self._confirm('Delete these entries?',
+                             f'Delete {", ".join(parts)} for {place.title}? Only these entries are deleted: your '
+                             'files and libraries stay, and no password is needed.'):
             return
         cache, history_root = self.cache(), self._history_root()
 
@@ -452,7 +452,7 @@ class SavedDataPanel(qt.QWidget):
                 cache.delete(item, {'graphs'})
             if folders:
                 cache.store(FileIndex.key).delete_folders(cache, folders)
-        self._run(work, 'Saved data deleted.')
+        self._run(work, 'Entries deleted. Your files and libraries are unchanged.')
 
     # --- Every location ---------------------------------------------------------------------------------------------
 
@@ -463,22 +463,23 @@ class SavedDataPanel(qt.QWidget):
         try:
             work()
         except (OSError, ValueError, RuntimeError, sqlite3.Error, OperationCancelled) as error:
-            self.status.setText(f'Some saved data could not be deleted: {error}')
+            self.status.setText(f'Some entries could not be deleted: {error}')
         else:
             self.status.setText(done)
         self.refresh()
 
     def delete_every_neural_view(self):
-        if self._confirm('Delete all saved neural views?',
-                         'Every Neural view is rebuilt the next time you open it.'):
-            self._run(lambda: self.cache().delete_all({'graphs'}), 'All saved neural views deleted.')
+        if self._confirm('Delete the neural view cache?',
+                         'Each neural view is drawn again the next time its library opens. Your notes are not '
+                         'changed.'):
+            self._run(lambda: self.cache().delete_all({'graphs'}), 'Neural view cache deleted.')
 
     def _run_in_background(self, work, done, label):
         """Run a long delete off the UI thread behind a busy dialog; nothing to cancel half-way."""
         from commonUtils.ui.tasks.operations import ResultWorker
         dialog = qt.QProgressDialog(label, '', 0, 0, self)
         dialog.setCancelButton(None)
-        dialog.setWindowTitle('Saved data')
+        dialog.setWindowTitle('Cache & history')
         dialog.setWindowModality(qt.Qt.WindowModality.WindowModal)
         dialog.setMinimumDuration(400)  # A quick delete never flashes a dialog.
         worker = ResultWorker(work)
@@ -491,7 +492,7 @@ class SavedDataPanel(qt.QWidget):
             dialog.deleteLater()
             if not isValid(self):
                 return
-            self.status.setText(f'Some saved data could not be deleted: {worker.error}' if worker.error else done)
+            self.status.setText(f'Some entries could not be deleted: {worker.error}' if worker.error else done)
             self.refresh()
         worker.finished.connect(finished, qt.Qt.ConnectionType.QueuedConnection)
         worker.start()
@@ -504,9 +505,9 @@ class SavedDataPanel(qt.QWidget):
 
     def delete_everything(self):
         if not self._confirm(
-                'Delete all saved data?',
-                'Delete every saved Neural view, the file index, saved reading positions and recent files? '
-                'Your files, settings, bookmarks, favourites and credentials are kept.'):
+                'Delete all cache and history?',
+                'Delete the whole cache (neural views, the file index), saved reading positions and recent '
+                'files? Your files, libraries, settings, bookmarks, favourites and credentials are kept.'):
             return
         from services.documents.history_controls import clear_recent_files, clear_saved_positions
 
@@ -514,7 +515,7 @@ class SavedDataPanel(qt.QWidget):
             self.cache().delete_all({'graphs', FileIndex.key})
             clear_saved_positions(self._history_root())
             clear_recent_files(self._history_root())
-        self._run_in_background(work, 'All saved data deleted.', 'Deleting all saved data…')
+        self._run_in_background(work, 'Cache and history deleted.', 'Deleting cache and history…')
 
     def can_close(self):
         return True

@@ -1,4 +1,4 @@
-"""Saved data & caches lists what Logistics keeps and deletes it per location."""
+"""Cache & history lists what Logistics keeps and deletes it per location."""
 
 # AUTHORSHIP INFORMATION
 
@@ -101,10 +101,10 @@ class SavedDataSettingsTests(QtTestCase):
         # each hold their own neural views and indexed folders.
         self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
         self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
-        self.assertEqual(self.detail(), {'Saved neural views': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
+        self.assertEqual(self.detail(), {'Neural view cache': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
                                          'Kept file index': []})
         self.panel.select_place('Books')
-        self.assertEqual(self.detail(), {'Saved neural views': ['Comics'], 'File index': ['Comics']})
+        self.assertEqual(self.detail(), {'Neural view cache': ['Comics'], 'File index': ['Comics']})
         self.assertTrue(self.panel.delete_all_index.isEnabled())
 
     def test_folders_that_no_longer_exist_are_hidden_and_pruned_at_launch(self):
@@ -160,18 +160,18 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertNotIn(str(self.home / 'Notes'), roots)
         for kept in ('/', str(self.home)):
             self.assertIn(kept, roots, 'Forgetting one folder never clears the disk or home index')
-        self.assertEqual(len(data.entries(self.root)), 3, 'Saved neural views are untouched')
+        self.assertEqual(len(data.entries(self.root)), 3, 'The neural view cache is untouched')
 
     def test_deletes_one_saved_neural_view_and_a_whole_connection(self):
         self.panel.select_place('This computer')
-        self.tick({'Notes'}, group='Saved neural views')
+        self.tick({'Notes'}, group='Neural view cache')
         self.panel.delete_checked()
         self.panel.wait_for_counts()
         self.assertEqual(sorted(entry.label for entry in data.entries(self.root)),
                          sorted([str(self.shares / 'Books' / 'Comics'), 'Vault']))
         self.assertIn(str(self.home / 'Notes'), self.indexed())
         self.panel.select_place('Vault')
-        self.tick({'Saved neural views'})
+        self.tick({'Neural view cache'})
         self.panel.delete_checked()
         self.panel.wait_for_counts()
         self.assertEqual([entry.kind for entry in data.entries(self.root)], [data.LOCAL])
@@ -180,7 +180,7 @@ class SavedDataSettingsTests(QtTestCase):
     def test_cancelling_keeps_everything(self):
         self.answer.return_value = qt.QMessageBox.StandardButton.No
         self.panel.select_place('Vault')
-        self.tick({'Saved neural views'})
+        self.tick({'Neural view cache'})
         self.panel.delete_checked()
         self.assertEqual(len(data.entries(self.root)), 3)
 
@@ -191,7 +191,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.refresh()
         self.rows()
         self.panel.select_place('This computer')
-        self.assertIn('Library from an earlier version', self.detail()['Saved neural views'])
+        self.assertIn('Library from an earlier version', self.detail()['Neural view cache'])
 
     def test_nothing_starts_ticked_so_one_click_cannot_clear_a_location(self):
         item = data.Saved(data.OTHER, 'Drive', None, 0, 0, 3, 1, 2, 4)
@@ -263,7 +263,7 @@ class SavedDataSettingsTests(QtTestCase):
         index.return_value.__enter__.return_value.clear_all.assert_called_once_with()
         positions.assert_called_once_with(self.history)
         recent.assert_called_once_with(self.history)
-        self.assertEqual(self.panel.status.text(), 'All saved data deleted.')
+        self.assertEqual(self.panel.status.text(), 'Cache and history deleted.')
 
     def test_deleting_the_entire_file_index_runs_off_the_ui_thread(self):
         import threading

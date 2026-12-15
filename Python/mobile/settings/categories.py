@@ -69,11 +69,9 @@ class SettingsCategories:
         from .saved_data import TITLE as saved_data_title, show as show_saved_data
         box.add(page_button(saved_data_title, on_press=lambda widget, **kw: show_saved_data(app),
                             style=Pack(height=BUTTON_HEIGHT)))
-        box.add(SettingsLabel('Neural views, reading positions, bookmarks, recent files, favourites and playlists for each '
-                              'location. Delete them for one location or all of them, without a password.'))
+        box.add(SettingsLabel('Cache and reading history for each location. Deleting never touches your files.'))
         box.add(page_button('Cached documents', on_press=app.show_saved_files, style=Pack(height=BUTTON_HEIGHT)))
-        box.add(SettingsLabel('Copies of imported books, comics and text documents. Clear the ones identical to '
-                              'their original to free space.'))
+        box.add(SettingsLabel('Cached copies of imported books, comics and text documents.'))
         box.add(page_button('Erase all app data…', destructive=True, on_press=app.show_app_reset, style=Pack(height=BUTTON_HEIGHT)))
         box.add(SettingsLabel('Start over: deletes every app file, draft, setting, history and saved credential on '
                               'this device. You review everything it covers before confirming.'))

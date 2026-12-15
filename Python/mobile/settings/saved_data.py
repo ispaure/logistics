@@ -1,4 +1,4 @@
-"""Saved data & caches: every location has its own page; the main page clears everything."""
+"""Cache & history: every location has its own page; the main page deletes for all locations."""
 
 # AUTHORSHIP INFORMATION
 
@@ -22,7 +22,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 from .forms import (ConnectionSettingsPage, connection_group, connection_heading, connection_note,
                     credential_package_row)
 
-TITLE = 'Saved data & caches'
+TITLE = 'Cache & history'
 SERVER, REMOTES = 'Server', 'Rclone Remotes'
 SECTIONS = {location_data.LOCAL: 'On this device', location_data.LOCALCRYPT: 'LocalCrypt'}
 HEADINGS = ('On this device', 'LocalCrypt', SERVER, REMOTES)
@@ -269,7 +269,7 @@ async def _run(app, title, detail, work, done, *, after):
     try:
         await asyncio.to_thread(work)
     except (OSError, ValueError, RuntimeError) as error:
-        await prompt_message(app.main_window, 'Some saved data was kept', str(error))
+        await prompt_message(app.main_window, 'Some entries were kept', str(error))
     else:
         _refresh_hub(app)
         after(done)
@@ -289,8 +289,8 @@ def show_location(app, item, widget=None, status='', **kwargs):
         children.append(connection_note(status))
     switches = {}
     if item.empty:
-        children.append(connection_note('Nothing is saved for this location. Reading positions, recent files and '
-                                        'neural views appear here when you open its documents.'))
+        children.append(connection_note('Nothing kept for this location yet. Its cache and reading history appear '
+                                        'here once you open its documents.'))
     else:
         children.append(connection_heading('Choose what to delete'))
         rows = []
@@ -302,8 +302,8 @@ def show_location(app, item, widget=None, status='', **kwargs):
             rows.append(switch)
         children.append(connection_group(rows))
         if any(kept for _, _, kept in choices):
-            children.append(connection_note('Bookmarks and favourites are your own choices, so they are kept '
-                                            'unless you turn them on.'))
+            children.append(connection_note('Bookmarks and favourites are your own choices: they stay unless you '
+                                            'turn them on.'))
 
         async def delete(widget=None, **kw):
             chosen = {key for key, switch in switches.items() if switch.value}
@@ -318,9 +318,10 @@ def show_location(app, item, widget=None, status='', **kwargs):
                 cache.delete(item, chosen)
                 # Reread in the background, so the page is current after the delete.
                 refreshed.append(_find(locations(app, configured, manager(app)), item))
-            await _run(app, 'Delete saved data?',
-                       f'Delete {listed} for {display_name(app, item)}? Your files are not changed.', work,
-                       'Saved data deleted.',
+            await _run(app, 'Delete these entries?',
+                       f'Delete {listed} for {display_name(app, item)}? Only these entries are deleted: your files '
+                       'and libraries stay.', work,
+                       'Entries deleted. Your files and libraries are unchanged.',
                        after=lambda done: show_location(app, refreshed[0] if refreshed else item, status=done))
         children.append(_destructive_group([('Delete…', delete)]))
         children.append(connection_note('No password is needed, even while this location is locked.'))
@@ -384,7 +385,7 @@ def _count(app, status, *, opening=False):
             else:
                 counts = await task
         except Exception as error:
-            location_data.note(f'Saved data could not be counted: {type(error).__name__}: {error}')
+            location_data.note(f'Cache & history could not be counted: {type(error).__name__}: {error}')
             counts = dict(found=[], unsorted=([], []), error=str(error))
         if not shown:
             if not still_opening():
@@ -431,9 +432,9 @@ def _render(app, status, counts, *, counting, refresh=False):
     if status:
         children.append(connection_note(status))
     if counting:
-        children.append(_counting_row('Updating counts…' if counts else 'Counting saved data…'))
+        children.append(_counting_row('Updating counts…' if counts else 'Counting…'))
     elif counts.get('error'):
-        children.append(connection_note(f'Saved data could not be counted: {counts["error"]}'))
+        children.append(connection_note(f'Could not count what is kept: {counts["error"]}'))
     counts = counts or dict(found=[], unsorted=([], []))
     found = counts['found']
     shares = _shares(app)
@@ -472,31 +473,37 @@ def _render(app, status, counts, *, counting, refresh=False):
     actions = [(title, refreshing(handler)) for title, handler, _ in history_actions(app)]
     if any(item.graphs for item in found):
         async def delete_neural_views(widget=None, **kw):
-            await _run(app, 'Delete all saved neural views?', 'Every Neural view is rebuilt the next time you open it.',
-                       lambda: cache.delete_all({'graphs'}), 'All saved neural views deleted.', after=after)
-        actions.append(('Delete all neural views…', delete_neural_views))
+            await _run(app, 'Delete the neural view cache?',
+                       'Each neural view is drawn again the next time its library opens. Your notes are not changed.',
+                       lambda: cache.delete_all({'graphs'}), 'Neural view cache deleted.', after=after)
+        actions.append(('Delete neural view cache…', delete_neural_views))
+    if any(item.count('libraries') for item in found):
+        async def delete_library_cache(widget=None, **kw):
+            await _run(app, 'Delete the library cache?',
+                       'Documents → Libraries looks in every location again the next time it opens. Your libraries '
+                       'are not changed.',
+                       lambda: cache.delete_all({'libraries'}), 'Library cache deleted.', after=after)
+        actions.append(('Delete library cache…', delete_library_cache))
     # Session-only connections' encrypted lists are counted and deleted with
     # their own location, like any other location's lists.
-    note = ('Saved positions and recent files are cleared for every source and window, including locked ones. '
-            'Neural views are rebuilt when a library next opens.')
     children += [connection_heading('All locations'), _destructive_group(actions),
-                 connection_note(note + ' Bookmarks, favourites and your files are kept.')]
+                 connection_note('For every location and window, locked ones included. Your files, libraries, '
+                                 'bookmarks and favourites are kept.')]
 
     def everything():
         from services.documents.history_controls import clear_recent_files, clear_saved_positions
-        cache.delete_all({'graphs', 'listings'})
+        cache.delete_all({'graphs', 'listings', 'libraries'})
         clear_saved_positions(app.private_root, mobile=True)
         clear_recent_files(app.private_root, mobile=True)
 
     async def delete_everything(widget=None, **kw):
-        await _run(app, 'Delete all saved data?',
-                   'Delete every saved Neural view, folder listing, saved reading positions and recent files? '
-                   'Your files, settings, bookmarks, favourites and credentials are kept.',
-                   everything, 'All saved data deleted.', after=after)
+        await _run(app, 'Delete all cache and history?',
+                   'Delete the whole cache (neural views, folder listings, libraries), saved reading positions and '
+                   'recent files? Your files, libraries, settings, bookmarks, favourites and credentials are kept.',
+                   everything, 'Cache and history deleted.', after=after)
     children += [connection_heading('Everything'),
-                 _destructive_group([('Delete all saved data…', delete_everything)]),
-                 connection_note('Neural views, folder listings, reading positions and recent files for every location. '
-                                 'Your files, '
+                 _destructive_group([('Delete all cache and history…', delete_everything)]),
+                 connection_note('The whole cache, reading positions and recent files. Your files, libraries, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
     # Recounting usually finds what the page already shows: keep it untouched.
     signature = tuple(_widget_texts(child) for child in children)
@@ -508,8 +515,8 @@ def _render(app, status, counts, *, counting, refresh=False):
         return
     app._saved_data_page = _show(
         app, children, route=ROUTE, title=TITLE, revealed=lambda: _count(app, ''),
-        subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
-                 'changes your files and needs no password.')
+        subtitle='What Logistics keeps for each location: a cache to open things faster, and your reading '
+                 'history. Deleting it never changes your files or libraries and needs no password.')
     app._saved_data_page._saved_data_signature = signature
 
 

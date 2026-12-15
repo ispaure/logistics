@@ -1,4 +1,4 @@
-"""Settings → Reset: personal settings, feature choices and saved data & caches."""
+"""Settings → Reset: personal settings, feature choices and cache & history."""
 
 # AUTHORSHIP INFORMATION
 
@@ -21,7 +21,7 @@ def destructive_color(widget):
 
 
 class ResetPanel(qt.QWidget):
-    """Tabs for settings and for saved data, so each reset says what it removes."""
+    """Tabs for settings and for cache & history, so each reset says what it removes."""
 
     def __init__(self, page):
         super().__init__(page)
@@ -56,7 +56,7 @@ class ResetPanel(qt.QWidget):
         column.addStretch()
         self.tabs.addTab(settings, 'Settings')
         self.saved_data = None
-        self.tabs.addTab(qt.QWidget(), 'Saved data && caches')
+        self.tabs.addTab(qt.QWidget(), 'Cache && history')
         self.tabs.currentChanged.connect(self._tab_changed)
         self._unsubscribe = registry.subscribe(lambda: qt.QTimer.singleShot(0, self.refresh))
         self.destroyed.connect(self._unsubscribe)
@@ -91,13 +91,13 @@ class ResetPanel(qt.QWidget):
             self.show_saved_data()
 
     def show_saved_data(self):
-        """Build Saved data & caches when first shown; it reads every location."""
+        """Build Cache & history when first shown; it reads every location."""
         if self.saved_data is None:
             from desktop.settings.saved_data import SavedDataPanel
             self.saved_data = SavedDataPanel(self)
             with qt.QSignalBlocker(self.tabs):
                 self.tabs.removeTab(1)
-                self.tabs.insertTab(1, self.saved_data, 'Saved data && caches')
+                self.tabs.insertTab(1, self.saved_data, 'Cache && history')
         self.tabs.setCurrentWidget(self.saved_data)
         return self.saved_data
 
