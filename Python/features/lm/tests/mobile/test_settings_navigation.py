@@ -380,6 +380,40 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertTrue(app.routes.finish_settings_sidebar())
             snapshot.removeFromSuperview.assert_called_once_with()
 
+    def test_wide_back_lays_out_the_revealed_nested_page_at_its_final_width(self):
+        from commonUtils.ui.native import multi_pane
+        app, nav = self.app, self.nav
+        self.width.return_value = 900
+        nav.reflow()
+        nav.choose('Books & Comics')
+        first = toga.Box(children=[toga.Label('Saved books')])
+        app.show_view(first, destination='settings', route='settings-nested', title='Saved books')
+        first_panel = app.routes.screens['settings'][-1][1]
+        second = toga.Box()
+        app.show_view(second, destination='settings', route='settings-nested-book', title='Book')
+        self.assertIs(nav.sidebar.parent, app.routes.screens['settings'][-1][1])
+        root = object()
+        controller = object()
+        pane = SimpleNamespace(controller=controller)
+        screens = app.routes.screens['settings']
+        screens[-2] = (screens[-2][0], first_panel, pane)
+        adapter = SimpleNamespace(containers=[(None, root) for _ in app.native_host.destinations],
+                                  destination_for_navigation=lambda current: 'settings')
+        first_panel._settings_route_layout = None
+        laid_out = []
+        real = multi_pane.layout_now
+        def record(panel):
+            laid_out.append((panel, nav.sidebar.parent is panel, panel.style.direction,
+                             first_panel._settings_route_layout))
+            real(panel)
+        with patch.object(app.native_host, 'adapter', adapter), patch.object(app.routes, '_uikit', return_value=True), \
+                patch.object(multi_pane, 'layout_now', side_effect=record):
+            app.routes.prepare_settings_sidebar(SimpleNamespace(topViewController=None), controller, True)
+        self.assertEqual(laid_out, [(first_panel, True, nav.panes.style.direction,
+                                     (id(first_panel.children[-1]), nav.detail_width))],
+                         'the revealed page is beside the sidebar and fitted before the slide starts')
+        self.assertTrue(app.routes.finish_settings_sidebar())
+
     def test_wide_child_can_switch_categories_with_one_sidebar(self):
         app, nav = self.app, self.nav
         self.width.return_value = 900
@@ -436,8 +470,7 @@ class SettingsNavigationTests(unittest.TestCase):
             section = nav.sections['App']
             label, choice = section.restart_choice.parent.children
             self.assertEqual(label.text, 'On restart')
-            note = next(child for child in section.children
-                        if isinstance(child, toga.Label) and child.text.startswith('Saved files'))
+            note = section.restart_note
             self.assertGreater(len(note.text.splitlines()), 1)
             self.assertEqual(note.text.replace('\n', ' '), note._settings_source_text)
             self.assertIs(choice, section.restart_choice)

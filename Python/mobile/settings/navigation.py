@@ -10,44 +10,15 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from ..ui.fold_layout import PaneLayout, panes
+from commonUtils.ui.native.multi_pane import MultiPaneGeometry, PersistentSidebar
+from ..ui.fold_layout import panes
 from .categories import BY_TITLE, display_title
 from .titles import show_body_title
 from .forms import settings_presentation, fit_section, disclosure, group_rows
-
-
-@dataclass(frozen=True)
-class _SettingsGeometry:
-    wide: bool
-    stacked: bool
-    sidebar_width: float
-    detail_width: float
-    menu_width: float
-    gap_x: float
-    gap_y: float
-    allocation: PaneLayout
-
-    @classmethod
-    def measure(cls, width, height, fold):
-        if fold is not None and fold.vertical:
-            wide = min(fold.x, width - fold.x - fold.width) >= 240
-        else:
-            wide = width >= 640 or fold is not None
-        if not wide:
-            fold = None
-        stacked = fold is not None and not fold.vertical
-        sidebar = fold.x if fold is not None and fold.vertical else min(320, max(240, width * .32))
-        gap_x = fold.width if fold is not None and fold.vertical else 0
-        gap_y = fold.height if stacked else 0
-        detail = width - sidebar - gap_x if wide and not stacked else width
-        menu = sidebar if wide and not stacked else width
-        allocation = panes(width, height, fold=fold, browser_priority=True)
-        return cls(wide, stacked, sidebar, detail, menu, gap_x, gap_y, allocation)
 
 
 class SettingsPages(Mapping):
@@ -135,6 +106,8 @@ class SettingsNavigation(toga.Box):
         surface(self.sidebar, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         self.panes = toga.Box(children=[self.sidebar], style=Pack(direction=ROW, flex=1))
         self.add(self.panes)
+        # The one category sidebar travels with the page on top of a wide window.
+        self.sidebar_host = PersistentSidebar(self.sidebar, self.panes, fit=self._fit_route)
 
     @staticmethod
     def detach(view):
@@ -251,32 +224,52 @@ class SettingsNavigation(toga.Box):
             fit_section(section, self.detail_width)
             section._settings_fit_width = self.detail_width
 
+    @property
+    def _geometry(self):
+        return self.sidebar_host.geometry
+
     def mount_sidebar(self, panel, geometry=None):
         """Put the one category sidebar in ``panel``: the top page's, or the
         root panes. Back moves it before UIKit slides the revealed page in."""
-        geometry = geometry or getattr(self, '_geometry', None)
-        if geometry is None:
+        if (geometry or self._geometry) is None:
             return
-        self._geometry = geometry
-        app = self.owner
-        if self.sidebar.parent is not panel:
-            if not self._sidebar_position:
-                self._sidebar_position = self.sidebar.vertical_position
-            old_panel = self.sidebar.parent
-            self.detach(self.sidebar)
-            if old_panel is not None and old_panel is not self.panes:
-                old_panel.style.direction = COLUMN
-            panel.insert(0, self.sidebar)
-            if panel is not self.panes:
-                panel.style.direction = self.panes.style.direction
+        if self.sidebar.parent is not panel and not self._sidebar_position:
+            self._sidebar_position = self.sidebar.vertical_position
+        self.sidebar_host.mount(panel, geometry)
+        self._restore_sidebar_position(panel)
+
+    def prepare_return(self, panel, *, outgoing_size=None):
+        """Before Back, mount the sidebar in the revealed ``panel`` and lay that
+        page out at its final width, so it slides in beside the categories."""
+        if self.sidebar.parent is not panel and not self._sidebar_position:
+            self._sidebar_position = self.sidebar.vertical_position
+        if not self.sidebar_host.prepare_return(panel, outgoing_size=outgoing_size):
+            return False
+        self._restore_sidebar_position(panel)
+        return True
+
+    def finish_return(self):
+        return self.sidebar_host.finish_return()
+
+    def _restore_sidebar_position(self, panel):
         if self._sidebar_position:
             def restore():
                 if self.sidebar.parent is panel and self._sidebar_position:
                     self.sidebar.vertical_position = self._sidebar_position
                     self._sidebar_position = 0
-            app.loop.call_soon(restore)
-        self.sidebar.style.margin_right = geometry.gap_x if panel is not self.panes else 0
-        self.sidebar.style.margin_bottom = geometry.gap_y if panel is not self.panes else 0
+            self.owner.loop.call_soon(restore)
+
+    def _fit_route(self, panel, geometry):
+        """Fit a nested page's measured text to the detail column it returns to."""
+        view = panel.children[-1] if panel.children else None
+        if view is None or view is self.sidebar:
+            return
+        content = view.content if isinstance(view, toga.ScrollContainer) else view
+        if isinstance(content, toga.Box):
+            layout = (id(view), geometry.detail_width)
+            if getattr(panel, '_settings_route_layout', None) != layout:
+                fit_section(content, geometry.detail_width)
+                panel._settings_route_layout = layout
 
     def reflow(self):
         if self._reflowing:
@@ -293,13 +286,15 @@ class SettingsNavigation(toga.Box):
         width = app.adaptive.content_width('settings', margin=0, full=True)
         screens = app.routes.screens['settings']
         panel = screens[-1][1] if screens else self.panes
-        geometry = _SettingsGeometry.measure(width, panel.layout.content_height or 1, division(app, panel))
+        height, fold = panel.layout.content_height or 1, division(app, panel)
+        geometry = MultiPaneGeometry.measure(width, height, fold)
+        allocation = panes(width, height, fold=fold if geometry.wide else None, browser_priority=True)
         was_wide, self.wide = self.wide, geometry.wide
         active = app.native_host.state.destination == 'settings'
         category_on_top = bool(screens and screens[-1][0] == 'settings-category')
         if active and not was_wide and not screens and getattr(self, '_category_on_stack', False):
             self.detail_requested = False
-        self._apply_pane_geometry(geometry)
+        self._apply_pane_geometry(geometry, allocation)
         detail_width = geometry.detail_width
         menu_width = geometry.menu_width
         # The category menu is static. Avoid native text reads, sizing and
@@ -330,24 +325,19 @@ class SettingsNavigation(toga.Box):
         if screens:
             current = screens[-1][1]
             current.style.direction = self.panes.style.direction if self.wide else COLUMN
-            view = current.children[-1]
-            content = view.content if isinstance(view, toga.ScrollContainer) else view
-            if isinstance(content, toga.Box) and not category_on_top:
-                layout = (id(view), detail_width)
-                if getattr(current, '_settings_route_layout', None) != layout:
-                    fit_section(content, detail_width)
-                    current._settings_route_layout = layout
+            if not category_on_top:
+                self._fit_route(current, geometry)
         self._category_on_stack = any(screen[0] == 'settings-category' for screen in screens)
         self.update_selection(show_detail=self.wide or category_on_top)
         if self.wide or category_on_top:
             self.fit_detail(self.selected)
 
-    def _apply_pane_geometry(self, geometry):
+    def _apply_pane_geometry(self, geometry, allocation):
         stacked = geometry.stacked
         self.panes.style.direction = COLUMN if stacked else ROW
         self.detail.style.margin_left = geometry.gap_x
         self.detail.style.margin_top = geometry.gap_y
-        for pane, extent in ((self.sidebar, geometry.allocation.leading), (self.detail, geometry.allocation.trailing)):
+        for pane, extent in ((self.sidebar, allocation.leading), (self.detail, allocation.trailing)):
             del pane.style.height
             pane.style.flex = 0 if stacked else (1 if pane is self.detail else 0)
             if stacked:

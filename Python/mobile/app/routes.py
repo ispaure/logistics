@@ -492,22 +492,10 @@ class MobileRoutes(Routes):
                 snapshot.frame = native.convertRect(native.bounds, toView=host)
                 host.addSubview(snapshot)
                 self._sidebar_snapshot = snapshot
-        old_panel = nav.sidebar.parent
-        nav.mount_sidebar(target)
-        if old_panel is not None and old_panel is not nav.panes:
-            # Keep the outgoing page's layout while it slides away.
-            import toga
-            from toga.style import Pack
-            geometry, frame = nav._geometry, native.frame.size if native is not None else None
-            if geometry.stacked:  # A partly folded Duo: the sidebar sits above.
-                holder = toga.Box(style=Pack(height=max(1, int(frame.height)) if frame else 1,
-                                             margin_bottom=geometry.gap_y))
-            else:
-                holder = toga.Box(style=Pack(width=max(1, int(frame.width)) if frame else 1,
-                                             margin_right=geometry.gap_x))
-            old_panel.style.direction = nav.panes.style.direction
-            old_panel.insert(0, holder)
-            self._sidebar_holder = holder
+        size = native.frame.size if native is not None else None
+        # The revealed page is laid out beside the sidebar before the slide,
+        # and the outgoing page keeps the sidebar's place while it leaves.
+        nav.prepare_return(target, outgoing_size=(size.width, size.height) if size is not None else None)
         self._sidebar_moved = True
 
     def finish_settings_sidebar(self):
@@ -515,9 +503,9 @@ class MobileRoutes(Routes):
         snapshot, self._sidebar_snapshot = getattr(self, '_sidebar_snapshot', None), None
         if snapshot is not None:
             snapshot.removeFromSuperview()
-        holder, self._sidebar_holder = getattr(self, '_sidebar_holder', None), None
-        if holder is not None and holder.parent is not None:
-            holder.parent.remove(holder)
+        nav = getattr(self.app, 'settings_navigation', None)
+        if nav is not None:
+            nav.finish_return()
         moved, self._sidebar_moved = getattr(self, '_sidebar_moved', False), False
         return moved
 
