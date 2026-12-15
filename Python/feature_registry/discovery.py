@@ -13,6 +13,8 @@ from pathlib import Path
 import importlib
 from types import ModuleType
 
+from services.sub_features import FOLDER as SUB_FEATURES_FOLDER, names as get_sub_feature_names
+
 FEATURES_PACKAGE = 'features'
 FEATURES_PATH = Path(__file__).parents[1] / FEATURES_PACKAGE
 
@@ -47,6 +49,20 @@ def get_feature_names(features_path=None) -> list[str]:
         feature_names.append(path.name)
 
     return sorted(feature_names)
+
+
+def load_sub_features(feature_names, features_path, package):
+    """Load each feature's sub-features (``<feature>/subfeatures/<name>/``).
+
+    Folders starting with ``_`` are skipped. A sub-feature that fails to import
+    stays visible with its load error, like a feature.
+    """
+    features_path = Path(features_path)
+    modules = []
+    for name in feature_names:
+        modules.extend(load_named_features(get_sub_feature_names(features_path / name),
+                                           f'{package}.{name}.{SUB_FEATURES_FOLDER}'))
+    return modules
 
 
 def load_named_features(names, package):

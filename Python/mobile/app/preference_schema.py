@@ -65,6 +65,7 @@ DEFAULTS = {
     'accent_saturation': str(DEFAULT_ACCENT[1]),
     'document_card_overview': 'false',
     'disabled_features': '[]',
+    'sub_features': '{}',
     'trusted_wifi_networks': '[]',
     'approved_bluetooth_devices': '[]',
     'speech_voice': '',
@@ -78,12 +79,13 @@ DEFAULTS = {
 
 
 def validate(values):
-    from services.mobile_features import disabled_features
+    from services.mobile_features import disabled_features, sub_feature_choices
     if values.keys() != DEFAULTS.keys():
         raise ValueError('Unknown mobile preference.')
     from ..ui.palette import validate_accent
     validate_accent(values['accent_hue'], values['accent_saturation'])
     disabled_features(values['disabled_features'])
+    sub_feature_choices(values['sub_features'])
     if values['notes_library_migrated'] != 'true':
         raise ValueError('Invalid Notes Library migration state.')
     from services.audio_output import approvals

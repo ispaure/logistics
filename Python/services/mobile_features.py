@@ -14,9 +14,11 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import PurePosixPath
 import json
 
+from services import sub_features as sub_feature_slots
 from services.documents.mobile_formats import classify_document
 
 
@@ -72,6 +74,68 @@ def enabled(preferences, name):
 
 def group_enabled(preferences, name):
     return all(enabled(preferences, member) for member in BY_NAME[name].names)
+
+
+@dataclass(frozen=True)
+class MobileSubFeature:
+    """A part of a feature with its own switch, shown under "Sub-features"."""
+    name: str
+    label: str
+    description: str
+
+
+def sub_features(name):
+    """The sub-features shipped for a mobile feature (and its group members)."""
+    parts = []
+    for member in BY_NAME[name].names:
+        for feature_id in sub_feature_slots.discover(member):
+            try:
+                module = import_module(sub_feature_slots.module_name(feature_id))
+            except Exception:
+                continue
+            label = getattr(module, 'FEATURE_LABEL', '') or feature_id.rsplit('.', 1)[-1].replace('_', ' ').title()
+            parts.append(MobileSubFeature(feature_id, label, getattr(module, 'FEATURE_DESCRIPTION', '')))
+    return tuple(parts)
+
+
+def sub_feature_choices(value):
+    """Stored sub-feature choices: ``{"<feature>.<name>": true|false}``, explicit only."""
+    choices = json.loads(value)
+    if (not isinstance(choices, dict) or any(sub_feature_slots.split_id(key) is None or type(choice) is not bool
+                                             for key, choice in choices.items())):
+        raise ValueError('Invalid mobile sub-feature selection.')
+    return choices
+
+
+def sub_feature_choice(preferences, feature_id):
+    """The sub-feature's own choice: stored, else the packaged default (on unless declared off)."""
+    values = selection_preferences(preferences).values
+    choices = sub_feature_choices(values.get('sub_features', '{}'))
+    if feature_id in choices:
+        return choices[feature_id]
+    return feature_id not in sub_feature_slots.packaged_default_disabled()
+
+
+def sub_feature_stored(preferences, feature_id):
+    return feature_id in sub_feature_choices(selection_preferences(preferences).values.get('sub_features', '{}'))
+
+
+def sub_feature_enabled(preferences, feature_id):
+    """On only while its parent feature is on and its own choice is on."""
+    parent, _ = sub_feature_slots.split_id(feature_id)
+    return (parent in BY_NAME and enabled(preferences, parent)
+            and sub_feature_choice(preferences, feature_id))
+
+
+def publish_sub_features(preferences):
+    """Tell the portable sub-feature slots which shipped sub-features are on."""
+    states = {}
+    for feature in FEATURES:
+        for member in feature.names:
+            for feature_id in sub_feature_slots.discover(member):
+                states[feature_id] = sub_feature_enabled(preferences, feature_id)
+    sub_feature_slots.publish(states)
+    return states
 
 
 def document_feature(name='', kind=None):

@@ -115,6 +115,35 @@ def feature_edges(root):
     return host, feature
 
 
+def sub_feature_edges(root):
+    """Imports of a sub-feature from outside it, within its own feature.
+
+    A sub-feature (``features/<feature>/subfeatures/<name>/``) may import its
+    feature; the feature and its other sub-features reach it only through the
+    registry (``services.sub_features`` slots and its declaration), so it can
+    be turned off or removed.
+    """
+    edges = set()
+    tests = test_paths(root)
+    feature_root = root / 'Python/features'
+    owners = sorted(feature_root.iterdir()) if feature_root.is_dir() else []
+    for owner in owners:
+        if (not owner.is_dir() or owner.is_symlink() or owner.name.startswith('_') or owner.name == 'emulation'
+                or not (owner / 'subfeatures').is_dir()):
+            continue
+        for path in owner.rglob('*.py'):
+            relative = path.relative_to(root / 'Python')
+            if '__pycache__' in path.parts or path.is_symlink() or is_test_source(relative, tests):
+                continue
+            inside = relative.parts[3] if len(relative.parts) > 4 and relative.parts[2] == 'subfeatures' else None
+            for module in references(path, root / 'Python'):
+                parts = module.split('.')
+                if (len(parts) > 3 and parts[:3] == ['features', owner.name, 'subfeatures']
+                        and parts[3] != inside):
+                    edges.add((path.relative_to(root).as_posix(), '.'.join(parts[:4])))
+    return edges
+
+
 def layer_edges(root):
     """Services sit below the shared UI toolkit, which sits below shells and features.
 
@@ -234,6 +263,8 @@ def check(root=ROOT):
     errors = []
     for label, actual, allowed in [('feature-to-host', host, policy['host_adapters']),
                                     ('cross-feature', feature, policy['feature_dependencies']),
+                                    ('feature-to-own-sub-feature', sub_feature_edges(root),
+                                     policy.get('sub_feature_imports', [])),
                                     ('toolkit-to-shell-or-feature', toolkit, policy['toolkit_adapters']),
                                     ('services-to-toolkit', services_toolkit, [])]:
         for edge in sorted(actual - {tuple(edge) for edge in allowed}):

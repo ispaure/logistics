@@ -26,6 +26,7 @@ feature lives in a topic folder named for what it is:
 | `tests/` | The feature's own tests: `tests/desktop/` (run by the desktop suite) and `tests/mobile/` (run by the mobile host suite), [described below](#feature-tests) |
 | `user_docs/` | The in-app help link, where present |
 | `assets/` | Packaged web assets, only when the whole feature shares them |
+| `subfeatures/` | Optional parts with their own on/off switch, one folder each, [described below](#sub-features) |
 | `<topic>/` | Everything else: portable logic at the topic root, its Qt UI in `<topic>/desktop/`, its Toga UI in `<topic>/mobile/`, and the data files (CSV, `keymaps.ini`, HTML/JS) the topic uses |
 
 A small feature has one or two topic folders, such as Minecraft's `servers/` or
@@ -53,6 +54,47 @@ folder inside it.
 `python3 dev.py architecture` treats any `desktop` or `ui` folder of a feature
 or of services as presentation, so a reviewed portable module cannot import
 it. Blender's `addons/ui/` is Blender add-on code, not Logistics desktop code.
+
+## Sub-features
+
+A sub-feature is a part of a feature that people can turn on or off on its
+own, or that the project can drop by deleting one folder, such as a format
+defined by another product. It lives in `features/<feature>/subfeatures/<name>/`,
+next to an empty `subfeatures/__init__.py`, and its root follows the same
+standard layout as a feature's.
+
+- **Identity.** Its stable id is `<feature>.<name>` (`rclone.fuse`). Its
+  `__init__.py` holds `FEATURE_LABEL`, `FEATURE_DESCRIPTION` and `register()`,
+  which returns a `Feature` from its `declaration.py` with that id. It declares
+  the same contribution types as a feature (pages, workflows, settings, folder
+  actions, document launchers, file types and browser bindings).
+- **Discovery.** The registry loads each feature's sub-features after the
+  features. A folder whose name starts with `_` is skipped, exactly like a
+  feature, and a sub-feature that fails to import stays listed with its error.
+- **On and off.** A sub-feature always requires its feature: turning the
+  feature off turns its sub-features off without changing their own choice,
+  and contributions of a sub-feature that is off or absent are never
+  registered. Its choice is stored like a feature's: a personal
+  `FeatureOverrides` `<id>_bool` entry, and the application default in
+  `FeatureDefaults` `disabled_list-str` (`configFile.ini`). It is on unless the
+  packaged defaults list it there. Mobile stores the device's explicit choices
+  in the `sub_features` preference and uses the same packaged default.
+- **Plugging into its feature.** A feature never imports its own sub-features
+  (`python3 dev.py architecture` enforces this). Where a sub-feature changes
+  how its feature behaves, the feature offers a `services.sub_features.ExtensionSlot`
+  and the sub-feature's `install()` fills it. A slot installs each present,
+  enabled sub-feature the first time it is asked, on both platforms, and skips
+  the values of one that is off, so the feature works with any sub-feature
+  absent or off. A sub-feature may import its own feature.
+- **Settings.** Its switch appears under **Sub-features** on its feature's page
+  in Settings → Features, on desktop and mobile, with ↶ (desktop) or
+  **Use default** (mobile) while a choice is stored. Its settings appear on the
+  same page while it is on. Packaged defaults in its `config/` keep the
+  personal name `features/<feature>/subfeatures/<name>/<file>.ini`.
+- **Tests and packaging.** Its tests sit in its own `tests/desktop/` and
+  `tests/mobile/` and run with the suites of its platform; they belong to the
+  feature's owner. On mobile it ships through its own `mobile_sources.json`;
+  an underscored sub-feature is not staged.
 
 ## Feature tests
 

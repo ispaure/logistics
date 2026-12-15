@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "test_paths_policy": "Feature tests sit beside the code they cover and may import their feature, other features, the shells and test fixtures; the boundaries below apply to product code only. Paths are relative to Python/.",
-  "test_paths": ["features/*/tests"],
+  "test_paths": ["features/*/tests", "features/*/subfeatures/*/tests"],
   "backend_neutral_modules": [
     "services.protection",
     "services.documents.protection",
@@ -108,6 +108,8 @@
       "desktop.shell.help_guides"
     ]
   ],
+  "sub_feature_policy": "A sub-feature (features/<feature>/subfeatures/<name>/) may import its own feature and other features under feature_dependencies (as its feature). Its feature and its other sub-features never import it: they reach it through the registry (its declaration, services.sub_features extension slots), so turning it off or removing its folder leaves the feature working. sub_feature_imports lists reviewed exceptions as [source file, sub-feature package]; there are none.",
+  "sub_feature_imports": [],
   "feature_dependencies": [
     [
       "lm",

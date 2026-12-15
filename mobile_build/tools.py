@@ -41,33 +41,58 @@ PORTABLE_TEST_FIXTURES = (
 )
 
 
+def source_manifests(repo, owner):
+    """An owner's manifest, then one per shipped sub-feature, as (path prefix, manifest).
+
+    A feature's sub-features (``subfeatures/<name>/``) follow the feature's
+    rules with their own ``mobile_sources.json``. A sub-feature folder whose
+    name starts with ``_`` is hidden, like a feature, so it is not staged.
+    """
+    root = Path(repo) / 'Python' / owner
+    manifests = [('', root / 'mobile_sources.json')]
+    folder = root / 'subfeatures'
+    if owner.startswith('features/') and folder.is_dir() and not folder.is_symlink():
+        for sub in sorted(folder.iterdir()):
+            if (sub.name.startswith(('_', '.')) or not sub.is_dir() or sub.is_symlink()
+                    or not (sub / '__init__.py').is_file() or not (sub / 'mobile_sources.json').exists()):
+                continue
+            manifests.append((f'subfeatures/{sub.name}/', sub / 'mobile_sources.json'))
+    return manifests
+
+
+def manifest_modules(owner, prefix, manifest):
+    """Validated paths of one manifest, relative to its owner."""
+    if manifest.is_symlink():
+        raise ValueError('Refusing linked mobile source manifest: ' + owner + '/' + prefix)
+    data = json.loads(manifest.read_text())
+    if (not isinstance(data, dict) or set(data) != {'schema', 'modules'}
+            or type(data['schema']) is not int or data['schema'] != 1
+            or not isinstance(data['modules'], list)):
+        raise ValueError('Invalid mobile source manifest: ' + owner + '/' + prefix)
+    for name in data['modules']:
+        if not isinstance(name, str) or not name or '\\' in name or ':' in name:
+            raise ValueError('Invalid mobile source path in ' + owner)
+        path = PurePosixPath(name)
+        asset = len(path.parts) >= 2 and path.parts[-2] == 'assets' and path.suffix in {'.pdf', '.png'}
+        source = path.suffix in {'.py', '.java', '.m', '.swift', '.js', '.css', '.html'} or path.name == 'keymaps.ini'
+        if path.is_absolute() or '..' in path.parts or path.as_posix() != name or not (source or asset):
+            raise ValueError('Invalid mobile source path in ' + owner)
+        if 'tests' in path.parts:
+            # Feature tests sit beside the code but never ship in the app payload.
+            raise ValueError('Mobile source manifests must not list test folders: ' + owner + '/' + name)
+        yield prefix + name
+
+
 def load_source_modules(repo):
     """Aggregate strict, feature-owned allowlists without importing feature code."""
     inventories = {}
     for owner in SOURCE_OWNERS:
-        manifest = Path(repo) / 'Python' / owner / 'mobile_sources.json'
-        if manifest.is_symlink():
-            raise ValueError('Refusing linked mobile source manifest: ' + owner)
-        data = json.loads(manifest.read_text())
-        if (not isinstance(data, dict) or set(data) != {'schema', 'modules'}
-                or type(data['schema']) is not int or data['schema'] != 1
-                or not isinstance(data['modules'], list)):
-            raise ValueError('Invalid mobile source manifest: ' + owner)
         selected = []
-        for name in data['modules']:
-            if not isinstance(name, str) or not name or '\\' in name or ':' in name:
-                raise ValueError('Invalid mobile source path in ' + owner)
-            path = PurePosixPath(name)
-            asset = len(path.parts) >= 2 and path.parts[-2] == 'assets' and path.suffix in {'.pdf', '.png'}
-            source = path.suffix in {'.py', '.java', '.m', '.swift', '.js', '.css', '.html'} or path.name == 'keymaps.ini'
-            if path.is_absolute() or '..' in path.parts or path.as_posix() != name or not (source or asset):
-                raise ValueError('Invalid mobile source path in ' + owner)
-            if 'tests' in path.parts:
-                # Feature tests sit beside the code but never ship in the app payload.
-                raise ValueError('Mobile source manifests must not list test folders: ' + owner + '/' + name)
-            if name in selected:
-                raise ValueError('Duplicate mobile source path in ' + owner)
-            selected.append(name)
+        for prefix, manifest in source_manifests(repo, owner):
+            for name in manifest_modules(owner, prefix, manifest):
+                if name in selected:
+                    raise ValueError('Duplicate mobile source path in ' + owner)
+                selected.append(name)
         inventories[owner] = tuple(selected)
     documents = list(BASE_DOCUMENT_MODULES)
     for owner in SOURCE_OWNERS:
@@ -362,7 +387,8 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     paths = ['Python/mobile', 'mobile_build']
     paths.extend('Python/tests/' + name for name in PORTABLE_TEST_FIXTURES)
     paths.extend('Python/' + name for name in document_modules)
-    paths.extend('Python/' + owner + '/mobile_sources.json' for owner in SOURCE_OWNERS)
+    paths.extend(manifest.relative_to(repo).as_posix() for owner in SOURCE_OWNERS
+                 for _, manifest in source_manifests(repo, owner))
     paths.append('Python/services/licenses')
     dirty = bool(subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain', '--', *paths]))
     if dirty and not allow_dirty:
@@ -399,7 +425,8 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     (launcher / '__main__.py').write_text(
         'from mobile.app.application import main\n\nmain().main_loop()\n')
     for owner in SOURCE_OWNERS:
-        copy(repo / 'Python' / owner / 'mobile_sources.json', Path(owner) / 'mobile_sources.json')
+        for prefix, manifest in source_manifests(repo, owner):
+            copy(manifest, Path(owner) / prefix / 'mobile_sources.json')
     help_root = destination / 'mobile/help'
     stage_help(repo, help_root)
     briefcase = tomllib.loads((repo / 'mobile_build/pyproject.toml').read_text())['tool']['briefcase']

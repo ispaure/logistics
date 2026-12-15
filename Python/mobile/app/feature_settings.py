@@ -11,7 +11,8 @@ __status__ = "Production"
 
 import json
 
-from services.mobile_features import FEATURES, BY_NAME, enabled, group_enabled, disabled_features, document_feature, selection_preferences
+from services.mobile_features import (FEATURES, BY_NAME, enabled, group_enabled, disabled_features, document_feature,
+                                      publish_sub_features, selection_preferences, sub_feature_choices)
 from ..ui.metrics import TOUCH_TARGET
 
 
@@ -52,12 +53,34 @@ def set_enabled(app, name, value, *, refresh=True):
     names = disabled_features(preferences.values['disabled_features'])
     names.difference_update(members) if value else names.update(members)
     preferences.save(disabled_features=json.dumps(sorted(names)))
+    _share(app, preferences, refresh)
+    return True
+
+
+def set_sub_feature_enabled(app, feature_id, value, *, refresh=True):
+    """Store a sub-feature's own choice; None removes it so the default applies."""
+    from services.sub_features import split_id
+    parts = split_id(feature_id)
+    if parts is None or parts[0] not in BY_NAME or (value is not None and type(value) is not bool):
+        raise ValueError('Choose a mobile sub-feature and an on/off value.')
+    preferences = selection_preferences(app.preferences)
+    choices = sub_feature_choices(preferences.values['sub_features'])
+    if value is None:
+        choices.pop(feature_id, None)
+    else:
+        choices[feature_id] = value
+    preferences.save(sub_features=json.dumps(choices, sort_keys=True))
+    _share(app, preferences, refresh)
+    return True
+
+
+def _share(app, preferences, refresh):
+    publish_sub_features(preferences)
     for host in hosts(app):
         if host.preferences is not preferences:
             host.preferences.feature_preferences = preferences
         if refresh:
             host.loop.call_soon(refresh_features, host)
-    return True
 
 
 def refresh_features(app):

@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -241,6 +242,29 @@ class ArchitectureTests(unittest.TestCase):
                 portable_sources(root, {'portable_modules': ['features.books.linked']})
             with self.assertRaisesRegex(ValueError, 'cannot traverse links'):
                 portable_sources(root, {'portable_packages': ['features.books']})
+
+    def test_a_feature_reaches_its_sub_features_only_through_the_registry(self):
+        from logistics_build.dev.architecture import sub_feature_edges
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            feature = root / 'Python/features/library'
+            for folder in ('subfeatures/boards/desktop', 'subfeatures/tables', 'core', 'tests/desktop'):
+                (feature / folder).mkdir(parents=True)
+            (feature / 'subfeatures/boards/desktop/editor.py').write_text(
+                'from ....core import model\nfrom ..board import Board\n')
+            (feature / 'subfeatures/tables/table.py').write_text('from ..boards import board\n')
+            (feature / 'core/model.py').write_text(
+                'def later():\n    from ..subfeatures.boards.board import Board\n')
+            (feature / 'tests/desktop/test_boards.py').write_text(
+                'from features.library.subfeatures.boards import board\n')
+            self.assertEqual(sub_feature_edges(root), {
+                ('Python/features/library/core/model.py', 'features.library.subfeatures.boards'),
+                ('Python/features/library/subfeatures/tables/table.py', 'features.library.subfeatures.boards'),
+            })
+
+    def test_the_contract_approves_no_feature_to_sub_feature_imports(self):
+        policy = json.loads((ROOT / 'logistics_build/dev/architecture.json').read_text())
+        self.assertEqual(policy['sub_feature_imports'], [])
 
     def test_external_feature_link_is_not_scanned(self):
         with TemporaryDirectory() as temporary:

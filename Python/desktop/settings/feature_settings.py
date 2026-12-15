@@ -82,11 +82,15 @@ class FeatureSettingsPanel(qt.QWidget):
         switch_row.addWidget(self.enabled_reset)
         switch_row.addStretch()
         self.layout.addLayout(switch_row)
-        # Extension point: parts of a feature with their own switch. Empty until
-        # a feature declares sub-features; see _refresh_sub_features.
+        # Parts of the feature with their own switch (features/<id>/subfeatures/).
         self.sub_features = qt.QWidget()
         self.sub_features.setLayout(qt.QVBoxLayout())
         self.sub_features.layout().setContentsMargins(0, 0, 0, 0)
+        self.sub_features_heading = qt.QLabel('Sub-features')
+        heading_font = self.sub_features_heading.font(); heading_font.setBold(True)
+        self.sub_features_heading.setFont(heading_font)
+        self.sub_features.layout().addWidget(self.sub_features_heading)
+        self.sub_feature_rows = {}
         self.sub_features.hide()
         self.status = qt.QLabel()
         self.status.setWordWrap(True)
@@ -111,7 +115,9 @@ class FeatureSettingsPanel(qt.QWidget):
         self._refresh_switch(state)
         self._refresh_sub_features(state)
         members = getattr(state, 'members', ()) or (state.name,)
-        entries = [entry.contribution for entry in registry.get_settings() if entry.feature_name in members]
+        # A sub-feature's settings show on its parent's page while it is on.
+        owners = (*members, *(part.name for part in getattr(state, 'sub_features', ())))
+        entries = [entry.contribution for entry in registry.get_settings() if entry.feature_name in owners]
         self._refresh_editor_sources(entries, members)
         self._project_feature_settings(entries)
         if not state.available:
@@ -157,9 +163,72 @@ class FeatureSettingsPanel(qt.QWidget):
         self.refresh()
 
     def _refresh_sub_features(self, state):
-        """Show the feature's sub-feature switches. No feature declares any yet."""
+        """One switch per sub-feature, usable while the feature itself is on."""
         parts = getattr(state, 'sub_features', ())
+        if tuple(self.sub_feature_rows) != tuple(part.name for part in parts):
+            for row in self.sub_feature_rows.values():
+                row.setParent(None)
+                row.deleteLater()
+            self.sub_feature_rows = {part.name: self._sub_feature_row(part) for part in parts}
+            for row in self.sub_feature_rows.values():
+                self.sub_features.layout().addWidget(row)
+        parent_on = self._checked(state) and bool(state.available)
+        overrides = registry.feature_overrides() if self.selected_scope != 'application' else {}
+        for part in parts:
+            row = self.sub_feature_rows[part.name]
+            with qt.QSignalBlocker(row.choice):
+                row.choice.setChecked(self._checked(part))
+            row.choice.setEnabled(parent_on and bool(part.available) and self.toggle is not None)
+            row.choice.setToolTip('' if parent_on else f'Turn on {state.label} to use its sub-features.')
+            stored = part.name in overrides
+            row.reset.setVisible(stored)
+            row.reset.setEnabled(stored)
+            row.description.setText(part.error if not part.available and part.error else part.description)
+            row.description.setVisible(bool(row.description.text()))
         self.sub_features.setVisible(bool(parts))
+
+    def _sub_feature_row(self, part):
+        row = qt.QWidget(self.sub_features)
+        layout = qt.QVBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        line = qt.QHBoxLayout()
+        row.choice = qt.QCheckBox(part.label)
+        row.choice.setAccessibleName(f'Enable {part.label}')
+        row.choice.toggled.connect(lambda enabled, name=part.name: self._sub_feature_toggled(name, enabled))
+        line.addWidget(row.choice)
+        row.reset = qt.QToolButton()
+        row.reset.setText('↶')
+        row.reset.setAccessibleName(f'Use the default for {part.label}')
+        row.reset.setToolTip('Use the software default')
+        row.reset.clicked.connect(lambda checked=False, name=part.name: self._sub_feature_default(name))
+        policy = row.reset.sizePolicy(); policy.setRetainSizeWhenHidden(True)
+        row.reset.setSizePolicy(policy)
+        line.addWidget(row.reset)
+        line.addStretch()
+        layout.addLayout(line)
+        row.description = qt.QLabel()
+        row.description.setWordWrap(True)
+        row.description.setTextFormat(qt.Qt.TextFormat.PlainText)
+        row.description.setForegroundRole(qt.QPalette.ColorRole.PlaceholderText)
+        layout.addWidget(row.description)
+        return row
+
+    def _sub_feature_state(self, name):
+        return next((part for part in getattr(self._state(), 'sub_features', ()) if part.name == name), None)
+
+    def _sub_feature_toggled(self, name, enabled):
+        part = self._sub_feature_state(name)
+        if part is not None and self.toggle is not None and enabled != self._checked(part):
+            self.toggle(part, enabled)
+        self.refresh()
+
+    def _sub_feature_default(self, name):
+        try:
+            registry.reset_feature_override(name)
+        except Exception as error:
+            self.status.setText(str(error))
+            self.status.show()
+        self.refresh()
 
     def _describe(self, state):
         labels = {item.name: item.label for item in registry.get_feature_states()}

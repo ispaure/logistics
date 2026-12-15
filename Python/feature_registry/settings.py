@@ -61,10 +61,14 @@ def personal_name(name):
 
     Feature defaults live in ``features/<id>/config/``; their personal files keep
     the names people's settings already use, ``features/<id>/<file>.ini``.
+    A sub-feature's ``features/<id>/subfeatures/<name>/config/<file>.ini`` is
+    kept as ``features/<id>/subfeatures/<name>/<file>.ini`` the same way.
     """
     parts = Path(name).parts
     if len(parts) == 4 and parts[0] == 'features' and parts[2] == 'config':
         return Path(*parts[:2], parts[3])
+    if len(parts) == 6 and parts[0] == 'features' and parts[2] == 'subfeatures' and parts[4] == 'config':
+        return Path(*parts[:4], parts[5])
     return Path(name)
 
 
@@ -82,7 +86,8 @@ def feature_of(path):
 def initialize_settings():
     root = Path(__file__).resolve().parents[1]
     paths = [settings_path(), root / 'configFile.ini', root / 'maintenance.ini', root.parent / 'launch_config.ini']
-    paths += [path for pattern in ('*/config.ini', '*/config/config.ini') for path in (root / 'features').glob(pattern)
+    paths += [path for pattern in ('*/config.ini', '*/config/config.ini', '*/subfeatures/[!_]*/config/config.ini')
+              for path in (root / 'features').glob(pattern)
               if path.relative_to(root / 'features').parts[0] != 'emulation']
     for path in paths:
         settings_store(path)

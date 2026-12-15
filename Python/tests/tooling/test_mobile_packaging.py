@@ -148,6 +148,30 @@ if typing.TYPE_CHECKING:
                     mobile_tools.validate_app_modules(
                         app, (*modules, 'package/child/__init__.py'), document_modules=())
 
+    def test_sub_features_ship_through_their_own_manifest_unless_hidden(self):
+        with TemporaryDirectory() as directory:
+            repo = Path(directory)
+            for owner in mobile_tools.SOURCE_OWNERS:
+                manifest = repo / 'Python' / owner / 'mobile_sources.json'
+                manifest.parent.mkdir(parents=True, exist_ok=True)
+                manifest.write_text(json.dumps(dict(schema=1, modules=[])))
+            parts = repo / 'Python/features/notes_library/subfeatures'
+            for name in ('shipped', '_hidden', 'desktop_only'):
+                (parts / name).mkdir(parents=True)
+                (parts / name / '__init__.py').write_text('')
+                if name != 'desktop_only':
+                    (parts / name / 'mobile_sources.json').write_text(
+                        json.dumps(dict(schema=1, modules=['__init__.py', 'boards.py'])))
+            _, documents = mobile_tools.load_source_modules(repo)
+            self.assertIn('features/notes_library/subfeatures/shipped/boards.py', documents)
+            self.assertFalse([name for name in documents if '_hidden' in name or 'desktop_only' in name])
+            self.assertEqual([prefix for prefix, _ in mobile_tools.source_manifests(repo, 'features/notes_library')],
+                             ['', 'subfeatures/shipped/'])
+            (parts / 'shipped' / 'mobile_sources.json').write_text(
+                json.dumps(dict(schema=1, modules=['tests/mobile/test_boards.py'])))
+            with self.assertRaisesRegex(ValueError, 'test folders'):
+                mobile_tools.load_source_modules(repo)
+
     def test_payload_rejects_omitted_launcher_target_before_creating_destination(self):
         with TemporaryDirectory() as directory:
             repo = Path(directory)
@@ -193,9 +217,10 @@ if typing.TYPE_CHECKING:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(REPO / 'Python' / name, target)
             for owner in mobile_tools.SOURCE_OWNERS:
-                target = repo / 'Python' / owner / 'mobile_sources.json'
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(REPO / 'Python' / owner / 'mobile_sources.json', target)
+                for _, manifest in mobile_tools.source_manifests(REPO, owner):
+                    target = repo / manifest.relative_to(REPO)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(manifest, target)
             (repo / 'LICENSE.md').write_text('Application license fixture')
             (repo / 'README.md').write_text('# Application fixture\n')
             shutil.copytree(REPO / 'Python/services/licenses', repo / 'Python/services/licenses')

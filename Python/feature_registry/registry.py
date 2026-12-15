@@ -13,7 +13,7 @@ __status__ = "Production"
 
 import json
 import weakref
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import ModuleType
 
@@ -33,7 +33,8 @@ from feature_registry.contributions import (
 )
 
 
-from .discovery import FEATURES_PACKAGE, FEATURES_PATH, get_feature_names as discover_feature_names, load_named_features
+from .discovery import (FEATURES_PACKAGE, FEATURES_PATH, SUB_FEATURES_FOLDER, get_feature_names as discover_feature_names,
+                        load_named_features, load_sub_features)
 from . import dependencies
 from .activation import FeatureActivation
 from .catalog import ContributionCatalog
@@ -51,6 +52,9 @@ class FeatureState:
     members: tuple[str, ...] = ()
     error: str = ''
     description: str = ''
+    # Sub-features: their parent's id, or the parent's sub-feature states.
+    parent: str = ''
+    sub_features: tuple['FeatureState', ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,9 +138,25 @@ class FeatureRegistry:
         return discover_feature_names(self._features_path())
 
     def load_features(self) -> list[ModuleType]:
+        """Features, then the sub-features in each feature's ``subfeatures/`` folder."""
         if self._feature_loader is not None:
             return list(self._feature_loader())
-        return load_named_features(self.get_feature_names(), FEATURES_PACKAGE)
+        names = self.get_feature_names()
+        return (load_named_features(names, FEATURES_PACKAGE)
+                + load_sub_features(names, self._features_path(), FEATURES_PACKAGE))
+
+    @staticmethod
+    def sub_feature_parent(feature) -> str | None:
+        """The parent feature id of a sub-feature module, or None for a feature."""
+        parts = feature.__name__.split('.')
+        if len(parts) == 4 and parts[0] == FEATURES_PACKAGE and parts[2] == SUB_FEATURES_FOLDER:
+            return parts[1]
+        return None
+
+    def feature_path(self, name):
+        """The folder of a feature or sub-feature id."""
+        parent, separator, sub = name.partition('.')
+        return self.feature_root / parent / SUB_FEATURES_FOLDER / sub if separator else self.feature_root / name
 
     def get_feature_definition(self, feature):
         """Return the cached register() declaration, or None for a module without one."""
@@ -153,6 +173,11 @@ class FeatureRegistry:
             definition = register()
             if not isinstance(definition, CommonFeature):
                 raise TypeError(f"Feature '{feature.__name__}' register() must return Feature")
+            parent = self.sub_feature_parent(feature)
+            if parent is not None:
+                expected = f"{parent}.{feature.__name__.rsplit('.', 1)[-1]}"
+                if definition.id != expected:
+                    raise ValueError(f"Sub-feature '{feature.__name__}' must declare id '{expected}'")
             self._definitions[feature] = definition
         return self._definitions[feature]
 
@@ -160,7 +185,11 @@ class FeatureRegistry:
         """Return the stable feature name for a feature module."""
 
         definition = self.get_feature_definition(feature)
-        return definition.id if definition is not None else feature.__name__.rsplit('.', 1)[-1]
+        if definition is not None:
+            return definition.id
+        parent = self.sub_feature_parent(feature)
+        name = feature.__name__.rsplit('.', 1)[-1]
+        return f'{parent}.{name}' if parent is not None else name
 
     def _get_feature_label(self, feature: ModuleType) -> str:
         """Return the human-readable feature label used for grouping contributions."""
@@ -168,7 +197,9 @@ class FeatureRegistry:
         definition = self.get_feature_definition(feature)
         if definition is not None:
             return definition.label
-        return self._get_feature_name(feature).replace('_', ' ').title()
+        label = getattr(feature, 'FEATURE_LABEL', None)
+        return label if isinstance(label, str) and label else \
+            self._get_feature_name(feature).rsplit('.', 1)[-1].replace('_', ' ').title()
 
     def _get_dependency_names(self, feature: ModuleType, attribute_name: str) -> tuple[str, ...]:
         """Return and validate one dependency metadata tuple from a feature."""
@@ -189,10 +220,12 @@ class FeatureRegistry:
         return tuple(dependency_names)
 
     def get_feature_dependencies(self, feature: ModuleType) -> tuple[str, ...]:
-        """Return hard dependencies declared by a feature."""
+        """Return hard dependencies declared by a feature; a sub-feature also needs its parent."""
 
         definition = self.get_feature_definition(feature)
-        return definition.requires if definition is not None else self._get_dependency_names(feature, 'FEATURE_DEPENDENCIES')
+        declared = definition.requires if definition is not None else self._get_dependency_names(feature, 'FEATURE_DEPENDENCIES')
+        parent = self.sub_feature_parent(feature)
+        return tuple(dict.fromkeys((parent, *declared))) if parent is not None else declared
 
     def get_feature_optional_dependencies(self, feature: ModuleType) -> tuple[str, ...]:
         """Return optional dependencies declared by a feature."""
@@ -271,6 +304,7 @@ class FeatureRegistry:
         self._log_unavailable_features(feature_map)
         available = self._get_available_features(feature_map)
         features = self._get_initialization_order(self._get_enabled_features(available))
+        self._publish_sub_feature_states(feature_map, {self._get_feature_name(feature) for feature in features})
         self._activate_features(features)
         return features
 
@@ -281,10 +315,14 @@ class FeatureRegistry:
     def get_enabled_features(self):
         return self._get_enabled_features(self.get_available_features())
 
-    def _get_enabled_features(self, available):
-        """Filter one available roster by preferences and enabled dependencies."""
+    def _get_enabled_features(self, available, disabled=None):
+        """Filter one available roster by preferences and enabled dependencies.
+
+        A sub-feature is on only while its parent is on: the parent is one of its
+        hard dependencies.
+        """
         feature_map = {self._get_feature_name(feature): feature for feature in available}
-        enabled = set(feature_map) - self.preferences.disabled
+        enabled = set(feature_map) - (self.preferences.disabled if disabled is None else disabled)
         # Remove consumers of disabled dependencies, including transitive consumers.
         while True:
             filtered = {name for name in enabled if all(dep in enabled for dep in
@@ -295,6 +333,11 @@ class FeatureRegistry:
 
     def is_feature_enabled(self, name):
         return any(self._get_feature_name(feature) == name for feature in self.get_enabled_features())
+
+    def _sub_feature_names(self, members, feature_map):
+        """The sub-features of ``members``, in discovery order."""
+        return [name for name, feature in feature_map.items()
+                if self.sub_feature_parent(feature) in members and name not in members]
 
     def _feature_groups(self, feature_map):
         """Present grouped engines together while preserving their runtime identities."""
@@ -312,24 +355,32 @@ class FeatureRegistry:
         return leaders, groups
 
     def get_feature_states(self):
+        """Visible features; each lists its sub-features' states in ``sub_features``."""
         feature_map = self._get_feature_map()
         available = self._get_available_features(feature_map)
         enabled = {self._get_feature_name(feature) for feature in self._get_enabled_features(available)}
         leaders, groups = self._feature_groups(feature_map)
-        states = []
+        states = {}
         for name, members in groups.items():
+            parent = self.sub_feature_parent(feature_map[name]) or ''
             dependencies = tuple(dict.fromkeys(leaders.get(dependency, dependency)
                 for member in members for dependency in self.get_feature_dependencies(feature_map[member])
-                if dependency not in members))
+                if dependency not in members and dependency != parent))
             dependents = tuple(dict.fromkeys(
                 leaders[other] for other in self._dependent_features(members, feature_map, enabled)
             ))
-            states.append(FeatureState(name, self._get_feature_label(feature_map[name]),
+            states[name] = FeatureState(name, self._get_feature_label(feature_map[name]),
                 all(self._is_feature_available(member, feature_map) for member in members),
                 all(member in enabled for member in members), dependencies, dependents, tuple(members),
                 "; ".join(getattr(feature_map[member], 'FEATURE_LOAD_ERROR', '') for member in members).strip('; '),
-                getattr(feature_map[name], 'FEATURE_DESCRIPTION', '')))
-        return states
+                getattr(feature_map[name], 'FEATURE_DESCRIPTION', ''), parent)
+        result = []
+        for name, state in states.items():
+            if state.parent:
+                continue
+            subs = tuple(states[sub] for sub in self._sub_feature_names(state.members, feature_map) if sub in states)
+            result.append(replace(state, sub_features=subs) if subs else state)
+        return result
 
     def subscribe(self, callback):
         """Observe session state changes without retaining UI instances."""
@@ -370,17 +421,14 @@ class FeatureRegistry:
         before = self.preferences.disabled
         overrides = dict.fromkeys(members, None if inherit else enabled)
         next_disabled = before.copy()
-        activation_order = ()
+        required = set()
         available_group = all(member in available_names for member in members)
         if enabled and not (inherit and not available_group):
             if not available_group:
                 raise ValueError(f'{name} has missing required dependencies')
             required = self._required_features(members, feature_map)
-            activation_order = tuple(self._get_initialization_order(
-                [feature for item, feature in feature_map.items() if item in required]))
             next_disabled.difference_update(required)
             overrides.update({item: True for item in required & before if item not in members})
-            affected = required
         else:
             dependents = self._dependent_features(members, feature_map, enabled_names)
             if dependents:
@@ -390,11 +438,15 @@ class FeatureRegistry:
             next_disabled.update(members)
             if inherit:
                 next_disabled.difference_update(set(members) - defaults)
-            affected = members
 
+        # Sub-features follow their parent without changing their own stored choice.
+        after = {self._get_feature_name(feature) for feature in self._get_enabled_features(available, next_disabled)}
+        starting = required | (after - enabled_names)
+        activation_order = tuple(self._get_initialization_order(
+            [feature for item, feature in feature_map.items() if item in starting])) if starting else ()
         return _FeatureSelection(
             disabled=next_disabled,
-            registrations={item: item not in next_disabled and item in available_names for item in affected},
+            registrations={item: item in after for item in (after ^ enabled_names) | set(members) | required},
             activation_order=activation_order,
             initialize_discovered=inherit,
             overrides=overrides,
@@ -438,9 +490,11 @@ class FeatureRegistry:
         return dependencies.required_names(members, feature_map, self.get_feature_dependencies)
 
     def _dependent_features(self, members, feature_map, candidates):
+        """Enabled features that need ``members``; their own sub-features simply follow them."""
         return [
             name for name, feature in feature_map.items()
             if name in candidates and name not in members
+            and self.sub_feature_parent(feature) not in members
             and any(dependency in members for dependency in self.get_feature_dependencies(feature))
         ]
 
@@ -451,13 +505,24 @@ class FeatureRegistry:
         else:
             from commonUtils.formats.registry import file_types
             file_types.set_owner_enabled(name, enabled)
+        if self.sub_feature_parent(feature) is not None:
+            from services import sub_features
+            sub_features.set_enabled(name, enabled)
 
     def _registration_states(self, feature_map, disabled):
-        return {name: name not in disabled and self._is_feature_available(name, feature_map) for name in feature_map}
+        enabled = {self._get_feature_name(feature)
+                   for feature in self._get_enabled_features(self._get_available_features(feature_map), disabled)}
+        return {name: name in enabled for name in feature_map}
 
     def _set_registrations(self, feature_map, registrations):
         for name, enabled in registrations.items():
             self._set_registration_enabled(name, feature_map[name], enabled)
+
+    def _publish_sub_feature_states(self, feature_map, enabled):
+        """Tell the portable sub-feature slots which sub-features are on."""
+        from services import sub_features
+        sub_features.publish({name: name in enabled for name, feature in feature_map.items()
+                              if self.sub_feature_parent(feature) is not None})
 
     def _restore_feature_selection(self, disabled, feature_map):
         self.preferences.disabled.clear()

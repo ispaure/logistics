@@ -156,6 +156,9 @@ class ApplicationStartup:
             preferences = models['preferences'] if models is not None else Preferences(root)
         owner.require_startup_claim(identity)
         self.preferences = preferences
+        # Sub-feature slots follow the saved switches from the first document on.
+        from services.mobile_features import publish_sub_features
+        publish_sub_features(self.preferences)
         from ..privacy.clipboard import install as install_clipboard
         install_clipboard(self)
         from ..ui.palette import set_accent

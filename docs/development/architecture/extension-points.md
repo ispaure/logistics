@@ -41,10 +41,22 @@ Features: its on/off switch first, then its settings, then a reserved
 Mobile features must not import the mobile application, so the host owns each
 mobile page in `mobile/settings/feature_pages/<feature>.py`, named after the
 feature and listed in `SETTINGS_MODULES`; its `settings_controls(app, box)`
-adds controls while the feature is on. Sub-features are not implemented yet:
-`SUB_FEATURES` and the desktop `FeatureSettingsPanel.sub_features` area are
-the extension point. The [screen index](screens.md#feature-pages-in-settings)
-lists every mobile feature page.
+adds controls while the feature is on. The **Sub-features** area lists the
+feature's [sub-features](features.md#sub-features) with one switch each:
+desktop `FeatureSettingsPanel.sub_features` from each `FeatureState.sub_features`,
+mobile `feature_pages.sub_features()` from the shipped sub-feature folders. The
+[screen index](screens.md#feature-pages-in-settings) lists every mobile feature
+page.
+
+## Sub-feature slots
+
+A feature that lets sub-features change its behaviour offers named
+`services.sub_features.ExtensionSlot` objects in a portable module of its own.
+The sub-feature's `install()` calls `slot.provide('<feature>.<name>', value)`;
+the feature reads `slot.values()` or `slot.first()`. The slot installs present,
+enabled sub-features on first use and filters out those that are off, using the
+states the desktop registry or the mobile app publish. Nothing else in the
+feature refers to the sub-feature.
 
 Validate contribution types before constructing widgets. Action descriptors
 specify exactly one callback or workflow. A server source supplies entries to

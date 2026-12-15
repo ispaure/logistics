@@ -47,7 +47,7 @@ MEMORY_CODEC_MARKER = '@typed-memory-codec:'
 # Feature tests sit beside the code they cover (``features/<feature>/tests/``).
 # They may import their own feature, other features, the shells and test
 # fixtures, so the product boundaries apply only outside these folders.
-DEFAULT_TEST_PATHS = ('features/*/tests',)
+DEFAULT_TEST_PATHS = ('features/*/tests', 'features/*/subfeatures/*/tests')
 
 
 def is_test_source(relative, patterns=DEFAULT_TEST_PATHS):

@@ -15,9 +15,9 @@ import toga
 from toga.style import Pack
 
 from mobile.ui.metrics import BUTTON_HEIGHT
-from services.mobile_features import BY_NAME, FEATURES, group_enabled
+from services.mobile_features import BY_NAME, FEATURES, group_enabled, sub_feature_choice, sub_feature_stored
 from ..forms import page, page_button, section_heading, switch_row, SettingsLabel
-from ..feature_pages import SETTINGS_MODULES, SUB_FEATURES
+from ..feature_pages import SETTINGS_MODULES, sub_features
 
 ROUTE = 'settings-feature'
 
@@ -52,6 +52,8 @@ def enable_all(app):
     except (OSError, ValueError) as error:
         app.settings_status.text = str(error)
         return
+    from services.mobile_features import publish_sub_features
+    publish_sub_features(preferences)
     for host in hosts(app):
         if host.preferences is not preferences:
             host.preferences.feature_preferences = preferences
@@ -96,11 +98,38 @@ def _fill(app, box):
     module = SETTINGS_MODULES.get(box.feature_name)
     if module is not None:
         import_module(f'{__package__}.{module}').settings_controls(app, body)
-    parts = SUB_FEATURES.get(box.feature_name, ())
+    parts = sub_features(box.feature_name)
     if parts:
         body.add(section_heading('Sub-features'))
+        box.sub_feature_switches = {}
         for part in parts:
-            body.add(switch_row(app, part.label, toga.Switch(part.label, enabled=False), part.description))
+            _add_sub_feature(app, box, part)
+
+
+def _add_sub_feature(app, box, part):
+    """One sub-feature switch, with a way back to its default while a choice is stored."""
+    from ...app.feature_settings import set_sub_feature_enabled
+    switch = toga.Switch(part.label, value=sub_feature_choice(app.preferences, part.name),
+                         style=Pack(height=BUTTON_HEIGHT))
+    box.sub_feature_switches[part.name] = switch
+
+    def store(value):
+        try:
+            set_sub_feature_enabled(app, part.name, value)
+        except (OSError, ValueError) as error:
+            app.settings_status.text = str(error)
+        else:
+            app.settings_status.text = ''
+        _refill(app, box)
+
+    switch.on_change = lambda widget, **kwargs: store(bool(widget.value))
+    box.settings_body.add(switch_row(app, part.label, switch, part.description))
+    if sub_feature_stored(app.preferences, part.name):
+        default = toga.Button('Use default', on_press=lambda widget=None, **kwargs: store(None),
+                              style=Pack(height=BUTTON_HEIGHT))
+        from commonUtils.ui.native.appearance import accessible_name
+        accessible_name(default, f'Use the default for {part.label}')
+        box.settings_body.add(default)
 
 
 def _refill(app, box):

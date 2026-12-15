@@ -116,6 +116,45 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertTrue(app.feature_enabled('comics'))
         self.assertTrue(page.settings_body.children)
 
+    def test_sub_features_have_one_switch_each_with_a_way_back_to_the_default(self):
+        import toga
+        from services import sub_features as slots
+        from services.mobile_features import MobileSubFeature, sub_feature_enabled
+        part = MobileSubFeature('notes_library.example', 'Example', 'An optional part.')
+        self.addCleanup(slots.reset_states)
+        with patch('mobile.settings.feature_pages.pages.sub_features', return_value=(part,)), \
+                patch.object(slots, 'packaged_default_disabled', return_value=set()), \
+                patch.object(slots, 'discover', side_effect=lambda parent, *args: [part.name] * (parent == 'notes_library')):
+            app = self.app
+            app.show_settings()
+            app.settings_navigation.choose('Features')
+            page = show_feature(app, 'notes_library')
+            switch = page.sub_feature_switches['notes_library.example']
+            self.assertTrue(switch.value)
+            def defaults():
+                found, pending = [], list(page.settings_body.children)
+                while pending:
+                    child = pending.pop()
+                    pending.extend(getattr(child, 'children', ()))
+                    if isinstance(child, toga.Button) and child.text == 'Use default':
+                        found.append(child)
+                return found
+            self.assertFalse(defaults())
+            switch.value = False
+            self.run_async(asyncio.sleep(0))
+            self.assertFalse(sub_feature_enabled(Preferences(self.root), 'notes_library.example'))
+            self.assertFalse(slots.enabled('notes_library.example'))
+            self.assertFalse(page.sub_feature_switches['notes_library.example'].value)
+            default, = defaults()
+            default.on_press()
+            self.run_async(asyncio.sleep(0))
+            self.assertEqual(json.loads(Preferences(self.root).values['sub_features']), {})
+            self.assertTrue(slots.enabled('notes_library.example'))
+            page.feature_switch.value = False
+            self.run_async(asyncio.sleep(0))
+            self.assertFalse(slots.enabled('notes_library.example'), 'sub-features follow their feature')
+            self.assertFalse(page.settings_body.children)
+
     def test_disabling_a_reader_keeps_its_saved_values(self):
         app = self.app
         app.preferences.save(epub_font_size='24', magnifier_zoom='225')

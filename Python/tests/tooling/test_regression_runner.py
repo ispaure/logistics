@@ -452,6 +452,8 @@ class Cases(unittest.TestCase):
         central, mobile = repository / 'Python/tests', repository / 'mobile_build/tests'
         self.assertEqual(owner('Python/features/rclone/tests/desktop/smb/test_smb.py', central, repository), 'rclone')
         self.assertEqual(owner('Python/features/books/tests/mobile/test_epub_dom.py', mobile, repository), 'books')
+        self.assertEqual(owner('Python/features/rclone/subfeatures/fuse/tests/desktop/test_fuse.py', central, repository),
+                         'rclone', 'a sub-feature\'s tests belong to its feature')
         self.assertEqual(owner('tooling/test_dev_commands.py', central, repository), 'logistics/tooling')
         self.assertEqual(owner('documents/test_audio_output.py', mobile, repository), 'mobile-host/documents')
         self.assertEqual(owner('native_ui_smoke.py', central, repository), 'logistics')
@@ -472,6 +474,22 @@ class Cases(unittest.TestCase):
             self.assertEqual(list(summary), ['git', root.name + '/tools'])
             self.assertEqual((summary['git']['files'], summary['git']['seconds'], summary['git']['slowest']),
                              (2, 7.0, 'Python/features/git/tests/desktop/test_b.py'))
+
+    def test_sub_feature_tests_run_with_their_platform_suite_unless_hidden(self):
+        with patch.object(sys, 'path', [str(RUNNER.parent), *sys.path]):
+            from suite_roots import feature_test_directories
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for folder in ('Python/features/library/tests/desktop',
+                           'Python/features/library/subfeatures/boards/tests/desktop',
+                           'Python/features/library/subfeatures/boards/tests/mobile',
+                           'Python/features/library/subfeatures/_retired/tests/desktop'):
+                (root / folder).mkdir(parents=True)
+            self.assertEqual([path.relative_to(root).as_posix() for path in feature_test_directories(root, 'desktop')],
+                             ['Python/features/library/tests/desktop',
+                              'Python/features/library/subfeatures/boards/tests/desktop'])
+            self.assertEqual([path.relative_to(root).as_posix() for path in feature_test_directories(root, 'mobile')],
+                             ['Python/features/library/subfeatures/boards/tests/mobile'])
 
     def test_abnormal_child_exit_fails_validation(self):
         with TemporaryDirectory() as temporary:

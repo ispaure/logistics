@@ -464,12 +464,44 @@ class SettingsPageTests(QtTestCase):
             self.assertFalse(panel.enabled_choice.isChecked())
             self.assertIn('is off', panel.status.text())
             self.assertTrue(panel.enabled_reset.isHidden())
-            self.assertTrue(panel.sub_features.isHidden(), 'no feature declares sub-features yet')
+            self.assertTrue(panel.sub_features.isHidden(), 'this feature has no sub-features')
             panel.enabled_choice.setChecked(True)
             self.assertEqual(toggled, [True])
             state.available = False
             panel.refresh(state)
             self.assertIn('dependencies are unavailable', panel.status.text())
+
+    def test_feature_page_lists_sub_features_with_one_switch_each(self):
+        part = SimpleNamespace(name='test.part', label='Part', enabled=True, available=True, error='',
+                               description='An optional part.', members=('test.part',))
+        state = SimpleNamespace(**vars(self.state()), sub_features=(part,))
+        toggled, overrides = [], {}
+        with patch.object(registry, 'get_settings', return_value=[]), \
+                patch.object(registry, 'get_feature_states', return_value=[state]), \
+                patch.object(registry, 'feature_overrides', side_effect=lambda: dict(overrides)), \
+                patch.object(registry, 'reset_feature_override') as reset:
+            panel = FeatureSettingsPanel(state, toggle=lambda item, enabled: toggled.append((item.name, enabled)))
+            self.addCleanup(panel.deleteLater)
+            self.assertFalse(panel.sub_features.isHidden())
+            self.assertEqual(panel.sub_features_heading.text(), 'Sub-features')
+            row = panel.sub_feature_rows['test.part']
+            self.assertTrue(row.choice.isChecked())
+            self.assertTrue(row.choice.isEnabled())
+            self.assertEqual(row.description.text(), 'An optional part.')
+            self.assertTrue(row.reset.isHidden(), 'the default needs no reset')
+            row.choice.setChecked(False)
+            self.assertEqual(toggled, [('test.part', False)])
+            part.enabled = False
+            overrides['test.part'] = False
+            panel.refresh(state)
+            self.assertFalse(row.choice.isChecked())
+            self.assertFalse(row.reset.isHidden(), 'a stored choice can go back to the default')
+            row.reset.click()
+            reset.assert_called_once_with('test.part')
+            state.enabled = False
+            panel.refresh(state)
+            self.assertFalse(row.choice.isEnabled(), 'sub-features follow their feature')
+            self.assertIn('Turn on Test', row.choice.toolTip())
 
     def test_empty_feature_settings_keep_heading_and_status_at_top(self):
         with patch.object(registry, 'get_settings', return_value=[]):
