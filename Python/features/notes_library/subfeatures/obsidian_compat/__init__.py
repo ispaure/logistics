@@ -21,3 +21,20 @@ def install():
     """Fill Notes Library's extension slots (desktop and mobile)."""
     from .extension import install as fill
     fill()
+
+
+# Desktop-only hooks stay here so the portable modules never import Qt code.
+
+def desktop_editor(kind):
+    """The desktop editor class for this sub-feature's ``base`` or ``kanban`` documents."""
+    if kind == 'base':
+        from .bases.desktop.editor import BaseTableEditor
+        return BaseTableEditor
+    from .plugins.kanban.desktop.editor import KanbanBoardEditor
+    return KanbanBoardEditor
+
+
+def desktop_note_views(viewer, text):
+    """What the desktop note viewer shows for ``text``, with its Dataview blocks running."""
+    from .plugins.dataview.desktop.views import render_note
+    return render_note(viewer, text)

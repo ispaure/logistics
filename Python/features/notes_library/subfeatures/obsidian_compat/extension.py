@@ -1,7 +1,7 @@
 """What Obsidian compatibility plugs into Notes Library's extension slots.
 
-Everything here is portable; editors and Qt or toga code load only when a
-document of their type opens.
+Everything here is portable: desktop hooks live in the package ``__init__``,
+and editors load only when a document of their type opens.
 """
 
 from features.notes_library.core import extensions
@@ -10,8 +10,8 @@ OWNER = 'notes_library.obsidian_compat'
 
 
 def _base_desktop_editor():
-    from .bases.desktop.editor import BaseTableEditor
-    return BaseTableEditor
+    from features.notes_library.subfeatures.obsidian_compat import desktop_editor
+    return desktop_editor('base')
 
 
 def _base_mobile_editor():
@@ -20,8 +20,8 @@ def _base_mobile_editor():
 
 
 def _kanban_desktop_editor():
-    from .plugins.kanban.desktop.editor import KanbanBoardEditor
-    return KanbanBoardEditor
+    from features.notes_library.subfeatures.obsidian_compat import desktop_editor
+    return desktop_editor('kanban')
 
 
 def _kanban_mobile_editor():
@@ -85,8 +85,8 @@ def _plan(text):
 
 
 def _desktop_views(viewer, text):
-    from .plugins.dataview.desktop.views import render_note
-    return render_note(viewer, text)
+    from features.notes_library.subfeatures.obsidian_compat import desktop_note_views
+    return desktop_note_views(viewer, text)
 
 
 def _page_views(web, library, plan):
