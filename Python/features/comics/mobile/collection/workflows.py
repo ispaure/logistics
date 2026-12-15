@@ -49,11 +49,12 @@ class ComicBatchController:
     show_files = HostAttribute("show_files")
     show_view = HostService("show_view")
 
-    async def edit_local_comic_folder(self, widget=None, **kwargs):
+    async def edit_local_comic_folder(self, widget=None, *, folder=None, paths=None, **kwargs):
+        """Edit the comics of a folder, or only ``paths`` (files or subfolders) within it."""
         if self.cloud_busy:
             return
         if self.file_provider.private:
-            return await self.edit_private_comic_folder()
+            return await self.edit_private_comic_folder(folder=folder, paths=paths)
         from features.comics.collection import (
             scan_comics,
             CollectionBatch,
@@ -65,16 +66,13 @@ class ComicBatchController:
         provider = self.file_provider
         if not local_folder_storage(provider):
             return
-        selected = self.file_rows.get(self.file_selection.value)
-        folder = (
-            selected["path"] if selected and selected["directory"] else self.file_path
-        )
+        folder = folder if folder is not None else self._comic_folder()
         cancel = threading.Event()
         self.set_cloud_busy(True)
         try:
 
             def prepare():
-                entries = scan_comics(provider, folder, cancelled=cancel.is_set)
+                entries = scan_comics(provider, folder, only=paths, cancelled=cancel.is_set)
                 if not entries:
                     raise ValueError("No CBZ/ZIP comics found in this folder.")
 
@@ -147,7 +145,11 @@ class ComicBatchController:
         if privacy is not None:
             privacy.refresh()
 
-    async def edit_private_comic_folder(self):
+    def _comic_folder(self):
+        selected = self.file_rows.get(self.file_selection.value)
+        return selected["path"] if selected and selected["directory"] else self.file_path
+
+    async def edit_private_comic_folder(self, *, folder=None, paths=None):
         from contextlib import contextmanager
         from services.documents.mobile_storage import document_source
         from services.documents.storage import DocumentPolicy
@@ -213,13 +215,10 @@ class ComicBatchController:
         self.private_comic_batch = plan
         plan.privacy_gate = getattr(provider, "privacy_gate", None)
         self.screen_privacy.refresh()
-        selected = self.file_rows.get(self.file_selection.value)
-        folder = (
-            selected["path"] if selected and selected["directory"] else self.file_path
-        )
+        folder = folder if folder is not None else self._comic_folder()
         self.set_cloud_busy(True)
         try:
-            await asyncio.to_thread(plan.prepare, provider, folder)
+            await asyncio.to_thread(plan.prepare, provider, folder, only=paths)
             if not valid() or self.navigation_generation != navigation:
                 self.retire_private_comic_batch()
                 return

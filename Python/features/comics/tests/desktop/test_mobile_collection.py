@@ -71,6 +71,11 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual(
                 [r["path"] for r in rows], ["2.cbz", "10.cbz", "child/1.zip"]
             )
+            chosen = scan_comics(provider, "", only=["10.cbz", "child"])
+            self.assertEqual(
+                [r["path"] for r in chosen], ["10.cbz", "child/1.zip"],
+                "A selection keeps chosen files and the comics inside chosen folders",
+            )
             written = []
 
             class Document:

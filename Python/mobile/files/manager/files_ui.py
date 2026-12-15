@@ -51,5 +51,5 @@ class FilesUI(FileBrowsing, FileItemActions, EditorPickerDelegation, FileSelecti
     def retire_private_comic_batch(self, *, view=None, stale_only=False):
         return self.comic_batch_controller().retire_private_comic_batch(view=view, stale_only=stale_only)
 
-    async def edit_private_comic_folder(self):
-        return await self.comic_batch_controller().edit_private_comic_folder()
+    async def edit_private_comic_folder(self, **kwargs):
+        return await self.comic_batch_controller().edit_private_comic_folder(**kwargs)

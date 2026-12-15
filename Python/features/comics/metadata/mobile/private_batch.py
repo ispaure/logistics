@@ -33,8 +33,9 @@ class PrivateCollectionBatch:
     def check(self):
         check_cancelled(lambda: self.closed or self.cancel.is_set() or not self.valid())
 
-    def prepare(self, provider, folder):
-        rows = scan_comics(provider, folder, cancelled=lambda: self.closed or self.cancel.is_set() or not self.valid())
+    def prepare(self, provider, folder, *, only=None):
+        rows = scan_comics(provider, folder, only=only,
+                           cancelled=lambda: self.closed or self.cancel.is_set() or not self.valid())
         if not rows:
             raise ValueError('No CBZ/ZIP comics found in this folder.')
         metadata_bytes = 0

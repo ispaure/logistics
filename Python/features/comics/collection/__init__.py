@@ -49,9 +49,13 @@ def suggestions(snapshots):
     }
 
 
-def scan_comics(provider, folder, *, cancelled=lambda: False):
-    """Provider owns path/link rules; reject escaping rows and oversized scans."""
+def scan_comics(provider, folder, *, only=None, cancelled=lambda: False):
+    """Provider owns path/link rules; reject escaping rows and oversized scans.
+
+    ``only`` limits the result to those files and the comics inside those folders.
+    """
     folder = provider.relative(folder)
+    wanted = {provider.relative(path) for path in only} if only else None
     pending, seen, found, scanned = [(folder, 0)], set(), [], 0
     while pending:
         check_cancelled(cancelled)
@@ -76,7 +80,9 @@ def scan_comics(provider, folder, *, cancelled=lambda: False):
             if row["directory"]:
                 if not row["name"].startswith("."):
                     pending.append((path, depth + 1))
-            elif PurePosixPath(path).suffix.lower() in (".cbz", ".zip"):
+            elif PurePosixPath(path).suffix.lower() in (".cbz", ".zip") and (
+                wanted is None or any(path == item or path.startswith(item + "/") for item in wanted)
+            ):
                 found.append(dict(row))
                 if len(found) > MAX_COMICS:
                     raise ValueError("Choose at most 200 comics per batch.")

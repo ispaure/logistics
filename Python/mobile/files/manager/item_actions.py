@@ -65,7 +65,17 @@ class FileItemActions:
             commands.append(('New folder…', lambda: self.show_file_actions(operation='new')))
         if self.can_select_file_entries(provider):
             commands.append(('Select items', self.begin_file_selection))
+        if self.can_edit_comic_metadata(provider):
+            folder = self.file_path
+            commands.append(('Edit comic metadata…', lambda: self.edit_local_comic_folder(folder=folder)))
         return commands
+
+    def can_edit_comic_metadata(self, provider):
+        """Comics in ordinary local folders and unlocked LocalCrypt folders can be edited together."""
+        from features.rclone.localcrypt.mobile.resources import CryptFiles
+        return (self.app.feature_enabled('comics') and isinstance(provider, LocalFiles)
+                and not getattr(provider, 'read_only', False)
+                and (not provider.private or isinstance(provider, CryptFiles)))
 
     def file_item_commands(self, *, context=None, row=None):
         if context is None:

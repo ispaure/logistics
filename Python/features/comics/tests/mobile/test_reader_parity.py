@@ -15,6 +15,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 
 from pathlib import Path
+from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -689,6 +690,37 @@ class SpeechAndLibraryUITests(unittest.TestCase):
                     )
                     with ZipFile(source) as archive:
                         self.assertEqual(archive.read("page.png"), data)
+
+            app.loop.run_until_complete(exercise())
+
+    def test_selected_files_and_folders_open_one_comic_batch(self):
+        from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import (
+            image_bytes,
+        )
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = ReaderParityUITests.host(self, root)
+            local = app.private_root / "LocalFiles"
+            (local / "Comics/nested").mkdir(parents=True)
+            for name in ("one.cbz", "skipped.cbz", "nested/two.cbz"):
+                with ZipFile(local / "Comics" / name, "w") as archive:
+                    archive.writestr("page.png", image_bytes(b"\x00\x00\xff\xff"))
+
+            async def exercise():
+                app.show_cloud()
+                await app.show_files(location=("Local files", "Comics"))
+                labels = [label for label, _ in app.current_folder_commands()]
+                self.assertIn("Edit comic metadata…", labels)
+                app.begin_file_selection()
+                self.assertEqual(app.file_metadata_button.style.display, "pack")
+                rows = {row["name"]: row for row in app.file_rows.values()}
+                for name in ("one.cbz", "nested"):
+                    app.check_file_entry(SimpleNamespace(identity=rows[name]["path"], payload=rows[name]))
+                self.assertTrue(app.file_metadata_button.enabled)
+                await app.edit_checked_comics()
+                editor = app.local_comic_batch_view.metadata_editor
+                self.assertEqual(editor.count, 2, "Only the chosen file and folder join the batch")
 
             app.loop.run_until_complete(exercise())
 

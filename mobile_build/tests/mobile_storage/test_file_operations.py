@@ -94,7 +94,7 @@ class FileOperationTests(unittest.TestCase):
         (self.source.root / 'comic folder').mkdir()
         self.run_async(self.app.browse_files())
         folder_commands = dict(self.app.file_actions.actions)
-        self.assertEqual(set(folder_commands), {'New folder…', 'Select items'})
+        self.assertEqual(set(folder_commands), {'New folder…', 'Select items', 'Edit comic metadata…'})
         self.assertEqual(self.app.file_actions_button.style.display, 'pack')
 
         for name in ('first.txt', 'chapter.CBZ', 'comic folder'):

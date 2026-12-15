@@ -32,15 +32,23 @@ class FileSelectionUI:
         self.file_delete_button = action_button(toga.Button('Delete…', on_press=self.delete_checked_files,
             enabled=False, style=Pack(height=48)), destructive=True)
         accessible_name(self.file_delete_button, 'Delete selected items')
+        self.file_metadata_button = action_button(toga.Button('Metadata…', on_press=self.edit_checked_comics,
+            enabled=False, style=Pack(height=48)))
+        accessible_name(self.file_metadata_button, 'Edit comic metadata of selected items')
         self.file_select_bar = surface(toga.Box(children=[self.file_selection_count, self.file_move_button,
-            self.file_archive_button, self.file_delete_button], style=Pack(direction=ROW, align_items=CENTER,
+            self.file_archive_button, self.file_metadata_button, self.file_delete_button], style=Pack(direction=ROW, align_items=CENTER,
                 gap=4)), radius=10, background='alternate')
         self._show_file_selection_bar(False)
+
+    def can_edit_comic_metadata(self, provider):
+        """Library folder drawers select for moving and archiving only."""
+        return False
 
     def can_select_file_entries(self, provider):
         from features.archives.mobile.operations import ordinary
         can_move = capabilities(provider).delete and not getattr(provider, 'read_only', False)
-        return can_move or (ordinary(provider) and self.app.feature_enabled('archives'))
+        return (can_move or (ordinary(provider) and self.app.feature_enabled('archives'))
+                or self.can_edit_comic_metadata(provider))
 
     def begin_file_selection(self, widget=None, **kwargs):
         browser = self.file_browser
@@ -52,6 +60,8 @@ class FileSelectionUI:
         browser.on_check_entry = self.check_file_entry
         browser.highlight_selection()
         self.file_move_button.enabled = self.file_archive_button.enabled = self.file_delete_button.enabled = False
+        self.file_metadata_button.enabled = False
+        self.file_metadata_button.style.display = 'pack' if self.can_edit_comic_metadata(self.file_provider) else 'none'
         self.file_selection_count.text = '0 selected'
         can_delete = capabilities(self.file_provider).delete and not getattr(self.file_provider, 'read_only', False)
         self.file_move_button.style.display = self.file_delete_button.style.display = 'pack' if can_delete else 'none'
@@ -88,8 +98,18 @@ class FileSelectionUI:
         self.file_browser.highlight_selection()
         self.file_move_button.enabled = bool(self.file_checked) and self.file_move_button.style.display != 'none'
         self.file_archive_button.enabled = bool(self.file_checked)
+        self.file_metadata_button.enabled = bool(self.file_checked) and self.file_metadata_button.style.display != 'none'
         self.file_delete_button.enabled = bool(self.file_checked) and self.file_delete_button.style.display != 'none'
         self.file_selection_count.text = f'{len(self.file_checked)} selected'
+
+    async def edit_checked_comics(self, widget=None, **kwargs):
+        """Edit the comics among the selected files and inside the selected folders."""
+        if self.app.cloud_busy or not self.file_checked or not self.can_edit_comic_metadata(self.file_provider):
+            return
+        paths = tuple(path for path, _ in self.selected_file_roots())
+        folder = self.file_path
+        self.end_file_selection()
+        return await self.edit_local_comic_folder(folder=folder, paths=paths)
 
     async def move_checked_files(self, widget=None, **kwargs):
         from ..operations import FileSelectionMove
