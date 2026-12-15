@@ -52,6 +52,8 @@ EXPECTED_TESTS = (
     'test_old_restart_switches_migrate_to_one_choice',
     'test_legacy_visibility_never_survives_restart_or_save',
     'test_preference_writes_filter_session_only_credential_associations',
+    'test_an_existing_users_file_loads_and_saves_as_it_always_has',
+    'test_a_stored_default_stays_chosen_and_observers_hear_each_change',
     'test_mobile_comic_reads_native_page_bytes_in_natural_order',
     'test_large_comic_streaming_keeps_unrelated_members_and_bounds_page_reads',
     'test_mobile_epub_import_navigation_progress_and_bookmarks_preserve_source',
