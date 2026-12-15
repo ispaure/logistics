@@ -590,14 +590,14 @@ class SettingsUITests(unittest.TestCase):
             app.show_settings()
             app.settings_navigation.choose('App')
             choice = app.settings_navigation.sections['App'].restart_choice
-            self.assertEqual(choice.value, 'Resume last document')
+            self.assertEqual(choice.value, 'Reopen last document')
             with patch.object(app.preferences, 'save', side_effect=OSError('Save failed')):
                 choice.value = 'Start at Home'
-            self.assertEqual(choice.value, 'Resume last document')
+            self.assertEqual(choice.value, 'Reopen last document')
             self.assertEqual(app.settings_status.text, 'Save failed')
             with patch.object(app, 'refresh_document_overview') as documents, \
                     patch.object(app.preferences, 'save', wraps=app.preferences.save) as save:
-                choice.value = 'Keep open documents'
+                choice.value = 'Start at Home, keep documents open'
                 documents.assert_not_called()
                 save.assert_called_once_with(document_restart='keep_open')
             self.assertEqual(app.preferences.values['document_restart'], 'keep_open')
@@ -616,14 +616,14 @@ class SettingsUITests(unittest.TestCase):
             self.assertEqual(label.text, 'On restart')
             self.assertIs(control, choice)
             self.assertEqual([row.value for row in choice.items],
-                             ['Start at Home', 'Resume last document', 'Keep open documents'])
+                             ['Start at Home', 'Reopen last document', 'Start at Home, keep documents open'])
             group = choice.parent.parent
             note = section.children[section.children.index(group) + 1]
             self.assertTrue(choice._impl._surface_eink_outlined)
             self.assertFalse(group._impl._surface_eink_outlined)
             self.assertFalse(note._impl._surface_eink_outlined)
-            self.assertEqual(note.text.replace('\n', ' '),
-                             'Saved files stay where they are. Recoverable unsaved drafts stay in Documents → Recent.')
+            from mobile.settings.app import RESTART_CHOICES
+            self.assertEqual(note.text.replace('\n', ' '), RESTART_CHOICES['resume'][1])
             self.assertLess(note.style.font_size, label.style.font_size)
             self.assertEqual(list(app.settings_navigation.sections)[-1], 'About')
             self.assertEqual(box.children[0].text, 'About')
@@ -633,7 +633,7 @@ class SettingsUITests(unittest.TestCase):
             from mobile.app.preferences import Preferences
             for control, key, value, saved in (
                     (choice, 'document_restart', 'Start at Home', 'home'),
-                    (choice, 'document_restart', 'Keep open documents', 'keep_open'),
+                    (choice, 'document_restart', 'Start at Home, keep documents open', 'keep_open'),
                     (app.text_font_size_choice, 'text_font_size', '23', '23')):
                 control.value = value
                 self.assertEqual(Preferences(app.private_root).values[key], saved)

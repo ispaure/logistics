@@ -1112,7 +1112,7 @@ class HubDocumentTests(unittest.TestCase):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('App')
-        app.settings_navigation.sections['App'].restart_choice.value = 'Keep open documents'
+        app.settings_navigation.sections['App'].restart_choice.value = 'Start at Home, keep documents open'
         key = app.current.id
         app.save_workspace()
         restored = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

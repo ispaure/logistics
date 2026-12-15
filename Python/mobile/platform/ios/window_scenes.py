@@ -99,12 +99,6 @@ class SceneManager:
         return bool(self.workspace_device and self.application is not None and self.application.supportsMultipleScenes
                     and (self.ipad or getattr(host, '_hinge_status', 0) in (2, 3)))
 
-    def refresh_command(self, host):
-        button = getattr(host, '_new_window_button', None)
-        if button is not None:
-            button.enabled = self.creation_available(host)
-            button.style.display = 'pack' if button.enabled else 'none'
-
     @staticmethod
     def accepts_scene_events(host):
         owner = host.__dict__.get('_host_lifecycle')
@@ -348,7 +342,7 @@ class SceneManager:
         if primary_available:
             if restoring and not self.scenes:
                 # UIKit can reopen only the saved secondary scene. Show the
-                # full app there and retain its saved workspace for New window.
+                # full app there and retain its saved workspace for the next new window.
                 return WorkspaceSceneAdmission('reuse-primary', identifier, origin, identifier)
             if primary_request:
                 return WorkspaceSceneAdmission('reuse-primary', identifier, origin)
