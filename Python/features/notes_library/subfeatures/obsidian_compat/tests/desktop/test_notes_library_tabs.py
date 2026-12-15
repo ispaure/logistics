@@ -257,7 +257,33 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertEqual(first.backlinks_tree.topLevelItem(0).child(0).text(0), 'B.md')
             owner.close()
 
+    def lend_pdf_reader(self, lent):
+        """Reading lends its PDF reader when it starts; without it PDFs preview as page images."""
+        from services.documents import embedded_readers
+        from features.reading.pdf.embedding import install
+        embedded_readers.withdraw('pdf', 'desktop')
+        if lent:
+            install()
+        self.addCleanup(embedded_readers.withdraw, 'pdf', 'desktop')
+
+    def test_pdf_previews_as_a_page_image_when_no_reader_is_lent(self):
+        self.lend_pdf_reader(False)
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            owner = self.opened(root)
+            writer = qt.QPdfWriter(str(root / 'Document.pdf'))
+            painter = qt.QPainter(writer)
+            painter.drawText(20, 40, 'First page')
+            painter.end()
+            del writer
+            child = self.note(owner, 'A.md')
+            self.assertIs(owner.open_note('Document.pdf'), child)
+            self.wait_until(lambda: not child.progress.busy)
+            self.assertIsNone(child.file_preview.reader)
+            self.assertIs(child.file_preview.browser.currentWidget(), child.file_preview.browser.scroll)
+
     def test_images_pdf_and_unknown_files_remain_in_same_library_tab(self):
+        self.lend_pdf_reader(True)
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)

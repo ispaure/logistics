@@ -14,7 +14,7 @@ import unittest
 
 from commonUtils.testing.stages import TestStage
 from mobile.settings.documentation import show_documentation
-from features.reading.tests.mobile import test_documentation_ui as fixtures
+from features.reading.tests.mobile.epub import test_documentation_ui as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
 

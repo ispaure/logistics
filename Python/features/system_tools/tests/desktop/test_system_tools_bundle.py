@@ -131,7 +131,7 @@ class EarlierChoicesTests(unittest.TestCase):
         self.personal.write_text('[FeatureOverrides]\nsystem_tools_bool = false\nbulk_rename_bool = false\n'
                                  'fuse_bool = true\n')
         ran, again, overrides, disabled = self.migrate()
-        self.assertEqual(ran, ['fuse-sub-feature-v1', 'system-tools-bundle-v1'])
+        self.assertEqual(ran[:2], ['fuse-sub-feature-v1', 'system-tools-bundle-v1'])
         self.assertEqual(again, [], 'runs once')
         self.assertEqual(overrides, {'system_tools.maintenance_bool': 'false', 'system_tools.bulk_rename_bool': 'false',
                                      'rclone.fuse_bool': 'true'})

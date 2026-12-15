@@ -29,6 +29,11 @@ def withdraw(kind, platform):
     _readers.pop((kind, platform), None)
 
 
+def provided(kind, platform):
+    """Whether a reader is named for ``kind`` on ``platform``, without importing it."""
+    return (kind, platform) in _readers
+
+
 def find(kind, platform):
     """The reader named for ``kind`` on ``platform``, imported now, or None when none is provided."""
     reference = _readers.get((kind, platform))

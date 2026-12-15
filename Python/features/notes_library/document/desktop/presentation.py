@@ -349,6 +349,11 @@ class DocumentPresentation(DocumentSaving, EditorPages):
             result = prepare_document(self.library, path, current=current, resolve_link=resolve_link,
                 cancelled=cancelled, open_notebook=open_notebook,
                 stage=lambda message: self.progress.progress_changed.emit(0, 0, message))
+            if result.preview is not None and result.preview.document is not None and result.rendered is None:
+                from services.documents.embedded_readers import provided
+                if not provided('pdf', 'desktop'):
+                    # No feature lends a PDF reader: show the first page as an image.
+                    result.rendered = result.preview.content()
             if result.preview is not None and result.rendered is not None:
                 from commonUtils.runtime.operations import check_cancelled
                 from ...files.desktop.preview import prepare_file_preview

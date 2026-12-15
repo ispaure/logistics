@@ -18,10 +18,12 @@ class EmbeddedReaderTests(unittest.TestCase):
 
     def test_nothing_provided_means_the_screen_works_without_a_reader(self):
         self.assertIsNone(embedded_readers.find('pdf', 'desktop'))
+        self.assertFalse(embedded_readers.provided('pdf', 'desktop'))
 
     def test_references_import_only_when_found_and_can_be_withdrawn(self):
         embedded_readers.provide('sample', 'desktop', 'json:loads')
         embedded_readers.provide('sample', 'mobile', 'json')
+        self.assertTrue(embedded_readers.provided('sample', 'desktop'))
         import json
         self.assertIs(embedded_readers.find('sample', 'desktop'), json.loads)
         self.assertIs(embedded_readers.find('sample', 'mobile'), json)

@@ -83,8 +83,7 @@ class EditorResourcePickerTests(QtTestCase):
             window.close()
 
     def test_reader_launchers_use_shared_picker_with_format_filters(self):
-        from features.reading.declaration import launch
-        from features.reading.declaration import launch as launch_comic
+        from features.reading.declaration import launch_comic, launch_epub as launch
         with patch('ui_toolkit.qt.documents.opening.readers.choose_editor_resource', return_value=None) as picker:
             self.assertIsNone(launch(None))
             self.assertEqual(picker.call_args.kwargs['extensions'], ('.epub',))
