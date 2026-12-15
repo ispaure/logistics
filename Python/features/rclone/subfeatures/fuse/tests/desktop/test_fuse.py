@@ -21,8 +21,8 @@ from unittest.mock import Mock, patch
 import unittest
 
 from commonUtils.runtime.platform import OS
-from features.fuse import declaration
-from features.fuse.mounts import manager as mounts, commands, detection, actions
+from features.rclone.subfeatures.fuse import declaration
+from features.rclone.subfeatures.fuse.mounts import manager as mounts, commands, detection, actions
 from services.folders.managed_folders import FolderEntry
 
 
@@ -54,10 +54,10 @@ class FuseTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         for target, options in (
-            ('features.fuse.mounts.manager.log', {}),
-            ('features.fuse.mounts.manager.get_remote_mount_path', {'return_value': self.mount_path}),
-            ('features.fuse.mounts.manager.executable.ensure_rclone', {'return_value': self.executable}),
-            ('features.fuse.mounts.manager.rclone_conf.get_rclone_remote_names', {'return_value': ['Mount']}),
+            ('features.rclone.subfeatures.fuse.mounts.manager.log', {}),
+            ('features.rclone.subfeatures.fuse.mounts.manager.get_remote_mount_path', {'return_value': self.mount_path}),
+            ('features.rclone.subfeatures.fuse.mounts.manager.executable.ensure_rclone', {'return_value': self.executable}),
+            ('features.rclone.subfeatures.fuse.mounts.manager.rclone_conf.get_rclone_remote_names', {'return_value': ['Mount']}),
         ):
             patcher = patch(target, **options)
             patcher.start()
@@ -286,7 +286,7 @@ class FuseTests(unittest.TestCase):
 
 class MountIdentityTests(unittest.TestCase):
     def test_same_path_changed_credentials_and_unknown_mount_are_refused(self):
-        from features.fuse.mounts.bindings import MountBindings, MountBinding
+        from features.rclone.subfeatures.fuse.mounts.bindings import MountBindings, MountBinding
         with TemporaryDirectory() as directory:
             root = Path(directory)
             config = root / 'account.conf'
@@ -300,7 +300,7 @@ class MountIdentityTests(unittest.TestCase):
             self.assertFalse(store.matches(root / 'mount', config, 'A'))
 
     def test_same_session_values_do_not_reactivate_an_old_generation(self):
-        from features.fuse.mounts.bindings import MountBinding
+        from features.rclone.subfeatures.fuse.mounts.bindings import MountBinding
         from features.rclone.credentials import application_session as session
         with TemporaryDirectory() as directory:
             context = Path(directory) / 'account.session'

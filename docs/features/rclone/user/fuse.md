@@ -2,7 +2,10 @@
 
 ## Open a mount
 
-Persist [rclone credentials](../../rclone/user/user.md), select the remote in
+FUSE is a sub-feature of rclone and is off by default. Turn it on under
+**Settings → Features → rclone → Sub-features → FUSE**.
+
+Persist [rclone credentials](user.md), select the remote in
 **Workspaces** and choose **Open Mount Folder**. Install macFUSE on macOS,
 WinFsp on Windows, or FUSE with `fusermount`/`fusermount3` on Linux.
 Mounts default to `~/Server/NetworkMount/<config-id>/<remote>`.
@@ -15,7 +18,7 @@ are refused. Unix retries stale mounts after unmounting successfully.
 
 ## More help
 
-See [Using Logistics](../../../user/user.md) and [mobile scope](../user_mobile/user_mobile.md).
+See [Using Logistics](../../../user/user.md) and [mobile scope](../user_mobile/fuse.md).
 
 ## Credential changes and existing mounts
 

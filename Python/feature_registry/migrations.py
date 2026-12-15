@@ -13,7 +13,9 @@ import json
 
 # (migration id, {old feature id: new feature or sub-feature id}), oldest first.
 # Renames apply in one step: a new id is never also an old id in the same set.
-RENAMED_FEATURES: tuple[tuple[str, dict[str, str]], ...] = ()
+RENAMED_FEATURES: tuple[tuple[str, dict[str, str]], ...] = (
+    ('fuse-sub-feature-v1', {'fuse': 'rclone.fuse'}),
+)
 
 DISABLED = 'FeatureDefaults', 'disabled_list-str'
 

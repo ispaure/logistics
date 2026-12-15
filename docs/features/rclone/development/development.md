@@ -26,6 +26,7 @@ python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/cr
 | Compare, approve, execute | [Transfers](transfers.md) |
 | Offline encrypted mappings and saves | [LocalCrypt](localcrypt.md) |
 | Online listings and readers | [Remote browsing](remote-browsing.md) |
+| Mounted folders (FUSE sub-feature) | [FUSE mounts](fuse.md) |
 
 Under `Python/features/rclone/`, `credentials/` holds credential packages, sessions, retention and their desktop and mobile controls; `remote/` read-only remote access, the native bridge and mobile remote browsing, downloads and recovery; `smb/` Home Server SMB connections; `transfers/` Pull and Push; `localcrypt/` encrypted local copies and storage locations; and `composition/` the application services. `desktop/` keeps the rclone settings page and `mobile/` the remote activity, controller, host hooks and per-client service composition.
 
@@ -42,4 +43,4 @@ Update `mobile_sources.json` when adding imports needed in the mobile build.
 
 `mobile/service.py` composes services. Controllers adapt workflows to controls; workflows own cancellation and stale-result rejection. Reopen after credential lock/replacement to obtain a fresh grant.
 
-Related desktop owners are [Dropbox](../../dropbox/development/development.md) and [FUSE](../../fuse/development/development.md).
+The related desktop owner is [Dropbox](../../dropbox/development/development.md).

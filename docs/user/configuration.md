@@ -128,7 +128,7 @@ outside tracked example INIs.
 
 See [rclone credentials](../features/rclone/user/user.md#set-up-credentials),
 [rclone download versions](../features/rclone/user/download-versions.md),
-[FUSE mount setup](../features/fuse/user/user.md) and
+[FUSE mount setup](../features/rclone/user/fuse.md) and
 [Text Editor preferences](../features/text_editor/user/preferences.md).
 
 ## Destructive folder tools

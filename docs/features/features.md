@@ -31,8 +31,7 @@ browsing, search and open document tabs. These features add specific operations:
 | --- | --- | --- |
 | [Bulk Rename](bulk_rename/bulk_rename.md) | Previewing and applying filename changes | — |
 | [Archives](archives/archives.md) | Browsing, creating and extracting archives | [Manage on-device archives](archives/user_mobile/user_mobile.md) |
-| [rclone](rclone/rclone.md) | Remote connections, reviewed transfers and LocalCrypt copies | [Connect, transfer and work offline](rclone/user_mobile/user_mobile.md) |
-| [FUSE](fuse/fuse.md) | Opening supported remote storage as a mounted folder | — |
+| [rclone](rclone/rclone.md) | Remote connections, reviewed transfers and LocalCrypt copies, with [FUSE](rclone/user/fuse.md) mounted folders as a sub-feature | [Connect, transfer and work offline](rclone/user_mobile/user_mobile.md) |
 | [Dropbox](dropbox/dropbox.md) | Finding Dropbox folders and cleaning conflicting copies | — |
 | [File Tools](file_tools/file_tools.md) | Checking paths and removing Python bytecode files | — |
 

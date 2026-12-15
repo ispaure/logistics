@@ -1,4 +1,4 @@
-"""What the FUSE feature declares to the app, with the callbacks it binds."""
+"""What the FUSE sub-feature of rclone declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -16,8 +16,10 @@ from feature_registry.contributions import (
     FolderFeatureContribution,
     UIAction,
 )
-from features.fuse.mounts import actions
 from services.folders.managed_folders import FolderEntry
+
+from . import FEATURE_LABEL
+from .mounts import actions
 
 
 def _get_config_path(entry: FolderEntry) -> Path | None:
@@ -64,7 +66,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
 def initialize() -> None:
     """Initialize local mount housekeeping without mounting any remotes."""
-    from features.fuse.mounts import manager as mounts
+    from .mounts import manager as mounts
     mounts.initialize()
 
 
@@ -72,7 +74,7 @@ def declare() -> Feature:
     """Declare what FUSE contributes to the app."""
 
     return Feature(
-        id='fuse', label='FUSE', requires=('rclone',), initialize=initialize,
+        id='rclone.fuse', label=FEATURE_LABEL, initialize=initialize,
         folder_features=[
             FolderFeatureContribution(
                 name='fuse',

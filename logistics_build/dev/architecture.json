@@ -132,10 +132,6 @@
       "images"
     ],
     [
-      "fuse",
-      "rclone"
-    ],
-    [
       "git",
       "text_editor"
     ],

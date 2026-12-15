@@ -24,7 +24,7 @@ for sign-in, reconnecting and local copies.
 names can be remembered for the next unlock. **Persistent credential storage**
 writes a reusable rclone configuration, such as ~/.config/rclone/Personal.conf.
 That file contains credentials outside the ZIP's password protection.
-Detached [FUSE mounts](../../fuse/user/user.md) require saved configurations.
+Detached [FUSE mounts](fuse.md) require saved configurations.
 
 Credential ZIPs can be up to 1 MiB. Each TXT entry must be encrypted with the
 package password and start with the remote's rclone section header. A crypt
@@ -144,7 +144,7 @@ connection names and error output.
 
 Readable copies default to `~/Server/Local/<folder>`. See
 [LocalCrypt on desktop](localcrypt.md) for encrypted copies and
-[mounted remote folders](../../fuse/user/user.md) for live FUSE access.
+[mounted remote folders](fuse.md) for live FUSE access.
 
 ## Choose the sync scope
 

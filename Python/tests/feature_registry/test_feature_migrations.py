@@ -101,5 +101,46 @@ class FeatureIdMigrationTests(unittest.TestCase):
                 MigrationLedger._validate(migration)
 
 
+class ShippedRenameTests(unittest.TestCase):
+    """The declared renames match the features that ship and their packaged defaults."""
+
+    def test_new_ids_exist_and_shipped_defaults_use_them(self):
+        from feature_registry.registry import FeatureRegistry
+        registry = FeatureRegistry()
+        names = set()
+        for state in registry.get_feature_states():
+            names.add(state.name)
+            names.update(part.name for part in state.sub_features)
+        defaults = Path(__file__).resolve().parents[2] / 'configFile.ini'
+        from configparser import ConfigParser
+        parser = ConfigParser(interpolation=None)
+        parser.read(defaults, encoding='utf-8')
+        shipped = set(json.loads(parser.get('FeatureDefaults', 'disabled_list-str')))
+        for migration, renames in RENAMED_FEATURES:
+            for old, new in renames.items():
+                with self.subTest(migration=migration, old=old):
+                    self.assertIn(new, names)
+                    self.assertNotIn(old, shipped)
+        self.assertIn('rclone.fuse', shipped, 'FUSE stays off by default as a sub-feature')
+
+    def test_a_person_who_turned_fuse_off_keeps_it_off(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            defaults = root / 'configFile.ini'
+            defaults.write_text('[FeatureDefaults]\ndisabled_list-str = ["rclone.fuse"]\n')
+            personal = root / 'configuration' / 'configFile.ini'
+            personal.parent.mkdir()
+            personal.write_text('[FeatureOverrides]\nfuse_bool = false\nrclone_bool = true\n')
+            store = register_settings(defaults, personal)
+            migrate_feature_ids(store, ledger=MigrationLedger(root / 'state' / 'migrations.ini'))
+            overrides = store.overrides()
+            self.assertEqual(overrides.get(('FeatureOverrides', 'rclone.fuse_bool')), 'false')
+            self.assertNotIn(('FeatureOverrides', 'fuse_bool'), overrides)
+            personal.write_text('[FeatureOverrides]\nfuse_bool = true\n')
+            migrate_feature_ids(store, ledger=MigrationLedger(root / 'state' / 'other.ini'))
+            self.assertEqual(store.overrides().get(('FeatureOverrides', 'rclone.fuse_bool')), 'true',
+                             'someone who had turned FUSE on keeps it on')
+
+
 if __name__ == '__main__':
     unittest.main()

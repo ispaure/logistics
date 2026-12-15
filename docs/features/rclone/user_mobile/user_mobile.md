@@ -6,4 +6,5 @@
 - [Connect to an SMB or Mac share](connections.md#smb-and-mac-shared-folders)
 - [Create and use encrypted offline copies](localcrypt.md)
 - [Review transfers, download items or choose storage](workflows.md)
+- [Mounted folders (desktop only)](fuse.md)
 - [Desktop and developer guides](../rclone.md)

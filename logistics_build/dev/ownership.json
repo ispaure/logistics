@@ -133,17 +133,6 @@
         ]
       }
     },
-    "fuse": {
-      "sources": [
-        "Python/features/fuse"
-      ],
-      "guide": "docs/features/fuse/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/fuse/tests/desktop"
-        ]
-      }
-    },
     "git": {
       "sources": [
         "Python/features/git"
@@ -280,6 +269,7 @@
       "tests": {
         "desktop": [
           "Python/features/rclone/tests/desktop",
+          "Python/features/rclone/subfeatures/fuse/tests/desktop",
           "Python/tests/documents/test_credential*.py",
           "Python/tests/ui_toolkit/test_credential*.py"
         ],
