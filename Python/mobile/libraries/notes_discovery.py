@@ -28,6 +28,9 @@ from ..ui.control_icons import button_icons
 from ..files.browser.presentation import middle_filename
 
 
+STATUS_HEIGHT = 18
+
+
 def fit_discovery_status(label, frame):
     fit_text(label, allocated_width(label, frame.content_width('documents')))
 
@@ -66,17 +69,20 @@ class _DiscoveredLibrary:
     source_label: str
     root: str
     open_provider: Callable[[], object]
+    remote: str | None = None
 
 
 def _source_factories(app, client):
+    """(label, provider factory, LocalCrypt remote or None) for every location to search."""
     roots = app.ordinary_file_roots(include_collections=False)
-    factories = [(label, lambda label=label: app.storage_provider(label, roots)) for label in roots]
+    factories = [(label, lambda label=label: app.storage_provider(label, roots), None) for label in roots]
     if not app.feature_enabled('rclone'):
         return factories
 
     from features.rclone.localcrypt.mobile.resources import encrypted_storage
     for label, remote in app.visible_locations(app.existing_crypt_locations()).items():
-        factories.append((label, lambda remote=remote: encrypted_storage(app.private_root, client, remote, create=False)))
+        factories.append((label, lambda remote=remote: encrypted_storage(app.private_root, client, remote, create=False),
+                          remote))
 
     from features.rclone.mobile.service import native_service
     for label, linked in app.linked_crypt_locations().items():
@@ -87,8 +93,19 @@ def _source_factories(app, client):
             continue  # Legacy rclone copies follow Settings → Workspaces → Show Legacy.
         if label == encrypted_copy_label(f'{location.remote} · {location.remote}'):
             label = encrypted_copy_label(location.remote)
-        factories.append((label, lambda location=location: native_service(client).localcrypt.open(location)))
+        factories.append((label, lambda location=location: native_service(client).localcrypt.open(location),
+                          location.remote))
     return factories
+
+
+def _reopening(app, client, label):
+    """A factory for a cached library's location, found only when the row is opened."""
+    def open_provider():
+        for name, factory, _ in _source_factories(app, client):
+            if name == label:
+                return factory()
+        raise FileNotFoundError('This library’s location is not available now.')
+    return open_provider
 
 
 def _close_provider(provider):
@@ -113,14 +130,14 @@ async def _acquire_provider(factory):
 def _discover(request):
     app = request.app
     found, had_errors = [], False
-    for label, factory in _source_factories(app, request.client):
+    for label, factory, remote in _source_factories(app, request.client):
         check_cancelled(request.cancelled)
         provider = None
         try:
             provider = factory()
             for root in find_libraries(provider, cancelled=request.cancelled):
                 if app.folder_path_visible(root):
-                    found.append(_DiscoveredLibrary(label, root, factory))
+                    found.append(_DiscoveredLibrary(label, root, factory, remote))
         except (OSError, ValueError):
             had_errors = True
         finally:
@@ -178,26 +195,51 @@ def _library_button(request, library, status, row_font):
     return button_icons(button, kinds)
 
 
-def _show_libraries(request, rows, status, row_font, libraries, had_errors):
-    buttons = [_library_button(request, library, status, row_font) for library in libraries]
-    if row_font is not None:
-        from ..hubs.controls import document_list
-        rows.add(document_list(buttons, 'No Notes libraries found.', outlined=True))
-    elif buttons:
-        rows.add(*buttons)
-        surface(rows, radius=16)
+def _show_libraries(request, rows, status, row_font, libraries, had_errors=None):
+    """Draw the rows, unless they already show these libraries; ``had_errors`` None keeps the status."""
+    signature = tuple((library.source_label, library.root) for library in libraries)
+    if rows.children and getattr(rows, '_library_signature', None) == signature:
+        pass
     else:
-        from ..hubs.controls import empty_document_row
-        rows.add(empty_document_row('No Notes libraries found.'))
-    status.text = 'Some locations could not be checked.' if had_errors else ''
+        rows.clear()
+        rows._library_signature = signature
+        buttons = [_library_button(request, library, status, row_font) for library in libraries]
+        if row_font is not None:
+            from ..hubs.controls import document_list
+            rows.add(document_list(buttons, 'No Notes libraries found.', outlined=True))
+        elif buttons:
+            rows.add(*buttons)
+            surface(rows, radius=16)
+        else:
+            from ..hubs.controls import empty_document_row
+            rows.add(empty_document_row('No Notes libraries found.'))
+    if had_errors is not None:
+        status.text = 'Some locations could not be checked.' if had_errors else ''
 
 
-async def _run_discovery(request, rows, status, row_font, finish):
+def _cached_libraries(request, entries):
+    """Rows for the library cache, shown while discovery checks every location again."""
+    return [_DiscoveredLibrary(entry['source'], entry['folder'], _reopening(request.app, request.client, entry['source']))
+            for entry in entries]
+
+
+async def _run_discovery(request, rows, status, row_font, finish, places):
+    from . import library_cache
+    app = request.app
     try:
+        if any(keep.sealed for _, _, keep in places):
+            # Unlocked session-only connections: their entries need the key.
+            entries = await asyncio.to_thread(library_cache.read, app, 'notes', places)
+            if entries and request.is_current():
+                _show_libraries(request, rows, status, row_font, _cached_libraries(request, entries))
         libraries, had_errors = await asyncio.to_thread(_discover, request)
         if request.is_current():
             finish()
             _show_libraries(request, rows, status, row_font, libraries, had_errors)
+            found = [dict(source=library.source_label, folder=library.root,
+                          name=PurePosixPath(library.root).name or library.source_label, remote=library.remote)
+                     for library in libraries]
+            await asyncio.to_thread(library_cache.record, app, 'notes', found, places, complete=not had_errors)
     except (asyncio.CancelledError, OperationCancelled):
         return
 
@@ -216,9 +258,11 @@ def populate(app, container, *, title='Notes Library', refresh=True, title_style
     if not app.feature_enabled('notes_library'):
         container.add(toga.Label(title, style=title_style), toga.Label('Notes Library is disabled.'))
         return
+    from . import library_cache
     finish = library_discovery_heading(container, title, title_style, font_size=12)
     rows = toga.Box(style=Pack(direction='column'))
-    status = FittedLabel('', style=Pack(font_size=12))
+    # The status line keeps its height while empty, so a note never moves the button below it.
+    status = FittedLabel('', style=Pack(font_size=12, height=STATUS_HEIGHT))
     container.add(rows, status)
     _fit_status_label(app, 'notes-discovery-status', status)
 
@@ -226,7 +270,12 @@ def populate(app, container, *, title='Notes Library', refresh=True, title_style
     _cancel_scan_task(app)
     client = getattr(app, 'cloud_client', None)
     request = _DiscoveryRequest(app, token, client, getattr(client, 'generation', None))
-    app._notes_discovery_task = app.loop.create_task(_run_discovery(request, rows, status, row_font, finish))
+    # Libraries found last time show at once; discovery then checks them again.
+    places = library_cache.snapshot(app)
+    remembered = library_cache.read(app, 'notes', [place for place in places if not place[2].sealed])
+    if remembered:
+        _show_libraries(request, rows, status, row_font, _cached_libraries(request, remembered))
+    app._notes_discovery_task = app.loop.create_task(_run_discovery(request, rows, status, row_font, finish, places))
 
     async def create(widget=None, **kwargs):
         if request.is_current():

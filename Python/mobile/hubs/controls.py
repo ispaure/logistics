@@ -414,17 +414,20 @@ def empty_document_row(text):
 
 
 def library_discovery_heading(section, title, style, *, font_size=13):
+    """A section heading with a search note beside it; ``finish`` only clears the note.
+
+    The heading row stays in place, so the rows below never move when a
+    search ends; ``finish(note)`` leaves a short note there instead.
+    """
     heading = toga.Label(title, style=style)
     status = empty_document_row('– Looking for libraries…')
     status.style.update(font_size=font_size, margin_bottom=0, margin_left=8)
     row = toga.Box(children=[heading, status], style=Pack(direction=ROW, align_items='center'))
+    row._library_heading = heading
     section.add(row)
 
-    def finish():
-        index = list(section.children).index(row)
-        row.remove(heading)
-        section.remove(row)
-        section.insert(index, heading)
+    def finish(note=''):
+        status.text = f'– {note}' if note else ''
 
     return finish
 

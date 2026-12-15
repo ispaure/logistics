@@ -16,16 +16,22 @@ from features.comics.config.library_folders import library_names
 from commonUtils.runtime.operations import check_cancelled
 
 
+def source_name(app, label):
+    """What a Books library row says its storage is: Rclone Copies, Local or On this device."""
+    from services.documents.phone_storage_paths import COPIES, enabled
+    if label == 'Local files':
+        return COPIES if enabled(app.private_root) else 'Local'
+    return 'On this device'
+
+
 def discover_book_libraries(app, *, cancelled):
     """Find Calibre roots in ordinary local storage without opening the database."""
     from services.folders.policy import visible_name
     from ..workspaces.folder_choices import exclusions
     from ..files.local_sources import DeviceFiles
-    from services.documents.phone_storage_paths import COPIES, enabled
 
     roots = app.ordinary_file_roots(include_collections=False)
-    sources = {'Local files': COPIES if enabled(app.private_root) else 'Local',
-               'Shared files': 'On this device'}
+    sources = {label: source_name(app, label) for label in ('Local files', 'Shared files')}
     rules = exclusions()
     records, failures = [], 0
     for label, source in sources.items():

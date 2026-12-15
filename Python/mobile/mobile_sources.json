@@ -177,6 +177,7 @@
     "platform/ios/media_picker.py",
     "app/navigation.py",
     "libraries/notes_discovery.py",
+    "libraries/library_cache.py",
     "system/outbound_share.py",
     "reading/page_animation.py",
     "ui/palette.py",

@@ -72,6 +72,7 @@
     "location_cache/manager.py",
     "location_cache/store.py",
     "location_cache/file_index.py",
+    "location_cache/known_libraries.py",
     "location_cache/sealing.py",
     "mobile_busy.py",
     "mobile_features.py",

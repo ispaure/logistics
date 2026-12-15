@@ -15,5 +15,6 @@ __status__ = "Production"
 from .manager import LocationCache
 from .store import DESKTOP, MOBILE, Store, register, stores
 from . import file_index  # noqa: F401  Registers the desktop file index store (pruned at launch).
+from . import known_libraries  # noqa: F401  Registers the mobile library cache store.
 
 __all__ = ['DESKTOP', 'MOBILE', 'LocationCache', 'Store', 'register', 'stores']

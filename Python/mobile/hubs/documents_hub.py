@@ -332,51 +332,144 @@ class DocumentsHub:
         populate(self.app, self.document_notes_list, title='Notes', refresh=False,
                  title_style=library_heading_style(), row_font=FILENAME_FONT)
         self.populate_book_libraries()
-        self.document_comics_list.clear()
-        if not self.app.feature_enabled('comics'):
-            self.document_comics_list.add(toga.Label('Comics', style=library_heading_style()),
-                                          empty_document_row('Comics is disabled.'))
+        self.populate_comic_libraries()
+
+    def _library_section(self, target, title):
+        """A heading row and the rows below it; only the rows change while searching."""
+        finish = library_discovery_heading(target, title, library_heading_style())
+        rows = toga.Box(style=Pack(direction=COLUMN))
+        target.add(rows)
+        return finish, rows
+
+    def _show_library_rows(self, rows, buttons, signature, empty_text):
+        if rows.children and getattr(rows, '_library_signature', None) == signature:
             return
-        catalog = self.app.reader_manager().catalog
-        target = self.document_comics_list
-        finish = library_discovery_heading(target, 'Comics', library_heading_style())
-        async def discover():
-            await catalog.refresh_library_folders()
-            if target is not self.document_comics_list or not self.app.active_host:
-                return
-            finish()
-            rows = []
-            for record in catalog.library_records:
-                if not self.app.library_folder_visible(record):
-                    continue
-                async def open_library(widget=None, record=record, **kwargs):
-                    if self.app.checkpoint():
-                        await catalog.library_host.open_folder(record, destination='documents')
-                rows.append(library_folder_row(library_folder_button(record, open_library), record, category='Comics'))
-            target.add(document_list(rows, 'No Comics libraries found.', outlined=True))
-            if 'could not' in catalog.book_status.text:
-                target.add(empty_document_row(catalog.book_status.text))
-            self.reflow_documents_hub()
+        retire_document_actions(rows)
+        rows.clear()
+        rows._library_signature = signature
+        rows.add(document_list(buttons, empty_text, outlined=True))
+        self.reflow_documents_hub()
+
+    def populate_comic_libraries(self):
+        from ..libraries import library_cache
+
+        app, target = self.app, self.document_comics_list
         old = getattr(self, '_document_comics_discovery', None)
         if old is not None:
             old.cancel()
-        self._document_comics_discovery = self.app.loop.create_task(discover())
+        retire_document_actions(target)
+        target.clear()
+        if not app.feature_enabled('comics'):
+            target.add(toga.Label('Comics', style=library_heading_style()),
+                       empty_document_row('Comics is disabled.'))
+            return
+        catalog = app.reader_manager().catalog
+        finish, rows = self._library_section(target, 'Comics')
+        places = library_cache.snapshot(app)
+        discovery = None
+
+        def comic_row(record, open_library):
+            return library_folder_row(library_folder_button(record, open_library), record, category='Comics')
+
+        def cached_row(entry):
+            async def open_library(widget=None, **kwargs):
+                # A remembered library opens through the library discovery finds.
+                if discovery is not None and not discovery.done():
+                    await asyncio.shield(discovery)
+                record = next((record for record in catalog.library_records
+                               if (record['source'], record['folder']) == (entry['source'], entry['folder'])), None)
+                if record is None:
+                    await prompt_message(app.main_window, 'Library not available',
+                                         'This library was not found again. Its folder may have moved.')
+                elif app.checkpoint():
+                    await catalog.library_host.open_folder(record, destination='documents')
+            return comic_row(dict(entry), open_library)
+
+        def show_cached(entries):
+            if entries and target is self.document_comics_list:
+                self._show_library_rows(rows, [cached_row(entry) for entry in entries],
+                                        tuple((entry['source'], entry['folder']) for entry in entries),
+                                        'No Comics libraries found.')
+
+        show_cached(library_cache.read(app, 'comics', [place for place in places if not place[2].sealed]))
+
+        async def discover():
+            if any(keep.sealed for _, _, keep in places):
+                show_cached(await asyncio.to_thread(library_cache.read, app, 'comics', places))
+            await catalog.refresh_library_folders()
+            if target is not self.document_comics_list or not app.active_host:
+                return
+            buttons, signature, found = [], [], []
+            for record in catalog.library_records:
+                if not app.library_folder_visible(record):
+                    continue
+                async def open_library(widget=None, record=record, **kwargs):
+                    if app.checkpoint():
+                        await catalog.library_host.open_folder(record, destination='documents')
+                buttons.append(comic_row(record, open_library))
+                signature.append((record['source'], record['folder']))
+                found.append(dict(source=record['source'], folder=record['folder'], name=record['name'],
+                                  remote=getattr(record.get('provider'), 'remote', None)))
+            self._show_library_rows(rows, buttons, tuple(signature), 'No Comics libraries found.')
+            failed = 'could not' in catalog.book_status.text
+            finish('Some folders could not be checked.' if failed else '')
+            await asyncio.to_thread(library_cache.record, app, 'comics', found, places, complete=not failed)
+        discovery = self._document_comics_discovery = app.loop.create_task(discover())
+
+    def _book_library_row(self, record, target):
+        app = self.app
+        location = record['location']
+
+        async def open_library(widget=None, **kwargs):
+            if (target is self.document_books_list and app.feature_enabled('books')
+                    and app.checkpoint()):
+                label, folder = location
+                try:
+                    provider = app.storage_provider(label, app.ordinary_file_roots(include_collections=False))
+                except (OSError, ValueError) as error:
+                    await prompt_message(app.main_window, 'Could not open library', str(error))
+                    return False
+                return await self.browse_document_library(record['source'], folder=folder,
+                    title=record['name'], provider=provider, category='Books')
+
+        button = library_folder_button(record, open_library)
+        source = record['source']
+        accessible_name(button, f'{source} / {location[1]}' if location[1] else source)
+        return library_folder_row(button, record, category='Books')
 
     def populate_book_libraries(self):
         from commonUtils.runtime.operations import OperationCancelled
-        from ..libraries.book_discovery import discover_book_libraries
+        from ..libraries import library_cache
+        from ..libraries.book_discovery import discover_book_libraries, source_name
 
         app, target = self.app, self.document_books_list
         old = getattr(self, '_document_books_discovery', None)
         if old is not None:
             old.cancel()
+        retire_document_actions(target)
         target.clear()
         if not app.feature_enabled('books'):
             target.add(toga.Label('Books', style=library_heading_style()),
                        empty_document_row('Books is disabled.'))
             return
-        finish = library_discovery_heading(target, 'Books', library_heading_style())
+        finish, rows = self._library_section(target, 'Books')
         cancel = Event()
+        places = library_cache.snapshot(app)
+
+        def visible(records):
+            return [record for record in records
+                    if app.location_visible(storage=record['location'][0]) and app.folder_path_visible(record['location'][1])]
+
+        def show(records):
+            records = visible(records)
+            self._show_library_rows(rows, [self._book_library_row(record, target) for record in records],
+                                    tuple(record['location'] for record in records), 'No Books libraries found.')
+
+        remembered = [dict(name=entry['name'], source=source_name(app, entry['source']),
+                           location=(entry['source'], entry['folder']))
+                      for entry in library_cache.read(app, 'books', [place for place in places if not place[2].sealed])]
+        if remembered:
+            show(remembered)
 
         async def discover():
             try:
@@ -388,33 +481,11 @@ class DocumentsHub:
                 records, failures = [], 1
             if target is not self.document_books_list or not app.active_host or not app.feature_enabled('books'):
                 return
-            rows = []
-            for record in records:
-                location = record['location']
-                if not (app.location_visible(storage=location[0]) and app.folder_path_visible(location[1])):
-                    continue
-
-                async def open_library(widget=None, record=record, location=location, **kwargs):
-                    if (target is self.document_books_list and app.feature_enabled('books')
-                            and app.checkpoint()):
-                        label, folder = location
-                        try:
-                            provider = app.storage_provider(label, app.ordinary_file_roots(include_collections=False))
-                        except (OSError, ValueError) as error:
-                            await prompt_message(app.main_window, 'Could not open library', str(error))
-                            return False
-                        return await self.browse_document_library(record['source'], folder=folder,
-                            title=record['name'], provider=provider, category='Books')
-
-                button = library_folder_button(record, open_library)
-                source = record['source']
-                accessible_name(button, f'{source} / {location[1]}' if location[1] else source)
-                rows.append(library_folder_row(button, record, category='Books'))
-            finish()
-            target.add(document_list(rows, 'No Books libraries found.', outlined=True))
-            if failures:
-                target.add(empty_document_row('Some local folders could not be checked.'))
-            self.reflow_documents_hub()
+            show(records)
+            finish('Some folders could not be checked.' if failures else '')
+            found = [dict(source=record['location'][0], folder=record['location'][1], name=record['name'])
+                     for record in records]
+            await asyncio.to_thread(library_cache.record, app, 'books', found, places, complete=not failures)
 
         self._document_books_discovery = app.loop.create_task(discover())
 
