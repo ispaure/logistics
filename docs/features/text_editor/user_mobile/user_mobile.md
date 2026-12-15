@@ -9,7 +9,7 @@ Ordinary text and source files use the native editor with a language dropdown. *
 Edit Local or unlocked LocalCrypt files. Copy a cloud file locally to edit. Ordinary drafts have private recovery. LocalCrypt drafts are session-only, so save before closing or locking. Failed saves keep edits. Use **Save a copy…** after an external change.
 Text saves preserve encoding, byte order marks and line endings.
 
-In Markdown, type headings or emphasis markers or use the formatting toolbar. Use **Format → link** for a URL or relative path. **Find in this page…** searches preview and **Find and replace…** searches Source. Pinch to resize Markdown text. **Settings → Markdown → Justify text** reflows paragraphs and lists without rewriting the source. Use **Read aloud…** for the selected text or the rendered note.
+In Markdown, type headings or emphasis markers or use the formatting toolbar. Use **Format → link** for a URL or relative path. **Find in this page…** searches preview and **Find and replace…** searches Source. Pinch to resize Markdown text. **Settings → Appearance → Markdown → Justify text** reflows paragraphs and lists without rewriting the source. Use **Read aloud…** for the selected text or the rendered note.
 
 **×** closes and prompts when dirty. **Document actions → Delete document…** permanently deletes an app-stored file, its recovery and Recent entry after confirmation. Close other app windows first. Files opened from a folder use that folder's actions.
 

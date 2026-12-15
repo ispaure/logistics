@@ -31,8 +31,8 @@ books, comics, PDFs and videos show their reading percentage above it. Opening a
 Tap **×** to leave search. Tap a matching folder to browse it, then use
 Back to return to the result list. For a Markdown note in a library,
 choose **Open in Notes Library** or **Open in Regular Viewer**. To change
-a remembered choice, use **Settings → Markdown → Notes Library files from
-search**.
+a remembered choice, use **Settings → Features → Notes Library → Open notes
+found by search in**.
 
 To browse the location of a particular file, choose **… → Show in folder**
 from the document's menu or its row in Recent or Favourites. For a downloaded cache,

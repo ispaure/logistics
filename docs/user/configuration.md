@@ -1,23 +1,25 @@
 # Configuration and resources
 
-Open **Logistics Settings** from the rail or floating Settings button. On
-desktop its sidebar has four groups: **General**, **Accounts & connections**,
-**Features** (a checkbox per feature turns it on or off) and **Advanced**.
+Open **Logistics Settings** from the rail or floating Settings button. The
+sidebar lists **General** first, then **Features** (a checkbox per feature
+turns it on or off), then **Connections**, **About** and, in red at the
+bottom, **Reset**. Mobile Settings uses the same order.
 
 | I want to… | Go to |
 | --- | --- |
 | Enable a tool | Tick it under **Features** and see the [feature catalog](../features/features.md) |
-| Manage cloud credentials, SMB servers or the reMarkable address | [Accounts and connections](#accounts-and-connections) |
+| Manage cloud credentials, SMB servers or the reMarkable address | [Connections](#connections) |
 | Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
 | Change update channels | [Logistics updates](#logistics-updates) |
 | Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
-| Clear recent files or saved positions | [Reader history](reader-history.md) |
-| Delete saved neural views, the file index or all saved data | [Saved data and caches](saved-data.md) |
+| Clear recent files or saved positions | **Reset → Saved data & caches**, see [Reader history](reader-history.md) |
+| Delete saved neural views, the file index or all saved data | **Reset → Saved data & caches**, see [Saved data and caches](saved-data.md) |
+| Return to the default settings | [Software defaults and personal settings](#software-defaults-and-personal-settings) |
 
-## Accounts and connections
+## Connections
 
-On desktop, **Accounts & connections** collects sign-in material in one place.
-It appears when rclone or Notebooks is on.
+**Connections** collects sign-in material on one page, with a tab for each
+part. It appears when rclone or Notebooks is on.
 
 - **Cloud credentials** imports, unlocks, locks and forgets rclone credential
   packages for cloud remotes and LocalCrypt copies.
@@ -29,14 +31,19 @@ It appears when rclone or Notebooks is on.
 
 ## Software defaults and personal settings
 
-**Personal Settings** writes only overrides. **↶** removes an override so the
-software value applies again. **Default Software Configuration**, where
-available, edits the tracked defaults shown above the fields. Save explicitly.
+**Personal Settings** writes only overrides. **↶** appears beside a value only
+while you have stored your own choice, even one that matches the default, and
+removes it so the software value applies again. **Default Software
+Configuration**, where available, edits the tracked defaults shown above the
+fields. Save explicitly.
 
-**Reset All Personal Settings…** removes overrides and unsaved personal
-configuration edits across all categories. It keeps documents, accounts,
-workspaces, reading progress and Blender presets. Launcher changes take effect
-on the next launch.
+The **Reset** page has two tabs. **Settings** holds **Reset All Personal
+Settings…**, which removes overrides and unsaved personal configuration edits
+across all categories, including which features are on, and **Use Default
+Features**, which only returns every feature to its software default. Both keep
+documents, accounts, workspaces, reading progress and Blender presets. Launcher
+changes take effect on the next launch. **Saved data & caches** clears
+history, neural views and the file index.
 
 ## Appearance and workspace layout
 
@@ -69,7 +76,7 @@ a fresh extraction.
 Use **Settings → Configuration** to edit the launcher, application and
 maintenance INIs. Save explicitly. Shared configuration changes may need a
 restart. Manage generated rclone configurations from **Settings → Features → rclone**.
-Use **Open-source licenses** in Settings to read installed notices offline.
+Use **About** in Settings to read installed open-source notices offline.
 
 ## Configuration layers
 

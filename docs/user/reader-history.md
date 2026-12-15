@@ -1,6 +1,6 @@
 # Reader history and saved positions
 
-Open **Settings → Saved data & caches** on desktop, or **Settings → Reset → Saved data & caches**
+Open **Settings → Reset → Saved data & caches** on desktop or mobile
 on mobile. To clear one location only, see [saved data and caches](saved-data.md).
 Three separate actions apply across readers and sources, including credentials that
 are currently locked or unloaded:

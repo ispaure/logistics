@@ -8,7 +8,7 @@ composer below it when there is room.
 
 ## On-device models
 
-Open **Chat settings** (sliders icon) or **Settings → LM Chat → Server &
+Open **Chat settings** (sliders icon) or **Settings → Features → LM Chat → Server &
 generation settings**, then choose a **Provider**.
 
 - On supported iPhones and iPads with Apple Intelligence enabled and ready,
@@ -42,4 +42,4 @@ status and partial reply. If a record is invalid or changed externally, export
 the current valid copy before reopening. Requests are text-only and capped at
 1 MiB, replies at 256 KiB and conversations at 200 messages. Markdown export
 uses the platform picker and is capped at 1 MiB. Change the transcript and
-composer text size under **Settings → Markdown → Font size**.
+composer text size under **Settings → Appearance → Markdown → Font size**.

@@ -30,7 +30,7 @@ locked.
 
 ## Review and delete
 
-On desktop, open **Settings → Saved data & caches**:
+On desktop, open **Settings → Reset → Saved data & caches**:
 
 - The list on the left shows each location: **This computer**, each synced
   share, and each connection. A file in a synced share belongs to that share

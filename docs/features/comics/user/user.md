@@ -25,7 +25,7 @@ Page bytes are preserved. Earlier successes remain if a later save fails. Reopen
 
 ## Library suggestions and reading state
 
-Suggestions come from the collection's disposable `LogisticsComicsData/metadata.json` cache, excluding encrypted comics. Refresh to pick up changes. Reopening resumes at the last displayed page. Moving a comic starts a separate history. Disable `remember_position_bool` in **Settings → Books & Comics** to stop saving and restoring progress. See [EPUB reading history](../../books/user/user.md#keep-your-place).
+Suggestions come from the collection's disposable `LogisticsComicsData/metadata.json` cache, excluding encrypted comics. Refresh to pick up changes. Reopening resumes at the last displayed page. Moving a comic starts a separate history. Disable `remember_position_bool` in **Settings → Features → Books & Comics** to stop saving and restoring progress. See [EPUB reading history](../../books/user/user.md#keep-your-place).
 
 ## Compress or convert
 

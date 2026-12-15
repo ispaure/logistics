@@ -22,7 +22,7 @@ The top navigation bar shows the filename and storage location between the docum
 
 ### Set up your tablets
 
-Open **Settings → reMarkable → Tablets & passwords…**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **Use USB defaults** restores both values.
+Open **Settings → Connections → Tablets & passwords…**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **Use USB defaults** restores both values.
 
 Tap **Add tablet…**, enter a name and the tablet’s root password. The password is on the tablet under **Settings → Help → Copyrights and licenses** (**General → About** on newer tablets). With the tablet connected, tap **Verify & save**. Compare the displayed SHA256 fingerprint with a trusted copy before choosing **Trust**. Logistics checks the password and saves both. **Save without verifying** stores the password for later; verify it while the tablet is connected before Workspaces can use it.
 
@@ -73,7 +73,7 @@ Writable persistent notebooks save when leaving. A failed save keeps the draft o
 
 ## Paper Pro preview
 
-Use **Aa → View and input → Notebook colors** or **Settings → Features → Notebook preview** for Muted or Vivid. The device preference changes display colors. Exports keep native colors.
+Use **Aa → View and input → Notebook colors** or **Settings → Features → Notebooks → Muted Paper Pro colors** for Muted or Vivid. The device preference changes display colors. Exports keep native colors.
 
 Use **Aa → View and input → Paper appearance** to choose Follow system (the default), Light or Dark for every notebook. The setting also applies to thumbnails in Files, Favourites, Recent and Pages Overview, and to notebook cards on boards. Dark inverts the page background, swaps displayed black and white ink, and dims highlighter fills to keep white writing legible. Ink color swatches, the brush button, brush presets and the stroke sample follow the paper, so Black shows as white on dark paper and still writes black. Other colored ink and pasted images retain their own colors. Saves, exports and cutouts use the original colors.
 

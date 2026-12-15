@@ -18,7 +18,7 @@ Open **More playback options → Video output** and choose a connected display o
 
 ## Watching on a TV with iPhone or iPad
 
-1. Enable **Settings → Video → Native AirPlay video** and open a local MP4, MOV, M4V or compatible MKV.
+1. Enable **Settings → Features → Video Player → Native AirPlay video** and open a local MP4, MOV, M4V or compatible MKV.
 2. Tap **AirPlay** beside **Forward 10 seconds** and select the TV. Use the phone or tablet's normal timeline, play/pause and skip controls.
 3. Select **iPhone** in the route picker to continue on device, including after a connection or seek failure.
 

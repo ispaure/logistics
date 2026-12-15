@@ -1,6 +1,6 @@
 # Comics mobile workflows
 
-**Settings → Books & Comics → Comic cover on outer display** uses the first comic page on iPhone Duo. See [outer display requirements and battery impact](../../books/user_mobile/reading.md#book-cover-on-iphone-duo).
+**Settings → Features → Books & Comics → Comic cover on outer display** uses the first comic page on iPhone Duo. See [outer display requirements and battery impact](../../books/user_mobile/reading.md#book-cover-on-iphone-duo).
 
 On Android, choose **Appearance → Volume buttons turn pages → Apply and return**. Volume down advances and volume up goes back. This off-by-default setting is separate from EPUB.
 

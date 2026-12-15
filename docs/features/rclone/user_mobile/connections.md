@@ -2,7 +2,7 @@
 
 ## Remote files and credential ZIPs
 
-1. Open **Settings → rclone → rclone connections… → Import credential ZIP…**
+1. Open **Settings → Connections → rclone connections… → Import credential ZIP…**
    and select **Choose credential ZIP…**. An unencrypted ZIP continues directly.
    For an encrypted ZIP, enter its password and tap **Unlock**. A failed password
    keeps the ZIP selected for retry.
@@ -77,7 +77,7 @@ packages keep encrypted open/recent paths under the ZIP password.
 On a Mac, enable **File Sharing** using SMB and grant the account access to the
 folders. Connect from the same network or a reachable VPN.
 
-1. Open **Settings → SMB shares → Add SMB connection…** or **Server → Add share…**.
+1. Open **Settings → Connections → Add SMB connection…** or **Server → Add share…**.
 2. Enter a unique name and the server hostname or IP address, without
    `smb://` or a share path. Enter the account credentials or select
    **Connect as guest**. The default port is 445. Set a different port or
@@ -93,7 +93,7 @@ under their package in **Cloud**. To keep a share offline, open it and
 
 ### Manage and remove SMB connections
 
-Open **Settings → SMB shares → SMB connections…** to see each direct share with
+Open **Settings → Connections → SMB connections…** to see each direct share with
 its state: **Persistent save**, **Session-Only** or **Locked**. Tap one to
 **Browse shares** or **Remove this connection**. Removing deletes the
 connection and its saved password from this device; files on the server and

@@ -14,7 +14,7 @@ with Back or resume the file later from **Documents → Recent**.
 | **Local → Rclone Copies** | Managed offline copies, including readable copies and encrypted LocalCrypt copies. |
 | **Cloud → Rclone Remotes** | Online folders from loaded credential packages. |
 | **Server → Computer** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
-| **Server → reMarkable** | Browse tablet folders over SSH with the tablets saved in **Settings → reMarkable**, retrieve an individual notebook or send an `.rmdoc` into the open folder. Available with Notebooks on, even when rclone is off. See [tablet notebooks](../../features/notebooks/user_mobile/user_mobile.md#retrieve-and-send-tablet-notebooks). |
+| **Server → reMarkable** | Browse tablet folders over SSH with the tablets saved in **Settings → Connections → reMarkable**, retrieve an individual notebook or send an `.rmdoc` into the open folder. Available with Notebooks on, even when rclone is off. See [tablet notebooks](../../features/notebooks/user_mobile/user_mobile.md#retrieve-and-send-tablet-notebooks). |
 
 Read [remote and offline files](../documents/remote.md) to see where you can
 edit and when an encrypted folder needs a password. Use **Credential** to

@@ -31,7 +31,7 @@ shares` packages. `add_smb` appends one remote and `remove_smb` removes one,
 reinstalling the package or forgetting it when it becomes empty. Both publish
 under the credential lock and advance the credential epoch. `CloudClient.remove_smb`
 attaches the device vault first so a saved share can be removed while locked.
-`SMBSettings` in `features/rclone/smb/mobile/connection.py` owns **Settings → SMB shares**
+`SMBSettings` in `features/rclone/smb/mobile/connection.py` owns the **SMB shares** section of **Settings → Connections**
 and prunes the matching `remote_packages` associations. Desktop removal uses
 **Forget connection…** from the server menu (below).
 

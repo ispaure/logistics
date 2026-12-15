@@ -25,7 +25,7 @@ another question during generation. Use **Retry / Regenerate last response**
 to ask again and keep the previous response in the transcript. Use **Copy
 message as written** for the reply's source text or **Copy code** in a code
 panel. The speaker reads a completed reply using the system voice. Manage
-background reply notifications under **Settings → LM Chat → Options → Chat**.
+background reply notifications under **Settings → Features → LM Chat → Options → Chat**.
 
 ## Attach files and paste screenshots
 
@@ -68,7 +68,7 @@ drops older turns from the request as needed. The saved transcript stays
 complete. Stopped and failed turns stay out of future context until a retry
 completes.
 
-New conversations use defaults under **Settings → LM Chat**. Existing
+New conversations use defaults under **Settings → Features → LM Chat**. Existing
 conversations keep their saved settings. If a model loads slowly, increase the
 inactivity timeout. Its default is 180 seconds without incoming data.
 

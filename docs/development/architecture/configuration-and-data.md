@@ -278,7 +278,7 @@ nothing is written back. Clearing all favourites or recent files removes manifes
 their lists. There is no separate session-only list row or action.
 
 `entries`, `delete`, `delete_all_graphs` and `summary` remain the built-in stores'
-implementation. **Settings → Saved data & caches** also holds the former Reader
+implementation. **Settings → Reset → Saved data & caches** also holds the former Reader
 history controls. `delete` refuses links and paths outside the root. `run_migration`
 runs from `LocationCache.migrate` at desktop launch (on a background thread) and in
 the mobile startup storage job on iOS and Android.

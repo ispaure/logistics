@@ -11,7 +11,7 @@ for sign-in, reconnecting and local copies.
 
 ## Set up credentials
 
-1. Open **Settings → Accounts & connections → Cloud credentials** or choose **+ rclone** in
+1. Open **Settings → Connections → Cloud credentials** or choose **+ rclone** in
    Workspaces. Choose **Import credential ZIP…** and select your package.
    Import keeps the original. If a different package already uses the same
    name, rename the incoming ZIP.
@@ -52,7 +52,7 @@ rclone configs.
 
 ## Change a loaded credential ZIP password
 
-In **Settings → Accounts & connections → Cloud credentials**, select the loaded package and choose
+In **Settings → Connections → Cloud credentials**, select the loaded package and choose
 **Change ZIP password…**. Resolve unsaved private edits, enter the new password
 twice and supply the current password when requested. Logistics verifies the
 new ZIP before replacing the old one and migrates matching protected history.

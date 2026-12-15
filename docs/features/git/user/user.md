@@ -6,7 +6,7 @@ navigation rail. See [mobile availability](../user_mobile/user_mobile.md).
 ## Get started
 
 Install Git 2.40 or newer. Logistics uses `git` on PATH, or the binary selected
-in **Settings → Advanced → Git executable…**.
+in **Settings → Features → Git → Git executable**.
 
 - **Open Repository…** selects a working repository or linked worktree.
 - **Init Repository…** creates a repository in an existing folder and keeps its files.

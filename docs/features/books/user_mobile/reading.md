@@ -4,7 +4,7 @@ On Android, enable **Appearance → Volume buttons turn pages**. EPUB saves imme
 
 ## Book cover on iPhone Duo
 
-Enable **Settings → Books & Comics → Book cover on outer display** to try displaying the EPUB cover while reading on the inner screen. This experimental setting requires camera permission, displays the green indicator and can drain the battery faster. Footage is neither previewed nor saved. Protected and session-only documents are excluded. Physical Duo display behavior is still unverified.
+Enable **Settings → Features → Books & Comics → Book cover on outer display** to try displaying the EPUB cover while reading on the inner screen. This experimental setting requires camera permission, displays the green indicator and can drain the battery faster. Footage is neither previewed nor saved. Protected and session-only documents are excluded. Physical Duo display behavior is still unverified.
 
 ## Native mobile reading
 
@@ -40,7 +40,7 @@ Choose an installed offline voice under **Settings → Read aloud → Read-aloud
 
 **Timer** offers Off and durations from 15 minutes to one hour. Its budget runs only during playback. **Reset timer** restores the selected duration. At zero, speech pauses. Play starts a fresh timer.
 
-Use the reader's **Appearance…** or **Settings → EPUB** for local fonts, sizes 12–32, spacing, width, margins, justification and System/Light/Dark/Sepia/Slate themes. These settings are device-wide and save immediately. The reader's Appearance page stays in the document's navigation stack, and Back returns to the same passage. For comic layouts and editing, see [Comics](../../comics/user_mobile/reading.md).
+Use the reader's **Appearance…** or **Settings → Features → Books & Comics → EPUB books** for local fonts, sizes 12–32, spacing, width, margins, justification and System/Light/Dark/Sepia/Slate themes. These settings are device-wide and save immediately. The reader's Appearance page stays in the document's navigation stack, and Back returns to the same passage. For comic layouts and editing, see [Comics](../../comics/user_mobile/reading.md).
 
 ### Lock-screen read-aloud
 

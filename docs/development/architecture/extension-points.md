@@ -34,6 +34,18 @@ application INIs; feature defaults are visible even when the feature is
 disabled. CommonUtils preserves UTF-8 BOM and newline style, writes atomically
 and refuses external-change conflicts.
 
+Each feature has one settings page on both platforms, reached from Settings →
+Features: its on/off switch first, then its settings, then a reserved
+**Sub-features** area. Desktop builds the page from the feature's
+`SettingsContribution` entries (`desktop/settings/feature_settings.py`).
+Mobile features must not import the mobile application, so the host owns each
+mobile page in `mobile/settings/feature_pages/<feature>.py`, named after the
+feature and listed in `SETTINGS_MODULES`; its `settings_controls(app, box)`
+adds controls while the feature is on. Sub-features are not implemented yet:
+`SUB_FEATURES` and the desktop `FeatureSettingsPanel.sub_features` area are
+the extension point. The [screen index](screens.md#feature-pages-in-settings)
+lists every mobile feature page.
+
 Validate contribution types before constructing widgets. Action descriptors
 specify exactly one callback or workflow. A server source supplies entries to
 the shared host. A direct destination also needs a page contribution.

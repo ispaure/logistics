@@ -3,19 +3,25 @@
 | I want to… | Go to |
 | --- | --- |
 | Change text size or contrast | [Appearance](#appearance-and-e-ink-status) |
-| Show or hide a tool | [Features](#features) |
+| Show or hide a tool, or change its settings | [Features](#features) |
 | Choose what reopens at launch | [Document restoration](#document-restoration) |
 | Understand capture and clipboard controls | [Screen privacy](#screen-privacy-and-platform-limits), [clipboard](#clipboard-in-protected-sessions) |
 | Change storage or remove data | [File storage](#file-storage), [reset and cleanup](#reset-and-cleanup) |
 | Read Help offline | [Mobile documentation](#mobile-documentation) |
-| Add, browse or remove network shares | [SMB shares](#smb-shares) |
-| Save tablet addresses and root passwords | [reMarkable](#remarkable) |
+| Add cloud remotes, network shares or tablets | [Connections](#connections) |
 
 ## Categories and adaptive layout
 
+Settings lists general categories first (**App**, **Appearance**, **Read
+aloud**, **Workspaces**, **Privacy & Security**), then **Features**, then
+**Connections**, **Help** and **About**. **Reset**, in red, is always last.
+Desktop Settings uses the same order.
+
 Tap a category to open its options. Use **Back** to return to the list on a
 phone, or choose another category from the sidebar on a wide window.
-Preferences save as you change them.
+Preferences save as you change them. **↶** beside a value appears only once you
+have chosen that value yourself, even if it matches the default; tap it to go
+back to the default.
 
 ## Appearance and E Ink status
 
@@ -27,7 +33,9 @@ Turn off **Seasonal snow** to hide the animation.
 
 Use Android's system **Display size** for the interface and **Font size** for
 text. On BOOX, adjust the device's per-app DPI setting and reopen Logistics.
-Document font size is separate under **Markdown**, **Text** or **EPUB**.
+Document font size is separate: **Appearance → Markdown** and **Appearance →
+Text** while Text Editor or Notes Library is on, and **Features → Books &
+Comics → EPUB books** for books.
 
 ### Contrast
 
@@ -36,37 +44,54 @@ text, distinct selection and control boundaries, and reduced animation. It also
 applies to open HTML views. Images and comic pages keep their colors. Turn it
 off to return to the system appearance.
 
-## Comic and PDF magnifier
-
-Use **Books & Comics → Comic & PDF magnifier zoom** or the magnifier's **−**
-and **+**. Both save the same setting, from 150% to 300% in 25-percentage-point
-steps, with 200% as the default.
-The category and setting reflect which readers are enabled.
-
 ## Features
 
-Use **Settings → Features** to choose the available tools. All supported
-features start enabled. Turning one off hides its launchers, related settings
-and recent documents. Files, conversations and preferences stay on the device.
-Close that feature's documents in every window and finish its active work before
-disabling it. **Enable all features** restores the default selection. Built-in
-Help stays available.
+**Settings → Features** lists every tool. A tool that is off shows **· Off**
+after its name. Tap a tool to open its page: its switch is at the top and its
+settings follow while it is on. All supported features start on.
 
-## Video
+Turning a feature off hides its launchers, settings and recent documents.
+Files, conversations and preferences stay on the device. Close that feature's
+documents in every window and finish its active work before turning it off.
+**Enable all features** turns every feature back on. Built-in Help stays
+available.
 
-On iPhone and iPad, enable **Native AirPlay video** before opening a compatible
-local video. See [watching on a TV](../../features/video/user_mobile/controls.md#watching-on-a-tv-with-iphone-or-ipad).
+| Feature page | Settings |
+| --- | --- |
+| **Notes Library** | Where notes found by search open |
+| **Notebooks** | **Muted Paper Pro colors** |
+| **Books & Comics** | **EPUB books** (font, size, spacing, width, margins, theme), **Comics** magnifier zoom, **Outer display** cover on iPhone Duo |
+| **PDF Reader** | Magnifier zoom |
+| **Image Tools** | **Burst camera** lens and pictures per second, on devices with a camera |
+| **Video Player** | **Native AirPlay video** on iPhone and iPad |
+| **LM Chat** | **Server & generation settings…** |
+| **rclone** | A pointer to **Connections** |
+
+### Comic and PDF magnifier
+
+Use **Features → Books & Comics → Comic & PDF magnifier zoom** (or **PDF
+Reader**) or the magnifier's **−** and **+**. Both save the same setting, from
+150% to 300% in 25-percentage-point steps, with 200% as the default.
+
+### Video
+
+On iPhone and iPad, turn on **Features → Video Player → Native AirPlay video**
+before opening a compatible local video. See [watching on a
+TV](../../features/video/user_mobile/controls.md#watching-on-a-tv-with-iphone-or-ipad).
 
 ## Document restoration
 
 Choose **On restart** under **Settings → App**.
 
 - **Start at Home** closes saved documents and shows Home.
-- **Resume last document** opens the last eligible document and closes the
-  other saved documents. This is the default.
-- **Keep open documents** starts at Home and keeps restorable sessions marked
+- **Reopen last document** opens the document you were using and closes the
+  other saved documents: text, Markdown, notes and boards in a Notes Library,
+  books, comics, PDFs and notebooks. This is the default.
+- **Start at Home, keep documents open** keeps restorable sessions marked
   **Open** in **Documents → Recent**. Recent can also reopen files whose
   readers only stay open for the current app session.
+
+The line under the choice describes the selected option.
 
 Saved files stay where they are. Recoverable unsaved drafts stay in
 **Documents → Recent** with every option. See [recovering a
@@ -157,20 +182,21 @@ Open **SD card repair help** for a shortcut to Android storage settings to
 safely eject the card. On a Mac, select the card’s volume in Disk Utility and
 run First Aid.
 
-## SMB shares
+## Connections
 
-**Settings → SMB shares** appears while rclone is on. **SMB connections…**
-lists direct shares and lets you browse or remove each one, lock the session
-and troubleshoot. **Add SMB connection…** opens the connection form. See
-[managing SMB connections](../../features/rclone/user_mobile/connections.md#manage-and-remove-smb-connections).
+**Settings → Connections** holds every connection on one page. It appears while
+rclone or Notebooks is on, and shows a section for each.
 
-## reMarkable
-
-**Settings → reMarkable** appears while Notebooks is on. **Tablets &
-passwords…** holds the tablet address, SSH port and one saved root password per
-verified tablet. Workspaces uses these settings to connect without asking.
-The tablet needs only Notebooks turned on, not rclone. See
-[setting up your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
+- **rclone** (with rclone): **rclone connections…** imports and unlocks
+  credential ZIPs. **Parallel folder downloads** copies up to 10 files at once.
+- **SMB shares** (with rclone): **SMB connections…** lists direct shares and
+  lets you browse or remove each one, lock the session and troubleshoot. **Add
+  SMB connection…** opens the connection form. See [managing SMB
+  connections](../../features/rclone/user_mobile/connections.md#manage-and-remove-smb-connections).
+- **reMarkable** (with Notebooks): **Tablets & passwords…** holds the tablet
+  address, SSH port and one saved root password per verified tablet.
+  Workspaces uses these settings to connect without asking. See [setting up
+  your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
 
 ## Saved data and caches
 
@@ -242,7 +268,7 @@ stops its playback.
 
 ## Reset and cleanup
 
-Open **Settings → Reset** and choose the scope to clear.
+Open **Settings → Reset**, the last category, and choose the scope to clear.
 
 - **Saved data & caches** holds reader history: it clears saved reading/video
   positions or recent-file lists, for one location or all of them. Files are kept.
