@@ -14,7 +14,7 @@ from toga.style import Pack
 
 from features.notes_library.config.app_settings import SEARCH_OPENING
 from mobile.ui.metrics import BUTTON_HEIGHT
-from ..forms import OPTION_FONT_SIZE, SettingsLabel
+from ..forms import OPTION_FONT_SIZE, SettingsLabel, resettable
 
 CHOICES = {'Always ask': 'ask', 'Notes Library': 'notes', 'Regular viewer': 'viewer'}
 
@@ -36,6 +36,8 @@ def settings_controls(app, box):
             app.settings_status.text = str(error)
 
     opening.on_change = save_opening
+    resettable(app, opening, SEARCH_OPENING, title='Open notes found by search in',
+               value=lambda default: labels[default])
     app._notes_search_open_choice = opening
     box.add(SettingsLabel('Open notes found by search in'), opening,
             SettingsLabel('Notes inside a Notes Library can open there or in the regular viewer.'))

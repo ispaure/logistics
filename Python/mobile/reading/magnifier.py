@@ -117,6 +117,13 @@ def setting(app, title='Comic & PDF magnifier zoom'):
             report(app, error)
 
     choice.on_change = changed
-    row = toga.Box(children=[label, choice], style=Pack(direction=COLUMN, margin_top=12))
+    from toga.style.pack import ROW, CENTER
+    from ..settings.forms import resettable, reset_control
+    resettable(app, choice, 'magnifier_zoom', title=title, value=lambda default: float(int(default)))
+    label.style.flex = 1
+    heading = toga.Box(children=[label, reset_control(choice._preference_reset, title)],
+                       style=Pack(direction=ROW, align_items=CENTER))
+    heading._settings_heading_row = True
+    row = toga.Box(children=[heading, choice], style=Pack(direction=COLUMN, margin_top=12))
     row._settings_managed_content = True
     return row

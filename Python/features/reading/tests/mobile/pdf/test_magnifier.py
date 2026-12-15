@@ -54,7 +54,9 @@ class MagnifierTests(unittest.TestCase):
     def test_settings_and_other_window_update_without_overwriting_other_preferences(self):
         pdf = magnifier.bind(self.host, PDFCanvas())
         setting = magnifier.setting(self.host)
-        label, slider = setting.children
+        heading, slider = setting.children
+        label, reset = heading.children
+        self.assertEqual(reset.style.visibility, 'hidden', 'the zoom follows its default')
         self.assertEqual((slider.min, slider.max, slider.tick_count), (150, 300, 7))
         self.assertTrue(label.text.endswith('200%'))
         second = Preferences(Path(self.directory.name))

@@ -30,4 +30,4 @@ def settings_controls(app, box):
 
     switch.on_change = changed
     box.add(switch_row(app, title, switch,
-        'Show an AirPlay picker for local videos. Applies when you reopen a video.'))
+        'Show an AirPlay picker for local videos. Applies when you reopen a video.', key=key))

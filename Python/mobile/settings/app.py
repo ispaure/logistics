@@ -12,7 +12,7 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
-from .forms import page, SettingsLabel
+from .forms import page, SettingsLabel, resettable
 from commonUtils.ui.native.appearance import accessible_name
 
 
@@ -63,6 +63,7 @@ def application(app):
         describe(mode)
 
     choice.on_change = save_restart
+    resettable(app, choice, 'document_restart', title='On restart', value=lambda default: labels[default])
     box._settings_on_open = refresh
     box.add(SettingsLabel('On restart'), choice, note)
     if app.window_id != 'primary':

@@ -63,7 +63,11 @@ def available_cameras():
 
 
 def save_camera_preferences(app, camera, rate):
-    app.preferences.save(burst_camera=camera, burst_photos_per_second=rate)
+    # Store only what changed: the other value keeps following its default.
+    changes = {key: value for key, value in (('burst_camera', camera), ('burst_photos_per_second', rate))
+               if value != app.preferences.values[key]}
+    if changes:
+        app.preferences.save(**changes)
     controls = getattr(app, '_burst_preference_controls', None)
     if controls is None:
         return
@@ -110,4 +114,10 @@ def settings_controls(app, box):
 
     app._burst_preference_controls = camera, rate, labels, status
     camera.on_change = rate.on_change = save
+    # The Settings row lays out ↶ beside each choice, titled by its label.
+    from commonUtils.ui.native.preference_reset import bind_preference
+    failed = lambda error: setattr(status, 'text', str(error))
+    bind_preference(camera, app.preferences, 'burst_camera', on_error=failed,
+                    value=lambda default: labels.get(default, CAMERAS[default]))
+    bind_preference(rate, app.preferences, 'burst_photos_per_second', on_error=failed)
     return camera, rate, status

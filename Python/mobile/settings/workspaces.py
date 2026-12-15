@@ -67,5 +67,5 @@ def add_transfer_notification_setting(app, box):
         value=app.preferences.values[PREFERENCE] == 'true', on_change=change, style=Pack(height=BUTTON_HEIGHT))
     status = toga.Label('')
     box.add(switch_row(app, 'Background transfer notifications', toggle,
-        'Notify you when a long transfer finishes while Logistics is in the background.'))
+        'Notify you when a long transfer finishes while Logistics is in the background.', key=PREFERENCE))
     box.add(status)

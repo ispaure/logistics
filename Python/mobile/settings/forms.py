@@ -63,14 +63,15 @@ def section_heading(text):
 
 
 def fit_text(control, width):
-    if isinstance(control.parent, PasswordInput) or getattr(control.parent, '_settings_size_row', False):
+    if (isinstance(control.parent, PasswordInput) or getattr(control.parent, '_settings_size_row', False)
+            or getattr(control, '_settings_icon', False)):
         return  # Fixed-size icons have their own fit and accessible name.
     from ..ui.appearance.controls import list_button
     return _forms.fit_text(control, width, style_button=list_button)
 
 
 def _label_reserve(section):
-    if getattr(section, '_settings_sync_row', False):
+    if getattr(section, '_settings_sync_row', False) or getattr(section, '_settings_heading_row', False):
         return sum(child.style.width + child.style.margin_left + child.style.margin_right
                    for child in section.children[1:])
     if getattr(section, '_settings_action_row', False):
@@ -78,8 +79,11 @@ def _label_reserve(section):
     if getattr(section, '_connection_switch_row', False):
         return 72
     if getattr(section, '_settings_switch_row', False):
-        switch = section.children[1]
-        return max(64, getattr(switch.intrinsic.width, 'value', switch.intrinsic.width) or 0)
+        switch = section.children[-1]
+        # A reset control sits between the title and the switch.
+        icons = sum(child.style.width + child.style.margin_left + child.style.margin_right
+                    for child in section.children[1:-1])
+        return icons + max(64, getattr(switch.intrinsic.width, 'value', switch.intrinsic.width) or 0)
     return None
 
 
@@ -112,6 +116,49 @@ def group_rows(rows, *, icon_inset=False):
                              background='settings_group', separator='settings_separator')
 
 
+def resettable(app, control, *keys, title, status=None, **options):
+    """Give ``control`` the Settings reset-to-default control (↶) for ``keys``.
+
+    The row shows ↶ while the person has a stored choice, even one equal to
+    the default, and keeps its space empty otherwise. Tapping it puts the
+    control back at its default through the control's own change handler,
+    then removes the stored value. See commonUtils ``PreferenceReset``; pass
+    ``value``, or ``is_set`` and ``reset``, for settings stored another way.
+    """
+    from commonUtils.ui.native.preference_reset import bind_preference
+    store = options.pop('store', None) or app.preferences
+
+    def failed(error):
+        target = status if status is not None else getattr(app, 'settings_status', None)
+        if target is not None:
+            target.text = str(error)
+    options.setdefault('on_error', failed)
+    bind_preference(control, store, *keys, **options)
+    control._preference_title = title
+    return control
+
+
+def reset_control(binding, title):
+    """The ↶ icon button for a ``PreferenceReset``; hidden with its space kept."""
+    from ..ui.control_icons import icon_button
+    button = icon_button('reset', f'Reset {title} to default')
+    button._settings_icon = True
+    return binding.attach(button)
+
+
+def field_with_reset(control):
+    """A field and its trailing ↶ in one row, or the field alone without a binding."""
+    binding = getattr(control, '_preference_reset', None)
+    if binding is None:
+        return control
+    control.style.flex = 1
+    button = reset_control(binding, getattr(control, '_preference_title', 'this setting'))
+    button.style.margin_left = 8
+    row = toga.Box(children=[control, button], style=Pack(direction=ROW, align_items=CENTER))
+    row._settings_reset_row = True
+    return row
+
+
 def settings_presentation(section):
     """Group related native controls; keep explanations outside the surface."""
     from ..ui.appearance.surfaces import surface
@@ -137,8 +184,10 @@ def settings_presentation(section):
                 disclosure(child)
             rows.append(child)
         elif getattr(child, '_settings_switch_row', False):
-            label, switch = child.children
-            surface(switch, radius=0, background='transparent', outlined=False, eink_outlined=False)
+            label, *controls = child.children
+            for control in controls:
+                if not getattr(control, '_settings_icon', False):
+                    surface(control, radius=0, background='transparent', outlined=False, eink_outlined=False)
             surface(label, radius=0, background='transparent', foreground='text', outlined=False, eink_outlined=False)
             child.style.margin_bottom = 0
             rows.append(child)
@@ -154,7 +203,7 @@ def settings_presentation(section):
             _forms.borderless_field(child)
             child.style.margin_top = 4
             child.style.margin_bottom = 8
-            rows.append(child)
+            rows.append(field_with_reset(child))
         elif isinstance(child, toga.Label):
             primary = child.style.font_weight == 'bold' or (index + 1 < len(children) and isinstance(children[index + 1], toga.Selection))
             surface(child, radius=0, background='transparent', foreground='text' if primary else 'muted',
@@ -169,7 +218,9 @@ def settings_presentation(section):
                 consumed.add(choice)
                 choice.style.margin_top = 4
                 choice.style.margin_bottom = 12
-                rows.append(toga.Box(children=[child, choice], style=Pack(direction=COLUMN)))
+                if not hasattr(choice, '_preference_title'):
+                    choice._preference_title = child.text
+                rows.append(toga.Box(children=[child, field_with_reset(choice)], style=Pack(direction=COLUMN)))
             else:
                 flush()
                 if child.style.font_weight != 'bold':
@@ -302,15 +353,26 @@ class ConnectionSettingsPage(toga.ScrollContainer):
         self.reflow()
 
 
-def switch_row(app, title, switch, explanation):
+def switch_row(app, title, switch, explanation, *, key=None, **reset):
+    """A titled switch with its explanation; ``key`` (or ``is_set``/``reset``
+    options) adds the ↶ reset-to-default control before the switch."""
     # Keep the switch's native accessible label with a separate visible title.
     switch.text = ''
     switch.style.flex = 0
     switch.style.width = 64
     from commonUtils.ui.native.appearance import accessible_name
     accessible_name(switch, title)
+    if key is not None or reset:
+        resettable(app, switch, *((key,) if isinstance(key, str) else key or ()), title=title, **reset)
+    binding = getattr(switch, '_preference_reset', None)
+    icons = []
+    if binding is not None:
+        button = reset_control(binding, title)
+        button.style.margin_right = 4
+        icons.append(button)
     row = toga.Box(children=[
         SettingsLabel(title, style=Pack(flex=1, font_size=OPTION_FONT_SIZE)),
+        *icons,
         switch,
     ], style=Pack(direction=ROW, align_items=CENTER, margin_bottom=8))
     row._settings_switch_row = True

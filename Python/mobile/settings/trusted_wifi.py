@@ -27,7 +27,7 @@ def controls(app, box):
         value=app.preferences.values['session_trusted_wifi'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Skip session password on trusted Wi-Fi', choice,
         'Skip the password prompt when you return on a listed network. '
-        'Network names can be copied, so list only networks you trust.'))
+        'Network names can be copied, so list only networks you trust.', key='session_trusted_wifi'))
     manage = page_button('Trusted Wi-Fi networks', enabled=choice.value,
         on_press=lambda widget, **kwargs: show(app), style=Pack(height=BUTTON_HEIGHT))
     management = toga.Box(style=Pack(direction=COLUMN))

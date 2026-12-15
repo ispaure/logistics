@@ -22,12 +22,19 @@ class PrivacyPanel(qt.QWidget):
         self.scope = scope
         self.store = settings_store(CONFIG)
         layout = qt.QVBoxLayout(self)
+        from commonUtils.ui.settings.forms import reset_button
         self.choice = qt.QCheckBox(LABEL)
+        self.reset = reset_button(LABEL, stored=self.stored, reset=self.use_default,
+                                  on_error=lambda error: self.status.setText(str(error)))
         description = qt.QLabel(DESCRIPTION + ' File Browser transfers still work.')
         description.setWordWrap(True)
         self.status = qt.QLabel()
         self.status.setWordWrap(True)
-        layout.addWidget(self.choice)
+        row = qt.QHBoxLayout()
+        row.addWidget(self.choice)
+        row.addWidget(self.reset)
+        row.addStretch()
+        layout.addLayout(row)
         layout.addWidget(description)
         layout.addWidget(self.status)
         layout.addStretch()
@@ -41,11 +48,22 @@ class PrivacyPanel(qt.QWidget):
     def reload(self):
         with qt.QSignalBlocker(self.choice):
             self.choice.setChecked(self.store.safe_values(self.scope).get(FIELD, 'false').lower() == 'true')
+        self.reset.refresh()
+
+    def stored(self):
+        # Personal settings store a choice as an override of the software default.
+        return self.scope == 'personal' and FIELD in self.store.overrides()
+
+    def use_default(self):
+        self.store.save({FIELD: None}, scope='personal')
+        self.status.clear()
+        self.reload()
 
     def save(self, enabled):
         try:
             self.store.save({FIELD: str(enabled).lower()}, scope=self.scope)
             self.status.clear()
+            self.reset.refresh()
         except (OSError, ValueError) as error:
             self.reload()
             self.status.setText(str(error))

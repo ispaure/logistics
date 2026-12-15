@@ -21,12 +21,21 @@ Tap a category to open its options. Use **Back** to return to the list on a
 phone, or choose another category from the sidebar on a wide window.
 Preferences save as you change them. **↶** beside a value appears only once you
 have chosen that value yourself, even if it matches the default; tap it to go
-back to the default.
+back to the default. While a value follows its default, the **↶** space stays
+empty, so nothing moves. Every setting with a default has one: switches,
+choices, numbers and sliders, including text sizes, the reader and magnifier
+options, Read aloud, Privacy & Security, rclone, the camera and each feature
+page. A feature's switch shows **↶** while the feature is off, since on is its
+default. On **reMarkable**, **↶** appears while the address or port differs
+from the USB default. **Show Legacy** has none: it lasts only until the app
+closes. Lists you build yourself (trusted Wi-Fi networks, approved audio
+outputs) and LM Chat's settings, which save with **Save settings**, have no **↶**.
 
 ## Appearance and E Ink status
 
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
-Release the slider to save, or choose **Reset to Default Accent Color**.
+Release the slider to save, or tap **↶** beside **Accent color** to return
+both to the default blue.
 Turn off **Seasonal snow** to hide the animation.
 
 ### Interface size on phones and tablets
@@ -62,9 +71,8 @@ Some feature pages list **Sub-features**: parts with their own switch, such as
 **Obsidian compatibility** on the **Notes Library** page. Each starts on unless
 its guide says otherwise. Turning one off removes only what it adds, and the
 feature keeps working; turning the feature off turns its sub-features off too.
-**Use default** below a sub-feature appears while you have stored your own
-choice and returns it to the default. The same parts have the same switches
-on desktop.
+**↶** beside a sub-feature appears while you have stored your own choice and
+returns it to the default. The same parts have the same switches on desktop.
 
 | Feature page | Settings |
 | --- | --- |

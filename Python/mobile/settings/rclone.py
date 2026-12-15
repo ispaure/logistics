@@ -39,6 +39,6 @@ def rclone(app):
     box.add(page_button('rclone connections', on_press=app.show_cloud_connections, style=Pack(height=BUTTON_HEIGHT)),
             switch_row(app, title, switch,
                 'Download up to 10 files at once from folders that support resume. '
-                'Off copies one file at a time. Applies when a download starts or resumes.'),
+                'Off copies one file at a time. Applies when a download starts or resumes.', key=key, status=status),
             status)
     return box

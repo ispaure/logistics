@@ -23,7 +23,8 @@ def appearance(app):
     app.snow_choice = toga.Switch('Seasonal snow',
         value=app.preferences.values['seasonal_snow'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Seasonal snow', app.snow_choice,
-        'Show falling snow from December 15 to January 2. Hidden in high-contrast / E Ink mode.'))
+        'Show falling snow from December 15 to January 2. Hidden in high-contrast / E Ink mode.',
+        key='seasonal_snow'))
     app.snow_choice.on_change = app.change_seasonal_snow
     if type(app._impl).__module__.startswith('toga_android.'):
         android_contrast(app, box)
@@ -45,5 +46,6 @@ def android_contrast(app, box):
     app.android_eink_choice = toga.Switch('High contrast / E Ink',
         value=app.preferences.values['android_eink'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'High contrast / E Ink', app.android_eink_choice,
-        'Black text on white with simpler, clearer controls. Overrides dark mode and reader colors.'))
+        'Black text on white with simpler, clearer controls. Overrides dark mode and reader colors.',
+        key='android_eink'))
     app.android_eink_choice.on_change = app.change_android_eink

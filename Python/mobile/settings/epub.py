@@ -19,7 +19,7 @@ from toga.style import Pack
 from features.reading.epub.reader.mobile.typography import THEMES, font_families
 from commonUtils.ui.native.appearance import accessible_name
 from ..ui.appearance.surfaces import batch_surfaces, surface
-from .forms import SettingsLabel, fit_section, save_boolean_switch, settings_presentation, switch_row
+from .forms import SettingsLabel, fit_section, resettable, save_boolean_switch, settings_presentation, switch_row
 from .text import text_size
 
 
@@ -59,6 +59,7 @@ def epub(app, *, from_reader=False):
             status.text = ''
 
         control.on_change = save
+        resettable(app, control, key, title=label, status=status, value=decode)
         box.add(SettingsLabel(label, style=Pack(font_weight='bold')), control)
         updates[key] = (control, decode)
 
@@ -95,7 +96,8 @@ def epub(app, *, from_reader=False):
 
         switch.on_change = save_volume
         box.add(switch_row(app, 'Volume buttons turn pages', switch,
-            'While reading, volume down turns to the next page and volume up to the previous one.'))
+            'While reading, volume down turns to the next page and volume up to the previous one.',
+            key=key, status=status))
         updates[key] = (switch, lambda value: value == 'true')
 
     def on_open():

@@ -41,16 +41,20 @@ part. It appears when rclone or Notebooks is on.
 - **Servers** lists saved SMB connections. Add, connect, disconnect or forget
   them here or from Workspaces.
 - **reMarkable** sets the tablet address and SSH port that new connections
-  start from. Over USB the tablet is `10.11.99.1`. OpenSSH handles keys and
-  password prompts, so no password is stored.
+  start from. Over USB the tablet is `10.11.99.1`. **↶** beside the address or
+  port removes your saved value so the USB default applies. OpenSSH handles
+  keys and password prompts, so no password is stored.
 
 ## Software defaults and personal settings
 
 **Personal Settings** writes only overrides. **↶** appears beside a value only
 while you have stored your own choice, even one that matches the default, and
-removes it so the software value applies again. **Default Software
+removes it so the software value applies again. While a value follows its
+default, its **↶** space stays empty, so nothing shifts. **Default Software
 Configuration**, where available, edits the tracked defaults shown above the
-fields. Save explicitly.
+fields. Save explicitly. Settings that save at once, such as **Seasonal snow**
+and the clipboard restriction under **Privacy & Security**, follow the same rule:
+their **↶** returns to the default immediately.
 
 The **Reset** page has two tabs. **Settings** holds **Reset All Personal
 Settings…**, which removes overrides and unsaved personal configuration edits

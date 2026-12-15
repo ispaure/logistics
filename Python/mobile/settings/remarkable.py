@@ -24,7 +24,8 @@ from toga.style.pack import COLUMN
 
 from commonUtils.ui.native.password_input import PasswordInput
 from .forms import (SettingsLabel, page, page_button, ConnectionSettingsPage, connection_group, connection_field,
-                    connection_note, connection_heading, connection_disclosure, credential_package_row)
+                    connection_note, connection_heading, connection_disclosure, credential_package_row,
+                    field_with_reset, resettable)
 
 PASSWORD_HELP = ('The root password is on the tablet under Settings → Help → Copyrights and licenses '
                  '(General → About on newer tablets).')
@@ -74,7 +75,17 @@ class TabletSettingsPage:
         self.rows = toga.Box(style=Pack(direction=COLUMN))
         self.status = connection_note('')
         save = toga.Button('Save address and port', on_press=self.save_endpoint, style=Pack(height=BUTTON_HEIGHT))
-        defaults = toga.Button('Use USB defaults', on_press=self.use_defaults, style=Pack(height=BUTTON_HEIGHT))
+        # The encrypted tablet store always holds an address and port, so ↶
+        # shows while the saved value differs from the USB default.
+        from features.notebooks.remarkable.mobile.tablet_credentials import DEFAULT_HOST, DEFAULT_PORT
+        self.resets = []
+        for field, name, default, title in ((self.host, 'host', DEFAULT_HOST, 'tablet address'),
+                                            (self.port, 'port', DEFAULT_PORT, 'SSH port')):
+            resettable(app, field, title=title, store=self, status=self.status,
+                       is_set=lambda name=name, default=default: (
+                           self.settings is not None and getattr(self.settings, name) != default),
+                       reset=lambda name=name, default=default: app.loop.create_task(self.use_default(name, default)))
+            self.resets.append(field._preference_reset)
         add = toga.Button('Add tablet…', on_press=lambda widget=None, **kw: self.show_tablet(None), style=Pack(height=BUTTON_HEIGHT))
         test = toga.Button('Test connection', on_press=self.test, style=Pack(height=BUTTON_HEIGHT))
         forget = toga.Button('Forget all saved tablets', on_press=self.forget_all, style=Pack(height=BUTTON_HEIGHT))
@@ -85,9 +96,10 @@ class TabletSettingsPage:
             connection_note('Deletes the address, port and every saved root password from this device.')])
         self.view = ConnectionSettingsPage(app, 'reMarkable', 'Connect to a tablet over USB or Wi-Fi with SSH.', [
             connection_heading('CONNECTION'),
-            connection_group([connection_field('Tablet address', self.host), connection_field('SSH port', self.port)]),
+            connection_group([connection_field('Tablet address', field_with_reset(self.host)),
+                              connection_field('SSH port', field_with_reset(self.port))]),
             connection_note('USB: 10.11.99.1, port 22. Wi-Fi: the address on the tablet’s Copyrights and licenses screen.'),
-            connection_group([save, defaults]),
+            connection_group([save]),
             connection_heading('SAVED TABLETS'), self.rows, add,
             connection_note('Save each tablet you use. Only the verified tablet receives its password.'),
             troubleshooting, self.status])
@@ -103,6 +115,11 @@ class TabletSettingsPage:
             return
         self.host.value, self.port.value = self.settings.host, self.settings.port
         self.render(self.settings)
+        self.refresh_resets()
+
+    def refresh_resets(self):
+        for binding in self.resets:
+            binding.refresh()
 
     def render(self, settings):
         for child in list(self.rows.children):
@@ -127,6 +144,7 @@ class TabletSettingsPage:
         _disconnect_workspace(self.app)
         self.status.text = message
         self.render(settings)
+        self.refresh_resets()
         return True
 
     async def save_endpoint(self, widget=None, **kwargs):
@@ -135,10 +153,13 @@ class TabletSettingsPage:
         await self._save(replace(self.settings, host=self.host.value.strip(), port=self.port.value.strip()),
                          'Address and port saved.')
 
-    async def use_defaults(self, widget=None, **kwargs):
-        from features.notebooks.remarkable.mobile.tablet_credentials import DEFAULT_HOST, DEFAULT_PORT
-        self.host.value, self.port.value = DEFAULT_HOST, DEFAULT_PORT
-        await self.save_endpoint()
+    async def use_default(self, name, default):
+        """↶ for the address or port: save the USB default, keeping the other value."""
+        if self.settings is None:
+            return
+        (self.host if name == 'host' else self.port).value = default
+        await self._save(replace(self.settings, **{name: default}),
+                         'Address set to the USB default.' if name == 'host' else 'Port set to the USB default.')
 
     async def test(self, widget=None, **kwargs):
         from features.notebooks.remarkable.mobile.tablet import TabletSession, tablet_endpoint

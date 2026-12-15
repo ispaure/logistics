@@ -12,7 +12,7 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
-from toga.style.pack import COLUMN
+from toga.style.pack import COLUMN, ROW, CENTER
 
 from .forms import SettingsLabel
 from commonUtils.ui.native.appearance import accessible_name
@@ -31,7 +31,17 @@ class AccentControls(toga.Box):
         # Toga clears Widget.app when a cached category is detached.
         self._settings_app = app
         self._dragging = False
-        self.add(SettingsLabel('Accent color', style=Pack(font_weight='bold', margin_bottom=12)))
+        from commonUtils.ui.native.preference_reset import PreferenceReset
+        from .forms import reset_control
+        # Hue and saturation are one choice with one reset (↶) beside its title.
+        self.reset_binding = PreferenceReset(None, app.preferences, *ACCENT_KEYS, reset=self.reset_to_default,
+                                             on_error=lambda error: setattr(app.settings_status, 'text', str(error)))
+        self.reset_button = reset_control(self.reset_binding, 'accent color')
+        heading = toga.Box(children=[SettingsLabel('Accent color', style=Pack(flex=1, font_weight='bold')),
+                                     self.reset_button],
+                           style=Pack(direction=ROW, align_items=CENTER, margin_bottom=12))
+        heading._settings_heading_row = True
+        self.add(heading)
         self.hue_label = SettingsLabel('Hue')
         self.hue = toga.Slider(min=0, max=359,
             value=float(app.preferences.values['accent_hue']), style=Pack(height=64))
@@ -41,6 +51,8 @@ class AccentControls(toga.Box):
         self.spectrum = toga.Canvas(on_resize=self.draw_spectrum, style=Pack(height=6, margin_top=8))
         self._spectrum_width = 100
         self.add(self.hue_label, self.spectrum, self.hue, self.saturation_label, self.saturation)
+        for slider in (self.hue, self.saturation):
+            slider._preference_reset, slider._preference_title = self.reset_binding, 'accent color'
         for slider, name in ((self.hue, 'Accent hue'), (self.saturation, 'Accent saturation')):
             accessible_name(slider, name)
             slider._accent_thumb_extent = 32
@@ -48,10 +60,6 @@ class AccentControls(toga.Box):
             slider.on_press = self.begin_drag
             slider.on_change = self.changed
             slider.on_release = self.save
-        self.reset_button = surface(toga.Button('Reset to Default Accent Color', on_press=self.reset,
-                                                style=Pack(height=BUTTON_HEIGHT)), foreground='accent')
-        self.add(self.reset_button)
-        self.show_reset()
         self.preview_color()
 
     def update_labels(self):
@@ -130,19 +138,14 @@ class AccentControls(toga.Box):
         self.preview_color()
 
     def show_reset(self):
-        # A full-width row leaves no gap while there is nothing to reset.
-        preferences = self._settings_app.preferences
-        stored = any(preferences.is_set(key) for key in ACCENT_KEYS)
-        self.reset_button.enabled = stored
-        self.reset_button.style.display = 'pack' if stored else 'none'
+        self.reset_binding.refresh()
 
     def reset(self, widget=None, **kwargs):
+        self.reset_binding.press()
+
+    def reset_to_default(self):
         app = self._settings_app
-        try:
-            app.preferences.reset(*ACCENT_KEYS)
-        except (OSError, ValueError) as error:
-            app.settings_status.text = str(error)
-            return
+        app.preferences.reset(*ACCENT_KEYS)
         self.set_values(*DEFAULT_ACCENT)
         set_accent(self.hue.value, self.saturation.value)
         refresh_appearance(app)

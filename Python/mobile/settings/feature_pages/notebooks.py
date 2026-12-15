@@ -29,4 +29,4 @@ def settings_controls(app, box):
 
     preview.on_change = changed
     box.add(switch_row(app, title, preview,
-        'Show notebooks, PDF backgrounds and thumbnails in Paper Pro colors. Off: vivid colors.'))
+        'Show notebooks, PDF backgrounds and thumbnails in Paper Pro colors. Off: vivid colors.', key=KEY))

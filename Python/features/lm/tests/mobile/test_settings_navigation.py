@@ -483,7 +483,8 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertEqual(nav.sidebar.style.width, 330)
             self.assertEqual(list(nav.detail.children), [nav.options['App']])
             section = nav.sections['App']
-            label, choice = section.restart_choice.parent.children
+            label, field = section.restart_choice.parent.parent.children
+            choice, _reset = field.children
             self.assertEqual(label.text, 'On restart')
             note = section.restart_note
             self.assertGreater(len(note.text.splitlines()), 1)

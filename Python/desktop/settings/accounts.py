@@ -184,16 +184,21 @@ class RemarkablePanel(qt.QWidget):
         self.port = qt.QSpinBox()
         self.port.setRange(1, 65535)
         self.port.setAccessibleName('SSH port')
-        form.addRow('Tablet address', self.address)
-        form.addRow('SSH port', self.port)
+        from commonUtils.ui.settings.forms import reset_button
+        self.resets = []
+        for title, control, key in (('Tablet address', self.address, 'address'), ('SSH port', self.port, 'port')):
+            row = qt.QHBoxLayout()
+            row.addWidget(control)
+            reset = reset_button(title, stored=lambda key=key: self._stored(key),
+                                 reset=lambda key=key: self.use_default(key))
+            row.addWidget(reset)
+            form.addRow(title, row)
+            self.resets.append(reset)
         layout.addLayout(form)
         buttons = qt.QHBoxLayout()
         self.save_button = qt.QPushButton('Save')
-        self.reset_button = qt.QPushButton('Use USB Default')
         self.save_button.clicked.connect(self.save)
-        self.reset_button.clicked.connect(self.reset)
         buttons.addWidget(self.save_button)
-        buttons.addWidget(self.reset_button)
         buttons.addStretch()
         layout.addLayout(buttons)
         self.status = qt.QLabel()
@@ -210,6 +215,16 @@ class RemarkablePanel(qt.QWidget):
             self.address.setText(address)
             self.port.setValue(port)
         self.save_button.setEnabled(False)
+        for reset in getattr(self, 'resets', ()):
+            reset.refresh()
+
+    @staticmethod
+    def _stored(key):
+        from feature_registry.settings import settings_store
+        try:
+            return ('reMarkable', key) in settings_store(REMARKABLE_CONFIG).overrides()
+        except (OSError, ValueError, UnicodeError):
+            return False
 
     def _dirty(self):
         self.save_button.setEnabled(True)
@@ -235,10 +250,11 @@ class RemarkablePanel(qt.QWidget):
             self.refresh()
             self.status.setText('Saved. New reMarkable connections start from this address.')
 
-    def reset(self):
-        if self._store({('reMarkable', 'address'): None, ('reMarkable', 'port'): None}):
+    def use_default(self, key):
+        """↶ beside the address or port: remove that saved value so the USB default applies."""
+        if self._store({('reMarkable', key): None}):
             self.refresh()
-            self.status.setText('Using the USB address.')
+            self.status.setText('Using the USB address.' if key == 'address' else 'Using the USB port.')
 
     def can_close(self):
         return True

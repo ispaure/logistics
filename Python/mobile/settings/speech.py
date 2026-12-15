@@ -86,6 +86,9 @@ def speech_voice_setting(app):
         return task
 
     choice.on_change = save
+    from .forms import resettable
+    resettable(app, choice, 'speech_voice', title='Read-aloud voice', status=status,
+               value=lambda default: default or system)
     refresh = toga.Button('Refresh voices', on_press=start, style=Pack(height=BUTTON_HEIGHT))
     app.speech_voice_choice = choice
     box = toga.Box(children=[toga.Label('Read-aloud voice'), choice, refresh, spinner, status],

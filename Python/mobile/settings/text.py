@@ -13,15 +13,14 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
-from commonUtils.ui.native.forms import borderless_field, show_reset
-from .forms import page, SettingsLabel, switch_row, group_rows, OPTION_FONT_SIZE
+from commonUtils.ui.native.forms import borderless_field
+from .forms import page, SettingsLabel, switch_row, group_rows, OPTION_FONT_SIZE, resettable, reset_control
 
 
 def text_size(app, title, key, *, register=True, status=None):
     box = page(title)
     if status is None:
         status = app.settings_status
-    from ..ui.control_icons import icon_button
     box.add(SettingsLabel('Text size', style=Pack(font_weight='bold')))
     choice = toga.Selection(items=[str(size) for size in range(12, 33)],
         value=app.preferences.values[key], style=Pack(height=BUTTON_HEIGHT))
@@ -55,26 +54,14 @@ def text_size(app, title, key, *, register=True, status=None):
                 choice.value = app.preferences.values[key]
             finally:
                 choice.on_change = save_size
-        show_reset(reset_button, app.preferences.is_set(key))
-
-    def reset(widget, **kwargs):
-        from ..reading.font_scaling import refresh
-        try:
-            app.preferences.reset(key)
-        except (OSError, ValueError) as error:
-            status.text = str(error)
-            return
-        refresh(app)
-        sync()
-        status.text = ''
 
     choice.style.flex = 1
     choice.style.font_size = OPTION_FONT_SIZE
     borderless_field(choice)
-    reset_button = icon_button('reset', f'Reset {title} font size to default', on_press=reset)
+    resettable(app, choice, key, title=f'{title} font size', status=status)
+    reset_button = reset_control(choice._preference_reset, f'{title} font size')
     reset_button.style.margin_left = 8
     choice._settings_reset = reset_button
-    show_reset(reset_button, app.preferences.is_set(key))
     row = toga.Box(children=[choice, reset_button], style=Pack(direction=ROW, align_items=CENTER))
     row._settings_size_row = True
     group = group_rows([row])
@@ -88,7 +75,7 @@ def text_size(app, title, key, *, register=True, status=None):
             setattr(app, justify_key + '_choice', justify)
         box.justify_choice = justify
         box.add(switch_row(app, 'Justify text', justify,
-            'Align text to both the left and right edges.'))
+            'Align text to both the left and right edges.', key=justify_key, status=status))
         from .forms import save_boolean_switch
 
         def save_justify(widget, **kwargs):

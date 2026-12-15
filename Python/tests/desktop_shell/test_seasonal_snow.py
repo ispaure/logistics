@@ -95,6 +95,16 @@ class DesktopSnowTests(unittest.TestCase):
                 self.assertTrue(panel.snow_choice.isChecked())
                 panel.set_scope('personal')
                 self.assertFalse(panel.snow_choice.isChecked())
+                self.assertTrue(panel.snow_reset.isEnabled())
+                # A chosen value equal to the default is still a stored choice.
+                panel.snow_choice.setChecked(True)
+                self.assertEqual(store.overrides()[FIELD], 'true')
+                self.assertTrue(panel.snow_reset.isEnabled())
+                self.assertTrue(panel.snow_reset.sizePolicy().retainSizeWhenHidden())
+                panel.snow_reset.click()
+                self.assertNotIn(FIELD, store.overrides())
+                self.assertFalse(panel.snow_reset.isEnabled())
+                self.assertTrue(panel.snow_choice.isChecked())
                 panel.close()
 
 

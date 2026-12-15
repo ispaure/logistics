@@ -47,7 +47,7 @@ def privacy(app):
         box._settings_on_open = refresh
         limits = (' The keyboard’s clipboard tools and File Browser moves are separate.'
                   if policy.android else ' Web previews, keyboard tools and File Browser moves are separate.')
-        box.add(switch_row(app, LABEL, choice, DESCRIPTION + limits))
+        box.add(switch_row(app, LABEL, choice, DESCRIPTION + limits, key=KEY, store=policy.preferences))
     box.add(SettingsLabel('Trusted Wi-Fi', style=Pack(font_weight='bold')))
     from .trusted_wifi import controls as trusted_wifi_controls
     trusted_wifi_controls(app, box)
@@ -56,13 +56,13 @@ def privacy(app):
         value=app.preferences.values['playlist_speech_when_locked'] == 'true',
         on_change=app.change_playlist_speech, style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Playlist speech while locked', app.playlist_speech_choice,
-        'Keep a playing Notes Library playlist going when the screen locks.'))
+        'Keep a playing Notes Library playlist going when the screen locks.', key='playlist_speech_when_locked'))
     app.session_speech_choice = toga.Switch('Session-only speech while locked',
         value=app.preferences.values['session_speech_when_locked'] == 'true',
         on_change=app.change_session_speech, style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Session-only speech while locked', app.session_speech_choice,
         'Keep read-aloud playing when a protected session locks; use the system controls to pause. '
-        'Protected video pauses, and new protected files need unlocking.'))
+        'Protected video pauses, and new protected files need unlocking.', key='session_speech_when_locked'))
     box.add(SettingsLabel('Protected audio outputs', style=Pack(font_weight='bold')))
     from .audio import controls as audio_controls
     audio_controls(app, box)

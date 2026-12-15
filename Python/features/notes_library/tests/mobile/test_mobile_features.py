@@ -130,11 +130,13 @@ class MobileFeatureTests(unittest.TestCase):
             switch = page.sub_feature_switches['notes_library.example']
             self.assertTrue(switch.value)
             def defaults():
+                # The ↶ beside the sub-feature switch; hidden, with its space kept, while the default applies.
                 found, pending = [], list(page.settings_body.children)
                 while pending:
                     child = pending.pop()
                     pending.extend(getattr(child, 'children', ()))
-                    if isinstance(child, toga.Button) and child.text == 'Use default':
+                    if (isinstance(child, toga.Button) and getattr(child, '_preference_reset', None) is not None
+                            and child.style.visibility == 'visible'):
                         found.append(child)
                 return found
             self.assertFalse(defaults())
@@ -144,9 +146,11 @@ class MobileFeatureTests(unittest.TestCase):
             self.assertFalse(slots.enabled('notes_library.example'))
             self.assertFalse(page.sub_feature_switches['notes_library.example'].value)
             default, = defaults()
+            self.assertEqual(default.accessible_name, 'Reset Example to default')
             default.on_press()
             self.run_async(asyncio.sleep(0))
             self.assertEqual(json.loads(Preferences(self.root).values['sub_features']), {})
+            self.assertFalse(defaults())
             self.assertTrue(slots.enabled('notes_library.example'))
             page.feature_switch.value = False
             self.run_async(asyncio.sleep(0))

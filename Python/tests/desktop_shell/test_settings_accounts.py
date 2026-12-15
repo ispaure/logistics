@@ -16,6 +16,7 @@ class AccountsTests(unittest.TestCase):
 
     def test_remarkable_saves_valid_address_to_personal_layer(self):
         store = Mock()
+        store.overrides.return_value = {}
         with patch('features.notebooks.config.settings.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
                 patch('desktop.settings.accounts.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
                 patch('feature_registry.settings.settings_store', return_value=store):
@@ -30,9 +31,15 @@ class AccountsTests(unittest.TestCase):
             panel.save()
             store.save.assert_called_once_with(
                 {('reMarkable', 'address'): '192.168.1.40', ('reMarkable', 'port'): '2222'}, scope='personal')
-            panel.reset()
-            store.save.assert_called_with({('reMarkable', 'address'): None, ('reMarkable', 'port'): None},
-                                          scope='personal')
+            # ↶ beside each field removes only that saved value.
+            store.overrides.return_value = {('reMarkable', 'address'): '192.168.1.40'}
+            panel.refresh()
+            address_reset, port_reset = panel.resets
+            self.assertTrue(address_reset.isEnabled())
+            self.assertFalse(port_reset.isEnabled(), 'the port still follows the USB default')
+            self.assertEqual(address_reset.accessibleName(), 'Reset Tablet address to default')
+            address_reset.click()
+            store.save.assert_called_with({('reMarkable', 'address'): None}, scope='personal')
 
     def test_endpoint_defaults_to_usb_address(self):
         from features.notebooks.config.settings import remarkable_endpoint

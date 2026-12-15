@@ -132,6 +132,12 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
    pop ends.
 2. Put defaults/validation in `mobile/app/preference_schema.py`, persistence/migrations in
    `mobile/app/preferences.py`, and register new mobile files in the owning source manifest.
+   Give every control with a default the shared ↶: `switch_row(..., key=...)` for a
+   switch, `forms.resettable(app, control, key, title=...)` for a choice, number or
+   slider (`value=` converts a stored key to what the control shows). It resets
+   through the control's own `on_change` handler; `test_settings_ui.py` fails for a
+   Settings control without one. Desktop instant-save settings use commonUtils
+   `ui/settings/forms.py:reset_button`.
 3. Add desktop application panels in `desktop/settings/` and wire `SettingsPage`.
    Feature panels use [SettingsContribution](extension-points.md#feature-settings).
    Preserve scope, close vetoes and the `CommonUtilsPanel` alias. Lay out

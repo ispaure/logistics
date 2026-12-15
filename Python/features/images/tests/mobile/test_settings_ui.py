@@ -585,6 +585,71 @@ class SettingsUITests(unittest.TestCase):
             factory.assert_called_once()
             self.assertLess(len(label.text.splitlines()), len(first.splitlines()))
 
+    def test_every_setting_with_a_default_has_the_shared_reset(self):
+        import toga
+        from services.mobile_features import FEATURES
+        from mobile.settings.feature_pages.pages import show_feature
+        app = self.make_app()
+        app.show_settings()
+        nav = app.settings_navigation
+        pages = []
+        for title in list(nav.sections):
+            nav.choose(title)
+            pages.append((title, nav.sections[title]))
+        for feature in FEATURES:
+            app.set_feature_enabled(feature.name, True)
+            pages.append((feature.label, show_feature(app, feature.name)))
+        from commonUtils.ui.native.password_input import PasswordInput
+        # Not stored settings: a session-only switch, password entry, and the
+        # Reset category's confirmation and cache choices.
+        exempt = {id(app.show_legacy_choice)}
+        controls = []
+        for title, page in pages:
+            for widget in walk(page):
+                if (isinstance(widget, (toga.Switch, toga.Selection, toga.NumberInput, toga.Slider, toga.TextInput))
+                        and not isinstance(widget, (PasswordInput, toga.PasswordInput))
+                        and title != 'Reset' and id(widget) not in exempt):
+                    controls.append((title, widget))
+        self.assertGreater(len(controls), 12)
+        missing = [(title, getattr(widget, 'accessible_name', '') or type(widget).__name__)
+                   for title, widget in controls if getattr(widget, '_preference_reset', None) is None]
+        self.assertEqual(missing, [], f'each setting declares the stored value its ↶ resets: {missing}')
+        for title, widget in controls:
+            binding = widget._preference_reset
+            with self.subTest(page=title, setting=widget._preference_title):
+                self.assertIsNotNone(binding.button, 'its row shows the ↶ control')
+                self.assertIs(binding.button.style.visibility == 'visible', binding.stored)
+
+    def test_reset_stores_nothing_and_applies_the_default_for_each_kind_of_control(self):
+        from mobile.app.preferences import DEFAULTS, Preferences
+        from mobile.settings.feature_pages.pages import show_feature
+        app = self.make_app()
+        app.show_settings()
+        nav = app.settings_navigation
+        nav.choose('App')
+        nav.choose('Appearance')
+        reading = show_feature(app, 'reading')
+        controls = [nav.sections['App'].restart_choice, app.snow_choice, app.markdown_font_size_choice,
+                    reading.epub_section.epub_controls['line_spacing'], app.magnifier_choice]
+        for control in controls:
+            binding = control._preference_reset
+            key, = binding.keys
+            with self.subTest(key=key):
+                self.assertEqual(binding.button.style.visibility, 'hidden', 'nothing is stored yet')
+                # A chosen value equal to the default still shows ↶.
+                app.preferences.save(**{key: DEFAULTS[key]})
+                self.assertEqual(binding.button.style.visibility, 'visible')
+                binding.button.on_press()
+                self.assertEqual(binding.button.style.visibility, 'hidden')
+                self.assertFalse(Preferences(app.private_root).is_set(key))
+        with patch.object(app.seasonal_snow, 'refresh') as snow:
+            app.snow_choice.value = False
+            snow.reset_mock()
+            app.snow_choice._preference_reset.button.on_press()
+            snow.assert_called_once_with()
+        self.assertTrue(app.snow_choice.value, 'snow is back on, as by default')
+        self.assertNotIn('seasonal_snow', app.preferences.path.read_text())
+
     def test_font_reset_shows_only_for_a_stored_size_and_removes_it(self):
         from mobile.app.preferences import DEFAULTS, Preferences
         app = self.make_app()
@@ -607,10 +672,14 @@ class SettingsUITests(unittest.TestCase):
             choice, reset = getattr(app, key + '_choice'), resets[key]
             self.assertEqual(reset.accessible_name, f'Reset {title} font size to default')
             self.assertEqual(reset.style.visibility, 'visible')
-            stored = choice.value
+            # Reset shows the default through the size's own handler, then
+            # removes the stored size; if removing fails, the default stays
+            # stored and ↶ stays available.
             with patch.object(app.preferences, 'reset', side_effect=OSError('Save failed')):
                 reset.on_press()
-            self.assertEqual(choice.value, stored)
+            self.assertEqual(choice.value, DEFAULTS[key])
+            self.assertTrue(app.preferences.is_set(key))
+            self.assertEqual(reset.style.visibility, 'visible')
             self.assertEqual(app.settings_status.text, 'Save failed')
             with patch.object(app.preferences, 'reset', wraps=app.preferences.reset) as removed:
                 reset.on_press()
@@ -649,12 +718,15 @@ class SettingsUITests(unittest.TestCase):
             app.settings_navigation.sections['Appearance']
             box = app.settings_navigation.sections['About']
             choice = section.restart_choice
-            label, control = choice.parent.children
+            label, field = choice.parent.parent.children
             self.assertEqual(label.text, 'On restart')
+            control, reset = field.children
             self.assertIs(control, choice)
+            self.assertEqual(reset.accessible_name, 'Reset On restart to default')
+            self.assertEqual(reset.style.visibility, 'hidden', 'the restart choice follows its default')
             self.assertEqual([row.value for row in choice.items],
                              ['Start at Home', 'Reopen last document', 'Start at Home, keep documents open'])
-            group = choice.parent.parent
+            group = choice.parent.parent.parent
             note = section.children[section.children.index(group) + 1]
             self.assertTrue(choice._impl._surface_eink_outlined)
             self.assertFalse(group._impl._surface_eink_outlined)

@@ -68,7 +68,15 @@ def feature_page(app, name):
     switch = toga.Switch(feature.label, value=group_enabled(app.preferences, feature.name),
                          style=Pack(height=BUTTON_HEIGHT))
     box.feature_switch = switch
-    box.add(switch_row(app, feature.label, switch, feature.description))
+    from services.mobile_features import disabled_features, selection_preferences
+    from commonUtils.ui.native.preference_reset import set_through_handler
+
+    def turned_off():
+        # Only a feature turned off is stored; on is its default.
+        stored = disabled_features(selection_preferences(app.preferences).values['disabled_features'])
+        return bool(stored & set(feature.names))
+    box.add(switch_row(app, feature.label, switch, feature.description,
+                       is_set=turned_off, reset=lambda: set_through_handler(switch, True)))
     box.settings_body = toga.Box(style=Pack(direction='column'))
     box.add(box.settings_body)
     _fill(app, box)
@@ -107,7 +115,7 @@ def _fill(app, box):
 
 
 def _add_sub_feature(app, box, part):
-    """One sub-feature switch, with a way back to its default while a choice is stored."""
+    """One sub-feature switch, with ↶ back to its default while a choice is stored."""
     from ...app.feature_settings import set_sub_feature_enabled
     switch = toga.Switch(part.label, value=sub_feature_choice(app.preferences, part.name),
                          style=Pack(height=BUTTON_HEIGHT))
@@ -123,13 +131,9 @@ def _add_sub_feature(app, box, part):
         _refill(app, box)
 
     switch.on_change = lambda widget, **kwargs: store(bool(widget.value))
-    box.settings_body.add(switch_row(app, part.label, switch, part.description))
-    if sub_feature_stored(app.preferences, part.name):
-        default = toga.Button('Use default', on_press=lambda widget=None, **kwargs: store(None),
-                              style=Pack(height=BUTTON_HEIGHT))
-        from commonUtils.ui.native.appearance import accessible_name
-        accessible_name(default, f'Use the default for {part.label}')
-        box.settings_body.add(default)
+    box.settings_body.add(switch_row(app, part.label, switch, part.description,
+                                     is_set=lambda: sub_feature_stored(app.preferences, part.name),
+                                     reset=lambda: store(None)))
 
 
 def _refill(app, box):
