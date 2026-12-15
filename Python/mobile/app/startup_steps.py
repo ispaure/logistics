@@ -203,6 +203,7 @@ class ApplicationStartup:
             self.clear_restored_documents()
         if restart != 'resume':
             self.workspace.active = None
+            self.workspace.note_reference = None
         restored_document = self.workspace.sessions.get(self.workspace.active)
         self.pending_reader_restore = None
         if hasattr(self, 'scene_manager'):
@@ -303,6 +304,13 @@ class ApplicationStartup:
                 if self.current is not None or (getattr(self, '_async_startup', False)
                                                 and self.open_document(restored_document.resource)):
                     self.show_documents(resume=True, destination='documents')
+        elif restored_document is None and self.workspace.note_reference is not None:
+            # A note in a Notes Library reopens through the same path as Recent.
+            from ..hubs.favourites import reopen
+            row, self.workspace.note_reference = self.workspace.note_reference, None
+            self.show_documents_hub()
+            self.startup_document_task = self.loop.create_task(
+                reopen(self, row, error_title='Reopen last document'))
         self.save_workspace()
 
         from ..system.incoming_files import start_receiving

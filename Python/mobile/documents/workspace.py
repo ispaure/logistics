@@ -29,6 +29,27 @@ VIEW_NUMBERS = {'cursor', 'selection_length', 'scroll_x', 'scroll_y', 'position'
 
 
 
+def note_reference(value):
+    """A Notes Library document to reopen at launch: a local file in a local library.
+
+    Notes Library sessions are not restorable by identity, so the workspace keeps
+    the same reference Recent uses to reopen the note. Protected and remote
+    libraries never enter the manifest.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) != {'source', 'opener', 'title', 'kind'}:
+        raise ValueError('Invalid reopening reference.')
+    source, opener, title, kind = (value[key] for key in ('source', 'opener', 'title', 'kind'))
+    if (not isinstance(source, dict) or set(source) != {'type', 'path'} or source['type'] != 'local'
+            or not isinstance(source['path'], str) or not source['path']
+            or not isinstance(opener, dict) or set(opener) != {'kind', 'root'} or opener['kind'] != 'notes'
+            or not isinstance(opener['root'], str) or not opener['root']
+            or not isinstance(title, str) or len(title) > 255 or kind not in KINDS):
+        raise ValueError('Invalid reopening reference.')
+    return dict(source=dict(source), opener=dict(opener), title=title, kind=kind)
+
+
 def view_state(value):
     if not isinstance(value, dict) or len(value) > 8:
         raise ValueError('Invalid workspace view state.')
@@ -83,6 +104,8 @@ class Workspace:
         _workspaces.add(self)
         self.sessions = {}
         self.active = None
+        # The Notes Library note open in the active Notes Library session.
+        self.note_reference = None
         self.error = ''
         self.restore()
 
@@ -115,7 +138,11 @@ class Workspace:
             active = data.get('active')
             if active is not None and (not isinstance(active, str) or active not in sessions):
                 raise ValueError('Invalid active workspace session.')
-            self.sessions, self.active = sessions, active
+            try:
+                reference = note_reference(data.get('note'))
+            except ValueError:
+                reference = None  # Only the note is forgotten; documents still restore.
+            self.sessions, self.active, self.note_reference = sessions, active, reference
         except (OSError, ValueError, TypeError):
             self.error = 'Open-document state could not be restored; the original file was preserved.'
 
@@ -219,8 +246,15 @@ class Workspace:
                    if not session.transient and session.provider in PROVIDERS and uuid(session.resource)]
         ordinary = {entry['id'] for entry in entries}
         active = self.active if self.active in ordinary else (entries[-1]['id'] if entries else None)
+        current = self.sessions.get(self.active)
+        note = None
+        if current is not None and current.provider == 'notes-library' and self.note_reference is not None:
+            # Reopen the note, not whichever ordinary document was saved last.
+            active, note = None, note_reference(self.note_reference)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         state = dict(schema=1, active=active, sessions=entries)
+        if note is not None:
+            state['note'] = note
         serialized = json.dumps(state, ensure_ascii=False, allow_nan=False)
         if serialized == getattr(self, '_saved_state', None):
             try:

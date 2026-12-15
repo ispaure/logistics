@@ -133,6 +133,7 @@ async def _open_library_session(app, provider, root, destination, identifier, pr
     owner.release_provider = owned.close if owned is not None else lambda: None
     owner.session = app.workspace.open('notes-library', identifier, 'markdown',
         owner.library_title, transient=True, protected=private)
+    app.workspace.note_reference = None  # Set again when a note of this library opens.
     app.notes_library_browser = owner
     if app.show_view(owner.view, destination=destination, route='notes-library:' + owner.session.id, title=owner.session.title) is False:
         owner.dispose()

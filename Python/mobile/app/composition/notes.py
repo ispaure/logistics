@@ -270,6 +270,8 @@ def remember_note(app, owner):
     from ...documents.workspace import Session
     from ...hubs.recent_documents import MAX_RECENT
     history = app.recent_documents
+    # Launch can reopen only a local note; forget any earlier one first.
+    app.workspace.note_reference = None
     try:
         # Providers without a stable reopening identity cannot enter history.
         if getattr(owner.provider, 'private', False) and not hasattr(owner.provider, 'remote'):
@@ -292,7 +294,11 @@ def remember_note(app, owner):
         owner.recent_notes = [session, *(old for old in owner.recent_notes
                                         if old.identity != session.identity)][:MAX_RECENT]
         app.credential_document_lists.remember(session, source, opened=False)
-        history.remember_file(session, file_source(app, copies, owner.path), opener=session.history_opener)
+        durable = file_source(app, copies, owner.path)
+        history.remember_file(session, durable, opener=session.history_opener)
+        if durable is not None and durable.get('type') == 'local':
+            app.workspace.note_reference = dict(source=durable, opener=session.history_opener,
+                                                title=title, kind=session.kind)
         for destination in ('home', 'documents'):
             app.refresh_hub(destination)
     except (OSError, ValueError, PermissionError):
