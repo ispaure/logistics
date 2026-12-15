@@ -58,7 +58,8 @@ def initialize_backend(backend, interface, title, position, size):
         # Preserve the product failure while detaching the partial native tree.
         # Never hide a real container/toolbar error behind a second constructor.
         try:
-            native.hidden = True
+            from commonUtils.ui.native.objc_properties import set_hidden
+            set_hidden(native)
             native.rootViewController = None
         except Exception:
             pass

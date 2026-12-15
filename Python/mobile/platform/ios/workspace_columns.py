@@ -11,6 +11,8 @@ __status__ = "Production"
 
 from types import SimpleNamespace
 
+from commonUtils.ui.native.objc_properties import set_hidden
+
 _controller_class = None
 
 
@@ -111,7 +113,7 @@ class WorkspaceColumns:
             self._heading_container.content = self._heading_box._impl
             native = self._heading_container.native
             native.autoresizingMask = 0
-            native.hidden = True
+            set_hidden(native)
             self.controller.view.addSubview(native)
         return self._heading_box
 
@@ -122,7 +124,7 @@ class WorkspaceColumns:
             return
         header = next(iter(self._heading_box.children), None)
         if header is None:
-            container.native.hidden = True
+            set_hidden(container.native)
             return
         from rubicon.objc import CGRect
         native = self.controller.view
@@ -135,7 +137,7 @@ class WorkspaceColumns:
         # Both columns keep their normal scroll owners below the shared heading.
         self.controller.view.bringSubviewToFront(container.native)
         self._heading_box.refresh()
-        container.native.hidden = bool(self.app.routes.screens['files'])
+        set_hidden(container.native, self.app.routes.screens['files'])
 
     def layout_sidebar(self, container, *, insets_only=False):
         if self.closed:
@@ -228,9 +230,9 @@ class WorkspaceColumns:
         # the workspace sidebar back over an active document.
         routes = self.app.routes.screens['files']
         document = document_stack(routes)
-        self.sidebar.controller.view.hidden = document
+        set_hidden(self.sidebar.controller.view, document)
         if hasattr(self, '_heading_container'):
-            self._heading_container.native.hidden = bool(routes) or not self._heading_box.children
+            set_hidden(self._heading_container.native, bool(routes) or not self._heading_box.children)
         # Fold queries use the full owning container, before allocating panes.
         impl = type('ColumnsImpl', (), {'__module__': 'toga_iOS.container'})()
         impl.native = native

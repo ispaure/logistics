@@ -28,6 +28,7 @@ def install_opening_swipes(owner):
     if backend.startswith('toga_iOS.'):
         from rubicon.objc import ObjCClass, ObjCProtocol, SEL, objc_method
         from commonUtils.ui.native.keyboard import native_value
+        from commonUtils.ui.native.objc_properties import is_hidden
         global _apple_target
         if _apple_target is None:
             class LogisticsNotesOpeningSwipe(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureRecognizerDelegate'),)):
@@ -41,7 +42,7 @@ def install_opening_swipes(owner):
                     if current is None or current.side is not None or current.retiring or not opening_swipes_allowed(current):
                         return False
                     article = current.detail._impl.native
-                    if native_value(article.window) is None or article.hidden:
+                    if native_value(article.window) is None or is_hidden(article):
                         return False
                     point = touch.locationInView(article)
                     size = article.bounds.size
@@ -54,7 +55,7 @@ def install_opening_swipes(owner):
                         if surface is None or surface.parent is None:
                             continue
                         viewport = surface._impl.native
-                        if native_value(viewport.window) is not None and not viewport.hidden:
+                        if native_value(viewport.window) is not None and not is_hidden(viewport):
                             if viewport.pointInside(touch.locationInView(viewport), withEvent=None):
                                 return False
                     view = native_value(touch.view)

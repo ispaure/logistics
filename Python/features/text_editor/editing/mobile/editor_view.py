@@ -51,11 +51,8 @@ class TextEditorView:
         if self.editor.backend_name.startswith('toga_iOS.'):
             # The source editor constructs its own native text view, bypassing
             # the ordinary Toga input creation hook used by host appearance.
-            from rubicon.objc import SEL
-            native = self.editor._impl.native
-            for edge in ('topEdgeEffect', 'bottomEdgeEffect'):
-                if native.respondsToSelector(SEL(edge)):
-                    getattr(native, edge).hidden = True
+            from commonUtils.ui.native.objc_properties import hide_scroll_edge_effects
+            hide_scroll_edge_effects(self.editor._impl.native)
         self.language_choice = toga.Selection(items=LANGUAGE_CHOICES.labels,
             on_change=self.language_changed, style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.line_count = toga.Label('1 line', style=Pack(margin=8))

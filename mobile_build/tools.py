@@ -205,6 +205,7 @@ SHARED_REQUIRED_MODULES = (
     'ui/native/web_dropdown.py',
     'ui/native/navigation.py',
     'ui/native/navigation_state.py',
+    'ui/native/objc_properties.py',
     'ui/native/password_input.py',
     'ui/native/presentation.py',
     'ui/native/private_webview.py',

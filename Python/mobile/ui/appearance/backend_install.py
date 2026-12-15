@@ -221,10 +221,8 @@ def _install_ios_appearance(app):
                 # editor's height; iOS 26's scroll-edge veil then covers its
                 # text while typing. Keep scrolling inside the measured box.
                 impl.native.contentInsetAdjustmentBehavior = 2  # never
-                from rubicon.objc import SEL
-                for edge in ('topEdgeEffect', 'bottomEdgeEffect'):
-                    if impl.native.respondsToSelector(SEL(edge)):
-                        getattr(impl.native, edge).hidden = True
+                from commonUtils.ui.native.objc_properties import hide_scroll_edge_effects
+                hide_scroll_edge_effects(impl.native)
         cls.create = create
 
 

@@ -45,6 +45,22 @@ class FolderLocationTests(unittest.TestCase):
             header.show_location()
             show.assert_not_called()
 
+    def test_cleared_location_hides_its_native_bar_title_in_uikit(self):
+        class TitleView:
+            """Like Rubicon on iOS: `view.hidden = x` would only set a Python attribute."""
+            native_hidden = False
+
+            def setHidden_(self, value):
+                self.native_hidden = bool(value)
+
+        header = FolderLocationHeader(toga.Label(''), icon_button('back', 'Back'))
+        title = header._folder_title_view = TitleView()
+        header._folder_title_state = ('Projects',)
+        header.clear_location()
+        self.assertTrue(title.native_hidden, 'the retired bar title is hidden in UIKit')
+        self.assertIsNone(header._folder_title_view)
+        self.assertIsNone(header._folder_title_state)
+
     def test_equal_folder_names_restart_only_when_location_changes(self):
         from commonUtils.runtime.resources.local import LocalFiles
         local = LocalFiles(self.root)

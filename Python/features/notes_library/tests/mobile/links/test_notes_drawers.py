@@ -425,7 +425,9 @@ class NotesDrawerTests(unittest.TestCase):
         plain = SimpleNamespace(
             isKindOfClass=lambda name: False,
             respondsToSelector=lambda name: False, superview=None)
-        native = SimpleNamespace(window=object(), hidden=False,
+        # UIKit visibility is read through isHidden; Rubicon has no `hidden` getter for UIView.
+        article_hidden = []
+        native = SimpleNamespace(window=object(), isHidden=lambda: bool(article_hidden),
             bounds=SimpleNamespace(size=SimpleNamespace(width=390, height=700)))
         class Owner:
             pass
@@ -433,10 +435,10 @@ class NotesDrawerTests(unittest.TestCase):
         owner.detail = SimpleNamespace(_impl=type('Impl', (), {
             '__module__':'toga_iOS.widgets.box', 'native':native})())
         owner.opening_gestures, owner.retiring, owner.side = [], [], None
-        strip = SimpleNamespace(window=native.window, hidden=False, pointInside=Mock(return_value=False),
+        strip = SimpleNamespace(window=native.window, isHidden=lambda: False, pointInside=Mock(return_value=False),
                                 panGestureRecognizer=object())
         owner.breadcrumb_scroll = SimpleNamespace(parent=object(), _impl=SimpleNamespace(native=strip))
-        document = SimpleNamespace(window=native.window, hidden=False, pointInside=Mock(return_value=False))
+        document = SimpleNamespace(window=native.window, isHidden=lambda: False, pointInside=Mock(return_value=False))
         owner.document_web = SimpleNamespace(parent=object(), _impl=SimpleNamespace(native=document))
         gesture_class, window = Mock(), Mock()
         owner.host = SimpleNamespace(window=lambda: window)
@@ -459,6 +461,9 @@ class NotesDrawerTests(unittest.TestCase):
                 self.assertFalse(delegate.gestureRecognizer_shouldReceiveTouch_(gesture, touch))
                 document.pointInside.return_value = False
                 self.assertTrue(delegate.gestureRecognizer_shouldReceiveTouch_(gesture, touch))
+                article_hidden.append(True)
+                self.assertFalse(delegate.gestureRecognizer_shouldReceiveTouch_(gesture, touch), 'a hidden article')
+                article_hidden.clear()
                 owner.opening_swipes_enabled = lambda: False
                 self.assertFalse(delegate.gestureRecognizer_shouldReceiveTouch_(gesture, touch))
                 owner.opening_swipes_enabled = lambda: True

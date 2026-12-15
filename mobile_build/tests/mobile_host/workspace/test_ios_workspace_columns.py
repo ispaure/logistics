@@ -23,6 +23,18 @@ from mobile.platform.ios.system_occlusions import observe_window_occlusions
 from mobile.documents.workspace_frame import WorkspaceFrame
 
 
+class UIKitView(NS):
+    """A UIView as Rubicon sees it on iOS: only setHidden: reaches UIKit; `view.hidden = x` would not."""
+
+    native_hidden = False
+
+    def setHidden_(self, value):
+        self.native_hidden = bool(value)
+
+    def isHidden(self):
+        return self.native_hidden
+
+
 class WorkspaceColumnsTests(TestCase):
     def test_native_prompt_discards_portable_pane_dimensions(self):
         frame = object.__new__(WorkspaceFrame)
@@ -157,7 +169,7 @@ class WorkspaceColumnsTests(TestCase):
         columns = object.__new__(WorkspaceColumns)
         columns.closed = False
         columns.app = NS(routes=NS(screens={'files': []}))
-        columns.sidebar = NS(controller=NS(view=NS(hidden=False)))
+        columns.sidebar = NS(controller=NS(view=UIKitView()))
         columns.controller = NS(view=native)
         columns.layout_sidebar = Mock()
         columns._layout_targets = ((62, 0, 367, 402), (445, 0, 429, 402))
@@ -195,7 +207,7 @@ class WorkspaceColumnsTests(TestCase):
         root = NS(superview=None, bounds=window.bounds, safeAreaInsets=safe, window=window,
                   convertRect=lambda bounds, **kwargs: bounds)
         columns.controller = NS(view=root)
-        native = NS(bounds=rect((0, 0), (374, 669)), safeAreaInsets=safe, window=window,
+        native = UIKitView(bounds=rect((0, 0), (374, 669)), safeAreaInsets=safe, window=window,
                     convertRect=lambda bounds, **kwargs: rect((24, 0), (374, 669)),
                     respondsToSelector=lambda selector: True, layoutIfNeeded=Mock())
         refresh = Mock()
@@ -280,9 +292,9 @@ class WorkspaceColumnsTests(TestCase):
         native = NS(superview=None, bounds=rect((0, 0), (0, 0)),
                     safeAreaInsets=NS(left=20, right=10), window=None)
         columns.controller = NS(view=native)
-        columns.sidebar = NS(controller=NS(view=NS(hidden=False, layoutIfNeeded=Mock())))
+        columns.sidebar = NS(controller=NS(view=UIKitView(layoutIfNeeded=Mock())))
         columns.navigation = NS(view=NS(layoutIfNeeded=Mock()))
-        heading = NS(hidden=False)
+        heading = UIKitView()
         columns._heading_container = NS(native=heading)
         columns._heading_box = NS(children=[object()])
         columns.master = NS(mount_native_folder_prompt=Mock())
@@ -304,7 +316,7 @@ class WorkspaceColumnsTests(TestCase):
             browser_frame = columns.navigation.view.frame
             self.assertGreater(browser_frame.origin.x, 20)
             self.assertEqual(browser_frame.origin.x + browser_frame.size.width, 900)
-            self.assertTrue(heading.hidden)
+            self.assertTrue(heading.isHidden())
             reader = NS(children=[NS(_reader_session_id='retained')])
             for route, panel in (('file-loading:comic', None), ('reader:comic', None), ('editor', None),
                                  ('private:pdf', None), ('notebook:notes', None), ('notes-library:vault', None),
@@ -315,18 +327,18 @@ class WorkspaceColumnsTests(TestCase):
                         native.bounds = rect((0, 0), (width, height))
                         columns.layout()
                         frame = columns.navigation.view.frame
-                        self.assertTrue(columns.sidebar.controller.view.hidden)
+                        self.assertTrue(columns.sidebar.controller.view.isHidden())
                         self.assertEqual((frame.origin.x, frame.origin.y), (0, 0))
                         self.assertEqual((frame.size.width, frame.size.height), (width, height))
             screens[:] = [('folder:books', None, '')]
             native.bounds = rect((0, 0), (900, 600))
             columns.layout()
-            self.assertTrue(heading.hidden)
+            self.assertTrue(heading.isHidden())
             screens.clear()
             columns.layout()
-            self.assertFalse(heading.hidden)
+            self.assertFalse(heading.isHidden())
             columns.layout_sidebar.assert_called_with(columns.sidebar, insets_only=True)
-        self.assertFalse(columns.sidebar.controller.view.hidden)
+        self.assertFalse(columns.sidebar.controller.view.isHidden())
         restored = columns.navigation.view.frame
         self.assertEqual((restored.origin.x, restored.size.width),
                          (browser_frame.origin.x, browser_frame.size.width))

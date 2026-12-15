@@ -30,6 +30,11 @@ class NativeNotebookFactoryTests(unittest.TestCase):
                 return cls()
             def initWithFrame(self, frame):
                 events.append('native'); self.bounds = frame; return self
+            # Like Rubicon on iOS: `native.hidden = x` would only set a Python attribute.
+            def setHidden_(self, value):
+                self.native_hidden = bool(value)
+            def isHidden(self):
+                return getattr(self, 'native_hidden', False)
         class Backend:
             def __init__(self, interface, title, position, size):
                 events.append('fallback'); self.interface = interface; interface._impl = self
@@ -72,7 +77,7 @@ class NativeNotebookFactoryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'real product container'):
                 backend(owner, 'title', None, None)
             self.assertNotIn('fallback', events)
-            self.assertTrue(owner._impl.native.hidden)
+            self.assertTrue(owner._impl.native.isHidden(), 'the partial window is hidden in UIKit')
             self.assertIsNone(owner._impl.native.rootViewController)
 
     def test_scene_subclass_keeps_original_overrides_and_native_container(self):

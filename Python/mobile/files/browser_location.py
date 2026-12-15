@@ -187,7 +187,8 @@ class FolderLocationHeader(toga.Box):
             self.folder_name.value = ''
         native_title = getattr(self, '_folder_title_view', None)
         if native_title is not None:
-            native_title.hidden = True
+            from commonUtils.ui.native.objc_properties import set_hidden
+            set_hidden(native_title)
             self._folder_title_view = self._folder_title_state = None
 
     def show_location(self, *, name=None):
