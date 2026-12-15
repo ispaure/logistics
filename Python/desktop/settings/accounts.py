@@ -56,8 +56,8 @@ class ServersPanel(qt.QWidget):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
         page_header(layout, 'Servers',
-                    'SMB connections to a Mac, PC or NAS. Connected servers appear under Workspaces. '
-                    'Saved credentials are encrypted with a passphrase you choose.')
+                    'Mac, PC or NAS shares, shown under Workspaces. '
+                    'Saved credentials are encrypted with your passphrase.')
         self.list = qt.QTreeWidget()
         self.list.setHeaderLabels(('Connection', 'Status'))
         self.list.setRootIsDecorated(False)
@@ -175,9 +175,8 @@ class RemarkablePanel(qt.QWidget):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
         page_header(layout, 'reMarkable',
-                    'The tablet Logistics connects to over SSH. Over USB the tablet is at 10.11.99.1. '
-                    'For Wi-Fi, enter the IP address shown under the tablet’s Settings › Help › Copyrights and licenses. '
-                    'OpenSSH handles keys and password prompts, so no password is stored here.')
+                    'USB: 10.11.99.1. Wi-Fi: the address under the tablet’s Settings › Help › Copyrights and licenses. '
+                    'No password is stored here.')
         form = settings_form(fields=NATURAL)
         self.address = qt.QLineEdit()
         self.address.setMinimumWidth(260)

@@ -45,6 +45,5 @@ def android_contrast(app, box):
     app.android_eink_choice = toga.Switch('High contrast / E Ink',
         value=app.preferences.values['android_eink'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'High contrast / E Ink', app.android_eink_choice,
-        'Use black text on white, simpler panels, and clearer controls and selections. '
-        'Overrides dark mode and reader colors. Images stay unchanged.'))
+        'Black text on white with simpler, clearer controls. Overrides dark mode and reader colors.'))
     app.android_eink_choice.on_change = app.change_android_eink

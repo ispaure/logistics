@@ -23,8 +23,7 @@ class PrivacyPanel(qt.QWidget):
         self.store = settings_store(CONFIG)
         layout = qt.QVBoxLayout(self)
         self.choice = qt.QCheckBox(LABEL)
-        description = qt.QLabel(DESCRIPTION + ' File Browser transfer commands remain available. '
-                               'On X11, selection ownership is controlled separately.')
+        description = qt.QLabel(DESCRIPTION + ' File Browser transfers still work.')
         description.setWordWrap(True)
         self.status = qt.QLabel()
         self.status.setWordWrap(True)

@@ -95,7 +95,7 @@ def epub(app, *, from_reader=False):
 
         switch.on_change = save_volume
         box.add(switch_row(app, 'Volume buttons turn pages', switch,
-            'Volume down goes to the next page. Volume up goes to the previous page. Only while reading.'))
+            'While reading, volume down turns to the next page and volume up to the previous one.'))
         updates[key] = (switch, lambda value: value == 'true')
 
     def on_open():

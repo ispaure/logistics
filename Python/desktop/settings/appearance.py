@@ -23,7 +23,7 @@ class AppearanceSettingsPanel(ConfigurationPanel):
         from desktop.shell.snow import CONFIG, FIELD
         self._snow_store = settings_store(CONFIG)
         self.snow_choice = qt.QCheckBox('Seasonal snow')
-        self.snow_choice.setToolTip('Snow from December 15 through January 2, inclusive. Disabled in high-contrast mode. Saved immediately.')
+        self.snow_choice.setToolTip('Falling snow from December 15 to January 2. Off in high-contrast mode.')
         self.snow_status = qt.QLabel()
         self.snow_status.setWordWrap(True)
         self.layout().insertWidget(0, self.snow_status)

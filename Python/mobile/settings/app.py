@@ -19,8 +19,7 @@ from commonUtils.ui.native.appearance import accessible_name
 # Each choice says what you see at launch and what happens to open documents.
 RESTART_CHOICES = {
     'home': ('Start at Home', 'Documents close. Unsaved drafts stay in Documents → Recent.'),
-    'resume': ('Reopen last document', 'Opens the document you were using: text, Markdown, '
-               'notes and boards in a Notes Library, books, comics, PDFs and notebooks.'),
+    'resume': ('Reopen last document', 'Reopens the document you were using, of any kind.'),
     'keep_open': ('Start at Home, keep documents open',
                   'Documents stay open and marked Open in Documents → Recent.'),
 }

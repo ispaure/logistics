@@ -26,8 +26,7 @@ def controls(app, box):
     choice = toga.Switch('Skip session password on trusted Wi-Fi',
         value=app.preferences.values['session_trusted_wifi'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Skip session password on trusted Wi-Fi', choice,
-        'Skip the repeat password prompt when you return from sleep or another app on a listed '
-        'network. A password prompt that is already pending still requires your password. '
+        'Skip the password prompt when you return on a listed network. '
         'Network names can be copied, so list only networks you trust.'))
     manage = page_button('Trusted Wi-Fi networks', enabled=choice.value,
         on_press=lambda widget, **kwargs: show(app), style=Pack(height=BUTTON_HEIGHT))
@@ -70,8 +69,8 @@ def show(app):
     from .titles import page_title
     box = toga.Box(style=Pack(direction=COLUMN, margin=16))
     box.add(page_title('Trusted Wi-Fi networks'))
-    box.add(SettingsLabel('Add networks where your unlocked session can stay unlocked. '
-        'Other networks and cellular still require your session password. Names must match exactly, including case and spaces.'))
+    box.add(SettingsLabel('Your session stays unlocked on these networks. '
+        'Names must match exactly, including case and spaces.'))
     status = SettingsLabel('')
     current = SettingsLabel('Current Wi-Fi: identification not enabled.')
     entry = toga.TextInput(placeholder='Wi-Fi network name (SSID)', style=Pack(height=BUTTON_HEIGHT))

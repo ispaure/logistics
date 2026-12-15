@@ -50,6 +50,5 @@ def add_switch(app, box, status, key, title):
 
     switch.on_change = save
     box.add(switch_row(app, title, switch,
-        'Experimental on iPhone Duo. This keeps the camera and outer display running while you read, '
-        'which can drain the battery noticeably faster. The camera needs permission and shows a green '
-        'indicator. It runs without a preview or recording. Session-only and protected documents are excluded.'))
+        'Experimental, iPhone Duo. Keeps the camera and outer display on while you read, so the battery drains '
+        'faster. Nothing is recorded. Session-only and protected documents are excluded.'))

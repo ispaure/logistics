@@ -26,7 +26,7 @@ from commonUtils.ui.native.password_input import PasswordInput
 from .forms import (SettingsLabel, page, page_button, ConnectionSettingsPage, connection_group, connection_field,
                     connection_note, connection_heading, connection_disclosure, credential_package_row)
 
-PASSWORD_HELP = ('Find the root password on the tablet under Settings → Help → Copyrights and licenses '
+PASSWORD_HELP = ('The root password is on the tablet under Settings → Help → Copyrights and licenses '
                  '(General → About on newer tablets).')
 
 
@@ -34,8 +34,7 @@ def remarkable(app):
     box = page('reMarkable')
     box.add(page_button('Tablets & passwords', on_press=lambda widget=None, **kw: show_tablets(app),
                         style=Pack(height=BUTTON_HEIGHT)),
-            SettingsLabel('Set the tablet address and SSH port, and save the root password of each tablet you use. '
-                          'Workspaces → Server → reMarkable connects with these settings.'))
+            SettingsLabel('Tablet address, SSH port and root passwords used by Workspaces → Server → reMarkable.'))
     return box
 
 
@@ -81,19 +80,16 @@ class TabletSettingsPage:
         forget = toga.Button('Forget all saved tablets', on_press=self.forget_all, style=Pack(height=BUTTON_HEIGHT))
         troubleshooting, _ = connection_disclosure('Advanced & troubleshooting', [
             connection_group([test]),
-            connection_note('Test reaches the tablet and shows its SSH fingerprint and which saved tablet matches. '
-                            'It does not send a password.'),
+            connection_note('Shows the tablet’s SSH fingerprint and matching saved tablet. Sends no password.'),
             connection_heading('Removal'), connection_group([forget]),
             connection_note('Deletes the address, port and every saved root password from this device.')])
         self.view = ConnectionSettingsPage(app, 'reMarkable', 'Connect to a tablet over USB or Wi-Fi with SSH.', [
             connection_heading('CONNECTION'),
             connection_group([connection_field('Tablet address', self.host), connection_field('SSH port', self.port)]),
-            connection_note('Over USB the tablet is 10.11.99.1 on port 22. For Wi-Fi, use the address the '
-                            'tablet shows in the same Copyrights and licenses screen.'),
+            connection_note('USB: 10.11.99.1, port 22. Wi-Fi: the address on the tablet’s Copyrights and licenses screen.'),
             connection_group([save, defaults]),
             connection_heading('SAVED TABLETS'), self.rows, add,
-            connection_note('Save each tablet you use. Only the tablet whose identity you verified receives its '
-                            'password; the others are not tried.'),
+            connection_note('Save each tablet you use. Only the verified tablet receives its password.'),
             troubleshooting, self.status])
 
     async def load(self):
@@ -206,9 +202,8 @@ class TabletPage:
         children = [
             connection_group([connection_field('Name', self.name), connection_field('Root password', self.password)]),
             connection_note(PASSWORD_HELP), connection_group([verify, save]),
-            connection_note('Verify & save connects to the tablet at the address in reMarkable settings, asks you '
-                            'to confirm its fingerprint and checks the password. Unverified tablets are not used '
-                            'by Workspaces.'),
+            connection_note('Verify & save checks the tablet’s fingerprint and password. '
+                            'Workspaces uses only verified tablets.'),
             self.status]
         if self.saved is not None:
             remove = toga.Button('Remove this tablet', on_press=self.remove, style=Pack(height=BUTTON_HEIGHT))

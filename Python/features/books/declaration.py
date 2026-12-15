@@ -16,7 +16,7 @@ from feature_registry.contributions import Feature, SettingsContribution, Docume
 
 def create_settings(parent=None):
     from commonUtils.ui import pyside as qt
-    label = qt.QLabel('Reader settings apply to every book. Markdown and EPUB share the Reading font in Appearance & shared controls. Reading positions and bookmarks remain per book.', parent)
+    label = qt.QLabel('Applies to every book. The Reading font is shared with Markdown in Appearance & shared controls.', parent)
     label.setWordWrap(True)
     return label
 

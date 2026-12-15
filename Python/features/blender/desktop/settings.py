@@ -56,10 +56,10 @@ class BlenderReleaseSettings(qt.QWidget):
         self.version.setAccessibleName('Blender release configuration version')
         row.addWidget(self.version, 1)
         layout.addLayout(row)
-        self.note = qt.QLabel('Admin configuration: this catalog defines the Blender versions available to install. '
-                             'Choose a version, then a platform. Save Settings applies only to that version. '
-                             + ('Edits update this installation’s software release catalog.' if scope == 'application' else
-                                'Untouched fields inherit software defaults; ↶ removes a personal override.'))
+        self.note = qt.QLabel('Blender versions available to install. Choose a version, then a platform; '
+                             'Save Settings applies to that version only. '
+                             + ('Edits change this installation’s release list.' if scope == 'application' else
+                                '↶ returns a field to its default.'))
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
         self.stack = qt.QStackedWidget()

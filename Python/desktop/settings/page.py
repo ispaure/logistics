@@ -73,8 +73,8 @@ class SettingsPage(qt.QWidget):
         self.scope_selector.addItem('Personal Settings', 'personal')
         self.scope_selector.setCurrentIndex(self.scope_selector.findData('personal'))
         self.scope_selector.setToolTip(
-            'Software configuration edits tracked repository INIs. Personal settings override them in AppData.'
-            if can_edit_defaults else 'Personal settings override the shipped defaults in AppData.')
+            'Software defaults apply to this installation. Personal settings override them.'
+            if can_edit_defaults else 'Personal settings override the shipped defaults.')
         scope_row = qt.QHBoxLayout()
         scope_row.addWidget(self.scope_selector)
         scope_row.addStretch()

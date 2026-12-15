@@ -160,13 +160,13 @@ class StorageUI:
         needed = (volume is not None or source_external) and android_sdk() >= 30
         if needed and not all_files_allowed():
             box.add(self._storage_heading('Allow storage access'),
-                self._storage_note('Android needs All files access for this location. Other apps with storage access can read ordinary files and Rclone Copies; LocalCrypt stays encrypted.'),
+                self._storage_note('Android needs All files access here. Other apps can read ordinary files and Rclone Copies; LocalCrypt stays encrypted.'),
                 self._storage_button('Open Android settings', self.allow_collection_storage),
                 self._storage_button('Check access', lambda widget: self._show_storage_target(action)
                     if action == 'wipe' else self._show_storage_review(action)))
             return False
         if volume is not None and android_sdk() < 30:
-            box.add(self._storage_note('No storage permission is needed. Android removes these app storage folders if you uninstall Logistics or clear its app data. Keep a separate backup.'))
+            box.add(self._storage_note('No storage permission is needed. If you uninstall or clear app data, these folders are deleted, so keep a backup.'))
         return True
 
     def show_collection_storage(self, widget=None, **kwargs):
@@ -283,13 +283,12 @@ class StorageUI:
 
         picker.on_change = lambda widget: report('')
         box.add(self._storage_heading('Choose a location'), picker, self._storage_note(
-            'Compare the volume’s reported usage with allocated space in accessible files and folders. '
-            'Run this when transfers are idle. The difference can include filesystem metadata and data hidden by Android.'),
+            'Compares the drive’s reported usage with the space its visible files use. '
+            'Run it while transfers are idle; hidden system data can explain a difference.'),
             self._storage_button('Check usage', scan, primary=True), result,
             self._storage_disclosure('SD card repair help', [
-                self._storage_note('If the difference persists across idle scans or you see storage I/O errors, '
-                    'finish or stop transfers and safely eject the SD card in Android storage settings. '
-                    'On a Mac, connect the card, select its volume in Disk Utility and choose First Aid.'),
+                self._storage_note('If the difference stays or you see storage errors, stop transfers and eject the SD card in '
+                    'Android storage settings. Then run First Aid on it in a Mac’s Disk Utility.'),
                 self._storage_button('Open Android storage settings', self._open_android_storage_settings),
             ]))
         self._show_storage_page(box, 'Storage diagnostics', 'collection-storage-diagnostics')

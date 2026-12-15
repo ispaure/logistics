@@ -11,9 +11,8 @@ __status__ = "Production"
 
 LABEL = 'Restrict clipboard in protected sessions'
 DESCRIPTION = (
-    'Block supported Cut, Copy and Paste commands across Logistics while session-only '
-    'credentials or retained protected content are present. Clipboard history, sync '
-    'and other apps remain under system control. Existing clipboard contents are kept.'
+    'Block Cut, Copy and Paste in Logistics while session-only credentials or protected content '
+    'are present. Other apps and what the clipboard already holds are not affected.'
 )
 CLIPBOARD_COMMANDS = frozenset(('cut', 'copy', 'paste'))
 

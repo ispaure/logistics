@@ -19,9 +19,8 @@ from ..system.audio_output import for_app
 
 def controls(app, box):
     owner = for_app(app)
-    box.add(SettingsLabel('While session-only protection is active, Bluetooth devices need approval '
-        'to play audio. If Logistics cannot identify the output, playback stays paused. '
-        'Changing outputs pauses playback even on approved devices. After approval, press Play to resume.'))
+    box.add(SettingsLabel('During session-only protection, Bluetooth devices need approval to play. '
+        'Playback pauses when the output changes or is unknown; press Play to resume.'))
     current = SettingsLabel('')
     status = SettingsLabel('')
     rows = toga.Box(style=Pack(direction=COLUMN))
