@@ -1,6 +1,12 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas'), dialog = $('panel');
+// Show the board's focus ring only while the keyboard moves focus, not after a
+// programmatic focus or a touch.
+document.addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') document.documentElement.classList.add('keyboard-nav');
+}, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-nav'), true);
 const board = window.board = {
     surface: canvas,
     model: null,

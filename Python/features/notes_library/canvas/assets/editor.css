@@ -3,6 +3,9 @@
 body{display:flex;flex-direction:column}main{flex:1;min-height:0;margin:0;overflow:hidden}
 body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 canvas{display:block;touch-action:none;outline-offset:-3px}
+/* The board takes focus on load so its keys work; WebKit would ring it in blue. The ring
+   shows only once the keyboard moves focus (editor.js sets keyboard-nav). */
+canvas:focus{outline:none}.keyboard-nav canvas:focus{outline:2px solid var(--selection)}
 #bar{flex:none;padding-left:var(--edge-left,0px);padding-right:var(--edge-right,0px)}
 #tools{display:flex;align-items:center;justify-content:center;gap:2px;padding:1px 6px;overflow:hidden}
 /* Icons only; the label is the hover tip. When the row is too narrow the least-used add

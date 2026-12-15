@@ -322,3 +322,29 @@ class PenExtrasTests(PenInputTests):
         self.assertIs(self.js("document.getElementById('boardLoading').hidden"), True)
         self.assertIs(self.js("board.playVideo('f', 'data:video/mp4;base64,AAAA');"
                               "!!document.querySelector('.player .spinner')"), True)
+
+
+class FocusRingTests(LoadingPlaceholderTests):
+    """The board keeps keyboard focus without WebKit's blue ring around the viewport."""
+
+    test_cards_animate_until_their_picture_decodes = None
+    test_page_turns_show_the_placeholder_and_still_mode_stops_motion = None
+
+    def focus_outline(self, *, keyboard):
+        # A page without a view never has focus, so read the style the :focus rules give.
+        return self.js("(() => { for (const sheet of document.styleSheets) for (const rule of sheet.cssRules)"
+                       f" if (rule.selectorText === '{'.keyboard-nav ' if keyboard else ''}canvas:focus')"
+                       " return rule.style.outline; return null; })()")
+
+    def keyboard_nav(self):
+        return self.js("document.documentElement.classList.contains('keyboard-nav')")
+
+    def test_programmatic_focus_shows_no_ring_and_the_keyboard_brings_it_back(self):
+        # editor.js focuses the board on load; WebKit drew a blue ring around the viewport.
+        self.assertEqual(self.focus_outline(keyboard=False), 'none')
+        self.assertIn('solid', self.focus_outline(keyboard=True))
+        self.assertIs(self.keyboard_nav(), False)
+        self.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})); 1")
+        self.assertIs(self.keyboard_nav(), True)
+        self.js("board.surface.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); 1")
+        self.assertIs(self.keyboard_nav(), False)
