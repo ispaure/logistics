@@ -57,7 +57,7 @@ class MarkdownFontProbe(toga.App):
         from mobile.platform.android import markdown_font as bridge
         from mobile.ui.markdown_preview import markdown_preview
         from services.documents.authoring.markdown_editor import editor_html
-        from features.books.reader.mobile.private_view import PrivateWebView
+        from features.reading.epub.reader.mobile.private_view import PrivateWebView
         report = dict(success=False, samples=[])
         result = Path(self.paths.cache) / 'markdown-font-result.json'
         result.write_text(json.dumps(dict(success=False, running=True)))

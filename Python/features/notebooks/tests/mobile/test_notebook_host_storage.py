@@ -40,7 +40,7 @@ class NotebookHostStorageTests(unittest.TestCase):
         self.assertEqual(panel.document.resource.read(), before)
 
     def test_pdf_paper_choice_redraws_pdf_thumbnails(self):
-        from features.pdf.reader.mobile.paper import choose_paper_appearance
+        from features.reading.pdf.reader.mobile.paper import choose_paper_appearance
         from mobile.files.browser_preview import PaperThumbnails, dark_paper_thumbnails
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=False))
         with patch('services.mobile_prompts.choose', AsyncMock(return_value='dark')), \

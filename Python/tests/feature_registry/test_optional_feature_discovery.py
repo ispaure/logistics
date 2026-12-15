@@ -37,14 +37,14 @@ class OptionalFeatureDiscoveryTests(unittest.TestCase):
         from feature_registry.registry import FeatureRegistry
         names = FeatureRegistry().get_feature_names()
         self.assertNotIn('feature_registry', names)
-        self.assertIn('books', names)
-        self.assertIn('comics', names)
+        self.assertIn('reading', names)
+        self.assertNotIn('books', names)
 
     def test_application_registry_loads_the_feature_packages(self):
         from feature_registry.registry import FeatureRegistry
         loaded = {feature.__name__: feature for feature in FeatureRegistry().load_features()}
-        self.assertIn('features.books', loaded)
-        self.assertIsNone(getattr(loaded['features.books'], 'FEATURE_LOAD_ERROR', None))
+        self.assertIn('features.reading', loaded)
+        self.assertIsNone(getattr(loaded['features.reading'], 'FEATURE_LOAD_ERROR', None))
 
     def test_broken_optional_feature_does_not_hide_healthy_feature(self):
         healthy = ModuleType('features.good')

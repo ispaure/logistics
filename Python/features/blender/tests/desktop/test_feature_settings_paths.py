@@ -20,13 +20,14 @@ DEFAULTS = (
     ('blender/config/config-4.5.1.ini', 'features/blender/config-4.5.1.ini'),
     ('blender/config/config-5.2.2.ini', 'features/blender/config-5.2.2.ini'),
     ('blender/config/config-5.3.0.ini', 'features/blender/config-5.3.0.ini'),
-    ('books/config/config.ini', 'features/books/config.ini'),
     ('flight_sim/config/config.ini', 'features/flight_sim/config.ini'),
     ('git/config/config.ini', 'features/git/config.ini'),
     ('links/config/config.ini', 'features/links/config.ini'),
     ('lm/config/config.ini', 'features/lm/config.ini'),
     ('notebooks/config/config.ini', 'features/notebooks/config.ini'),
     ('rclone/config/config.ini', 'features/rclone/config.ini'),
+    # Books joined Reading; its saved settings keep the Books file.
+    ('reading/config/config.ini', 'features/books/config.ini'),
     ('smart_home/config/config.ini', 'features/smart_home/config.ini'),
     ('system_tools/config/config.ini', 'features/system_tools/config.ini'),
     ('text_editor/config/config.ini', 'features/text_editor/config.ini'),
@@ -80,6 +81,15 @@ class FeatureSettingsPathTests(unittest.TestCase):
         from features.blender.installation.releases import CONFIG_DIR
         store = settings_store(CONFIG_DIR / 'config.ini')
         self.assertEqual(store.personal, (self.root / 'configuration' / 'features/blender/config.ini').resolve())
+
+    def test_reading_reads_choices_saved_when_it_was_books(self):
+        personal = self.root / 'configuration' / 'features' / 'books' / 'config.ini'
+        personal.parent.mkdir(parents=True, exist_ok=True)
+        personal.write_text('[Reader]\nremember_position_bool = false\nline_spacing_int = 175\n')
+        store = settings_store(FEATURES / 'reading/config/config.ini')
+        values = store.values()
+        self.assertEqual(values[('Reader', 'remember_position_bool')], 'false')
+        self.assertEqual(values[('Reader', 'line_spacing_int')], '175')
 
     def test_startup_registers_the_same_personal_files(self):
         initialize_settings()

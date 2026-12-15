@@ -209,7 +209,7 @@ class ProviderUI(ProviderPaging, ProviderMetadataEditing, ProviderTextControls, 
             if view.crypt_reader.book is not None:
                 surface = prepare_epub_page(self, controller, view, content)
             elif kind == 'spread':
-                from features.comics.reader.mobile.presentation import place_page
+                from features.reading.comics.reader.mobile.presentation import place_page
                 place_page(prepared_spread, controller.format_services.page_region(view.crypt_content))
                 surface = prepared_spread
             elif kind == 'pdf':

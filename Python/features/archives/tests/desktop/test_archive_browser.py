@@ -126,7 +126,7 @@ class ArchiveBrowserTests(QtTestCase):
             self.assertTrue(opened.isVisible())
 
     def test_cbz_keeps_reader_activation_and_offers_explicit_archive_actions(self):
-        from features.comics import register as register_comics
+        from features.reading import register as register_comics
         comics = register_comics()
         comics.register_types()
         binding = comics.install_browser(self.browser, host=self.view)

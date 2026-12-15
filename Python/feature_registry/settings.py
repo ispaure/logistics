@@ -56,6 +56,13 @@ def settings_store(path):
     return register_settings(path, preferences_path().parent / 'configuration' / personal_name(name))
 
 
+# Packaged defaults that moved into another feature, and the personal file
+# people's saved settings already use for them (relative to configuration/).
+KEPT_PERSONAL_NAMES = {
+    'features/reading/config/config.ini': 'features/books/config.ini',  # Books joined Reading
+}
+
+
 def personal_name(name):
     """Personal file name for packaged defaults at ``name`` (relative to Python/).
 
@@ -63,7 +70,12 @@ def personal_name(name):
     the names people's settings already use, ``features/<id>/<file>.ini``.
     A sub-feature's ``features/<id>/subfeatures/<name>/config/<file>.ini`` is
     kept as ``features/<id>/subfeatures/<name>/<file>.ini`` the same way.
+    Defaults that moved to another feature keep their earlier personal name
+    (``KEPT_PERSONAL_NAMES``).
     """
+    kept = KEPT_PERSONAL_NAMES.get(Path(name).as_posix())
+    if kept is not None:
+        return Path(kept)
     parts = Path(name).parts
     if len(parts) == 4 and parts[0] == 'features' and parts[2] == 'config':
         return Path(*parts[:2], parts[3])
@@ -201,8 +213,8 @@ def validate_configuration(path, values):
     elif feature == 'lm':
         from features.lm.config.settings import validate
         validate(values)
-    elif feature == 'books':
-        from features.books.reader.themes import THEMES
+    elif feature == 'reading':
+        from features.reading.epub.reader.themes import THEMES
         for key, low, high in (('line_spacing_int', 100, 220), ('reading_width_int', 480, 1400)):
             if not low <= int(values.get(('Reader', key), low)) <= high:
                 raise ValueError(f'{key}: choose a value between {low} and {high}')

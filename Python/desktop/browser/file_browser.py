@@ -109,13 +109,13 @@ class _LogisticsFileBrowser(FileBrowser):
 
     def _directory_changed(self, path):
         if path != self._comic_thumbnail_folder:
-            from features.comics.archive.browser_support import local_thumbnail_passwords
+            from features.reading.comics.archive.browser_support import local_thumbnail_passwords
             local_thumbnail_passwords.discard(path)
             self._comic_thumbnail_folder = path
         super()._directory_changed(path)
 
     def refresh(self):
-        from features.comics.archive.browser_support import local_thumbnail_passwords
+        from features.reading.comics.archive.browser_support import local_thumbnail_passwords
         local_thumbnail_passwords.discard(self.navigation.directory)
         return super().refresh()
 
@@ -195,7 +195,7 @@ class _BrowserHost:
     def _initialize_browser(self, root_path, *, calculate_folder_sizes=True, filesystem_scope=False):
         self.closing = False
         self.filesystem_scope = filesystem_scope
-        from features.pdf.annotation.desktop.command import annotation_actions
+        from features.reading.pdf.annotation.desktop.command import annotation_actions
         self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(_bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,
                                        directory_boundary=self._directory_boundary,

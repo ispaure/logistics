@@ -295,7 +295,7 @@ if typing.TYPE_CHECKING:
                              '# Public evidence policy\n')
             for name in evidence:
                 self.assertEqual((repo / name).read_text(), '# Local QA fixture\n')
-            self.assertTrue((payload / 'features/books/epub/package.py').exists())
+            self.assertTrue((payload / 'features/reading/epub/package.py').exists())
             self.assertTrue((payload / 'mobile/documents/providers/markdown.py').is_file())
             self.assertTrue((payload / 'commonUtils/ui/native/android/io/github/ispaure/commonutils/NavigationBack.java').exists())
             self.assertEqual(list(payload.glob('*.py')), [])
@@ -339,7 +339,7 @@ if typing.TYPE_CHECKING:
             local_manifest = mobile_tools.stage(repo, base / 'dirty-native-local', allow_dirty=True)
             self.assertTrue(local_manifest['commonUtils_dirty'])
             self.assertNotEqual(manifest['source_sha256'], local_manifest['source_sha256'])
-            self.assertFalse((payload / 'features/books/reader/desktop/reader.py').exists())
+            self.assertFalse((payload / 'features/reading/epub/reader/desktop/reader.py').exists())
             (app / 'documents.py').write_text('# uncommitted change')
             with self.assertRaises(ValueError):
                 mobile_tools.stage(repo, base / 'dirty')
@@ -351,15 +351,15 @@ if typing.TYPE_CHECKING:
                 target = repo / 'Python' / owner / 'mobile_sources.json'
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(json.dumps(dict(schema=1, modules=[])))
-            target = repo / 'Python/features/books/mobile_sources.json'
+            target = repo / 'Python/features/reading/mobile_sources.json'
             for modules in (['../outside.py'], ['/outside.py'], ['C:/outside.py'], ['C:outside.py'], ['a.py', 'a.py'], ['a\\b.py'], ['a.txt']):
                 target.write_text(json.dumps(dict(schema=1, modules=modules)))
                 with self.subTest(modules=modules), self.assertRaises(ValueError):
                     mobile_tools.load_source_modules(repo)
             target.write_text(json.dumps(dict(schema=1, modules=['epub.py'])))
             _, sources = mobile_tools.load_source_modules(repo)
-            self.assertIn('features/books/epub.py', sources)
-            self.assertNotIn('features/books/desktop/reader.py', sources)
+            self.assertIn('features/reading/epub.py', sources)
+            self.assertNotIn('features/reading/desktop/reader.py', sources)
 
     def test_payload_never_stages_test_folders(self):
         # Feature tests sit beside the code; the owner manifests must keep them out of the app.
@@ -371,7 +371,7 @@ if typing.TYPE_CHECKING:
                 target = repo / 'Python' / owner / 'mobile_sources.json'
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(json.dumps(dict(schema=1, modules=[])))
-            target = repo / 'Python/features/books/mobile_sources.json'
+            target = repo / 'Python/features/reading/mobile_sources.json'
             target.write_text(json.dumps(dict(schema=1, modules=['tests/mobile/test_reader.py'])))
             with self.assertRaisesRegex(ValueError, 'test folders'):
                 mobile_tools.load_source_modules(repo)

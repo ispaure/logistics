@@ -32,16 +32,16 @@ def choose_reader_document(parent, kind, *, current=None, open_local=None):
         if open_local is not None:
             return open_local(path)
         if kind == 'pdf':
-            from features.pdf.reader.desktop.window import open_pdf
+            from features.reading.pdf.reader.desktop.window import open_pdf
             return open_pdf(path)
         if kind == 'epub':
-            from features.books.desktop.controller import BooksController
+            from features.reading.desktop.books_controller import BooksController
             owner = getattr(parent, 'document_service_owner', parent)
             controller = getattr(owner, '_books_controller', None)
             if controller is None:
                 controller = owner._books_controller = BooksController(owner)
             return controller.open(path)
-        from features.comics.reader.desktop.opening import open_reader
+        from features.reading.comics.reader.desktop.opening import open_reader
         return open_reader(path)
     return open_reader_choice(choice, parent, kind)
 
@@ -60,10 +60,10 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 with choice.provider.open(path) as stream:
                     return read_pdf(stream)
             if kind == 'epub':
-                from features.books.epub.package import EPUBBook
+                from features.reading.epub.package import EPUBBook
                 return EPUBBook(path, source=choice.provider, password=password)
-            from features.comics.metadata.comic_document import ComicDocument
-            from features.comics.reader.pages import ComicPages
+            from features.reading.comics.metadata.comic_document import ComicDocument
+            from features.reading.comics.reader.pages import ComicPages
             return ComicPages(path, ComicDocument(path, source=choice.provider, password=password))
     def done(document, error):
         transferred = False
@@ -89,7 +89,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                     show_error(parent, 'Open', error)
                 return
             if kind == 'pdf':
-                from features.pdf.reader.desktop.window import PDFWindow
+                from features.reading.pdf.reader.desktop.window import PDFWindow
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 window = PDFWindow(str(path), document, annotation_provider=choice.provider, annotation_path=choice.path)
                 protect_private_view(window, choice.provider)
@@ -98,7 +98,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 transferred = True
                 opened.append(window)
             elif kind == 'epub':
-                from features.books.reader.desktop.reader import BookWindow
+                from features.reading.epub.reader.desktop.reader import BookWindow
                 window = BookWindow(document)
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)
@@ -107,7 +107,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 transferred = True
                 opened.append(window)
             else:
-                from features.comics.reader.desktop.opening import open_reader
+                from features.reading.comics.reader.desktop.opening import open_reader
                 window = open_reader(document)
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)

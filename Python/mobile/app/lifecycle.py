@@ -285,10 +285,10 @@ class HostLifecycle:
         self._retire(self, 'stop_local_searches')
         self._retire(getattr(host, '_scene_browser', None), 'dispose')
         self._retire(getattr(host, '_layout_participants', None), 'dispose')
-        from features.books.speech.mobile.markdown import stop_markdown_speech
+        from features.reading.speech.mobile.markdown import stop_markdown_speech
         self._retire(getattr(host, 'video_player', None), 'retire')
         self._retire(getattr(host, 'readers', None), 'retire')
-        from features.books.speech.mobile.media.controls import stop_media
+        from features.reading.speech.mobile.media.controls import stop_media
         self._stop_playback(stop_markdown_speech)
         self._stop_playback(stop_media)
         self._retire(getattr(host, '_transfer_controller', None), 'dispose')
@@ -401,8 +401,8 @@ class HostLifecycle:
             return
         # Do not retain external bitmap references after the source is trimmed.
         from ..system.external_display import sync as sync_external
-        from features.books.speech.mobile.markdown import stop_markdown_speech
-        from features.books.speech.mobile.media.controls import current_panel
+        from features.reading.speech.mobile.markdown import stop_markdown_speech
+        from features.reading.speech.mobile.media.controls import current_panel
         playing = current_panel(host)
         stop_markdown_speech(host, keep=playing)
         host.retire_private_comic_batch()

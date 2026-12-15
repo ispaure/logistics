@@ -102,8 +102,8 @@ class PagePreviewTests(unittest.TestCase):
     def test_file_thumbnail_dark_paper_dims_highlight_over_writing(self):
         from PySide6.QtGui import QImage
         from features.notebooks.documents.thumbnail import notebook_thumbnail
-        from features.pdf.annotation.notebook_copies import notebook_from_pdf
-        from features.pdf.tests.desktop.test_pdf_reader import pdf_bytes
+        from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
+        from features.reading.tests.desktop.pdf.test_pdf_reader import pdf_bytes
 
         for book in (Notebook.new(), notebook_from_pdf(pdf_bytes(), 'PDF')):
             ink = book.page(0)

@@ -1,8 +1,8 @@
 """Settings → Features: one page per feature, its switch first, then its settings.
 
 Every feature page is built by ``pages.feature_page``. A feature with its own
-device settings has a module here named after the feature (``books.py`` for
-Books & Comics, ``images.py`` for Image Tools) with
+device settings has a module here named after the feature (``reading.py`` for
+Reading, ``images.py`` for Image Tools) with
 ``settings_controls(app, box)``; ``SETTINGS_MODULES`` lists them. Mobile
 features cannot import the mobile app, so their Settings pages live here, in
 the host, while their keys stay in the app's preferences.
@@ -25,8 +25,7 @@ __status__ = "Production"
 SETTINGS_MODULES = {
     'notes_library': 'notes_library',
     'notebooks': 'notebooks',
-    'books': 'books',
-    'pdf': 'pdf',
+    'reading': 'reading',
     'images': 'images',
     'video': 'video',
     'lm': 'lm',

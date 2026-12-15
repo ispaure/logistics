@@ -37,8 +37,8 @@ class PortableDocuments(unittest.TestCase):
 
     def test_epub_read_and_metadata_save_preserve_resources(self):
         from books_fixture import make_book
-        from features.books.epub.package import EPUBBook, BookError, resolve_href
-        from features.books.epub.metadata import save_metadata
+        from features.reading.epub.package import EPUBBook, BookError, resolve_href
+        from features.reading.epub.metadata import save_metadata
         path = make_book(self.root / 'book.epub')
         book = EPUBBook(path)
         chapter = book.read(book.spine[0])
@@ -54,8 +54,8 @@ class PortableDocuments(unittest.TestCase):
             save_metadata(book, {'title': ['Stale edit']})
 
     def test_comic_pages_and_metadata_work_without_image_decoder(self):
-        from features.comics.reader.pages import ComicPages
-        from features.comics.metadata.comic_document import ComicDocument
+        from features.reading.comics.reader.pages import ComicPages
+        from features.reading.comics.metadata.comic_document import ComicDocument
         path = self.root / 'comic.cbz'
         with ZipFile(path, 'w') as archive:
             archive.writestr('page10.png', b'page ten bytes')

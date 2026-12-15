@@ -21,7 +21,7 @@ from unittest.mock import patch
 import zipfile
 
 from PIL import Image
-from features.comics.archive import cbz
+from features.reading.comics.archive import cbz
 from features.images.processing import image_files as processing
 
 

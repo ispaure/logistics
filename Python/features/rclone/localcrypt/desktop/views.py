@@ -160,16 +160,16 @@ class CryptBrowserView(qt.QMainWindow):
         suffix = path.suffix.lower()
         check_cancelled(cancelled)
         if suffix in {'.cbz', '.zip'}:
-            from features.comics.metadata.comic_document import ComicDocument
-            from features.comics.reader.pages import ComicPages
+            from features.reading.comics.metadata.comic_document import ComicDocument
+            from features.reading.comics.reader.pages import ComicPages
 
             def lookup(path):
                 return self._thumbnail_passwords.resolve(path, self.provider.archive_password, cancelled=cancelled)
 
             return ComicPages(path, ComicDocument(path, source=self.provider, password_lookup=lookup)).cover(size)
         if suffix == '.epub':
-            from features.books.epub.package import EPUBBook
-            from features.books.metadata.desktop.cover_preview import cover_thumbnail
+            from features.reading.epub.package import EPUBBook
+            from features.reading.library.metadata_editor.desktop.cover_preview import cover_thumbnail
             return cover_thumbnail(EPUBBook(path, source=self.provider), size)[0]
         if suffix in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
             from features.images.viewer.desktop.decoding import image_thumbnail
@@ -187,8 +187,8 @@ class CryptBrowserView(qt.QMainWindow):
         with self.provider.operation(cancelled):
             check_cancelled(cancelled)
             if path.suffix.lower() in {'.cbz', '.zip'}:
-                from features.comics.metadata.comic_document import ComicDocument
-                from features.comics.reader.pages import ComicPages
+                from features.reading.comics.metadata.comic_document import ComicDocument
+                from features.reading.comics.reader.pages import ComicPages
                 document = ComicDocument(path, source=self.provider)
                 pages = ComicPages(path, document)
                 fields = [('Pages', len(pages.pages))]
@@ -203,8 +203,8 @@ class CryptBrowserView(qt.QMainWindow):
                 check_cancelled(cancelled)
                 return [('Comic Metadata', BrowserDetails(tuple(fields), cover))]
             if path.suffix.lower() == '.epub':
-                from features.books.epub.package import EPUBBook
-                from features.books.metadata.desktop.cover_preview import cover_thumbnail
+                from features.reading.epub.package import EPUBBook
+                from features.reading.library.metadata_editor.desktop.cover_preview import cover_thumbnail
                 book = EPUBBook(path, source=self.provider)
                 fields = [('Title', book.title)]
                 for key, label in (('creator', 'Author'), ('language', 'Language'), ('publisher', 'Publisher'),
@@ -269,7 +269,7 @@ class CryptBrowserView(qt.QMainWindow):
         return f'🕵️ Private - {self.item.remote} · {directory.name if directory != self.item.data else "Encrypted Copy"}'
 
     def edit_epub_metadata(self, path):
-        from features.books.metadata.desktop.window import MetadataWindow
+        from features.reading.library.metadata_editor.desktop.window import MetadataWindow
         release = self.provider.acquire()
         try:
             window = MetadataWindow(path, source=self.provider)
@@ -285,7 +285,7 @@ class CryptBrowserView(qt.QMainWindow):
         return window
 
     def edit_metadata(self, path):
-        from features.comics.metadata.desktop.editor import MetadataEditor
+        from features.reading.comics.metadata.desktop.editor import MetadataEditor
         rows = self.file_browser.selected_rows() if self.file_browser else []
         selected = [self.provider.root / row['path'] for row in rows]
         targets = [self.provider.root / row['path'] for row in rows

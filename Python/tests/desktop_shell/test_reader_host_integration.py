@@ -53,9 +53,9 @@ class ReaderHostIntegrationTests(MainWindowFixture, QtTestCase):
         from zipfile import ZipFile
         from PIL import Image
         from tests.mobile_runtime.books_fixture import make_book
-        from features.books.reader.desktop.reader import BookWindow
-        from features.comics.reader.pages import ComicPages
-        from features.comics.reader.desktop.window import ComicReaderWindow
+        from features.reading.epub.reader.desktop.reader import BookWindow
+        from features.reading.comics.reader.pages import ComicPages
+        from features.reading.comics.reader.desktop.window import ComicReaderWindow
         from commonUtils.ui.document_host import show_document
         from PySide6.QtTest import QTest, QSignalSpy
         from shiboken6 import isValid

@@ -135,7 +135,7 @@ def key_for(phase, *, runtime=None):
     elif suite == 'release-tooling':
         scopes = ['.github/scripts', 'logistics_build/manager_suites.py']
     elif suite == 'compression-parity':
-        scopes = ['Python/tests/compare_comic_zip_versions.py', 'Python/tests/parity_workspace.py', 'Python/commonUtils', 'Python/features/comics']
+        scopes = ['Python/tests/compare_comic_zip_versions.py', 'Python/tests/parity_workspace.py', 'Python/commonUtils', 'Python/features/reading']
     else:
         # Deliberately conservative until narrower dependency contracts exist.
         scopes = ['Python', 'Scripts', 'logistics_build', 'mobile_build', '.github/scripts', 'dev.py', 'launch_config.ini', 'build-project.json', 'build-manager-dependency.json', '.github/workflows']

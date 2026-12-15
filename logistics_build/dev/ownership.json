@@ -40,55 +40,6 @@
         ]
       }
     },
-    "books": {
-      "sources": [
-        "Python/features/books"
-      ],
-      "guide": "docs/features/books/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/books/tests/desktop"
-        ],
-        "mobile": [
-          "Python/features/books/tests/mobile",
-          "Python/features/comics/tests/mobile/test_reader_formats.py",
-          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
-          "Python/features/comics/tests/mobile/test_collection_parity.py",
-          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
-          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
-        ]
-      },
-      "mobile_manifest": "Python/features/books/mobile_sources.json"
-    },
-    "calibre": {
-      "sources": [
-        "Python/features/calibre"
-      ],
-      "guide": "docs/features/calibre/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/calibre/tests/desktop"
-        ]
-      }
-    },
-    "comics": {
-      "sources": [
-        "Python/features/comics"
-      ],
-      "guide": "docs/features/comics/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/comics/tests/desktop"
-        ],
-        "mobile": [
-          "Python/features/comics/tests/mobile",
-          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
-          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
-          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
-        ]
-      },
-      "mobile_manifest": "Python/features/comics/mobile_sources.json"
-    },
     "dropbox": {
       "sources": [
         "Python/features/dropbox"
@@ -199,24 +150,6 @@
         ]
       }
     },
-    "pdf": {
-      "sources": [
-        "Python/features/pdf"
-      ],
-      "guide": "docs/features/pdf/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/pdf/tests/desktop",
-          "Python/tests/documents/test_formats_progress.py"
-        ],
-        "mobile": [
-          "Python/features/pdf/tests/mobile",
-          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
-          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
-        ]
-      },
-      "mobile_manifest": "Python/features/pdf/mobile_sources.json"
-    },
     "perforce": {
       "sources": [
         "Python/features/perforce"
@@ -257,6 +190,26 @@
         ]
       },
       "mobile_manifest": "Python/features/rclone/mobile_sources.json"
+    },
+    "reading": {
+      "sources": [
+        "Python/features/reading"
+      ],
+      "guide": "docs/features/books/development/development.md",
+      "tests": {
+        "desktop": [
+          "Python/features/reading/tests/desktop",
+          "Python/tests/documents/test_formats_progress.py",
+          "Python/features/reading/subfeatures/calibre/tests/desktop"
+        ],
+        "mobile": [
+          "Python/features/reading/tests/mobile",
+          "mobile_build/tests/mobile_host/reading/test_reading_publication.py",
+          "mobile_build/tests/documents/test_unified_progress_acceptance.py",
+          "mobile_build/tests/documents/test_mobile_provider_checkpoints.py"
+        ]
+      },
+      "mobile_manifest": "Python/features/reading/mobile_sources.json"
     },
     "smart_home": {
       "sources": [
@@ -554,7 +507,7 @@
       "tests": {
         "desktop": [
           "Python/features/notebooks/tests/desktop",
-          "Python/features/pdf/tests/desktop/test_pdf_annotation.py"
+          "Python/features/reading/tests/desktop/pdf/test_pdf_annotation.py"
         ],
         "mobile": [
           "Python/features/notebooks/tests/mobile",

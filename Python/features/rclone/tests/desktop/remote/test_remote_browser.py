@@ -129,8 +129,8 @@ class RemoteBrowserTests(QtTestCase):
 
     def test_remote_comic_inherits_archive_password(self):
         from commonUtils.archives.zip_access import ArchivePasswordError, open_archive
-        from features.comics.metadata.comic_document import ComicDocument
-        from features.comics.reader.pages import ComicPages
+        from features.reading.comics.metadata.comic_document import ComicDocument
+        from features.reading.comics.reader.pages import ComicPages
         with TemporaryDirectory() as folder:
             root = Path(folder)
             series = root / 'Books' / 'Series'
@@ -161,8 +161,8 @@ class RemoteBrowserTests(QtTestCase):
             provider = RemoteResources(fixture.context, 'Secret', binary=self.binary)
             self.addCleanup(provider.close)
             self.assertEqual(provider.read_bytes('note.md'), fixture.original)
-            from features.comics.metadata.comic_document import ComicDocument
-            from features.comics.reader.pages import ComicPages
+            from features.reading.comics.metadata.comic_document import ComicDocument
+            from features.reading.comics.reader.pages import ComicPages
             comic = ComicDocument(provider.root / 'plain.cbz', source=provider)
             self.assertEqual(ComicPages(comic.path, comic).read_page(0)[0], fixture.image)
 
@@ -540,8 +540,8 @@ class RemoteBrowserTests(QtTestCase):
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.remote.desktop.browser import RemoteLocation
-        from features.books.reader.desktop.reader import BookWindow
-        from features.comics.reader.desktop.window import ComicReaderWindow
+        from features.reading.epub.reader.desktop.reader import BookWindow
+        from features.reading.comics.reader.desktop.window import ComicReaderWindow
         from tests.mobile_runtime.books_fixture import make_book
         from io import BytesIO
         from zipfile import ZipFile

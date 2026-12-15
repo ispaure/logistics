@@ -24,9 +24,9 @@ from uuid import uuid4
 
 import toga
 from toga.style import Pack
-from features.books.epub.locations import ChapterText
-from features.books.reader.mobile.presentation import chapter_view, speech_source
-from features.books.speech.mobile.view import ReadAloudPanel
+from features.reading.epub.locations import ChapterText
+from features.reading.epub.reader.mobile.presentation import chapter_view, speech_source
+from features.reading.speech.mobile.view import ReadAloudPanel
 from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticsspeechprobe'

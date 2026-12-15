@@ -23,7 +23,7 @@ import zipfile
 
 from PIL import Image, ImageCms
 from features.images.processing import actions, image_files as processing
-from features.comics.archive import cbz
+from features.reading.comics.archive import cbz
 
 
 class ImageFixture:

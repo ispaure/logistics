@@ -26,12 +26,9 @@ def controls(app, box):
     if not available(app):
         return
     status = app.settings_status
-    for feature, key, title in (
-        ('books', BOOK_COVER, 'Book cover on outer display'),
-        ('comics', COMIC_COVER, 'Comic cover on outer display'),
-    ):
-        if not enabled(app.preferences, feature):
-            continue
+    if not enabled(app.preferences, 'reading'):
+        return
+    for key, title in ((BOOK_COVER, 'Book cover on outer display'), (COMIC_COVER, 'Comic cover on outer display')):
         add_switch(app, box, status, key, title)
     display = getattr(getattr(app, 'scene_manager', None), 'external_comics', None)
     last = getattr(getattr(display, 'reader_cover', None), 'status', '')

@@ -159,6 +159,9 @@ class ApplicationStartup:
         # Sub-feature slots follow the saved switches from the first document on.
         from services.mobile_features import publish_sub_features
         publish_sub_features(self.preferences)
+        # Reading lends its PDF reader to Notes Library's file preview.
+        from features.reading.pdf.embedding import install as lend_pdf_reader
+        lend_pdf_reader()
         from ..privacy.clipboard import install as install_clipboard
         install_clipboard(self)
         from ..ui.palette import set_accent

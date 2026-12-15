@@ -146,7 +146,7 @@ def mobile_presentation(app):
 
 
 def library_host(app):
-    from features.books.mobile.library.catalog import LibraryHost
+    from features.reading.library.mobile.catalog import LibraryHost
     from ...libraries import book_discovery as library_ui
     from ...files.manager.read_availability import local_read_available
 
@@ -190,8 +190,8 @@ def library_host(app):
 
 
 def speech_presentation(app):
-    from features.books.speech.mobile.host import SpeechPresentation
-    from features.books.speech.mobile.media.controls import SpeechPlayback
+    from features.reading.speech.mobile.host import SpeechPresentation
+    from features.reading.speech.mobile.media.controls import SpeechPlayback
     from ...system.audio_output import for_app
     from ...ui.control_icons import icon_button, apply_icon
     from ...ui.appearance.surfaces import surface
@@ -221,7 +221,7 @@ def reading_presentation(owner):
     from ...documents.providers.provider_ui.paging import speech_session_valid
 
     app = getattr(owner, "app", owner)
-    from features.comics.reader.mobile.boundary_feedback import boundary, clear
+    from features.reading.comics.reader.mobile.boundary_feedback import boundary, clear
     from ...system.external_display import sharing
 
     return ReadingPresentation(
@@ -257,7 +257,7 @@ def provider_markdown(owner, view, footer):
     from ...ui.control_icons import icon_button, apply_icon
     from ...reading.font_scaling import bind
     from ...ui.palette import css_variables
-    from features.books.speech.mobile.markdown import MarkdownSpeech
+    from features.reading.speech.mobile.markdown import MarkdownSpeech
     from ...ui.action_menu import FeatureCommands
     from ...documents.providers.provider_ui.labels import private_label
     from ...documents.providers.provider_ui.paging import speech_session_valid

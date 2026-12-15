@@ -9,12 +9,12 @@ before the export writes to the destination. See the
 ## Follow an export name
 
 Use **Workspaces → Calibre → Export books… → Review export** with a disposable
-library and destination. `Python/features/calibre/export/opf_names.py:get_metadata_book_name`
+library and destination. `Python/features/reading/subfeatures/calibre/export/opf_names.py:get_metadata_book_name`
 combines book metadata into the proposed name. The fixture suite covers series
 names, volume normalization and avoiding duplicate volume labels:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/calibre/tests/desktop/test_calibre.py
+python3 dev.py test desktop --exact-file Python/features/reading/subfeatures/calibre/tests/desktop/test_calibre.py
 ```
 
 ## Discovery and publication

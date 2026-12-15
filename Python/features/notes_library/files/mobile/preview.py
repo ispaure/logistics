@@ -51,24 +51,28 @@ class LibraryFilePreview:
         else:
             self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
             self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))
+        # The PDF reader another feature lends through the shared document layer
+        # (its page bar and continuous scroll). Without it, ``html`` is the first
+        # page as an image and no page bar shows.
+        from services.documents.embedded_readers import find
+        reader = find('pdf', 'mobile') if preview.document is not None and isinstance(html, tuple) else None
         # The same page bar as the standalone PDF reader, with its own arrows here.
-        from features.pdf.reader.mobile.page_bar import PDFPageBar
-        self.page_bar = PDFPageBar(preview.count, self.go, loop=library.host.loop,
-                                   previous=self.previous, following=self.following)
-        self.pager = self.page_bar.widget if preview.count > 1 else None
+        self.page_bar = (reader.PDFPageBar(preview.count, self.go, loop=library.host.loop,
+                                           previous=self.previous, following=self.following)
+                         if reader is not None else None)
+        self.pager = self.page_bar.widget if self.page_bar is not None and preview.count > 1 else None
         self.view = toga.Box(style=Pack(direction=COLUMN, flex=1))
         self.view.add(self.image or self.web)
         try:
             if self.image is not None:
                 pass
-            elif preview.document is None:
+            elif reader is None:
                 self.publish(html)
             else:
-                from features.pdf.reader.mobile.continuous import PDFScroll
                 ratios, first = html
                 # Zoom floats at the bottom centre of the page, as in the mobile notebook editor.
                 from services.documents.paper_appearance import mobile_appearance
-                self.pdf = PDFScroll(self.web, preview.document, ratios, loop=library.host.loop,
+                self.pdf = reader.PDFScroll(self.web, preview.document, ratios, loop=library.host.loop,
                                      active=self.active, on_position=self.position, zoom_controls=True,
                                      paper=mobile_appearance(library.host.preferences(), 'pdf'))
                 self.pdf.jump(0, first)
@@ -97,12 +101,13 @@ class LibraryFilePreview:
             result = PreparedDocument(path, None)
             try:
                 result.preview = FilePreview.open(library.provider, path, cancelled=cancelled, bounded_images=False)
-                if result.preview.document is None:
+                from services.documents.embedded_readers import find
+                reader = find('pdf', 'mobile') if result.preview.document is not None else None
+                if reader is None:
                     result.rendered = result.preview.page()
                 else:
-                    from features.pdf.reader.mobile.continuous import page_ratios, render_page
                     document = result.preview.document
-                    result.rendered = page_ratios(document, cancelled=cancelled), render_page(document, 0)
+                    result.rendered = reader.page_ratios(document, cancelled=cancelled), reader.render_page(document, 0)
                 return result
             except BaseException:
                 result.close()
@@ -126,7 +131,8 @@ class LibraryFilePreview:
 
     def position(self, index, location):
         self.index = index
-        self.page_bar.show(index)
+        if self.page_bar is not None:
+            self.page_bar.show(index)
 
     def go(self, index):
         if self.pdf is not None and self.active() and 0 <= index < self.preview.count:
@@ -143,7 +149,8 @@ class LibraryFilePreview:
         if self.closed:
             return
         self.closed = True
-        self.page_bar.dispose()
+        if self.page_bar is not None:
+            self.page_bar.dispose()
         if self.pager is not None and self.pager.parent is not None:
             self.pager.parent.remove(self.pager)
         if self.pdf is not None:

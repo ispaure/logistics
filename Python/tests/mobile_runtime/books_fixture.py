@@ -56,7 +56,7 @@ def isolate_appearance(test, folder):
     """Popup controls save settings; tests must never write real user overrides."""
     from unittest.mock import patch
     from commonUtils.configuration.layered import LayeredSettings
-    from features.books.config import settings as reader_settings
+    from features.reading.config import settings as reader_settings
     shared = LayeredSettings(folder / 'shared-defaults.ini', folder / 'shared-personal.ini')
     books = LayeredSettings(folder / 'books-defaults.ini', folder / 'books-personal.ini')
     shared.defaults.write_text('[Styling]\nreading_font_family_str =\nreading_font_size_int = 15\n')

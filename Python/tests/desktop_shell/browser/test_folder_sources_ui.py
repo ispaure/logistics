@@ -1428,7 +1428,7 @@ class FolderSourceTests(QtTestCase):
         from features.rclone.localcrypt.backend import LocalCryptFolder
         from features.rclone.declaration import declare as rclone_declaration
         from services.folders.managed_folders import FolderEntry
-        from features.calibre import declaration as calibre
+        from features.reading.subfeatures.calibre import declaration as calibre
         from features.notes_library.subfeatures.obsidian_compat.vaults import folder_actions as vault_actions
         from features.minecraft import declaration as minecraft
         local_detector = Mock(side_effect=AssertionError('Private copy reached local-only detector'))

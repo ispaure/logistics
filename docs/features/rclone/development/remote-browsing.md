@@ -58,7 +58,7 @@ Go `main.go:clients` retains backend lifetimes, detaches cancellation hooks on n
 
 ```sh
 python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/remote/test_remote_browser.py
-python3 dev.py test mobile --exact-file Python/features/pdf/tests/mobile/test_remote_readers.py
+python3 dev.py test mobile --exact-file Python/features/reading/tests/mobile/pdf/test_remote_readers.py
 ```
 
 Desktop synthetic CLI cases require pinned rclone. Mobile stubs cover recovery, bounds and revocation. Go `remote_document_test.go` covers native ranges, revision checks and cancellation; use `LOGISTICS_REMOTE_BRIDGE` with `test_remote_bridge_native.py` for a rebuilt host library.

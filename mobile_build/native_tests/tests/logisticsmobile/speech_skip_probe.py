@@ -19,11 +19,11 @@ import traceback
 from uuid import uuid4
 import toga
 from toga.style import Pack
-from features.books.epub.locations import ChapterText, utf16_length
-from features.books.reader.mobile.presentation import chapter_view
-from features.books.speech.mobile.view import ReadAloudPanel
+from features.reading.epub.locations import ChapterText, utf16_length
+from features.reading.epub.reader.mobile.presentation import chapter_view
+from features.reading.speech.mobile.view import ReadAloudPanel
 from mobile.app.application import LogisticsMobile
-from features.books.speech.mobile.markdown import MarkdownSpeech
+from features.reading.speech.mobile.markdown import MarkdownSpeech
 from .speech_controls_probe import SilentEngine
 from .fixtures import capture_window
 

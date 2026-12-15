@@ -16,7 +16,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
-from features.books.reader.mobile.typography import THEMES, font_families
+from features.reading.epub.reader.mobile.typography import THEMES, font_families
 from commonUtils.ui.native.appearance import accessible_name
 from ..ui.appearance.surfaces import batch_surfaces, surface
 from .forms import SettingsLabel, fit_section, save_boolean_switch, settings_presentation, switch_row

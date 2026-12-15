@@ -107,10 +107,10 @@ class ProviderDocuments:
         if not document_writable(self.provider, reader):
             raise PermissionError('This document is read-only.')
         if reader.kind == '.epub':
-            from features.books.epub.mutations import metadata_plan
+            from features.reading.epub.mutations import metadata_plan
             member, data = metadata_plan(reader.book, changes)
         else:
-            from features.comics.metadata.mutations import metadata_plan
+            from features.reading.comics.metadata.mutations import metadata_plan
             member, data = metadata_plan(reader.comic, changes)
         source = reader.source
         source.check()

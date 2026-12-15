@@ -21,7 +21,7 @@ from commonUtils.filesystem.native_paths import native_path
 from commonUtils.ui import pyside as qt
 from features.rclone.localcrypt import backend as local_crypt
 from features.rclone.localcrypt import mapping as copy_mapping
-from features.comics.metadata.comic_document import ComicDocument
+from features.reading.comics.metadata.comic_document import ComicDocument
 from tests.support.local_crypt_fixture import crypt_fixture
 
 
@@ -392,7 +392,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
 
     def test_browser_markdown_and_metadata_use_memory_only_hosts(self):
         from features.rclone.localcrypt.desktop.views import CryptBrowserView
-        from features.comics.metadata.desktop.editor import MetadataEditor
+        from features.reading.comics.metadata.desktop.editor import MetadataEditor
         from commonUtils.ui.readers.reader_menus import RecentFiles
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             with patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary), \

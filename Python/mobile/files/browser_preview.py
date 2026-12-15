@@ -141,7 +141,7 @@ class LocalThumbnails:
                     data = notebook_thumbnail(data, max(size), cancelled=cancelled,
                                               dark=getattr(paper, 'notebook', bool(paper)))
                 else:
-                    from features.pdf.reader.thumbnail import pdf_thumbnail
+                    from features.reading.pdf.reader.thumbnail import pdf_thumbnail
                     data = pdf_thumbnail(data, max(size), dark=getattr(paper, 'pdf', False))
             else:
                 data = self.thumbnail(row, size, cancelled)
@@ -192,11 +192,11 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
             if suffix in ARCHIVE_SUFFIXES:
                 with closing(source(row, cancelled, password)) as content:
                     if suffix == '.epub':
-                        from features.books.epub.package import EPUBBook
+                        from features.reading.epub.package import EPUBBook
                         member = EPUBBook(row['path'], source=content).cover_path()
                     else:
-                        from features.comics.collection.pages import PAGE_TYPES
-                        from features.comics.reader.pages import comic_page_names
+                        from features.reading.comics.collection.pages import PAGE_TYPES
+                        from features.reading.comics.reader.pages import comic_page_names
                         # A cover needs only archive headers. Reader metadata
                         # and unsupported pages elsewhere need not suppress it.
                         with content.open_archive(row['path']) as archive:
@@ -226,7 +226,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
             # Ordinary ZIP/EPUB cover bytes also stay in memory.
             member_data = None
             if suffix in {'.zip', '.cbz'}:
-                from features.comics.collection.pages import page_names
+                from features.reading.comics.collection.pages import page_names
                 with provider.open(row['path']) as stream, ZipFile(stream) as archive:
                     protected = any(info.flag_bits & 1 for info in archive.infolist())
                     if protected and not password:
@@ -240,7 +240,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                         else:
                             member_data = archive.read(pages[0])
             elif suffix == '.epub':
-                from features.books.epub.package import EPUBBook
+                from features.reading.epub.package import EPUBBook
                 with closing(source(row, cancelled, password)) as content:
                     book = EPUBBook(row['path'], source=content)
                     cover = book.cover_path()
@@ -285,12 +285,12 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                         fields = [('Pages', len(reader.pages))]
                         fields += [(field, reader.comic.info.get_field(field)) for field in ('Title', 'Series', 'Writer', 'Publisher', 'Summary') if reader.comic.info.get_field(field)]
             elif suffix == '.epub':
-                from features.books.epub.package import EPUBBook
+                from features.reading.epub.package import EPUBBook
                 with closing(source(row, cancelled)) as content:
                     book = EPUBBook(row['path'], source=content)
                     fields = [('Title', book.title), ('Author', ', '.join(book.values('creator')))]
             else:
-                from features.comics.metadata.comic_document import ComicDocument
+                from features.reading.comics.metadata.comic_document import ComicDocument
                 document = ComicDocument(provider.root / row['path'], source=provider, password=password or None)
                 fields = [(field, document.info.get_field(field)) for field in ('Title', 'Series', 'Writer', 'Publisher', 'Summary') if document.info.get_field(field)]
         check_cancelled(cancelled)

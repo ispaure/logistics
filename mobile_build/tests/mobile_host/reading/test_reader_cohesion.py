@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
-from features.pdf.reader.mobile.copies import PDFCopies
+from features.reading.pdf.reader.mobile.copies import PDFCopies
 from features.text_editor.documents.text_sessions import LocalTextCopies
 from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books

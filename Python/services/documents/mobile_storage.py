@@ -117,7 +117,7 @@ class TextDocumentCopies(ProviderDocuments):
         if (password and isinstance(self.provider, LocalFiles) and not provider.private
                 and not getattr(provider, 'remote_storage', False)
                 and PurePosixPath(key).suffix.lower() in {'.cbz', '.zip', '.epub'}):
-            from features.comics.reader.mobile.password_archive import LocalPasswordContent
+            from features.reading.comics.reader.mobile.password_archive import LocalPasswordContent
             from services.mobile_host import host_object
             return LocalPasswordContent(provider, key, password=password, cancelled=cancelled,
                                         archive_client=host_object('local_image_bridge'))

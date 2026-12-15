@@ -24,7 +24,7 @@ class PreferenceChanges:
         from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'session_speech_when_locked', self.change_session_speech, self.settings_status):
             return
-        from features.books.speech.mobile.media.controls import settings_changed
+        from features.reading.speech.mobile.media.controls import settings_changed
         settings_changed(self)
         self.settings_status.text = ''
 
@@ -33,7 +33,7 @@ class PreferenceChanges:
         if not save_boolean_switch(self.preferences, widget, 'playlist_speech_when_locked',
                                    self.change_playlist_speech, self.settings_status):
             return
-        from features.books.speech.mobile.media.controls import settings_changed
+        from features.reading.speech.mobile.media.controls import settings_changed
         settings_changed(self)
         self.settings_status.text = ''
 

@@ -23,10 +23,10 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from PIL import Image
 from PySide6.QtTest import QTest
 from commonUtils.ui import pyside as qt
-from features.books.epub.package import EPUBBook
-from features.books.reader.desktop.reader import BooksPage
-from features.comics.reader.pages import ComicPages
-from features.comics.reader.desktop.window import ComicReaderWindow
+from features.reading.epub.package import EPUBBook
+from features.reading.epub.reader.desktop.reader import BooksPage
+from features.reading.comics.reader.pages import ComicPages
+from features.reading.comics.reader.desktop.window import ComicReaderWindow
 from tests.mobile_runtime.books_fixture import make_book
 
 

@@ -93,9 +93,9 @@ Document and in the rail's document tree.
 | --- | --- | --- | --- |
 | Markdown | `ui_toolkit/qt/documents/markdown/window.py:ProgressMarkdownWindow` | ui-toolkit | Built-in launcher in `desktop/documents/catalog.py:document_launchers` |
 | Text Editor | `features/text_editor/desktop/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
-| EPUB Reader | `features/books/reader/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
-| Comic Reader | `features/comics/reader/desktop/window.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
-| PDF Reader | `features/pdf/reader/desktop/window.py:PDFWindow` | pdf | New / Open Document; File Browser open |
+| EPUB Reader | `features/reading/epub/reader/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | reading | New / Open Document; File Browser open |
+| Comic Reader | `features/reading/comics/reader/desktop/window.py:ComicReaderWindow` | reading | New / Open Document; File Browser open |
+| PDF Reader | `features/reading/pdf/reader/desktop/window.py:PDFWindow` | reading | New / Open Document; File Browser open |
 | Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
 | Video Player | `features/video/playback/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
 | Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
@@ -119,13 +119,13 @@ open lives in `ui_toolkit/qt/`.
 | Push | `features/rclone/transfers/desktop/push_dialog.py:RclonePushDialog` | rclone | Workspaces → Cloud → Push |
 | Unlock credentials | `features/rclone/credentials/desktop/unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Connections → Cloud credentials |
 | SMB server | `features/rclone/smb/desktop/connection.py:ServerConnectionDialog` | rclone | Settings → Connections → Servers → Add Server… |
-| Comic library | `features/comics/desktop/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
-| Comic metadata | `features/comics/metadata/desktop/editor.py:MetadataEditor` | comics | Comic reader and File Browser |
-| Encrypt comics | `features/comics/archive/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
-| Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/comics/desktop/dialogs.py:ComicsToolDialog` | comics | Debug page |
-| Book metadata | `features/books/metadata/desktop/window.py:MetadataWindow` | books | EPUB reader and File Browser |
+| Comic library | `features/reading/comics/desktop/library.py:ComicLibraryWindow` | reading | Workspaces → Actions |
+| Comic metadata | `features/reading/comics/metadata/desktop/editor.py:MetadataEditor` | reading | Comic reader and File Browser |
+| Encrypt comics | `features/reading/comics/archive/desktop/encryption.py:EncryptComicsDialog` | reading | File Browser selection |
+| Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/reading/comics/desktop/dialogs.py:ComicsToolDialog` | reading | Debug page |
+| Book metadata | `features/reading/library/metadata_editor/desktop/window.py:MetadataWindow` | reading | EPUB reader and File Browser |
 | New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
-| Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
+| Calibre library | `features/reading/subfeatures/calibre/desktop/manage_dialog.py:CalibreManageDialog` | reading | Workspaces → Actions |
 | Image compression, EXIF comments | `features/images/processing/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
 | LM profiles | `features/lm/generation/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
 | Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
@@ -190,8 +190,7 @@ after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`).
 | --- | --- | --- | --- |
 | Notes Library | `mobile/settings/feature_pages/notes_library.py:settings_controls` | mobile-host | Settings → Features |
 | Notebooks | `mobile/settings/feature_pages/notebooks.py:settings_controls` | mobile-host | Settings → Features |
-| Books & Comics | `mobile/settings/feature_pages/books.py:settings_controls`, `mobile/settings/epub.py:epub`, `mobile/settings/reader_cover.py:controls` | mobile-host | Settings → Features |
-| PDF Reader | `mobile/settings/feature_pages/pdf.py:settings_controls` | mobile-host | Settings → Features |
+| Reading | `mobile/settings/feature_pages/reading.py:settings_controls`, `mobile/settings/epub.py:epub`, `mobile/settings/reader_cover.py:controls` | mobile-host | Settings → Features |
 | Image Tools | `mobile/settings/feature_pages/images.py:settings_controls`, `features/images/mobile/burst_camera.py:settings_controls` | images | Settings → Features, with a camera |
 | Video Player | `mobile/settings/feature_pages/video.py:settings_controls` | mobile-host | Settings → Features, on iPhone and iPad |
 | LM Chat | `mobile/settings/feature_pages/lm.py:settings_controls`, `features/lm/mobile/chat_settings.py:ChatSettingsPanel` | lm | Settings → Features |
@@ -223,11 +222,11 @@ session, folder or feature id added at run time.
 | `private-tools` | `mobile/documents/providers/provider_ui/text_controls.py:show_private_tools` | mobile-host | Provider document → tools |
 | `reader:…`, `library` | `mobile/reading/reader_sessions.py:ReaderController`, `mobile/reading/library_reader_controls.py:show_library` | mobile-host | Books & Comics library and an open book or comic |
 | `tools`, `appearance` | `mobile/reading/reader_chrome.py:show_reader_tools`, `mobile/reading/reader_chrome.py:show_reader_appearance` | mobile-host | Reader → Comic pages; Reader → Reading appearance |
-| `metadata` | `mobile/reading/library_reader_controls.py:show_book_metadata` | mobile-host | Reader or library → Edit metadata (comics open the categorised editor of `features/comics/metadata/mobile/editor.py`) |
-| `search` | `features/books/reader/mobile/reader_controller.py:show_epub_search` | books | EPUB reader → Find in chapter |
+| `metadata` | `mobile/reading/library_reader_controls.py:show_book_metadata` | mobile-host | Reader or library → Edit metadata (comics open the categorised editor of `features/reading/comics/metadata/mobile/editor.py`) |
+| `search` | `features/reading/epub/reader/mobile/reader_controller.py:show_epub_search` | reading | EPUB reader → Find in chapter |
 | `provider-archive-unlock` | `mobile/reading/reader_host.py:show_archive_unlock` | mobile-host | Opening a protected archive from a provider |
-| `metadata-batch` | `features/comics/mobile/collection/imported.py:edit_imported_comics` | comics | Selected imported comics → comic metadata editor |
-| `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Workspaces → … → Edit comic metadata…, or Select items → Metadata… (local or LocalCrypt) |
+| `metadata-batch` | `features/reading/comics/collection/mobile/imported.py:edit_imported_comics` | reading | Selected imported comics → comic metadata editor |
+| `comic-folder-batch`, `private-comic-batch` | `features/reading/comics/collection/mobile/workflows.py:ComicBatchController` | reading | Workspaces → … → Edit comic metadata…, or Select items → Metadata… (local or LocalCrypt) |
 | `archive-workspace` | `features/archives/mobile/workspace.py:ArchiveWorkspace` | archives | Opening an archive |
 | `notebook:…`, `notebook-error` | `features/notebooks/documents/mobile/workspace.py:open_notebook` | notebooks | Opening a notebook, or its error page |
 | `notes-library:…` | `features/notes_library/mobile/sessions.py:open_library_session`, `features/notes_library/browser/mobile/browser.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
@@ -265,11 +264,11 @@ session, folder or feature id added at run time.
 | Notes Files and Links drawers | `features/notes_library/mobile/drawers/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
 | Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
 | Neural view | `features/notes_library/neural_view/mobile/page.py:MobileNeuralView` | notes_library | Notes → Files → Open Neural view (a page in the note history) |
-| Read aloud panels | `features/books/speech/mobile/view.py:ReadAloudPanel`, `features/books/speech/mobile/epub.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
+| Read aloud panels | `features/reading/speech/mobile/view.py:ReadAloudPanel`, `features/reading/speech/mobile/epub.py:EpubReadAloudPanel` | reading | EPUB and Markdown → Read aloud |
 | Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/ink/assets/mobile.js`) |
 | reMarkable tablet panel | `features/notebooks/remarkable/mobile/panel.py:TabletPanel` | notebooks | Notebook → reMarkable |
-| PDF page bar | `features/pdf/reader/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |
-| Books library catalogue | `features/books/mobile/library/catalog_panel.py:LibraryCatalogPanel` | books | Documents → Libraries → Books & Comics |
+| PDF page bar | `features/reading/pdf/reader/mobile/page_bar.py:PDFPageBar` | reading | PDF reader |
+| Books library catalogue | `features/reading/library/mobile/catalog_panel.py:LibraryCatalogPanel` | reading | Documents → Libraries → Books & Comics |
 | Transfer review dialog | `features/rclone/transfers/mobile/review_ui.py:TransferReviewDialog` | rclone | Review changes |
 | Keep credentials | `features/rclone/credentials/mobile/dialog.py:CredentialStorageDialog` | rclone | Importing a credential ZIP |
 | Destination picker | `mobile/documents/pickers/destination_form.py:DestinationForm`, `mobile/documents/pickers/destination_controls.py:FolderDestinationPanel` | mobile-host | New document, Save As and Move… |

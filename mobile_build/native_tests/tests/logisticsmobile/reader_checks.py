@@ -217,7 +217,7 @@ def exercise_sampled_apple_decode(app):
     if not backend.startswith('toga_iOS.'):
         return
     from .reader_parity_probe import image_bytes
-    from features.comics.reader.mobile.decoding import decode_page
+    from features.reading.comics.reader.mobile.decoding import decode_page
     data = image_bytes(b'\xff\x00\x00\xff', width=1024, height=1536)
     image = decode_page(data, (1024, 1536), (64, 96), backend)
     assert (image.width, image.height) == (64, 96), (image.width, image.height)
@@ -249,7 +249,7 @@ def _log_ios_webview(phase, native, error=None):
 async def exercise_library(app, fixtures, epub, comic, passed):
     """Retain actual native load events; preserve the original failure deadline."""
     from contextlib import ExitStack
-    from features.books.reader.mobile.presentation import ChapterBridge
+    from features.reading.epub.reader.mobile.presentation import ChapterBridge
     from unittest.mock import patch
     original = ChapterBridge.navigation
     initialize = ChapterBridge.__init__
@@ -408,7 +408,7 @@ async def _exercise_library(app, fixtures, epub, comic, passed):
     await owner.move_book_page(0)
     await wait_for_text(original_reader, 'Native EPUB first')
     await wait_for_reader(owner)
-    with patch('features.books.speech.mobile.view.NativeSpeech', SilentSpeech):
+    with patch('features.reading.speech.mobile.view.NativeSpeech', SilentSpeech):
         owner.show_read_aloud()
         speech = owner.speech_panel
         try:

@@ -81,7 +81,7 @@ class DocumentExportTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'original')
 
     def test_reader_privacy_uses_wrapped_policy(self):
-        from features.books.reader.desktop.reader import BooksPage
+        from features.reading.epub.reader.desktop.reader import BooksPage
         for source, private in ((None, False), (SimpleNamespace(private=False), False),
                                 (SimpleNamespace(provider=SimpleNamespace(private=True)), True),
                                 (SimpleNamespace(remote_storage=True), True)):
@@ -91,7 +91,7 @@ class DocumentExportTests(unittest.TestCase):
     def test_comic_ordinary_provider_is_not_private(self):
         from io import BytesIO
         from zipfile import ZipFile
-        from features.comics.metadata.comic_document import ComicDocument
+        from features.reading.comics.metadata.comic_document import ComicDocument
         from services.documents.readers import MemorySource
         output = BytesIO()
         with ZipFile(output, 'w') as archive:

@@ -12,8 +12,8 @@ __status__ = "Production"
 from services.mobile_prompts import message as prompt_message
 
 from ...app.composition.assembly import composed_workflow
-from features.books.reader.mobile.provider_controller import ProviderBookController
-from features.comics.reader.mobile.provider_controller import ProviderComicController
+from features.reading.epub.reader.mobile.provider_controller import ProviderBookController
+from features.reading.comics.reader.mobile.provider_controller import ProviderComicController
 
 from ..window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path

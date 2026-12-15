@@ -25,7 +25,7 @@ class PDFAnnotationProbe(NotebookProbe):
     async def check(self, app):
         from pypdf import PdfWriter
         from pypdf.generic import DecodedStreamObject, NameObject
-        from features.pdf.annotation.notebook_copies import LABEL
+        from features.reading.pdf.annotation.notebook_copies import LABEL
         from features.notebooks.documents.notebook import Notebook
         from .fixtures import capture_window
         from .web_checks import wait_for_text
@@ -105,7 +105,7 @@ class PDFAnnotationProbe(NotebookProbe):
             report['sibling_save_and_readback'] = True
             # Exercise the user-facing error path without leaving a modal dialog
             # awaiting manual dismissal in a disposable automated test.
-            from features.pdf.annotation.mobile.command import annotate_pdf
+            from features.reading.pdf.annotation.mobile.command import annotate_pdf
             dialogs = []
             real_dialog = app.main_window.dialog
             async def capture(dialog):

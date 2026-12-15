@@ -100,7 +100,7 @@ def refresh_features(app):
         retired.update(('remarkable-settings', 'remarkable-tablet'))
     if not enabled(app.preferences, 'lm'):
         retired.add('chat-settings')
-    if not enabled(app.preferences, 'books') and not enabled(app.preferences, 'comics'):
+    if not enabled(app.preferences, 'reading'):
         retired.add('library')
     for destination, screens in app.routes.screens.items():
         index = next((index for index, screen in enumerate(screens) if screen[0] in retired), None)

@@ -38,27 +38,41 @@ FEATURES = (
     MobileFeature('notes_library', 'Notes Library', 'Read, edit and organize local and LocalCrypt notes.'),
     MobileFeature('text_editor', 'Text Editor', 'Create, read and edit text, Markdown and source files.'),
     MobileFeature('notebooks', 'Notebooks', 'Create and draw in reMarkable (.rmdoc) notebooks.'),
-    MobileFeature('books', 'Books & Comics', 'Read EPUB books and comic archives and browse their libraries.', ('books', 'comics')),
+    MobileFeature('reading', 'Reading', 'Read EPUB books, comic archives and PDFs and browse the Books & Comics library.'),
     MobileFeature('archives', 'Archives', 'Browse, create, edit and extract on-device archives.'),
-    MobileFeature('pdf', 'PDF Reader', 'Read PDF documents.'),
     MobileFeature('images', 'Image Tools', 'View images and use Burst camera on supported devices.'),
     MobileFeature('video', 'Video Player', 'Play Local, LocalCrypt and remote/crypt video, including MP4, MKV and AVI.'),
     MobileFeature('lm', 'LM Chat', 'Conversations with your configured language-model server.'),
     MobileFeature('rclone', 'rclone', 'Cloud connections, network shares, encrypted storage and transfers. Local files remain available.'),
 )
 BY_NAME = {name: feature for feature in FEATURES for name in feature.names}
-KIND_FEATURES = {'text': 'text_editor', 'markdown': 'text_editor', 'epub': 'books',
-                 'comic': 'comics', 'pdf': 'pdf', 'notebook': 'notebooks', 'image': 'images', 'video': 'video'}
+KIND_FEATURES = {'text': 'text_editor', 'markdown': 'text_editor', 'epub': 'reading',
+                 'comic': 'reading', 'pdf': 'reading', 'notebook': 'notebooks', 'image': 'images', 'video': 'video'}
+# Former feature ids a stored selection may still name: (old ids, new id). The new
+# id is off only when every old id was off, so nobody loses a reader they used.
+MERGED_FEATURES = ((('media',), 'video'), (('books', 'comics', 'pdf'), 'reading'))
 
 
 def disabled_features(value):
     names = json.loads(value)
-    if isinstance(names, list):
-        names = ['video' if name == 'media' else name for name in names]
+    if isinstance(names, list) and all(isinstance(name, str) for name in names) and len(names) == len(set(names)):
+        names = merged_names(names)
     if (not isinstance(names, list) or any(not isinstance(name, str) or name not in BY_NAME for name in names)
             or len(names) != len(set(names))):
         raise ValueError('Invalid mobile feature selection.')
     return set(names)
+
+
+def merged_names(names):
+    """A stored list of switched-off ids with former ids replaced by the feature that holds them now."""
+    names = list(names)
+    for old, new in MERGED_FEATURES:
+        present = [name for name in names if name in old]
+        if present:
+            names = [name for name in names if name not in old]
+            if len(present) == len(old) and new not in names:
+                names.append(new)
+    return names
 
 
 def selection_preferences(preferences):
@@ -143,7 +157,7 @@ def document_feature(name='', kind=None):
         return 'archives'
     document = classify_document(PurePosixPath(str(name)))
     if document.kind == 'zip':
-        return 'comics'
+        return 'reading'
     if document.kind in (None, 'text') and kind in KIND_FEATURES:
         return KIND_FEATURES[kind]
     return KIND_FEATURES.get(document.kind)

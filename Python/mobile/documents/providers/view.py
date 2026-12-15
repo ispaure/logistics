@@ -104,7 +104,7 @@ class ProviderDocumentView:
             view.crypt_text.readonly = True
         from commonUtils.ui.native.image_canvas import ImageCanvas
         if reader.kind == '.pdf':
-            from features.pdf.reader.mobile.canvas import PDFReaderCanvas
+            from features.reading.pdf.reader.mobile.canvas import PDFReaderCanvas
             view.crypt_image = PDFReaderCanvas(
                 owner, reader, on_artwork_change=lambda: _sync_pdf_artwork(owner.app),
                 private_label=private_label,

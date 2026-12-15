@@ -59,7 +59,7 @@ class RemarkableExportTests(unittest.TestCase):
 
     def test_pdf_background_cache_reuses_neighbor_rasters_with_a_byte_limit(self):
         from pypdf import PdfWriter
-        from features.pdf.annotation.notebook_copies import notebook_from_pdf
+        from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
 
         writer = PdfWriter()
         for _ in range(4):
@@ -263,7 +263,7 @@ class RemarkableExportTests(unittest.TestCase):
 
     def test_new_ink_on_width_fitted_move_pdfs_matches_the_measured_page_scales(self):
         from pypdf import PdfWriter
-        from features.pdf.annotation.notebook_copies import notebook_from_pdf
+        from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
 
         for factor, pen, highlighter, scale in (
                 (1, 6.0, 44.25, 1.4782099723815918),
@@ -298,7 +298,7 @@ class RemarkableExportTests(unittest.TestCase):
     def test_native_pdf_fit_to_height_uses_the_pdf_ink_coordinate_space(self):
         from pypdf import PdfWriter
         from features.notebooks.ink.protocol import ink_patch_script, stroke_script
-        from features.pdf.annotation.notebook_copies import notebook_from_pdf
+        from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
         writer = PdfWriter()
         writer.add_blank_page(width=954, height=1696)
         output = BytesIO()

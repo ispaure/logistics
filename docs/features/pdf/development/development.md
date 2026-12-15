@@ -9,12 +9,12 @@ See the [desktop guide](../user/user.md) and [mobile guide](../user_mobile/user_
 ## Follow an internal page link
 
 Click an internal link in a disposable PDF.
-`Python/features/pdf/reader/desktop/window.py:PDFWindow.offer_link_return` offers a short
+`Python/features/reading/pdf/reader/desktop/window.py:PDFWindow.offer_link_return` offers a short
 return to the previous page; an explicit navigation clears it. The linked-PDF
 fixtures exercise the real click path and return behavior:
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/pdf/tests/desktop/test_pdf_links.py
+python3 dev.py test desktop --exact-file Python/features/reading/tests/desktop/pdf/test_pdf_links.py
 ```
 
 ## Open or render a PDF
@@ -30,8 +30,8 @@ Desktop `reader/desktop/reader_view.py:PDFReaderView` is the reader: page field,
 Desktop `reader/desktop/continuous.py:ContinuousPDFView` and mobile `reader/mobile/continuous.py:PDFScroll` rasterize around the viewport. Mobile rejects stale work and evicts distant pixels. Observed scroll updates controls without seeking. Checkpoints support within-page offsets and older page-only records. Paged mobile layout is in `reader/mobile/canvas.py`. See [reader state](../../../development/architecture/reader-state.md).
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/pdf/tests/desktop/test_pdf_reader.py
-python3 dev.py test mobile --exact-file Python/features/pdf/tests/mobile/test_pdf_scroll.py
+python3 dev.py test desktop --exact-file Python/features/reading/tests/desktop/pdf/test_pdf_reader.py
+python3 dev.py test mobile --exact-file Python/features/reading/tests/mobile/pdf/test_pdf_scroll.py
 ```
 
 Use the managed `pdf_probe.py` for native raster and viewport acceptance.

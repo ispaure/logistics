@@ -53,12 +53,12 @@ class StorageArchitectureBehaviorTests(unittest.TestCase):
             read_local_bytes(path, max_bytes=MAX_ARCHIVE)
 
     def test_pdf_and_notebook_ui_imports_cannot_open_protected_paths(self):
-        from features.pdf.reader.desktop.window import open_pdf
+        from features.reading.pdf.reader.desktop.window import open_pdf
         from features.notebooks.desktop.workspace import NotebookWorkspace
         path = self.root / 'source.rmdoc'
         path.write_bytes(Notebook.new('Protected').to_bytes())
         self.addCleanup(protect_local_root(object(), self.root, 'Use the document provider'))
-        with patch('features.pdf.reader.desktop.window.PDFWindow') as window:
+        with patch('features.reading.pdf.reader.desktop.window.PDFWindow') as window:
             with self.assertRaises(PermissionError):
                 open_pdf(path)
             window.assert_not_called()
@@ -69,15 +69,15 @@ class StorageArchitectureBehaviorTests(unittest.TestCase):
         panel.open.assert_not_called()
 
     def test_wrapped_readonly_readers_do_not_open_metadata_editors(self):
-        from features.books.reader.desktop.reader import BooksPage
-        from features.comics.reader.desktop.window import ComicReaderWindow
+        from features.reading.epub.reader.desktop.reader import BooksPage
+        from features.reading.comics.reader.desktop.window import ComicReaderWindow
         for source in (SimpleNamespace(provider=SimpleNamespace(remote_storage=True)),
                        SimpleNamespace(read_only=True)):
             book = SimpleNamespace(source=source)
-            with self.subTest(source=source), patch('features.books.reader.desktop.reader.MetadataEditor') as editor:
+            with self.subTest(source=source), patch('features.reading.epub.reader.desktop.reader.MetadataEditor') as editor:
                 BooksPage.edit_metadata(SimpleNamespace(book=book, worker=None))
                 editor.assert_not_called()
-            with patch('features.comics.metadata.desktop.editor.MetadataEditor') as editor:
+            with patch('features.reading.comics.metadata.desktop.editor.MetadataEditor') as editor:
                 ComicReaderWindow.edit_metadata(SimpleNamespace(pages=SimpleNamespace(document=book)))
                 editor.assert_not_called()
 

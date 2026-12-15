@@ -104,7 +104,7 @@ def configure_android_sources(project):
         options.write_text('\n'.join(lines) + '\n')
     # Media custom actions need resource IDs, including Android 13+ lock screens.
     import shutil
-    resources = ROOT.parent / 'Python/features/books/mobile/android_res'
+    resources = ROOT.parent / 'Python/features/reading/mobile/android_res'
     shutil.copytree(resources, Path(project) / 'app/src/main/res', dirs_exist_ok=True)
     shutil.copytree(ROOT.parent / 'Python/mobile/platform/android/res',
                     Path(project) / 'app/src/main/res', dirs_exist_ok=True)
@@ -181,7 +181,7 @@ def configure_android_appearance(project):
     if not any(item.get('{' + namespace + '}name') == service for item in application.findall('service')):
         ET.SubElement(application, 'service', {'{' + namespace + '}name': service,
             '{' + namespace + '}exported': 'false', '{' + namespace + '}foregroundServiceType': 'mediaPlayback'})
-    speech_queries = ET.parse(ROOT.parent / 'Python/features/books/mobile/android_speech_queries.xml').getroot()
+    speech_queries = ET.parse(ROOT.parent / 'Python/features/reading/mobile/android_speech_queries.xml').getroot()
     query = root.find('queries')
     if query is None:
         root.append(speech_queries)

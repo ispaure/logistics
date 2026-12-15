@@ -14,7 +14,7 @@ from typing import Callable
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
-from features.books.epub.locations import MAX_OFFSET, TEXT_PROGRESS_METHOD, text_completion
+from features.reading.epub.locations import MAX_OFFSET, TEXT_PROGRESS_METHOD, text_completion
 from services.documents.completion import page_percent, video_percent
 from services.documents.mobile_formats import classify_document
 
@@ -24,8 +24,8 @@ _text_lock = Lock()
 
 
 def _book_text_starts(book, state):
-    from features.books.epub.locations import ChapterText
-    from features.books.reader.mobile.content import chapter_html
+    from features.reading.epub.locations import ChapterText
+    from features.reading.epub.reader.mobile.content import chapter_html
 
     key = ((state.root, state.identity, state.revision, tuple(book.spine))
            if state.mode == 'local' else None)

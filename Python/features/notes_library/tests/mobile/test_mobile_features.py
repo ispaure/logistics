@@ -91,29 +91,27 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertEqual(old.values['text_font_size'], '24')
         self.assertTrue(all(enabled(old, feature.name) for feature in FEATURES))
 
-    def test_switches_persist_desktop_groups_and_stay_on_the_feature_page(self):
+    def test_switches_persist_and_stay_on_the_feature_page(self):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('Features')
-        page = show_feature(app, 'books')
+        page = show_feature(app, 'reading')
         self.assertTrue(page.settings_body.children)
         page.feature_switch.value = False
         self.run_async(asyncio.sleep(0))
-        self.assertFalse(app.feature_enabled('books'))
-        self.assertFalse(app.feature_enabled('comics'))
-        self.assertTrue(app.feature_enabled('pdf'))
-        self.assertFalse(enabled(Preferences(self.root), 'books'))
+        self.assertFalse(app.feature_enabled('reading'))
+        self.assertTrue(app.feature_enabled('notebooks'))
+        self.assertFalse(enabled(Preferences(self.root), 'reading'))
         self.assertEqual(app.settings_navigation.selected, 'Features')
         self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-feature')
         self.assertFalse(page.feature_switch.value)
         self.assertFalse(page.settings_body.children, 'a feature that is off shows only its switch')
         features = app.settings_navigation.sections['Features']
-        self.assertNotIn('comics', features.feature_buttons)
-        self.assertEqual(features.feature_buttons['books'].text, 'Books & Comics · Off')
+        self.assertNotIn('books', features.feature_buttons)
+        self.assertEqual(features.feature_buttons['reading'].text, 'Reading · Off')
         page.feature_switch.value = True
         self.run_async(asyncio.sleep(0))
-        self.assertTrue(app.feature_enabled('books'))
-        self.assertTrue(app.feature_enabled('comics'))
+        self.assertTrue(app.feature_enabled('reading'))
         self.assertTrue(page.settings_body.children)
 
     def test_sub_features_have_one_switch_each_with_a_way_back_to_the_default(self):
@@ -160,37 +158,40 @@ class MobileFeatureTests(unittest.TestCase):
         app.preferences.save(epub_font_size='24', magnifier_zoom='225')
         app.show_settings()
         app.settings_navigation.choose('Features')
-        app.set_feature_enabled('books', False)
+        app.set_feature_enabled('reading', False)
         self.run_async(asyncio.sleep(0))
-        self.assertNotIn('Books & Comics', app.settings_navigation.buttons)
-        page = show_feature(app, 'pdf')
-        self.assertEqual(app.magnifier_choice.value, 225)
-        app.set_feature_enabled('books', True)
+        self.assertNotIn('Reading', app.settings_navigation.buttons)
+        self.assertEqual(Preferences(self.root).values['magnifier_zoom'], '225')
+        app.set_feature_enabled('reading', True)
         self.run_async(asyncio.sleep(0))
-        page = show_feature(app, 'books')
+        page = show_feature(app, 'reading')
         self.assertIsNotNone(page.epub_section)
         self.assertEqual(app.epub_font_size_choice.value, '24')
         self.assertEqual(app.magnifier_choice.value, 225)
 
-    def test_legacy_partial_book_selection_can_enable_the_entire_group(self):
-        self.app.preferences.save(disabled_features='["comics"]')
+    def test_former_reader_choices_move_to_reading_which_stays_on_if_any_was_on(self):
+        self.app.preferences.save(disabled_features='["books", "comics", "pdf"]')
+        self.assertFalse(self.app.feature_enabled('reading'))
         self.app.show_settings()
         self.app.settings_navigation.choose('Features')
-        control = show_feature(self.app, 'books').feature_switch
+        control = show_feature(self.app, 'reading').feature_switch
         self.assertFalse(control.value)
         control.value = True
         self.run_async(asyncio.sleep(0))
-        self.assertTrue(self.app.feature_enabled('books'))
-        self.assertTrue(enabled(Preferences(self.root), 'comics'))
+        self.assertTrue(self.app.feature_enabled('reading'))
+        self.assertEqual(json.loads(Preferences(self.root).values['disabled_features']), [])
+        for stored in ('["books", "comics"]', '["pdf"]', '["comics", "media"]'):
+            with self.subTest(stored=stored):
+                self.app.preferences.save(disabled_features=stored)
+                self.assertTrue(enabled(Preferences(self.root), 'reading'))
 
     def test_book_group_refuses_disable_when_a_comic_is_open(self):
         from mobile.documents.workspace import Session
         app = self.app
         app.workspace.sessions['comic'] = Session('comic', 'comic', 'a' * 32, 'comic', title='Issue.cbz')
-        with self.assertRaisesRegex(ValueError, 'Close the open Books & Comics'):
-            app.set_feature_enabled('books', False, refresh=False)
-        self.assertTrue(app.feature_enabled('books'))
-        self.assertTrue(app.feature_enabled('comics'))
+        with self.assertRaisesRegex(ValueError, 'Close the open Reading'):
+            app.set_feature_enabled('reading', False, refresh=False)
+        self.assertTrue(app.feature_enabled('reading'))
 
     def test_notebook_off_removes_creation_type_and_blocks_open_without_writing(self):
         app = self.app
@@ -203,13 +204,12 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertIn('rmdoc', dict(available_choices(app)).values())
         self.assertTrue(self.run_async(open_notebook(app, name='Allowed')))
 
-    def test_disabled_books_and_comics_do_not_construct_a_library_on_launch(self):
+    def test_disabled_reading_does_not_construct_a_library_on_launch(self):
         app = self.app
-        app.set_feature_enabled('books', False, refresh=False)
-        app.set_feature_enabled('comics', False, refresh=False)
+        app.set_feature_enabled('reading', False, refresh=False)
         app.show_library()
         self.assertNotIn('readers', app.__dict__)
-        app.set_feature_enabled('books', True, refresh=False)
+        app.set_feature_enabled('reading', True, refresh=False)
         app.show_library()
         self.assertIn('readers', app.__dict__)
         self.assertTrue(hasattr(app.readers.catalog, 'library_store'))
@@ -357,8 +357,8 @@ class MobileFeatureTests(unittest.TestCase):
         app = self.app
         copies = TextDocumentCopies(LocalFiles(self.root))
         copies.open = Mock(side_effect=AssertionError('Disabled reader must not read the file'))
-        for name, feature in [('Book.epub', 'books'), ('Comic.cbz', 'comics'),
-                              ('Document.pdf', 'pdf'), ('Photo.png', 'images'), ('Note.md', 'text_editor')]:
+        for name, feature in [('Book.epub', 'reading'), ('Comic.cbz', 'reading'),
+                              ('Document.pdf', 'reading'), ('Photo.png', 'images'), ('Note.md', 'text_editor')]:
             with self.subTest(feature=feature):
                 app.set_feature_enabled(feature, False, refresh=False)
                 self.assertFalse(self.run_async(app.provider_sessions().open(copies, name)))
@@ -370,11 +370,11 @@ class MobileFeatureTests(unittest.TestCase):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('Features')
-        control = show_feature(app, 'books').feature_switch
+        control = show_feature(app, 'reading').feature_switch
         with patch.object(app.preferences, 'save', side_effect=OSError('Disk full')):
             control.value = False
         self.assertTrue(control.value)
-        self.assertTrue(app.feature_enabled('comics'))
+        self.assertTrue(app.feature_enabled('reading'))
         self.assertIn('Disk full', app.settings_status.text)
 
     def test_scene_windows_share_feature_choices_and_device_preferences(self):

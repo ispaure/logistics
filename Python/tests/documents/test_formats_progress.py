@@ -35,7 +35,7 @@ class FormatProgressTests(QtTestCase):
 
     def test_read_only_pdf_reopens_visible_page_and_clear_fences_stale_window(self):
         from pypdf import PdfWriter
-        from features.pdf.reader.desktop.window import open_pdf
+        from features.reading.pdf.reader.desktop.window import open_pdf
         from services.documents.history_controls import clear_saved_positions
 
         path = self.root / 'paper.pdf'
@@ -287,9 +287,9 @@ with patch.object(backend.rclone_conf, 'get_credential_config_path', return_valu
                     self.assertNotIn(secret, data)
 
     def test_epub_migrates_legacy_passage_and_bookmarks_then_clear_retains_bookmarks(self):
-        from features.books.epub.package import EPUBBook
-        from features.books.reader.reading_state import ReadingState
-        from features.books.reader.desktop.reader import BooksPage
+        from features.reading.epub.package import EPUBBook
+        from features.reading.epub.reader.reading_state import ReadingState
+        from features.reading.epub.reader.desktop.reader import BooksPage
         from services.documents.history_controls import clear_saved_positions
         from tests.mobile_runtime.books_fixture import make_book
 
@@ -322,8 +322,8 @@ with patch.object(backend.rclone_conf, 'get_credential_config_path', return_valu
         from PIL import Image
         from PySide6.QtTest import QTest
         from zipfile import ZipFile
-        from features.comics.reader.pages import ComicPages
-        from features.comics.reader.desktop.window import ComicReaderWindow
+        from features.reading.comics.reader.pages import ComicPages
+        from features.reading.comics.reader.desktop.window import ComicReaderWindow
 
         path = self.root / 'comic.cbz'
         def write(pages):

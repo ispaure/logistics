@@ -19,7 +19,7 @@ from commonUtils.ui import pyside as qt
 from logistics_build.build_retention import scratch
 from features.notebooks.documents.notebook import Notebook
 from features.notebooks.desktop.workspace import NotebookWindow
-from features.pdf.reader.desktop.window import open_pdf
+from features.reading.pdf.reader.desktop.window import open_pdf
 from Python.features.pdf.tests.desktop.test_pdf_reader import pdf_bytes
 from Python.features.notebooks.tests.desktop.validation.notebook_desktop_stress_probe import Probe
 

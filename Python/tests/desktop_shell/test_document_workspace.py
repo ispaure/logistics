@@ -282,7 +282,7 @@ class DocumentWorkspaceTests(QtTestCase):
             self.assertIsNone(editor.service.session.lock)
 
     def test_origin_controller_leaves_hosted_document_alive(self):
-        from features.books.desktop.controller import BooksController
+        from features.reading.desktop.books_controller import BooksController
         window = qt.QMainWindow(); window.setWindowTitle('Retained reader')
         window.prepare_close = lambda: True
         controller = BooksController(self.host)
@@ -297,7 +297,7 @@ class DocumentWorkspaceTests(QtTestCase):
 
     def test_epub_survives_deleted_origin_controller_and_closes_from_its_tab(self):
         from tests.mobile_runtime.books_fixture import make_book
-        from features.books.desktop.controller import BooksController
+        from features.reading.desktop.books_controller import BooksController
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             path = Path(temporary)/'sample.epub'; make_book(path)
@@ -498,7 +498,7 @@ class DocumentWorkspaceTests(QtTestCase):
 
     def test_embedded_epub_keeps_its_title_and_close_action_local(self):
         from tests.mobile_runtime.books_fixture import make_book
-        from features.books.reader.desktop.reader import BookWindow
+        from features.reading.epub.reader.desktop.reader import BookWindow
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'sample.epub'; make_book(path)
@@ -517,8 +517,8 @@ class DocumentWorkspaceTests(QtTestCase):
         from io import BytesIO
         from zipfile import ZipFile
         from PIL import Image
-        from features.comics.reader.pages import ComicPages
-        from features.comics.reader.desktop.window import ComicReaderWindow
+        from features.reading.comics.reader.pages import ComicPages
+        from features.reading.comics.reader.desktop.window import ComicReaderWindow
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'sample.cbz'

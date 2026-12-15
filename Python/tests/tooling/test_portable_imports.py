@@ -112,12 +112,12 @@ with TemporaryDirectory() as root:
         result = self.probe([
             'services.documents.readers', 'services.documents.archive_access',
             'services.documents.preparation', 'features.images.viewer.validation',
-            'features.books.reader.mobile.content', 'features.rclone.localcrypt.mobile.copies'], checks='''
+            'features.reading.epub.reader.mobile.content', 'features.rclone.localcrypt.mobile.copies'], checks='''
 from services.documents.readers import PrivateReader
 from services.documents.archive_access import NativeArchiveAccess
 from services.documents.preparation import prepare_editor
 from features.images.viewer.validation import image_dimensions
-from features.books.reader.mobile.content import chapter_html
+from features.reading.epub.reader.mobile.content import chapter_html
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
 reader = PrivateReader('hello.txt', b'hello')
 if reader.page(0) != ('text', 'hello'):

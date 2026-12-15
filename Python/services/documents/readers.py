@@ -69,7 +69,7 @@ class PrivateReader:
                 if any(m.flag_bits & 1 for m in members):
                     raise ValueError('Unlock the inner ZIP through the native reader before parsing its contents.')
                 if self.kind != '.epub':
-                    from features.comics.collection.pages import page_names
+                    from features.reading.comics.collection.pages import page_names
                     self.pages = page_names(archive)
                     self.labels = [f'Page {i + 1}' for i in range(len(self.pages))]
                     try:
@@ -77,9 +77,9 @@ class PrivateReader:
                     except (OSError, ValueError, ParseError):
                         self.right_to_left = False
             if self.kind == '.epub':
-                from features.books.epub.package import EPUBBook
+                from features.reading.epub.package import EPUBBook
                 self.book = EPUBBook(self.path, source=self.source)
-                from features.books.reader.mobile.navigation import chapter_labels
+                from features.reading.epub.reader.mobile.navigation import chapter_labels
                 self.labels = chapter_labels(self.book)
         else:
             raise ValueError('Private reading supports PDF, text/Markdown/INI, EPUB and PNG/JPEG/WebP CBZ/ZIP comics.')
@@ -88,7 +88,7 @@ class PrivateReader:
     def comic(self):
         # Malformed metadata must not prevent reading otherwise valid comic pages.
         if not hasattr(self, '_comic'):
-            from features.comics.metadata.comic_document import ComicDocument
+            from features.reading.comics.metadata.comic_document import ComicDocument
             self._comic = ComicDocument(self.path, source=self.source)
         return self._comic
 
@@ -96,7 +96,7 @@ class PrivateReader:
         if not 0 <= index < len(self.labels):
             raise ValueError('Page does not exist.')
         if self.book is not None:
-            from features.books.reader.mobile.content import chapter_text
+            from features.reading.epub.reader.mobile.content import chapter_text
             return 'text', chapter_text(self.book, index)
         if self.kind in SOURCE_EXTENSIONS:
             return 'text', self.text

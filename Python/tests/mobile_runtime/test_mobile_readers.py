@@ -23,7 +23,7 @@ from zipfile import ZipFile
 from books_fixture import make_book, png_page
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.libraries.imported_books import LibraryStore
-from features.books.reader.mobile.content import chapter_html
+from features.reading.epub.reader.mobile.content import chapter_html
 from features.images.viewer.validation import image_dimensions
 
 

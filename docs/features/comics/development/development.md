@@ -5,7 +5,7 @@ place by member name and page index. The desktop archive tools also compress
 pages, edit ComicInfo and convert CBR files. These operations build and
 validate a replacement archive before publishing it.
 
-Under `Python/features/comics/`, `archive/` holds the CBZ type, compression, sanitization, verified archive replacement, conversion and encryption; `metadata/` ComicInfo, comic documents, selections, batch edits and library suggestions; `reader/` page access, spreads, reading positions, shortcuts and the desktop and mobile readers; `collection/` portable collection search; and `library_tools/` ComicRack and YACReader support. `desktop/` keeps the browser extension, library controls and workflow dialogs; `mobile/` keeps collection batches and native sources.
+Under `Python/features/reading/`, `archive/` holds the CBZ type, compression, sanitization, verified archive replacement, conversion and encryption; `metadata/` ComicInfo, comic documents, selections, batch edits and library suggestions; `reader/` page access, spreads, reading positions, shortcuts and the desktop and mobile readers; `collection/` portable collection search; and `library_tools/` ComicRack and YACReader support. `desktop/` keeps the browser extension, library controls and workflow dialogs; `mobile/` keeps collection batches and native sources.
 
 Comics requires Images and shares the Books & Comics switch with EPUB. For
 reader controls see the [desktop guide](../user/user.md) or
@@ -15,7 +15,7 @@ reader controls see the [desktop guide](../user/user.md) or
 
 On desktop, open **Compress Comics…** from File Browser with a disposable
 CBZ. The dialog sends its WebP options to the compression workflow in
-`Python/features/comics/archive/cbz.py`. By default a WebP candidate must be smaller
+`Python/features/reading/comics/archive/cbz.py`. By default a WebP candidate must be smaller
 than 75% of the source page to replace it. The regression supplies a
 100-byte source page and checks that a 74-byte WebP replaces it. With a
 75-byte WebP the original stays in the archive. The test also exercises the
@@ -24,7 +24,7 @@ Use the [compression contract](compression.md) for archive verification,
 batch handling of `CompressionLog.txt` and rebuilding ComicRack page records.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/comics/tests/desktop/test_comics.py
+python3 dev.py test desktop --exact-file Python/features/reading/tests/desktop/comics/test_comics.py
 ```
 
 ## Find the desktop edit point
@@ -43,7 +43,7 @@ Readers prompt when needed and cache unlocks in memory. Batch compression uses t
 
 `reader/pages.py` sorts decimal runs naturally. `reader/reading_state.py` restores by member name then clamped index. `reader/mobile/navigation.py:ComicNavigation` prepares page, spread and half before commit. Failed composition or sibling opening preserves the current view. Follow the [publication contract](../../../development/architecture/mobile-runtime.md#reader-publication-boundary).
 
-Wide pages default to split in portrait, with 8% overlap and manga traversal. Older checkpoints start at the first half. The RAM-only spread caps at 16 megapixels and 8192 per side. Preserve the selected page through hinge relayout. Run `python3 dev.py test mobile --exact-file Python/features/comics/tests/mobile/test_comic_split.py`. For sibling traversal and corrupt-target recovery, see `test_comic_file_navigation.py`.
+Wide pages default to split in portrait, with 8% overlap and manga traversal. Older checkpoints start at the first half. The RAM-only spread caps at 16 megapixels and 8192 per side. Preserve the selected page through hinge relayout. Run `python3 dev.py test mobile --exact-file Python/features/reading/tests/mobile/comics/test_comic_split.py`. For sibling traversal and corrupt-target recovery, see `test_comic_file_navigation.py`.
 
 At the first or last page, `reader/mobile/boundary_feedback.py` shows a direction hint and opens the neighbouring volume only on a deliberate repeat swipe within 2.5 seconds. `reader/mobile/boundary_cue.py` draws that hint as a passive native overlay on iOS and Android. It stays outside page and export surfaces, avoids the fold through `app.presentation.fold_division` and stays over the page canvas through `app.presentation.comic_canvas`. The feedback registers relayout through `app.presentation.register_layout`. Check `test_comic_feedback.py` and the native `comic_guidance_probe.py`. `reader/mobile/password_archive.py` reads password-protected ordinary local CBZ/ZIP files through the host's native descriptor decoder. The caller supplies that decoder as `archive_client`.
 
@@ -62,7 +62,7 @@ Suggestions are the values offered for list and value fields (names, tags, serie
 | Where | Kept in | Lifetime |
 | --- | --- | --- |
 | Desktop comics library | `<library folder>/LogisticsComicsData/metadata.json` (`metadata/catalog.py:LibraryCatalog`, version 4, plain JSON) | Refreshed by the Comics library window; rebuilt when its version or file revisions change |
-| Mobile imported library | `.metadata.sqlite3` in the import store (`features/books/mobile/library/catalog.py`, `CollectionIndex`) | Disposable index, rebuilt on refresh |
+| Mobile imported library | `.metadata.sqlite3` in the import store (`features/reading/library/mobile/catalog.py`, `CollectionIndex`) | Disposable index, rebuilt on refresh |
 | Mobile local folder or selection batch | Memory, from the batch's own comics | Until the editor closes |
 | Mobile LocalCrypt comic or batch | Memory, from the comics being edited | Cleared on close, backgrounding or lock |
 

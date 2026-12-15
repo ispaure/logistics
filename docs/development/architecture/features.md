@@ -35,7 +35,7 @@ unless it is genuinely the feature's central model, as Notes Library's is.
 `desktop_*.py` modules are desktop-only services without widgets; they belong
 in their topic's `desktop/` folder.
 
-`config/` holds the feature's packaged defaults (`config.ini`, Blender's `config-<version>.ini`) and its configuration logic: `settings.py` (or precisely named modules) for settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`, Comics' `config/library_folders.py` reads a folder's `remoteConfig.ini`, rclone's `config/rclone_conf.py` owns rclone's `.conf` files). Settings screens stay in `desktop/` and `mobile/`. Personal overrides keep the name without `config/` (`configuration/features/<id>/config.ini`).
+`config/` holds the feature's packaged defaults (`config.ini`, Blender's `config-<version>.ini`) and its configuration logic: `settings.py` (or precisely named modules) for settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`, Reading's `config/comic_library_folders.py` reads a folder's `remoteConfig.ini`, rclone's `config/rclone_conf.py` owns rclone's `.conf` files). Settings screens stay in `desktop/` and `mobile/`. Personal overrides keep the name without `config/` (`configuration/features/<id>/config.ini`).
 
 Larger features group by topic first and platform last. Each topic (a screen,
 a panel set, document opening, file commands) is a folder at the feature level
@@ -101,10 +101,17 @@ to `RENAMED_FEATURES` in `feature_registry/migrations.py` under a new
 migration id. On the next start each person's stored choice moves to the new
 id (personal `FeatureOverrides`) and the application default list names the new
 id; each migration runs once, so a bundle may keep the old feature's id.
+When several features merge into one (`books`, `comics` and `pdf` →
+`reading`), list each old id against the new one; a feature that others join
+keeps its id by listing itself (`'video': 'video'`). The merged feature stays
+on if any former part was on, for personal choices and the application default
+list alike; the mobile catalogue applies the same rule to its stored list
+(`services.mobile_features.MERGED_FEATURES`).
 
 | Feature | Sub-features (id) | Default | Guide |
 | --- | --- | --- | --- |
 | Notes Library | `notes_library.obsidian_compat` | On | [Compatibility](../../features/notes_library/obsidian_compat.md) |
+| Reading | `reading.calibre` (formerly the `calibre` feature) | On | [Calibre](../../features/calibre/development/development.md) |
 | rclone | `rclone.fuse` (formerly the `fuse` feature) | Off | [FUSE mounts](../../features/rclone/development/fuse.md) |
 | System Tools | `system_tools.maintenance` (formerly `system_tools`), `system_tools.file_tools` (formerly `file_tools`), `system_tools.bulk_rename` (formerly `bulk_rename`) | On | [System Tools development](../../features/system_tools/development/development.md) |
 
@@ -183,8 +190,9 @@ locations. It validates passwords off-thread and publishes only while current.
 Enable hard dependencies first. Refuse disabling a dependency with enabled
 dependents. Import errors and missing requirements stay visible but unavailable.
 `FEATURE_GROUP` groups toggles while keeping IDs, per-engine configuration and
-type ownership. Books & Comics groups separate engines; Comics requires Images,
-FUSE and Plex require rclone, and YouTube can use rclone optionally.
+type ownership; no shipped feature uses it now that Books, Comics and PDF are
+the one Reading feature. Reading requires Images, Plex requires rclone (as
+does its `rclone.fuse` sub-feature), and YouTube can use rclone optionally.
 
 Disabling hides retained pages and removes future type resolution, bindings and
 workflow offers. Existing jobs finish with their owners. Re-enabling restores

@@ -1,0 +1,1 @@
+"""Comics: CBZ archives (archive), the comic collection (collection), ComicInfo metadata (metadata), the comic reader (reader), ComicRack and YACReader folders (library_tools) and the desktop comic library and tools (desktop)."""

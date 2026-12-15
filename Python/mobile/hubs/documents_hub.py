@@ -371,7 +371,7 @@ class DocumentsHub:
             old.cancel()
         retire_document_actions(target)
         target.clear()
-        if not app.feature_enabled('comics'):
+        if not app.feature_enabled('reading'):
             target.add(toga.Label('Comics', style=library_heading_style()),
                        empty_document_row('Comics is disabled.'))
             return
@@ -433,7 +433,7 @@ class DocumentsHub:
         location = record['location']
 
         async def open_library(widget=None, **kwargs):
-            if (target is self.document_books_list and app.feature_enabled('books')
+            if (target is self.document_books_list and app.feature_enabled('reading')
                     and app.checkpoint()):
                 label, folder = location
                 try:
@@ -460,7 +460,7 @@ class DocumentsHub:
             old.cancel()
         retire_document_actions(target)
         target.clear()
-        if not app.feature_enabled('books'):
+        if not app.feature_enabled('reading'):
             target.add(toga.Label('Books', style=library_heading_style()),
                        empty_document_row('Books is disabled.'))
             return
@@ -491,7 +491,7 @@ class DocumentsHub:
                 return
             except (OSError, ValueError):
                 records, failures = [], 1
-            if target is not self.document_books_list or not app.active_host or not app.feature_enabled('books'):
+            if target is not self.document_books_list or not app.active_host or not app.feature_enabled('reading'):
                 return
             show(records)
             finish('Some folders could not be checked.' if failures else '')

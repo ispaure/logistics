@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from ..app.composition.assembly import composed_workflow
-from features.books.reader.mobile.reader_controller import EpubController
-from features.comics.reader.mobile.reader_controller import ComicController
+from features.reading.epub.reader.mobile.reader_controller import EpubController
+from features.reading.comics.reader.mobile.reader_controller import ComicController
 
 from .library_reader_controls import ReaderUI
 from .reader_host import ReaderHost
@@ -297,8 +297,8 @@ class ReaderWorkspace:
         return self.readers
 
     def show_library(self, widget=None, **kwargs):
-        if not self.feature_enabled('books') and not self.feature_enabled('comics'):
-            self.require_feature('books')
+        if not self.feature_enabled('reading'):
+            self.require_feature('reading')
             return
         self.reader_manager().show_catalog()
 

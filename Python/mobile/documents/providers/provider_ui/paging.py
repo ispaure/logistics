@@ -134,7 +134,7 @@ class ProviderPaging:
             self.previous_page.enabled = reader.book is not None or (reader.comic_navigation.can_previous(index) if hasattr(reader, 'comic_navigation') else index > 0)
             self.next_page.enabled = reader.book is not None or (reader.comic_navigation.next(index) is not None if hasattr(reader, 'comic_navigation') else index + 1 < len(reader.labels))
             if reader.kind == '.pdf':
-                from features.pdf.reader.mobile.canvas import sync_pdf_progress
+                from features.reading.pdf.reader.mobile.canvas import sync_pdf_progress
                 sync_pdf_progress(self)
         except Exception as error:
             if not current() or self.manager.active is not self:
@@ -287,15 +287,15 @@ class ProviderPaging:
 
     def provider_page_content(self, reader, index):
         if reader.book is not None:
-            from features.books.reader.mobile.content import indexed_chapter
-            from features.books.reader.mobile.typography import options
+            from features.reading.epub.reader.mobile.content import indexed_chapter
+            from features.reading.epub.reader.mobile.typography import options
             return 'epub', indexed_chapter(reader.book, index,
                 int(self.preferences.values['epub_font_size']),
                 margin=int(self.preferences.values['reading_margin']),
                 theme=self.preferences.values['reading_theme'], links=True,
                 **options(self.preferences.values))
         if reader.kind == '.pdf':
-            from features.pdf.reader.mobile.canvas import PDFNavigation
+            from features.reading.pdf.reader.mobile.canvas import PDFNavigation
             if not hasattr(reader, 'pdf_navigation'):
                 cancel = self.provider_document().cancel
                 reader.pdf_navigation = PDFNavigation(
@@ -303,7 +303,7 @@ class ProviderPaging:
             return 'pdf', reader.pdf_navigation.load(index)
         if reader.book is not None or reader.editable or getattr(reader, 'image_document', False):
             return reader.page(index)
-        from features.comics.reader.mobile.navigation import provider_navigation
+        from features.reading.comics.reader.mobile.navigation import provider_navigation
         if not hasattr(reader, 'comic_navigation'):
             reader.comic_navigation = provider_navigation(reader)
         viewport = getattr(self, '_provider_viewport', (1, 1))

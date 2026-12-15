@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import toga
 from toga.style import Pack
-from features.books.speech.mobile.view import ReadAloudPanel
+from features.reading.speech.mobile.view import ReadAloudPanel
 from mobile.app.application import LogisticsMobile
 
 

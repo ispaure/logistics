@@ -491,7 +491,7 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertIn('\n', button.text)
             self.assertGreater(button.style.height, 48)
             nav.choose('Features')
-            page = show_feature(app, 'books')
+            page = show_feature(app, 'reading')
             hint = next(child for child in walk(page)
                         if isinstance(child, toga.Label) and child.text.startswith('While holding'))
             original = hint._settings_source_text

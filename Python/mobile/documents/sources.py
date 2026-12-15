@@ -572,7 +572,7 @@ async def _select_folder_entry(browser, key, on_selected):
 def comic_file_entries(app, session, owner):
     """Resolve original-folder siblings through the document storage boundary."""
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.comics.reader.mobile.navigation import folder_comics
+    from features.reading.comics.reader.mobile.navigation import folder_comics
     location = folder_location(app, session, owner)
     if not location or location.get('cached') or 'path' not in location:
         return None, []

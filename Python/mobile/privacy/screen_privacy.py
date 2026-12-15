@@ -238,13 +238,13 @@ class ScreenPrivacy:
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
-        from features.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
+        from features.reading.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
         if self.sensitive():
             self.conceal()
         else:
             self.prepare_native_protection()
-            from features.books.speech.mobile.media.controls import enforce_privacy
+            from features.reading.speech.mobile.media.controls import enforce_privacy
             enforce_privacy(self.app, playlists_only=True)
 
     def conceal(self):
@@ -282,13 +282,13 @@ class ScreenPrivacy:
         video = getattr(self.app, 'video_player', None)
         if video is not None:
             video.conceal()
-        from features.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
+        from features.reading.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
         from ..reading.page_animation import cancel_visible_slides
         cancel_visible_slides(self.app)
         from ..platform.ios.content_background import clear
         clear(self.app)
-        from features.books.speech.mobile.media.controls import enforce_privacy
+        from features.reading.speech.mobile.media.controls import enforce_privacy
         enforce_privacy(self.app)
         if self.lock_view is not None:
             self.lock_password.value = self.lock_confirmation.value = ''
@@ -460,7 +460,7 @@ class ScreenPrivacy:
                 playlist.suspend_display()
             else:
                 playlist.resume_display()
-        from features.books.speech.mobile.media.controls import enforce_privacy
+        from features.reading.speech.mobile.media.controls import enforce_privacy
         enforce_privacy(self.app, playlists_only=True)
         output = getattr(self.app, 'audio_output', None)
         if output is not None:
@@ -515,9 +515,9 @@ class ScreenPrivacy:
         if locked:
             from .effects import dismiss_floating_panels
             dismiss_floating_panels(self.app)
-            from features.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
+            from features.reading.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
             clear_comic_feedback(self.app)
-            from features.books.speech.mobile.media.controls import enforce_privacy
+            from features.reading.speech.mobile.media.controls import enforce_privacy
             enforce_privacy(self.app)
             self.lock_gates = gates
             self.sync_snow()

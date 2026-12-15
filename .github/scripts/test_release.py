@@ -34,7 +34,7 @@ class PackageTests(unittest.TestCase):
                    'test-results/mobile-evidence/report.json',
                    'docs/development/mobile-evidence/screenshot.png',
                    'docs/development/mobile-evidence/old-report.json',
-                   'Python/features/books/docs/mobile-evidence/report.json',
+                   'Python/features/reading/docs/mobile-evidence/report.json',
                    'docs/features/books/mobile-evidence/report.json',
                    'tmp/runs/receipt.json', 'tmp/cache/tool.json', 'tmp/build/generated.py']
         for folder in ('Mobile', 'mobile_build'):

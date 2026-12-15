@@ -114,8 +114,8 @@ class HostLifecycleTests(unittest.TestCase):
     def test_prepare_is_only_preflight_and_retirement_rechecks_then_disposes_once(self):
         host = self.host()
         owner = lifecycle(host)
-        with patch('features.books.speech.mobile.markdown.stop_markdown_speech'), \
-                patch('features.books.speech.mobile.media.controls.stop_media'):
+        with patch('features.reading.speech.mobile.markdown.stop_markdown_speech'), \
+                patch('features.reading.speech.mobile.media.controls.stop_media'):
             owner.prepare_replacement()
             host.screen_privacy.dispose.assert_not_called()
             owner.retire_for_replacement()
@@ -144,8 +144,8 @@ class HostLifecycleTests(unittest.TestCase):
         registered = {host._startup_claim: host}
         owner = lifecycle(host)
         with patch('mobile.app.lifecycle._active_hosts', registered), \
-                patch('features.books.speech.mobile.markdown.stop_markdown_speech'), \
-                patch('features.books.speech.mobile.media.controls.stop_media'):
+                patch('features.reading.speech.mobile.markdown.stop_markdown_speech'), \
+                patch('features.reading.speech.mobile.media.controls.stop_media'):
             self.assertFalse(owner.request_exit())
             self.assertIs(registered[host._startup_claim], host)
             self.assertTrue(host.active_host)
@@ -168,8 +168,8 @@ class HostLifecycleTests(unittest.TestCase):
         host.store.flush_checkpoints.side_effect = lambda: order.append('preserve')
         host.routes.uninstall.side_effect = lambda: order.append('routes')
         host.native_host.dispose.side_effect = lambda: order.append('navigation')
-        with patch('features.books.speech.mobile.markdown.stop_markdown_speech'), \
-                patch('features.books.speech.mobile.media.controls.stop_media'):
+        with patch('features.reading.speech.mobile.markdown.stop_markdown_speech'), \
+                patch('features.reading.speech.mobile.media.controls.stop_media'):
             lifecycle(host).retire_for_replacement()
             lifecycle(host).retire_for_replacement()
         self.assertEqual(order, ['preserve', 'routes', 'navigation'])

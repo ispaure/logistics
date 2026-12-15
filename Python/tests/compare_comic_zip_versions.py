@@ -62,7 +62,7 @@ def first_module(*names):
         except ModuleNotFoundError:
             pass
 # The worktree keeps comic archives under archive/; older baselines at the feature root.
-archive_package = first_module('features.comics.archive.cbz', 'features.comics.cbz').rsplit('.', 1)[0]
+archive_package = first_module('features.reading.comics.archive.cbz', 'features.reading.cbz').rsplit('.', 1)[0]
 cbz = importlib.import_module(archive_package + '.cbz')
 
 path, output, password, keep, baseline = sys.argv[1:]

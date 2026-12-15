@@ -52,7 +52,7 @@ class ReaderBuildTests(unittest.TestCase):
                              '--find-links=/tmp/wheels with spaces\n')
             self.assertTrue(first.startswith(existing))
             self.assertEqual(first.count('payload/commonUtils/ui/native/android'), 1)
-            self.assertEqual(first.count('payload/features/books/mobile/android'), 1)
+            self.assertEqual(first.count('payload/features/reading/mobile/android'), 1)
             self.assertEqual(first.count('payload/mobile/platform/android/java'), 1)
             self.assertEqual(first.count('payload/features/notebooks/mobile/android'), 1)
             self.assertEqual(first.count('com.onyx.android.sdk:onyxsdk-device:1.3.5.3'), 1)

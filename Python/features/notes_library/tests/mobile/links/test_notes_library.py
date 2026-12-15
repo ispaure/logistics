@@ -503,7 +503,7 @@ class NotesLibraryTests(unittest.TestCase):
                     if not release.wait(5):
                         raise TimeoutError('Page render was not released')
                     return PNG, []
-                with patch('features.pdf.reader.mobile.continuous.render_page', side_effect=render):
+                with patch('features.reading.pdf.reader.mobile.continuous.render_page', side_effect=render):
                     task = asyncio.create_task(pdf.update())
                     try:
                         self.assertTrue(await asyncio.to_thread(entered.wait, 5))

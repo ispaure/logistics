@@ -21,19 +21,19 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 from ..libraries.imported_books import LibraryStore
-from features.books.epub.locations import contents
-from features.books.reader.mobile.presentation import chapter_view
+from features.reading.epub.locations import contents
+from features.reading.epub.reader.mobile.presentation import chapter_view
 from commonUtils.archives.zip_access import ArchivePasswordError
 from .reader_chrome import ReaderChrome
-from features.books.mobile.library.catalog import LibraryCatalog
+from features.reading.library.mobile.catalog import LibraryCatalog
 from .reader_controls import page_buttons
 from ..documents.providers.progress import ProgressWrites
 
 
 class ReaderUI(LibraryCatalog, ReaderChrome):
     def show_library(self, widget=None, *, present=True, **kwargs):
-        if present and not self.app.feature_enabled('books') and not self.app.feature_enabled('comics'):
-            self.app.require_feature('books')
+        if present and not self.app.feature_enabled('reading'):
+            self.app.require_feature('reading')
             return
         if not hasattr(self, 'library_store'):
             self.library_store = LibraryStore(self.private_root / 'Library')
@@ -254,7 +254,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             count = len(reader.spine if record['kind'] == 'epub' else reader.pages)
             self.book_loading = True
             if record['kind'] == 'epub':
-                from features.books.reader.mobile.navigation import chapter_labels
+                from features.reading.epub.reader.mobile.navigation import chapter_labels
                 self.chapter_labels = chapter_labels(reader)
             else:
                 self.chapter_labels = [f'Page {index + 1}' for index in range(count)]
@@ -307,7 +307,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         record.pop('location', None)
         record.pop('comic_half', None)
         if record['kind'] == 'epub':
-            from features.books.epub.locations import valid_location
+            from features.reading.epub.locations import valid_location
             location = dict(path=names[index], offset=restored.get('offset', 0))
             if valid_location(location):
                 record['location'] = location
@@ -445,7 +445,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         bind_epub_geometry(self.epub_view)
         from .font_scaling import bind
         bind(self, self.epub_view, 'epub', web=True)
-        from features.books.reader.mobile.pagination import chapter_renderer
+        from features.reading.epub.reader.mobile.pagination import chapter_renderer
         self.page_footer.bind_epub(self.epub_view, reader, index,
             chapter_renderer(reader, self.preferences.values), self.loop,
             length=self.epub_text.length, worker=True)
@@ -626,7 +626,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         if self.book_record['kind'] != 'epub':
             self._show_comic_metadata()
             return
-        from features.books.library.metadata import values
+        from features.reading.library.metadata import values
         self.book_metadata_initial, self.book_metadata_original = values(self.book_reader)
         self.book_metadata_fields = {key: toga.MultilineTextInput(value=value, style=Pack(height=80))
             for key, value in self.book_metadata_initial.items()}
@@ -642,8 +642,8 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
 
     def _show_comic_metadata(self):
         """The comic editor: categories, suggestions and a review before saving the imported copy."""
-        from features.comics.metadata.mobile.editor import metadata_editor
-        from features.comics.metadata.mobile.form_values import values
+        from features.reading.comics.metadata.mobile.editor import metadata_editor
+        from features.reading.comics.metadata.mobile.form_values import values
         catalog = self.manager.catalog
         choices = catalog.metadata_index.suggestions() if getattr(catalog, 'metadata_ready', False) else {}
         view = metadata_editor([values(self.book_reader.document)], app=self.app, key=('reader', id(self)),
@@ -693,7 +693,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         if self.book_busy or self.book_reader is None:
             return
         edited = {key: field.value for key, field in self.book_metadata_fields.items()}
-        from features.books.library.metadata import patch
+        from features.reading.library.metadata import patch
         changes = patch(self.book_metadata_initial, edited, self.book_metadata_original)
         if not changes:
             self.book_metadata_status.text = 'No changes to save.'
@@ -711,7 +711,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             # Metadata edits leave the archive-member revision unchanged.
             self.book_reader = updated
             self.book_record = dict(self.book_record, digest=record['digest'], revision=record['revision'])
-            from features.books.library.metadata import values
+            from features.reading.library.metadata import values
             self.book_metadata_initial, self.book_metadata_original = values(updated)
             for key, field in self.book_metadata_fields.items():
                 field.value = self.book_metadata_initial[key]

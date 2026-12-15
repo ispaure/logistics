@@ -30,7 +30,7 @@ class ReadingPublication:
         if not self.current():
             return False
         if direction:
-            from features.comics.reader.mobile.boundary_feedback import clear
+            from features.reading.comics.reader.mobile.boundary_feedback import clear
             clear(getattr(self.owner, 'app', self.owner), owner=self.owner)
         from mobile.reading.page_animation import begin_page_slide
         begin_page_slide(self.container, direction, self.owner.preferences.values)

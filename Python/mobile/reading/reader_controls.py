@@ -427,7 +427,7 @@ class PageFooter:
 
     def bind_epub(self, view, book, index, render, loop, *, length, worker=False):
         self.screen_pages_unavailable = False
-        from features.books.reader.mobile.pagination import MobilePagination
+        from features.reading.epub.reader.mobile.pagination import MobilePagination
         if self.epub_pagination is None or self.epub_pagination.book is not book:
             if self.epub_pagination is not None:
                 self.epub_pagination.cancel()
@@ -454,7 +454,7 @@ class PageFooter:
             self.set_progress_text(text, full)
 
     def checkpoint_epub_progress(self, value):
-        from features.books.epub.locations import TEXT_PROGRESS_METHOD
+        from features.reading.epub.locations import TEXT_PROGRESS_METHOD
 
         if self.epub_pagination is not None:
             percent = self.epub_pagination.percentage(value['page'], value['offset'])

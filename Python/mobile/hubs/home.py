@@ -22,7 +22,7 @@ from .controls import (DocumentCardMedia, HubSections, document_group, empty_doc
 
 
 HOME_LIBRARY_SHORTCUTS = (
-    ('Notes', 'notes_library', 'compose'), ('Books', 'books', 'books'), ('Comics', 'comics', 'file_tiles'),
+    ('Notes', 'notes_library', 'compose'), ('Books', 'reading', 'books'), ('Comics', 'reading', 'file_tiles'),
 )
 
 

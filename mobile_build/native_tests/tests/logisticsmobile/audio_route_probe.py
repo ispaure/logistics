@@ -27,7 +27,7 @@ class AudioRouteProbe(LogisticsMobile):
 
     async def probe(self):
         from java import dynamic_proxy, jclass
-        from features.books.speech.mobile.view import ReadAloudPanel
+        from features.reading.speech.mobile.view import ReadAloudPanel
         from features.video.playback.mobile.player import open_video
         from features.notes_library.mobile.sessions import open_library_session
 

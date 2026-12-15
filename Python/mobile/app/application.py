@@ -18,7 +18,7 @@ from .composition.assembly import composed_workflow
 from ..documents.providers.provider_ui.provider_ui import ProviderUI
 from ..reading.reader_lifecycle import ReaderLifecycle
 
-from features.comics.mobile.collection.workflows import ComicBatchController
+from features.reading.comics.collection.mobile.workflows import ComicBatchController
 from features.lm.mobile.controller import ChatController
 from features.rclone.mobile.controller import CloudController
 from features.rclone.transfers.mobile.controller import TransferController
@@ -117,13 +117,13 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
         return self._storage_controller
 
     def provider_book_controller(self):
-        from features.books.reader.mobile.provider_controller import ProviderBookController
+        from features.reading.epub.reader.mobile.provider_controller import ProviderBookController
         if not hasattr(self, '_provider_book_controller'):
             self._provider_book_controller = ProviderBookController(self)
         return self._provider_book_controller
 
     def provider_comic_controller(self):
-        from features.comics.reader.mobile.provider_controller import ProviderComicController
+        from features.reading.comics.reader.mobile.provider_controller import ProviderComicController
         if not hasattr(self, '_provider_comic_controller'):
             self._provider_comic_controller = ProviderComicController(self)
         return self._provider_comic_controller

@@ -20,7 +20,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
-from features.pdf.reader.mobile.copies import PDFCopies
+from features.reading.pdf.reader.mobile.copies import PDFCopies
 from features.text_editor.documents.text_sessions import LocalTextCopies
 from services.session_auth import ResumePassword
 from mobile.app.application import LogisticsMobile
@@ -110,7 +110,7 @@ class ReaderResumeProbe(LogisticsMobile):
                 self.wake_count += 1
             privacy.conceal, privacy.reveal = paused, resumed
             # The old sampler overflowed Android's int for a one-pixel target.
-            from features.comics.reader.mobile.composite import compose_spread
+            from features.reading.comics.reader.mobile.composite import compose_spread
             tiny = compose_spread([png_page()])
             assert tiny._impl.native.getWidth() == tiny._impl.native.getHeight() == 1
             self.result['one_pixel_native_decode'] = True

@@ -158,7 +158,7 @@ class Probe(NotebookProbe):
             assert canvas.return_page is None and not canvas.return_box.children
             report['cases'].append('native_pdf_real_timer_expiry')
             owner.clear_private_reader()
-            from features.pdf.annotation.notebook_copies import notebook_from_pdf
+            from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
             notebook = self.private_root / 'linked.rmdoc'
             notebook.write_bytes(notebook_from_pdf(fixture(), 'Native link QA').to_bytes())
             assert await self.open_download(path=notebook)

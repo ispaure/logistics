@@ -73,7 +73,7 @@ class FileItemActions:
     def can_edit_comic_metadata(self, provider):
         """Comics in ordinary local folders and unlocked LocalCrypt folders can be edited together."""
         from features.rclone.localcrypt.mobile.resources import CryptFiles
-        return (self.app.feature_enabled('comics') and isinstance(provider, LocalFiles)
+        return (self.app.feature_enabled('reading') and isinstance(provider, LocalFiles)
                 and not getattr(provider, 'read_only', False)
                 and (not provider.private or isinstance(provider, CryptFiles)))
 

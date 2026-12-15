@@ -33,7 +33,7 @@ from desktop.pages.debug import DebugPage
 
 
 def _install_browser_extension(host):
-    return registry.get_feature_definition('comics').install_browser(host.file_browser, host=host)
+    return registry.get_feature_definition('reading').install_browser(host.file_browser, host=host)
 
 
 class BrowserWindowTests(QtTestCase):
@@ -592,7 +592,7 @@ class BrowserWindowTests(QtTestCase):
         from PySide6.QtTest import QTest
         from commonUtils.runtime.resources.local import LocalFiles
         from desktop.documents.catalog import catalog
-        from features.books.reader.reading_state import ReadingState
+        from features.reading.epub.reader.reading_state import ReadingState
         from services.documents.progress import open_progress
 
         class Clipboard:
@@ -785,7 +785,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertNotIn(window, file_browser._windows)
 
     def test_comics_extension_installs_all_actions_and_metadata_handler(self):
-        extension = RegisteredContribution('comics', 'Comics', BrowserExtensionContribution(_install_browser_extension))
+        extension = RegisteredContribution('reading', 'Reading', BrowserExtensionContribution(_install_browser_extension))
         window = self.window([extension])
         self.assertFalse(window.file_browser.services)
         from ui_toolkit.qt.documents.markdown.window import activate_markdown
@@ -794,7 +794,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual(window.file_browser.navigation.library, self.root)
         index = window.file_browser.model.index(str(self.path))
         menu = window.file_browser.context_menu_for(index)
-        self.assertEqual([action.text() for action in menu.actions() if action.property('source') == 'Books & Comics'],
+        self.assertEqual([action.text() for action in menu.actions() if action.property('source') == 'Reading'],
                          ['Edit Metadata…', 'Compress Comics…'])
         (self.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=\n')
         configured_menu = window.file_browser.context_menu_for(index)
@@ -809,7 +809,7 @@ class BrowserWindowTests(QtTestCase):
             time.sleep(.01)
         self.assertEqual(editor.editors['Writer'].text(), 'Old')
         editor.reject()
-        with patch('features.comics.desktop.dialogs.CompressCbzDialog') as dialog:
+        with patch('features.reading.comics.desktop.dialogs.CompressCbzDialog') as dialog:
             next(action for action in menu.actions() if action.text() == 'Compress Comics…').trigger()
             self.assertEqual(dialog.call_args.kwargs['targets'], (self.path,))
         self.wait(window)
@@ -855,15 +855,15 @@ class BrowserWindowTests(QtTestCase):
     def test_close_during_comic_reader_loading_waits_for_worker(self):
         from threading import Event
         from shiboken6 import isValid
-        extension = RegisteredContribution('comics', 'Comics', BrowserExtensionContribution(_install_browser_extension))
+        extension = RegisteredContribution('reading', 'Reading', BrowserExtensionContribution(_install_browser_extension))
         window = self.window([extension])
         controller = window.extensions[0].controller
         release = Event()
         def load(path):
             release.wait(5)
             return object()
-        with patch('features.comics.desktop.browser_services.ComicPages', side_effect=load), patch(
-                'features.comics.desktop.browser_services.open_reader'):
+        with patch('features.reading.comics.desktop.browser_services.ComicPages', side_effect=load), patch(
+                'features.reading.comics.desktop.browser_services.open_reader'):
             controller._read(self.path)
             window.close()
             self.assertTrue(isValid(window))
@@ -878,19 +878,19 @@ class BrowserWindowTests(QtTestCase):
     def test_comics_toggle_updates_existing_browser_and_restores_same_controller(self):
         from commonUtils.filesystem.files import File
         from commonUtils.formats.registry import file_from_path
-        from features.comics.archive.cbz import CBZFile
+        from features.reading.comics.archive.cbz import CBZFile
         window = FileBrowserWindow(self.root)
         window.show()
         self.addCleanup(self.close_window, window)
         self.wait(window)
-        binding = window._extensions_by_feature['comics']
+        binding = window._extensions_by_feature['reading']
         controller = binding.controller
         original_handlers = window.file_browser.activation_handlers
-        # Books and Comics share one feature toggle; independent editors stay installed.
+        # Books, comics and PDFs are one Reading switch; independent editors stay installed.
         reader_handlers = {handler for handler in original_handlers
                            if getattr(getattr(handler, '__self__', None), 'feature', None) is not None
-                           and handler.__self__.feature.id in ('books', 'comics')}
-        self.assertEqual(len(reader_handlers), 2)
+                           and handler.__self__.feature.id == 'reading'}
+        self.assertEqual(len(reader_handlers), 1)
         other_handlers = tuple(handler for handler in original_handlers
                                if handler not in reader_handlers)
         index = window.file_browser.model.index(str(self.path))
@@ -899,8 +899,8 @@ class BrowserWindowTests(QtTestCase):
         self.wait(window)
         captured = window.file_browser.context()
         action = binding._actions_for(window.file_browser.model.item(index), captured)[0]
-        registry.set_feature_enabled('comics', False)
-        self.addCleanup(registry.set_feature_enabled, 'comics', True)
+        registry.set_feature_enabled('reading', False)
+        self.addCleanup(registry.set_feature_enabled, 'reading', True)
         self.wait(window)
         self.assertIs(type(file_from_path(self.path)), File)
         self.assertIs(type(window.file_browser.model.item(index)), File)
@@ -912,10 +912,10 @@ class BrowserWindowTests(QtTestCase):
                           if action.property('source') == 'Archives'],
                          ['Open in Archive Manager', 'Extract Archive…', 'Create Archive…'])
         self.assertEqual(window.file_browser.tabs.count(), 1)
-        registry.set_feature_enabled('comics', True)
+        registry.set_feature_enabled('reading', True)
         self.wait(window)
         self.assertIsInstance(file_from_path(self.path), CBZFile)
-        self.assertIs(window._extensions_by_feature['comics'].controller, controller)
+        self.assertIs(window._extensions_by_feature['reading'].controller, controller)
         self.assertEqual(window.file_browser.activation_handlers, original_handlers)
         self.assertEqual(window.file_browser.tabs.count(), 2)
 
@@ -925,21 +925,21 @@ class BrowserWindowTests(QtTestCase):
         window.show()
         self.addCleanup(self.close_window, window)
         self.wait(window)
-        controller = window._extensions_by_feature['comics'].controller
+        controller = window._extensions_by_feature['reading'].controller
         editor = controller._open_editor(self.path)
         deadline = time.monotonic() + 5
         while editor.busy:
             self.assertLess(time.monotonic(), deadline)
             self.app.processEvents()
             time.sleep(.01)
-        registry.set_feature_enabled('comics', False)
-        self.addCleanup(registry.set_feature_enabled, 'comics', True)
+        registry.set_feature_enabled('reading', False)
+        self.addCleanup(registry.set_feature_enabled, 'reading', True)
         self.wait(window)
         self.assertTrue(isValid(editor))
         self.assertTrue(editor.isVisible())
         self.assertNotIn('comics.edit_metadata', window.file_browser.services)
         editor.reject()
-        registry.set_feature_enabled('comics', True)
+        registry.set_feature_enabled('reading', True)
         self.wait(window)
 
     def test_archives_action_is_session_wide_and_toggles_independently(self):

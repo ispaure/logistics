@@ -12,7 +12,7 @@ __status__ = "Production"
 from services.documents.collection_drive import collection_path, CollectionFiles
 from configparser import ConfigParser, Error as ConfigError
 from pathlib import Path
-from features.comics.config.library_folders import library_names
+from features.reading.config.comic_library_folders import library_names
 from commonUtils.runtime.operations import check_cancelled
 
 

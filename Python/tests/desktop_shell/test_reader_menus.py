@@ -8,7 +8,7 @@ import unittest
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.pdf.tests.desktop.test_pdf_reader import pdf_bytes
+from features.reading.tests.desktop.pdf.test_pdf_reader import pdf_bytes
 
 
 def labels(window, menu):
@@ -17,7 +17,7 @@ def labels(window, menu):
 
 class ReaderMenuTests(QtTestCase):
     def test_pdf_window_menus_come_from_the_reader(self):
-        from features.pdf.reader.desktop.window import PDFWindow
+        from features.reading.pdf.reader.desktop.window import PDFWindow
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
         self.addCleanup(window.close)
@@ -32,8 +32,16 @@ class ReaderMenuTests(QtTestCase):
 
     def test_library_preview_publishes_the_reader_in_front(self):
         from features.notes_library.files.desktop.preview import LibraryFilePreview
+        from features.reading.pdf.embedding import install
+        from services.documents import embedded_readers
         host = qt.QWidget()
         self.addCleanup(host.deleteLater)
+        embedded_readers.withdraw('pdf', 'desktop')
+        without = LibraryFilePreview(host)
+        self.assertIsNone(without.reader, 'Notes Library works when no feature lends a PDF reader')
+        self.assertNotIn('find', [command.id for command in without.commands()])
+        install()  # Reading lends its PDF reader when it starts.
+        self.addCleanup(embedded_readers.withdraw, 'pdf', 'desktop')
         preview = LibraryFilePreview(host)
         preview.reader.open(pdf_bytes())
         preview.browser.setCurrentWidget(preview.reader)

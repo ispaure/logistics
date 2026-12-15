@@ -119,7 +119,7 @@ class LibraryStore(LibraryEdits):
             raise ValueError('Invalid library bookmarks; record was preserved.')
         if 'comic_half' in record and (record['kind'] != 'comic' or type(record['comic_half']) is not int or record['comic_half'] not in (0, 1)):
             raise ValueError('Invalid comic viewing position; record was preserved.')
-        from features.books.epub.locations import valid_location
+        from features.reading.epub.locations import valid_location
         if 'location' in record and not valid_location(record['location']):
             raise ValueError('Invalid EPUB reading location; record was preserved.')
         locations = record.get('epub_bookmarks', [])
@@ -191,7 +191,7 @@ class LibraryStore(LibraryEdits):
             if kind == 'epub' and protected:
                 raise ValueError('Standalone password-protected EPUB imports are not supported.')
             if kind == 'comic':
-                from features.comics.collection.pages import page_names
+                from features.reading.comics.collection.pages import page_names
                 page_names(archive)
             return protected
 
@@ -220,12 +220,12 @@ class LibraryStore(LibraryEdits):
             prepared = LocalArchiveSource(temporary, max_read=MAX_MEMBER, max_members=5000)
             protected = self.validate_archive(temporary, kind)
             if kind == 'epub':
-                from features.books.epub.package import EPUBBook
+                from features.reading.epub.package import EPUBBook
                 if len(EPUBBook(temporary).spine) > 5000:
                     raise ValueError('Mobile EPUB reading order is limited to 5,000 chapters.')
             elif not protected:
                 pages = self.comic_reader(temporary)
-                from features.comics.collection.pages import validate_page_names
+                from features.reading.comics.collection.pages import validate_page_names
                 validate_page_names(pages.pages)
             destination = self.path(key, '.epub' if kind == 'epub' else '.cbz')
             if destination.exists():
@@ -284,13 +284,13 @@ class LibraryStore(LibraryEdits):
             self.remember_verified(path, record['digest'], expected=source.expected)
         protected = self.validate_archive(path, record['kind'])
         if record['kind'] == 'epub':
-            from features.books.epub.package import EPUBBook
+            from features.reading.epub.package import EPUBBook
             reader = EPUBBook(path)
             if len(reader.spine) > 5000:
                 raise ValueError('Mobile EPUB reading order is limited to 5,000 chapters.')
         else:
             reader = self.comic_reader(path, password=password, protected=protected)
-            from features.comics.collection.pages import validate_page_names
+            from features.reading.comics.collection.pages import validate_page_names
             validate_page_names(reader.pages)
         return record, reader
 
@@ -345,15 +345,15 @@ class LibraryStore(LibraryEdits):
         return state, restored
 
     def comic_reader(self, path, *, password=None, protected=False):
-        from features.comics.metadata.comic_document import ComicDocument
-        from features.comics.reader.pages import ComicPages
+        from features.reading.comics.metadata.comic_document import ComicDocument
+        from features.reading.comics.reader.pages import ComicPages
         if protected:
             from commonUtils.archives.zip_access import ArchivePasswordError
             if not password:
                 raise ArchivePasswordError('Enter the comic ZIP password.')
             if not isinstance(password, str) or len(password) > 4096:
                 raise ValueError('Comic password exceeds its length limit.')
-            from features.comics.reader.mobile.password_archive import LocalComicSource
+            from features.reading.comics.reader.mobile.password_archive import LocalComicSource
             if self.archive_client is None:
                 from features.rclone.remote.mobile.cloud_bridge import CloudClient
                 self.archive_client = CloudClient()
@@ -400,7 +400,7 @@ class LibraryStore(LibraryEdits):
         elif record['kind'] == 'comic' and position != record['position']:
             updated['comic_half'] = 0
         if location is not None:
-            from features.books.epub.locations import valid_location
+            from features.reading.epub.locations import valid_location
             if record['kind'] != 'epub' or not valid_location(location):
                 raise ValueError('Invalid EPUB reading location.')
             updated['location'] = dict(location)

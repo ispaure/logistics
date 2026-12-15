@@ -1292,7 +1292,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
 
     def test_playlist_speech_opens_note_and_document_action_uses_the_same_controls(self):
         from commonUtils.formats.markdown.speech import RenderedRun, prepare_rendered
-        from features.books.tests.mobile.test_markdown_speech import Engine
+        from features.reading.tests.mobile.speech.test_markdown_speech import Engine
 
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
@@ -1305,7 +1305,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             panel.open(record.id)
             speech = panel.speech
             speech.prepare_view = AsyncMock(return_value=prepare_rendered([RenderedRun('Nested note', 0)]))
-            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
+            with patch('features.reading.speech.mobile.view.NativeSpeech', Engine):
                 panel.play_button.on_press()
                 await speech.work
                 self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')

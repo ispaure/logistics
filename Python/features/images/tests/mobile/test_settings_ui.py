@@ -592,7 +592,7 @@ class SettingsUITests(unittest.TestCase):
         app.show_settings()
         app.settings_navigation.choose('Appearance')
         from mobile.settings.feature_pages.pages import show_feature
-        show_feature(app, 'books')
+        show_feature(app, 'reading')
         resets = {key: getattr(app, key + '_choice').parent.children[1] for key in keys}
         self.assertTrue(all(reset.style.visibility == 'hidden' for reset in resets.values()),
                         'nothing is stored yet')

@@ -1,4 +1,4 @@
-"""Library file preview: images, details and video, and PDFs through the shared PDF reader."""
+"""Library file preview: images, details and video, and PDFs through the reader the shared document layer lends."""
 
 # AUTHORSHIP INFORMATION
 
@@ -84,16 +84,20 @@ class LibraryFilePreview(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         # The same reader as the PDF window (Find, link undo, drag to scroll,
-        # zoom along the bottom). Its controls row, with the page field and
-        # Find, is the document's own row under the breadcrumbs (line 3).
-        from features.pdf.reader.desktop.reader_view import PDFReaderView
+        # zoom along the bottom), when a feature lends one. Its controls row,
+        # with the page field and Find, is the document's own row under the
+        # breadcrumbs (line 3). Without it, a PDF shows its pages as images.
+        from services.documents.embedded_readers import find
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
-        self.reader = PDFReaderView(pager_in_controls=True)
-        self.reader.page_changed.connect(self.sync_page)
-        self.browser.addWidget(self.reader)
-        self.pager, self.pdf = self.reader.pager, self.reader.view
-        self.zoom, self.footer = self.reader.zoom, self.reader.footer
+        reader = find('pdf', 'desktop')
+        self.reader = reader(pager_in_controls=True) if reader is not None else None
+        self.pager = self.pdf = self.zoom = self.footer = None
+        if self.reader is not None:
+            self.reader.page_changed.connect(self.sync_page)
+            self.browser.addWidget(self.reader)
+            self.pager, self.pdf = self.reader.pager, self.reader.view
+            self.zoom, self.footer = self.reader.zoom, self.reader.footer
         # Switching between a PDF and an image changes the menus (Find, pages, zoom).
         changed = getattr(parent, 'commands_changed', None)
         if changed is not None:
@@ -102,7 +106,7 @@ class LibraryFilePreview(qt.QWidget):
     def commands(self):
         """The commands of the reader in front: the PDF reader's or the image viewer's."""
         current = self.browser.currentWidget()
-        if current is self.reader:
+        if current is self.reader and self.reader is not None:
             return self.reader.commands()
         if current is self.browser.scroll:
             return self.browser.scroll.commands()
@@ -111,13 +115,14 @@ class LibraryFilePreview(qt.QWidget):
     def hideEvent(self, event):
         if self.browser.video is not None:
             self.browser.video.player.pause()
-        self.pager.hide()
+        if self.pager is not None:
+            self.pager.hide()
         super().hideEvent(event)
 
     def load(self, preview, prepared):
         self.clear()
         self.preview, self.index = preview, 0
-        if preview.document is not None:
+        if preview.document is not None and self.reader is not None:
             self.reader.open(preview.document.data)
             self.browser.setCurrentWidget(self.reader)
         else:
@@ -131,6 +136,8 @@ class LibraryFilePreview(qt.QWidget):
         self.update_controls()
 
     def update_controls(self):
+        if self.pager is None:
+            return
         self.pager.setVisible(self.reader.page_count > 1 and self.isVisible()
                               and self.browser.currentWidget() is self.reader)
 
@@ -139,14 +146,16 @@ class LibraryFilePreview(qt.QWidget):
         self.update_controls()
 
     def show_page(self, index):
-        self.reader.go(index)
+        if self.reader is not None:
+            self.reader.go(index)
 
     def sync_page(self, index):
         self.index = index
         self.update_controls()
 
     def clear(self):
-        self.reader.close_document()
+        if self.reader is not None:
+            self.reader.close_document()
         self.browser.clear()
         if self.preview is not None:
             self.preview.close()

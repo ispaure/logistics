@@ -28,7 +28,7 @@
       "desktop.shell.landing"
     ],
     [
-      "Python/features/books/reader/desktop/reader.py",
+      "Python/features/reading/epub/reader/desktop/reader.py",
       "desktop.notifications.routing"
     ],
     [
@@ -116,19 +116,7 @@
       "git"
     ],
     [
-      "books",
-      "comics"
-    ],
-    [
-      "books",
-      "images"
-    ],
-    [
-      "comics",
-      "books"
-    ],
-    [
-      "comics",
+      "reading",
       "images"
     ],
     [
@@ -144,12 +132,8 @@
       "ide"
     ],
     [
-      "pdf",
+      "reading",
       "notebooks"
-    ],
-    [
-      "pdf",
-      "images"
     ],
     [
       "plex",
@@ -157,11 +141,7 @@
     ],
     [
       "rclone",
-      "books"
-    ],
-    [
-      "rclone",
-      "comics"
+      "reading"
     ],
     [
       "youtube_downloader",
@@ -185,10 +165,6 @@
     ],
     [
       "notes_library",
-      "pdf"
-    ],
-    [
-      "notes_library",
       "video"
     ],
     [
@@ -197,7 +173,7 @@
     ],
     [
       "feature_registry",
-      "books"
+      "reading"
     ],
     [
       "feature_registry",
@@ -208,7 +184,7 @@
       "lm"
     ],
     [
-      "comics",
+      "reading",
       "system_tools"
     ]
   ],
@@ -248,15 +224,7 @@
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/readers.py",
-      "features.books"
-    ],
-    [
-      "Python/ui_toolkit/qt/documents/opening/readers.py",
-      "features.comics"
-    ],
-    [
-      "Python/ui_toolkit/qt/documents/opening/readers.py",
-      "features.pdf"
+      "features.reading"
     ],
     [
       "Python/ui_toolkit/qt/documents/opening/readers.py",
@@ -264,25 +232,27 @@
     ]
   ],
   "portable_modules": [
-    "features.books.epub.package",
-    "features.books.epub.metadata",
-    "features.books.epub.mutations",
-    "features.books.reader.mobile.content",
-    "features.comics.archive.transactions",
-    "features.comics.metadata.catalog_values",
-    "features.comics.metadata.comicinfo",
-    "features.comics.metadata.mutations",
-    "features.comics.reader.reading_state",
-    "features.comics.archive.sanitization",
-    "features.comics.metadata.selection",
+    "features.reading.epub.package",
+    "features.reading.epub.metadata",
+    "features.reading.epub.mutations",
+    "features.reading.epub.reader.mobile.content",
+    "features.reading.library.index",
+    "features.reading.library.metadata",
+    "features.reading.comics.archive.transactions",
+    "features.reading.comics.metadata.catalog_values",
+    "features.reading.comics.metadata.comicinfo",
+    "features.reading.comics.metadata.mutations",
+    "features.reading.comics.reader.reading_state",
+    "features.reading.comics.archive.sanitization",
+    "features.reading.comics.metadata.selection",
     "features.images.viewer.validation",
     "features.lm.conversations.records",
     "features.lm.generation.orchestration",
     "features.lm.conversations.session",
     "features.lm.conversations.storage",
     "features.lm.generation.streaming",
-    "features.pdf.search.text_search",
-    "features.pdf.search.controller",
+    "features.reading.pdf.search.text_search",
+    "features.reading.pdf.search.controller",
     "features.rclone.credentials.loading",
     "features.rclone.credentials.diagnostics",
     "features.rclone.localcrypt.mapping",
@@ -342,15 +312,12 @@
     "commonUtils.runtime.operations",
     "commonUtils.runtime.resources",
     "commonUtils.filesystem.index",
-    "features.comics.collection",
-    "features.books.library"
+    "features.reading.comics.collection"
   ],
   "document_packages": [
     "features.text_editor",
     "features.notebooks",
-    "features.books",
-    "features.comics",
-    "features.pdf",
+    "features.reading",
     "features.images",
     "features.video",
     "features.notes_library",
@@ -364,157 +331,175 @@
   },
   "document_storage_exceptions": [
     {
+      "module": "features.reading.subfeatures.calibre.export.mirror",
+      "scope": "execute_export_plan",
+      "operation": "raw-call:os.replace",
+      "reason": "Calibre export mirrors whole book files from a Calibre library into the chosen export folder; it never edits document content."
+    },
+    {
+      "module": "features.reading.subfeatures.calibre.export.mirror",
+      "scope": "execute_export_plan",
+      "operation": "raw-call:shutil.copy2",
+      "reason": "Calibre export mirrors whole book files from a Calibre library into the chosen export folder; it never edits document content."
+    },
+    {
+      "module": "features.reading.subfeatures.calibre.export.mirror",
+      "scope": "execute_export_plan",
+      "operation": "raw-method:unlink",
+      "reason": "Calibre export mirrors whole book files from a Calibre library into the chosen export folder; it never edits document content."
+    },
+    {
       "module": "features.notebooks.ink.assets",
       "scope": "asset_bytes",
       "operation": "raw-method:read_bytes",
       "reason": "Reads a named, packaged notebook asset from the feature's assets directory."
     },
     {
-      "module": "features.books.library.index",
+      "module": "features.reading.library.index",
       "scope": "CollectionIndex.__init__",
       "operation": "raw-method:unlink",
       "reason": "Disposable ordinary-import SQLite metadata index and corrupt-cache cleanup; not source document storage."
     },
     {
-      "module": "features.books.library.index",
+      "module": "features.reading.library.index",
       "scope": "CollectionIndex.connect",
       "operation": "raw-call:sqlite3.connect",
       "reason": "Disposable ordinary-import SQLite metadata index and corrupt-cache cleanup; not source document storage."
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.cleanup",
       "operation": "raw-method:unlink",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-call:os.replace",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-method:open",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-method:unlink",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.stage",
       "operation": "archive-write:zipfile.ZipFile",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_metadata.verify",
       "operation": "raw-method:open",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.epub.metadata",
+      "module": "features.reading.epub.metadata",
       "scope": "_save_provider_metadata.write",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.publish_document_stream"
     },
     {
-      "module": "features.books.reader.reading_state",
+      "module": "features.reading.epub.reader.reading_state",
       "scope": "ReadingState.legacy_load",
       "operation": "raw-method:open",
       "reason": "Bounded ordinary reader resume/bookmark migration; private and remote documents use the shared progress policy."
     },
     {
-      "module": "features.books.reader.reading_state",
+      "module": "features.reading.epub.reader.reading_state",
       "scope": "ReadingState.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."
     },
     {
-      "module": "features.comics.archive.transactions",
+      "module": "features.reading.comics.archive.transactions",
       "scope": "replace_archive",
       "operation": "raw-call:os.replace",
       "reason": "Existing comic filesystem rebuild tool owns verified staging and atomic publication; separate from provider metadata editing."
     },
     {
-      "module": "features.comics.archive.transactions",
+      "module": "features.reading.comics.archive.transactions",
       "scope": "replace_archive",
       "operation": "raw-method:open",
       "reason": "Existing comic filesystem rebuild tool owns verified staging and atomic publication; separate from provider metadata editing."
     },
     {
-      "module": "features.comics.archive.encryption",
+      "module": "features.reading.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Existing inner ZIP encryption filesystem tool owns staging and full member verification."
     },
     {
-      "module": "features.comics.archive.encryption",
+      "module": "features.reading.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "raw-call:os.replace",
       "reason": "Existing inner ZIP encryption filesystem tool verifies every member before replacement; unrelated to storage-provider encryption."
     },
     {
-      "module": "features.comics.archive.encryption",
+      "module": "features.reading.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "raw-method:open",
       "reason": "Existing inner ZIP encryption filesystem tool verifies every member before replacement; unrelated to storage-provider encryption."
     },
     {
-      "module": "features.comics.metadata.comic_document",
+      "module": "features.reading.comics.metadata.comic_document",
       "scope": "ComicDocument._save_source.write",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.publish_document_stream"
     },
     {
-      "module": "features.comics.metadata.comic_document",
+      "module": "features.reading.comics.metadata.comic_document",
       "scope": "ComicDocument.save",
       "operation": "raw-call:os.replace",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.metadata.comic_document",
+      "module": "features.reading.comics.metadata.comic_document",
       "scope": "ComicDocument.save",
       "operation": "raw-method:unlink",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.metadata.comic_document",
+      "module": "features.reading.comics.metadata.comic_document",
       "scope": "ComicDocument.save.stage",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.metadata.comic_document",
+      "module": "features.reading.comics.metadata.comic_document",
       "scope": "ComicDocument.save.verify",
       "operation": "raw-method:open",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.reader.reading_state",
+      "module": "features.reading.comics.reader.reading_state",
       "scope": "ReadingState._load",
       "operation": "raw-method:open",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."
     },
     {
-      "module": "features.comics.reader.reading_state",
+      "module": "features.reading.comics.reader.reading_state",
       "scope": "ReadingState.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."

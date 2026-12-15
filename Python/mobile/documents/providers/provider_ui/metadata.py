@@ -24,11 +24,11 @@ class ProviderMetadataEditing:
             return
         reader = self.crypt_reader
         if reader.kind == '.epub':
-            from features.books.library.metadata import values
+            from features.reading.library.metadata import values
             initial, self.crypt_metadata_values = values(reader.book)
         else:
             try:
-                from features.comics.metadata.mobile.form_values import values
+                from features.reading.comics.metadata.mobile.form_values import values
                 initial = values(reader.comic)
             except Exception as error:
                 self.crypt_title.text = private_label('Cannot edit metadata: ' + str(error)[:200])
@@ -55,8 +55,8 @@ class ProviderMetadataEditing:
 
     def _show_crypt_comic_metadata(self, reader, initial):
         """The comic editor for an encrypted local copy; its values leave with the document."""
-        from features.comics.metadata.mobile.editor import metadata_editor
-        from features.comics.metadata.mobile.form_values import values
+        from features.reading.comics.metadata.mobile.editor import metadata_editor
+        from features.reading.comics.metadata.mobile.form_values import values
         view = metadata_editor([initial], app=self.app, key=('private-reader', id(self)),
                                save=self._save_crypt_comic_metadata, back=self.resume_crypt,
                                back_label='Back to reader', reload=lambda: [values(self.crypt_reader.comic)],
@@ -116,10 +116,10 @@ class ProviderMetadataEditing:
             return
         edited = {key: field.value for key, field in self.crypt_metadata_fields.items()}
         if self.crypt_reader.kind == '.epub':
-            from features.books.library.metadata import patch
+            from features.reading.library.metadata import patch
             changes = patch(self.crypt_metadata_initial, edited, self.crypt_metadata_values)
         else:
-            from features.comics.metadata.mobile.form_values import patch
+            from features.reading.comics.metadata.mobile.form_values import patch
             changes = patch(self.crypt_metadata_initial, edited)
         if not changes:
             self.crypt_metadata_status.text = 'No changes to save.'

@@ -21,8 +21,8 @@ from features.notebooks.ink.commands import Editor
 from features.notebooks.ink.native_ink import InkPage, encode
 from features.notebooks.documents.notebook import Notebook
 from features.notebooks.remarkable.export import export_rmdoc
-from features.pdf.annotation.notebook_copies import notebook_from_pdf
-from features.pdf.tests.desktop.test_pdf_reader import pdf_bytes
+from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
+from features.reading.tests.desktop.pdf.test_pdf_reader import pdf_bytes
 
 # Independent expectations for this synthetic suite. Keep these separate from
 # the brush tables and geometry constants the receipt measures.

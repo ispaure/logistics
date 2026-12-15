@@ -91,13 +91,48 @@ class FeatureIdMigrationTests(unittest.TestCase):
         self.assertEqual(migrate_renamed_features(path, {'tools'}, renamed), {'tools'})
         self.assertIn('rename-v1 = true', path.read_text())
 
+    def test_merged_features_stay_on_when_any_former_part_was_on(self):
+        bundle = {'books': 'reading', 'comics': 'reading', 'pdf': 'reading', 'calibre': 'reading.calibre'}
+        for stored, expected in (('books_bool = false\ncomics_bool = false\n', 'true'),  # PDF on by default here
+                                 ('books_bool = false\ncomics_bool = false\npdf_bool = false\n', 'false'),
+                                 ('pdf_bool = false\n', 'true'),
+                                 ('books_bool = false\npdf_bool = false\n', 'false')):  # Comics off by default
+            with self.subTest(stored=stored):
+                self.defaults.write_text('[FeatureDefaults]\ndisabled_list-str = ["comics", "games"]\n')
+                self.personal.write_text('[FeatureOverrides]\n' + stored + 'calibre_bool = false\n')
+                store = register_settings(self.defaults, self.personal)
+                rename_choices(store, bundle)
+                overrides = {key: value for (section, key), value in store.overrides().items()
+                             if section == 'FeatureOverrides'}
+                self.assertEqual(overrides, {'reading_bool': expected, 'reading.calibre_bool': 'false'})
+        self.assertEqual(json.loads(store.values('application')[('FeatureDefaults', 'disabled_list-str')]),
+                         ['games'], 'Reading is off by default only if all of its parts were')
+
+    def test_a_feature_others_join_keeps_its_id_and_stays_on_if_either_was_on(self):
+        joined = {'media': 'video', 'video': 'video'}
+        self.personal.write_text('[FeatureOverrides]\nmedia_bool = false\n')
+        rename_choices(self.store, joined)
+        self.assertEqual(self.overrides(), {'video_bool': 'true'})
+        self.personal.write_text('[FeatureOverrides]\nmedia_bool = false\nvideo_bool = false\n')
+        store = register_settings(self.defaults, self.personal)
+        rename_choices(store, joined)
+        self.assertEqual({key: value for (section, key), value in store.overrides().items()
+                          if section == 'FeatureOverrides'}, {'video_bool': 'false'})
+
+    def test_legacy_lists_merge_only_when_every_part_was_off(self):
+        from feature_registry.migrations import rename_disabled
+        bundle = {'books': 'reading', 'comics': 'reading', 'pdf': 'reading'}
+        self.assertEqual(rename_disabled({'books', 'comics', 'games'}, bundle), {'games'})
+        self.assertEqual(rename_disabled({'books', 'comics', 'pdf'}, bundle), {'reading'})
+
     def test_declared_renames_never_chain_and_have_stable_ids(self):
         seen = set()
         for migration, renames in RENAMED_FEATURES:
             with self.subTest(migration=migration):
                 self.assertNotIn(migration, seen)
                 seen.add(migration)
-                self.assertFalse(set(renames) & set(renames.values()))
+                # A feature others join may keep its own id; nothing else chains.
+                self.assertFalse({old for old, new in renames.items() if old != new} & set(renames.values()))
                 MigrationLedger._validate(migration)
 
 

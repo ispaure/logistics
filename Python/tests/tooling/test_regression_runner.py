@@ -451,7 +451,7 @@ class Cases(unittest.TestCase):
         repository = RUNNER.parents[2]
         central, mobile = repository / 'Python/tests', repository / 'mobile_build/tests'
         self.assertEqual(owner('Python/features/rclone/tests/desktop/smb/test_smb.py', central, repository), 'rclone')
-        self.assertEqual(owner('Python/features/books/tests/mobile/test_epub_dom.py', mobile, repository), 'books')
+        self.assertEqual(owner('Python/features/reading/tests/mobile/epub/test_epub_dom.py', mobile, repository), 'reading')
         self.assertEqual(owner('Python/features/rclone/subfeatures/fuse/tests/desktop/test_fuse.py', central, repository),
                          'rclone', 'a sub-feature\'s tests belong to its feature')
         self.assertEqual(owner('tooling/test_dev_commands.py', central, repository), 'logistics/tooling')

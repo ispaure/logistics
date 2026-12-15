@@ -14,19 +14,19 @@ pages. See the [desktop guide](../user/user.md) and
 Open a sample EPUB with **Open in EPUB Reader** from the desktop File Browser and
 pick a chapter in Contents. That selection and a turn across the end of a
 chapter both reach `BooksPage._show_chapter()` in
-`Python/features/books/reader/desktop/reader.py`. The method restores the previous
+`Python/features/reading/epub/reader/desktop/reader.py`. The method restores the previous
 chapter index on a read error so that the visible text and saved location
 still refer to the same chapter. The reader test injects a failed
 chapter read through Contents and other navigation controls, then verifies
 that a retry reaches the intended chapter.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/books/tests/desktop/test_books_reader.py
+python3 dev.py test desktop --exact-file Python/features/reading/tests/desktop/epub/test_books_reader.py
 ```
 
 ## Format, rendering and navigation
 
-Under `Python/features/books/`, `epub/` holds the format (package, locations, XHTML, metadata updates and rewrites), `reader/` the reading positions, themes, shortcuts and the desktop and mobile readers, `speech/` read-aloud, `metadata/` the desktop metadata editor and `library/` the shared Books and Comics index. `desktop/` keeps the window controller; `mobile/` keeps the library panel and native Android sources.
+Under `Python/features/reading/`, `epub/` holds the format (package, locations, XHTML, metadata updates and rewrites), `reader/` the reading positions, themes, shortcuts and the desktop and mobile readers, `speech/` read-aloud, `metadata/` the desktop metadata editor and `library/` the shared Books and Comics index. `desktop/` keeps the window controller; `mobile/` keeps the library panel and native Android sources.
 
 | Change | Owner and contract |
 | --- | --- |
@@ -36,7 +36,7 @@ Under `Python/features/books/`, `epub/` holds the format (package, locations, XH
 | Mobile view | `reader/mobile/presentation.py:ChapterBridge` accepts its native blank bootstrap and rejects stale callbacks and external navigation. Boundary turns wait for position writes. Columns preserve the passage through delayed loads and geometry changes. Paired pages honor physical folds. Follow the [publication boundary](../../../development/architecture/mobile-runtime.md#reader-publication-boundary) and update `mobile_sources.json` for new imports. |
 | Speech | `speech/desktop/read_aloud.py` and `speech/mobile/view.py` adapt commonUtils. `speech/mobile/markdown.py:MarkdownSpeech` reuses the same read-aloud panel for rendered Markdown in notes, help and managed text documents; it takes its button from `app.speech_presentation` and the shell stops it on navigation and privacy changes. Natural completion can advance with a fresh provider grant. Stop, failure and stale callbacks cannot advance. See [audio playback](../../../development/architecture/audio-playback.md). |
 
-For format changes, run `python3 dev.py test desktop --exact-file Python/features/books/tests/desktop/test_books_epub.py` for EPUB 2/3 fixtures, resource limits and rewrite failures. Mobile load-policy checks use `Python/features/books/tests/mobile/test_epub_load_policy.py`. Native layout, folds and speech require platform checks.
+For format changes, run `python3 dev.py test desktop --exact-file Python/features/reading/tests/desktop/epub/test_books_epub.py` for EPUB 2/3 fixtures, resource limits and rewrite failures. Mobile load-policy checks use `Python/features/reading/tests/mobile/epub/test_epub_load_policy.py`. Native layout, folds and speech require platform checks.
 
 Mobile EPUB reserves one top gutter inside the page. On iOS the page can use
 the clear strip above the progress track. The controls keep their placement and
@@ -58,7 +58,7 @@ Rows open the shared file browser in the Documents destination. `test_document_s
 checks the depth limit, marker type and folder navigation.
 
 `Python/mobile/reading/reader_sessions.py` and `mobile/reading/library_reader_controls.py` retain the separate
-`features/books/mobile/library/catalog_panel.py` for older library flows.
+`features/reading/library/mobile/catalog_panel.py` for older library flows.
 `library/index.py` indexes ordinary imports and excludes protected metadata.
 `test_library_catalog.py` checks discovery and activation.
 

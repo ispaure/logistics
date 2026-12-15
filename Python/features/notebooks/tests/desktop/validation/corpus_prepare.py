@@ -33,8 +33,8 @@ from features.notebooks.tests.desktop.validation.corpus_receipts import checkpoi
 
 
 def synthetic_corpus(*, conservative=False):
-    from features.pdf.annotation.notebook_copies import notebook_from_pdf
-    from features.pdf.tests.desktop.test_pdf_reader import pdf_bytes
+    from features.reading.pdf.annotation.notebook_copies import notebook_from_pdf
+    from features.reading.tests.desktop.pdf.test_pdf_reader import pdf_bytes
 
     plain = Notebook.new('Duplicate title', template='Blank')
     for _ in range(6):

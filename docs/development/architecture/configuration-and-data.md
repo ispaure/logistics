@@ -3,7 +3,7 @@
 | Data | Owner |
 | --- | --- |
 | Application and feature defaults | `configFile.ini` and feature `config.ini`, registered by `feature_registry.settings` |
-| Personal overrides | Logistics AppData `configuration/<Python-relative INI path>`, including `commonUtils/settings.ini` and `launch_config.ini`. Feature defaults in a feature's `config/` folder keep the personal name without that folder (`features/books/config/config.ini` → `configuration/features/books/config.ini`); `feature_registry.settings.personal_name` maps them and `test_feature_settings_paths.py` pins every name |
+| Personal overrides | Logistics AppData `configuration/<Python-relative INI path>`, including `commonUtils/settings.ini` and `launch_config.ini`. Feature defaults in a feature's `config/` folder keep the personal name without that folder (`features/rclone/config/config.ini` → `configuration/features/rclone/config.ini`); defaults that moved into another feature keep their earlier personal name (Reading's `features/reading/config/config.ini` → `configuration/features/books/config.ini`); `feature_registry.settings.personal_name` maps them and `test_feature_settings_paths.py` pins every name |
 | Feature enablement | `[FeatureDefaults] disabled_list-str`, sparse personal `[FeatureOverrides] <feature_id>_bool` |
 | Git identities/actions/bookmarks | `git.json`; scalar options use INI |
 | Editor drafts and reader state | Owner cache/recovery directories. [Reader state](reader-state.md) |

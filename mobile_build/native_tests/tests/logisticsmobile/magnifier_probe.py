@@ -24,7 +24,7 @@ import toga
 from toga.style import Pack
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.ui.native.image_canvas import ImageCanvas
-from features.pdf.reader.mobile.canvas import PDFCanvas
+from features.reading.pdf.reader.mobile.canvas import PDFCanvas
 from mobile.app.application import LogisticsMobile
 from mobile.reading.magnifier import LEVELS, bind
 from mobile.app.preferences import Preferences
@@ -175,14 +175,14 @@ class MagnifierProbe(LogisticsMobile):
             self.show_settings()
             self.settings_navigation.choose('Features')
             from mobile.settings.feature_pages.pages import show_feature
-            show_feature(self, 'books')
+            show_feature(self, 'reading')
             self.magnifier_choice.value = 225
             assert comic.magnifier_zoom == pdf.magnifier_zoom == 225
             assert Preferences(self.private_root).values['magnifier_zoom'] == '225'
             for canvas in canvases:
                 canvas.dispose()
                 assert canvas.image is None and canvas.on_magnifier_zoom is None
-            from features.books.speech.mobile.view import ReadAloudPanel
+            from features.reading.speech.mobile.view import ReadAloudPanel
             class Engine:
                 ready, error, default_voice = True, '', 'Offline test voice'
                 voices = {'Offline test voice': None}
