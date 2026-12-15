@@ -1,4 +1,4 @@
-# Run system maintenance actions
+# Use System Tools
 
 [Open the user guide](../../../../docs/features/system_tools/user/user.md).
 

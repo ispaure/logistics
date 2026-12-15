@@ -44,7 +44,7 @@ class HeaderMenus(qt.QObject):
 
     def update(self):
         self.owner._update_navigation_menu()
-        self.bulk_rename_action.setVisible(registry.is_feature_enabled('bulk_rename'))
+        self.bulk_rename_action.setVisible(registry.is_feature_enabled('system_tools.bulk_rename'))
         page = self.owner.tabs.currentWidget()
         self.refresh.setEnabled(self.owner.launch_stack.currentWidget() is self.owner.hub
                                 and callable(getattr(page, 'refresh', None)))
@@ -117,7 +117,7 @@ class HeaderMenus(qt.QObject):
         source.hide()
         source.menuBar().setNativeMenuBar(False)
         if bulk:
-            from features.bulk_rename.desktop.menus import build_menus
+            from features.system_tools.subfeatures.bulk_rename.desktop.menus import build_menus
             source.header_menus = build_menus(source, page)
         elif key == ('ide', 'ide.workspace'):
             menu = source.menuBar().addMenu('Project')

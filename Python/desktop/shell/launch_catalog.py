@@ -162,7 +162,7 @@ class LaunchCatalog:
                     pages[key] = page
                     break
         # Bulk Rename is a feature whose page the window creates on first use.
-        bulk_rename_enabled = self.registry.is_feature_enabled('bulk_rename')
+        bulk_rename_enabled = self.registry.is_feature_enabled('system_tools.bulk_rename')
         pages.update(bulk_rename=bulk_rename if bulk_rename_enabled else None)
         if actions is not None and actions.count:
             pages['actions'] = actions

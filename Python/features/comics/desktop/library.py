@@ -19,6 +19,14 @@ from commonUtils.ui.tasks.operations import Operation
 from .browser_services import ComicBrowserServices
 
 
+def _bulk_rename_actions(selected, context):
+    """Offer Bulk Rename on a selection while that System Tools sub-feature is on and installed."""
+    if not registry.is_feature_enabled('system_tools.bulk_rename'):
+        return ()
+    from features.system_tools.subfeatures.bulk_rename.desktop.browser_actions import bulk_rename_actions
+    return bulk_rename_actions(selected, context)
+
+
 class ComicLibraryWindow(qt.QMainWindow, ComicBrowserServices):
     suggestions_changed = qt.Signal(object)
 
@@ -53,8 +61,7 @@ class ComicLibraryWindow(qt.QMainWindow, ComicBrowserServices):
         self.catalog_status.setTextFormat(qt.Qt.TextFormat.PlainText)
         self.catalog_status.hide()
         layout.addWidget(self.catalog_status)
-        from features.bulk_rename.desktop.browser_actions import bulk_rename_actions
-        self.file_browser = FileBrowser(parent=self, action_providers=(bulk_rename_actions,))
+        self.file_browser = FileBrowser(parent=self, action_providers=(_bulk_rename_actions,))
         definition = registry.get_feature_definition('comics')
         self.feature_binding = definition.install_browser(self.file_browser, host=self, controller=self)
         self.feature_binding.set_enabled(registry.is_feature_enabled('comics'))

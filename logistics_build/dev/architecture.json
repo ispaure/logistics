@@ -104,7 +104,7 @@
       "desktop.documents.catalog"
     ],
     [
-      "Python/features/bulk_rename/desktop/menus.py",
+      "Python/features/system_tools/subfeatures/bulk_rename/desktop/menus.py",
       "desktop.shell.help_guides"
     ]
   ],
@@ -209,7 +209,7 @@
     ],
     [
       "comics",
-      "bulk_rename"
+      "system_tools"
     ]
   ],
   "toolkit_adapter_policy": "Existing lazy hand-offs from the shared UI toolkit (Python/ui_toolkit) to a shell module or a feature; new dependencies require review. The toolkit otherwise imports only services, commonUtils and feature infrastructure, and services never import the toolkit.",

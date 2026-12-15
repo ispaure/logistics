@@ -29,6 +29,14 @@ BROWSER_POLICY = WorkspacePolicy(allow_last_tab_detach=False,
                                  detached_title='{title} — File Browser')
 
 
+def _bulk_rename_actions(selected, context):
+    """Offer Bulk Rename on a selection while that System Tools sub-feature is on and installed."""
+    if not registry.is_feature_enabled('system_tools.bulk_rename'):
+        return ()
+    from features.system_tools.subfeatures.bulk_rename.desktop.browser_actions import bulk_rename_actions
+    return bulk_rename_actions(selected, context)
+
+
 def refresh_download_directory(destination):
     """Ask Qt to relist browsers already at the published destination's parent."""
     parent = native_path(Path(destination).parent).resolve()
@@ -187,9 +195,8 @@ class _BrowserHost:
     def _initialize_browser(self, root_path, *, calculate_folder_sizes=True, filesystem_scope=False):
         self.closing = False
         self.filesystem_scope = filesystem_scope
-        from features.bulk_rename.desktop.browser_actions import bulk_rename_actions
         from features.pdf.annotation.desktop.command import annotation_actions
-        self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(bulk_rename_actions, annotation_actions),
+        self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(_bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,
                                        directory_boundary=self._directory_boundary,
                                        calculate_folder_sizes=calculate_folder_sizes,

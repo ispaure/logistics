@@ -748,12 +748,12 @@ class BrowserWindowTests(QtTestCase):
         page.deleteLater()
 
     def test_debug_bulk_rename_opens_logistics_tool_and_cancel_opens_nothing(self):
-        from features.bulk_rename.declaration import declare
+        from features.system_tools.subfeatures.bulk_rename.declaration import declare
         feature = declare()
         action, = feature.debug_actions
         workflow, = feature.workflows
         self.assertEqual((action.name, action.workflow_id), ('Bulk Rename…', workflow.workflow_id))
-        registered = [RegisteredContribution('bulk_rename', 'Bulk Rename', action)]
+        registered = [RegisteredContribution('system_tools.bulk_rename', 'Bulk Rename', action)]
         with patch.object(registry, 'get_debug_actions', return_value=registered):
             page = DebugPage()
             page.refresh()
@@ -761,13 +761,13 @@ class BrowserWindowTests(QtTestCase):
         button = next(button for button in page.scroll.widget().findChildren(qt.QPushButton)
                       if button.text() == 'Bulk Rename…')
         with patch.object(registry, 'get_workflow', return_value=RegisteredContribution(
-                'bulk_rename', 'Bulk Rename', workflow)):
+                'system_tools.bulk_rename', 'Bulk Rename', workflow)):
             with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=str(self.root)), \
-                    patch('features.bulk_rename.desktop.window.open_bulk_rename') as opened:
+                    patch('features.system_tools.subfeatures.bulk_rename.desktop.window.open_bulk_rename') as opened:
                 button.click()
                 opened.assert_called_once_with(str(self.root), parent=page.window())
             with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=''), \
-                    patch('features.bulk_rename.desktop.window.open_bulk_rename') as opened:
+                    patch('features.system_tools.subfeatures.bulk_rename.desktop.window.open_bulk_rename') as opened:
                 button.click()
                 opened.assert_not_called()
 

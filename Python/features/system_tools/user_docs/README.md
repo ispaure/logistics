@@ -1,3 +1,3 @@
-# Run system maintenance actions
+# Use System Tools
 
-Documentation has moved to the [Run system maintenance actions guide](../../../../docs/features/system_tools/user/user.md).
+Documentation has moved to the [Use System Tools guide](../../../../docs/features/system_tools/user/user.md).

@@ -82,7 +82,7 @@ class DocumentationViewerTests(QtTestCase):
         from types import MethodType
         from desktop.shell.header_menus import HeaderMenus
         from desktop.browser.header_commands import BrowserMenus
-        from features.bulk_rename.desktop.window import BulkRenameWindow
+        from features.system_tools.subfeatures.bulk_rename.desktop.window import BulkRenameWindow
         host = qt.QMainWindow()
         menu = qt.QMenu(host)
         harness = SimpleNamespace(owner=SimpleNamespace(dlg=host), guides=menu)

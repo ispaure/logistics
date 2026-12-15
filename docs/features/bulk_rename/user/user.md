@@ -1,8 +1,9 @@
 # Rename a batch of files
 
 Open **Bulk Rename** from the navigation rail or a File Browser selection. Rules
-carry over when you open another selection. Bulk Rename is on by default; if it
-is missing, enable it in **Settings → Features**.
+carry over when you open another selection. Bulk Rename is part of System Tools
+and on by default; if it is missing, turn it on under **Settings → Features →
+System Tools → Sub-features**.
 
 ## Using the window
 

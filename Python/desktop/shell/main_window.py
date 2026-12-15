@@ -123,8 +123,12 @@ class MainWindow(pyside.Window):
             register_document_host(self.documents)
             register_process_host(self.actions)
             register_document_host(self.actions, destination='workspace-actions')
-            from features.bulk_rename.desktop.window import register_bulk_rename_host
-            register_bulk_rename_host(self._show_bulk_rename)
+            try:
+                from features.system_tools.subfeatures.bulk_rename.desktop.window import register_bulk_rename_host
+            except ModuleNotFoundError:
+                pass  # Bulk Rename is an optional sub-feature of System Tools.
+            else:
+                register_bulk_rename_host(self._show_bulk_rename)
             from ..notifications.routing import notification_service, Toast
             self.toast = Toast(notification_service(), self.dlg, queue=True,
                 accepts=lambda notice: notice.source != 'transfer' or not notice.native)
@@ -235,7 +239,7 @@ class MainWindow(pyside.Window):
         return [entry.card for entry in self._launch_catalog().destinations]
 
     def _launch(self, mode):
-        if mode == 'bulk_rename' and self.bulk_rename is None and registry.is_feature_enabled('bulk_rename'):
+        if mode == 'bulk_rename' and self.bulk_rename is None and registry.is_feature_enabled('system_tools.bulk_rename'):
             self._show_bulk_rename()
         targets = self._launch_targets()
         page = targets.get(mode)
@@ -468,7 +472,7 @@ class MainWindow(pyside.Window):
             entries.append((80, 'Open documents', self.documents))
         if self.actions.count:
             entries.append((85, 'Workspace actions', self.actions))
-        if self.bulk_rename is not None and registry.is_feature_enabled('bulk_rename'):
+        if self.bulk_rename is not None and registry.is_feature_enabled('system_tools.bulk_rename'):
             entries.append((86, 'Bulk Rename', self.bulk_rename))
         entries.extend(self._feature_tab_entries(self._discover_feature_pages()))
         active_pages = {page for _, _, page in entries}
@@ -550,7 +554,7 @@ class MainWindow(pyside.Window):
 
     def _show_bulk_rename(self, directory=None, *, paths=()):
         self._reveal_hub()
-        from features.bulk_rename.desktop.widget import BulkRenameWidget
+        from features.system_tools.subfeatures.bulk_rename.desktop.widget import BulkRenameWidget
         if self.bulk_rename is None:
             self.bulk_rename = BulkRenameWidget(directory, self.dlg, paths=paths)
             self.bulk_rename.idle.connect(self._retry_close)

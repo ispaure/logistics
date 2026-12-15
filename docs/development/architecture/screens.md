@@ -36,7 +36,7 @@ with the Bulk Rename feature's page and Workspace actions, into the Home cards a
 | File Browser | `desktop/browser/file_browser.py:FileBrowserPage` | desktop-shell | Rail and Home card (`CORE_TABS`) |
 | Workspaces | `desktop/pages/workspaces/page.py:WorkspacesPage` | desktop-shell | Rail and Home card (`CORE_TABS`) |
 | Workspace actions | `desktop/pages/workspace_actions.py:WorkspaceActionsPage` | desktop-shell | Rail, while a sync or transfer tab exists |
-| Bulk Rename | `features/bulk_rename/desktop/window.py:BulkRenameWindow`, `features/bulk_rename/desktop/widget.py:BulkRenameWidget` | bulk_rename | Rail, Home card, Logistics → Bulk Rename…, Debug page, File Browser selection (while the feature is enabled) |
+| Bulk Rename | `features/system_tools/subfeatures/bulk_rename/desktop/window.py:BulkRenameWindow`, `features/system_tools/subfeatures/bulk_rename/desktop/widget.py:BulkRenameWidget` | system_tools | Rail, Home card, Logistics → Bulk Rename…, Debug page, File Browser selection (while the sub-feature is on) |
 | Open Documents | `desktop/documents/workspace.py:DocumentsPage` | desktop-shell | Rail document tree; Logistics → Open Documents |
 | Settings | `desktop/settings/page.py:SettingsPage`, `desktop/settings/window.py:SettingsWindow` | desktop-shell | Floating settings button; Logistics → Settings; `open_settings()` from Text Editor and Git |
 | Debug | `desktop/pages/debug.py:DebugPage` | desktop-shell | `CORE_TABS` |
@@ -138,7 +138,7 @@ open lives in `ui_toolkit/qt/`.
 | Plex manage PMS | `features/plex/desktop/manage_pms_dialog.py:PlexManagePMSDialog` | plex | Workspaces → Actions |
 | YouTube Downloader | `features/youtube_downloader/desktop/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |
 | Dropbox conflicts | `features/dropbox/desktop/dialogs.py:DropboxConflictsDialog` | dropbox | Debug page |
-| File tools (weird characters, .pyc) | `features/file_tools/desktop/dialogs.py:WeirdCharactersDialog` | file_tools | File Browser selection menu |
+| File tools (weird characters, .pyc) | `features/system_tools/subfeatures/file_tools/desktop/dialogs.py:WeirdCharactersDialog` | system_tools | File Browser selection menu |
 | Rename MKA from CSV | `features/media/desktop/dialogs.py:RenameMkaDialog` | media | Debug page |
 
 ## Mobile

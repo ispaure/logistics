@@ -29,11 +29,10 @@ browsing, search and open document tabs. These features add specific operations:
 
 | Feature | What it does on desktop | Android and iOS |
 | --- | --- | --- |
-| [Bulk Rename](bulk_rename/bulk_rename.md) | Previewing and applying filename changes | — |
 | [Archives](archives/archives.md) | Browsing, creating and extracting archives | [Manage on-device archives](archives/user_mobile/user_mobile.md) |
 | [rclone](rclone/rclone.md) | Remote connections, reviewed transfers and LocalCrypt copies, with [FUSE](rclone/user/fuse.md) mounted folders as a sub-feature | [Connect, transfer and work offline](rclone/user_mobile/user_mobile.md) |
 | [Dropbox](dropbox/dropbox.md) | Finding Dropbox folders and cleaning conflicting copies | — |
-| [File Tools](file_tools/file_tools.md) | Checking paths and removing Python bytecode files | — |
+| [System Tools](system_tools/system_tools.md) | [Bulk Rename](bulk_rename/bulk_rename.md), [File Tools](system_tools/user/file-tools.md) path checks and bytecode cleanup, and [Maintenance](system_tools/user/maintenance.md) commands, each a sub-feature | — |
 
 ## Work with projects and libraries
 
@@ -57,7 +56,6 @@ browsing, search and open document tabs. These features add specific operations:
 | [Perforce](perforce/perforce.md) | Launching configured servers on Linux | — |
 | [Aviation Tools](aviation_tools/aviation_tools.md) | Flight calculators and reference data | — |
 | [Flight Sim](flight_sim/flight_sim.md) | X-Plane settings and window presets | — |
-| [System Tools](system_tools/system_tools.md) | Platform-specific maintenance actions | — |
 
 ## Working on a feature
 

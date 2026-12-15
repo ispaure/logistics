@@ -15,6 +15,10 @@ import json
 # Renames apply in one step: a new id is never also an old id in the same set.
 RENAMED_FEATURES: tuple[tuple[str, dict[str, str]], ...] = (
     ('fuse-sub-feature-v1', {'fuse': 'rclone.fuse'}),
+    # System Tools became a bundle; its own old switch now belongs to Maintenance.
+    ('system-tools-bundle-v1', {'system_tools': 'system_tools.maintenance',
+                                'file_tools': 'system_tools.file_tools',
+                                'bulk_rename': 'system_tools.bulk_rename'}),
 )
 
 DISABLED = 'FeatureDefaults', 'disabled_list-str'

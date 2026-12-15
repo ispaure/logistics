@@ -479,7 +479,7 @@ class DestinationRail(qt.QWidget):
         self._populate_document_tree()
 
     def _open_bulk_rename(self):
-        from features.bulk_rename.desktop.window import open_bulk_rename
+        from features.system_tools.subfeatures.bulk_rename.desktop.window import open_bulk_rename
         return open_bulk_rename(parent=self.window())
 
     def _populate_document_tree(self):

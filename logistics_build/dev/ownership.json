@@ -60,17 +60,6 @@
       },
       "mobile_manifest": "Python/features/books/mobile_sources.json"
     },
-    "bulk_rename": {
-      "sources": [
-        "Python/features/bulk_rename"
-      ],
-      "guide": "docs/features/bulk_rename/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/bulk_rename/tests/desktop"
-        ]
-      }
-    },
     "calibre": {
       "sources": [
         "Python/features/calibre"
@@ -108,17 +97,6 @@
       "tests": {
         "desktop": [
           "Python/features/dropbox/tests/desktop"
-        ]
-      }
-    },
-    "file_tools": {
-      "sources": [
-        "Python/features/file_tools"
-      ],
-      "guide": "docs/features/file_tools/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/file_tools/tests/desktop"
         ]
       }
     },
@@ -298,7 +276,10 @@
       "guide": "docs/features/system_tools/development/development.md",
       "tests": {
         "desktop": [
-          "Python/features/system_tools/tests/desktop"
+          "Python/features/system_tools/tests/desktop",
+          "Python/features/system_tools/subfeatures/bulk_rename/tests/desktop",
+          "Python/features/system_tools/subfeatures/file_tools/tests/desktop",
+          "Python/features/system_tools/subfeatures/maintenance/tests/desktop"
         ]
       }
     },

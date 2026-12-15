@@ -1,5 +1,9 @@
 """
-System Tools feature integration for Logistics.
+System Tools: small desktop helpers, each a sub-feature with its own switch.
+
+``subfeatures/maintenance`` (repair and power commands on the Debug page),
+``subfeatures/file_tools`` (filename and bytecode checks in the File Browser)
+and ``subfeatures/bulk_rename`` (the Bulk Rename page).
 """
 
 # AUTHORSHIP INFORMATION
@@ -11,7 +15,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-FEATURE_DESCRIPTION = 'Run platform-specific disk repair and power management actions.'
+FEATURE_DESCRIPTION = 'Small desktop helpers for system maintenance, file checks and renaming.'
 
 
 def register():

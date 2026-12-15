@@ -17,7 +17,7 @@ feature lives in a topic folder named for what it is:
 | --- | --- |
 | `__init__.py` | `FEATURE_DESCRIPTION`, optional `FEATURE_GROUP` and `register()` (below) |
 | `declaration.py` | What the feature declares to the app, with the callbacks it binds (below) |
-| `__main__.py` | Only for a feature that also runs as its own program (`python -m features.bulk_rename`) |
+| `__main__.py` | Only for a feature that also runs as its own program (`python -m features.system_tools.subfeatures.bulk_rename`) |
 | `mobile_sources.json` | The files the mobile app ships for this feature |
 | `README.md` | A short link to the feature's guides in `docs/features/<owner>/` |
 | `config/` | Packaged defaults and configuration logic (below) |
