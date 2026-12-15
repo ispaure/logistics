@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.rename import apply_renames
-from features.media.mka import chapter_renaming as mka
+from features.video.media.mka import chapter_renaming as mka
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 

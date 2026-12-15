@@ -133,7 +133,7 @@ class FeaturePageSwitchTests(QtTestCase):
     def test_clarified_labels_and_feature_owned_descriptions(self):
         import importlib
         expected = {'minecraft': 'Minecraft Server', 'links': 'Personal Links',
-                    'images': 'Image Tools', 'media': 'Media Tools',
+                    'images': 'Image Tools', 'video': 'Video Player',
                     'perforce': 'Perforce Server', 'flight_sim': 'X-Plane Presets'}
         for name, label in expected.items():
             module = importlib.import_module(f'features.{name}')

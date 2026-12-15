@@ -128,17 +128,6 @@
       },
       "mobile_manifest": "Python/features/lm/mobile_sources.json"
     },
-    "media": {
-      "sources": [
-        "Python/features/media"
-      ],
-      "guide": "docs/features/media/development/development.md",
-      "tests": {
-        "desktop": [
-          "Python/features/media/tests/desktop"
-        ]
-      }
-    },
     "minecraft": {
       "sources": [
         "Python/features/minecraft"

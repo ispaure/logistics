@@ -22,12 +22,23 @@ def launch(parent):
     return open_player(parent)
 
 
+def rename_mka(data=None, parent=None):
+    from .media.desktop.dialogs import RenameMkaDialog
+    dialog = RenameMkaDialog(initial_path=data, parent=parent)
+    return dialog.exec()
+
+
 def declare():
-    from feature_registry.contributions import Feature, DocumentLauncherContribution
+    from feature_registry.contributions import (DebugActionContribution, DocumentLauncherContribution, Feature,
+                                                WorkflowContribution)
     from commonUtils.ui.features import FileType, BrowserExtension, FileActivation
     from .playback.formats import VIDEO_EXTENSIONS
     return Feature(id='video', label='Video Player',
         file_types=[FileType('features.video.playback.file_type:VideoFile', extensions=tuple(sorted(suffix[1:] for suffix in VIDEO_EXTENSIONS)))],
         document_launchers=[DocumentLauncherContribution('video', 'Video Player', launch, 'tools', 47,
             description=FEATURE_DESCRIPTION)],
-        browser=BrowserExtension(activation=[FileActivation('features.video.playback.file_type:VideoFile', _open)]))
+        browser=BrowserExtension(activation=[FileActivation('features.video.playback.file_type:VideoFile', _open)]),
+        # The workflow id predates Media Tools joining the Video Player.
+        debug_actions=[DebugActionContribution(name='Rename MKA from CSV…', workflow_id='debug_media_rename_mka',
+                                               destructive=True)],
+        workflows=[WorkflowContribution(workflow_id='debug_media_rename_mka', handler=rename_mka)])

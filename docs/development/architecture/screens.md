@@ -139,7 +139,7 @@ open lives in `ui_toolkit/qt/`.
 | YouTube Downloader | `features/youtube_downloader/desktop/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |
 | Dropbox conflicts | `features/dropbox/desktop/dialogs.py:DropboxConflictsDialog` | dropbox | Debug page |
 | File tools (weird characters, .pyc) | `features/system_tools/subfeatures/file_tools/desktop/dialogs.py:WeirdCharactersDialog` | system_tools | File Browser selection menu |
-| Rename MKA from CSV | `features/media/desktop/dialogs.py:RenameMkaDialog` | media | Debug page |
+| Rename MKA from CSV | `features/video/media/desktop/dialogs.py:RenameMkaDialog` | video | Debug page |
 
 ## Mobile
 

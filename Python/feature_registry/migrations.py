@@ -30,6 +30,8 @@ RENAMED_FEATURES: tuple[tuple[str, dict[str, str]], ...] = (
     # Books, Comics and PDF became Reading; Calibre became its sub-feature.
     ('reading-bundle-v1', {'books': 'reading', 'comics': 'reading', 'pdf': 'reading',
                            'calibre': 'reading.calibre'}),
+    # Media Tools joined the Video Player, which keeps its id.
+    ('video-media-bundle-v1', {'media': 'video', 'video': 'video'}),
 )
 
 DISABLED = 'FeatureDefaults', 'disabled_list-str'

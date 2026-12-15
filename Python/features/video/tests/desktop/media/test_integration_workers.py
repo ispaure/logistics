@@ -20,8 +20,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.smart_home.desktop.page import SmartHomePage
 from features.dropbox.desktop.dialogs import DropboxConflictsDialog
-from features.media.desktop.dialogs import RenameMkaDialog
-from features.media.mka import chapter_renaming as mka
+from features.video.media.desktop.dialogs import RenameMkaDialog
+from features.video.media.mka import chapter_renaming as mka
 
 
 class IntegrationWorkerTests(QtTestCase):

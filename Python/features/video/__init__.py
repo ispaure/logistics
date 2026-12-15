@@ -1,4 +1,4 @@
-"""Video playback feature; decoder imports stay in presentation factories."""
+"""Video Player feature: playback, and media tools (``media``); decoder imports stay in presentation factories."""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,7 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-FEATURE_DESCRIPTION = 'Play Local, LocalCrypt and remote/crypt MP4, MKV, AVI and other common video containers.'
+FEATURE_DESCRIPTION = ('Play Local, LocalCrypt and remote/crypt MP4, MKV, AVI and other common video containers, '
+                       'and rename MKA audio files from a CSV.')
 
 
 def register():
