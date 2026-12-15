@@ -289,7 +289,10 @@ class SettingsNavigation(toga.Box):
         app = self.owner
         width = app.adaptive.content_width('settings', margin=0, full=True)
         screens = app.routes.screens['settings']
-        panel = screens[-1][1] if screens else self.panes
+        # During a wide Back the routes still list the outgoing page on top;
+        # the page being revealed keeps the sidebar until the slide ends.
+        returning = self.sidebar_host.returning
+        panel = returning if returning is not None else screens[-1][1] if screens else self.panes
         height, fold = panel.layout.content_height or 1, division(app, panel)
         geometry = MultiPaneGeometry.measure(width, height, fold)
         allocation = panes(width, height, fold=fold if geometry.wide else None, browser_priority=True)
@@ -325,12 +328,14 @@ class SettingsNavigation(toga.Box):
             if active and not screens and self.detail_requested:
                 self.choose(self.selected)
         panel = screens[-1][1] if self.wide and screens else self.panes
-        self.mount_sidebar(panel, geometry)
+        self.mount_sidebar(returning if returning is not None else panel, geometry)
         if screens:
             current = screens[-1][1]
             current.style.direction = self.panes.style.direction if self.wide else COLUMN
             if not category_on_top:
                 self._fit_route(current, geometry)
+        if returning is not None and returning is not self.panes:
+            self._fit_route(returning, geometry)
         self._category_on_stack = any(screen[0] == 'settings-category' for screen in screens)
         self.update_selection(show_detail=self.wide or category_on_top)
         if self.wide or category_on_top:

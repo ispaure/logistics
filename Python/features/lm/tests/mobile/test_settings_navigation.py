@@ -423,6 +423,10 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertEqual(laid_out, [(first_panel, True, nav.panes.style.direction,
                                      (id(first_panel.children[-1]), nav.detail_width))],
                          'the revealed page is beside the sidebar and fitted before the slide starts')
+        # UIKit lays the window out during the slide while the routes still
+        # list the outgoing page on top: the sidebar must stay where it is going.
+        nav.reflow()
+        self.assertIs(nav.sidebar.parent, first_panel)
         self.assertTrue(app.routes.finish_settings_sidebar())
 
     def test_wide_child_can_switch_categories_with_one_sidebar(self):

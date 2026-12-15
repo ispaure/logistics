@@ -124,7 +124,12 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
 1. Add a visibly named mobile module in `mobile/settings/` and reuse `forms.py`.
    Register its lazy factory, icon and feature/camera gates in `categories.py`.
    `SettingsNavigation` retains the page per window. Category titles are route
-   IDs, so check callers and restored selection when renaming.
+   IDs, so check callers and restored selection when renaming. On a wide Back,
+   `routes.py:prepare_settings_sidebar` hands the one sidebar to the revealed
+   page through commonUtils `PersistentSidebar.prepare_return`; while it is
+   `returning`, `SettingsNavigation.reflow` keeps the sidebar there and fits
+   that page, even though the route stack lists the outgoing page until the
+   pop ends.
 2. Put defaults/validation in `mobile/app/preference_schema.py`, persistence/migrations in
    `mobile/app/preferences.py`, and register new mobile files in the owning source manifest.
 3. Add desktop application panels in `desktop/settings/` and wire `SettingsPage`.
