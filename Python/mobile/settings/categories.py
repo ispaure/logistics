@@ -112,7 +112,7 @@ CATEGORIES = (
     Category('Workspaces', 'workspaces', 'general', icon='folder'),
     Category('Privacy & Security', 'privacy', 'general', icon='storage_crypt'),
     Category('Features', 'features', 'features', icon='file_tiles'),
-    Category('Connections', 'connections', 'connections', icon='cloud', required_features=('rclone', 'notebooks')),
+    Category('Connections', 'connections', 'connections', icon='connections', required_features=('rclone', 'notebooks')),
     Category('Help', 'help', 'help', icon='help'),
     Category('About', 'about', 'help', icon='info'),
     Category('Reset', 'reset', 'reset', icon='reset', destructive=True),

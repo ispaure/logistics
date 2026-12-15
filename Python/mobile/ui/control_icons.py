@@ -93,7 +93,19 @@ ICONS.update(ACTION_ICONS)
 _settings_circle = ((12, 2), (17, 3.3), (20.7, 7), (22, 12), (20.7, 17),
                     (17, 20.7), (12, 22), (7, 20.7), (3.3, 17), (2, 12),
                     (3.3, 7), (7, 3.3), (12, 2))
+
+
+def _node(x, y, r=2.5):
+    """A small octagonal node for drawn network glyphs."""
+    d = r * 0.7
+    return ((x, y - r), (x + d, y - d), (x + r, y), (x + d, y + d), (x, y + r),
+            (x - d, y + d), (x - r, y), (x - d, y - d), (x, y - r))
+
+
 ICONS.update(
+    # Connections: linked nodes, distinct from the Workspaces folder.
+    connections=('network', '⇄', (_node(12, 5), _node(5, 19), _node(19, 19),
+                 ((10.8, 7.2), (6.2, 16.8)), ((13.2, 7.2), (17.8, 16.8)), ((7.5, 19), (16.5, 19)))),
     select_item=('circle', '○', (_settings_circle,)),
     selected_item=('checkmark.circle', '✓', (_settings_circle, ((7, 12), (10, 15), (17, 8)))),
     attention=('exclamationmark.circle', '!', (_settings_circle, ((12, 6), (12, 13)), ((12, 16), (12, 17)))),

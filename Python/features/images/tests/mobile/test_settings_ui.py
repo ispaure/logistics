@@ -620,6 +620,15 @@ class SettingsUITests(unittest.TestCase):
                 self.assertIsNotNone(binding.button, 'its row shows the ↶ control')
                 self.assertIs(binding.button.style.visibility == 'visible', binding.stored)
 
+    def test_each_settings_category_has_its_own_icon(self):
+        from mobile.settings.categories import CATEGORIES
+        from mobile.ui.control_icons import ICONS
+        icons = {category.title: category.icon for category in CATEGORIES}
+        self.assertEqual(icons['Connections'], 'connections')
+        symbols = {title: ICONS[name][0] for title, name in icons.items()}
+        self.assertNotEqual(symbols['Connections'], symbols['Workspaces'], 'Connections is not a folder')
+        self.assertEqual(len(set(symbols.values())), len(symbols), symbols)
+
     def test_no_settings_text_number_or_choice_field_has_its_own_outline(self):
         import toga
         from services.mobile_features import FEATURES
