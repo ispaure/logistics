@@ -132,6 +132,18 @@ class DocumentsHub:
             detail.style.margin_top = gap if not split else 0
             self._layout_document_tabs(wrapped)
         use_companion = split and not searching
+        # Give the tabs and library lists their pane's width outright. Sized by
+        # their content, they shrank to the left for a moment whenever rows
+        # arrived or were replaced, and the buttons moved with them.
+        for pane, pane_width in ((self._document_collection_header, selector_width if nav_host is body else None),
+                                 (self._document_results_pane, None if use_companion else result_width)):
+            pane_width = max(1, int(pane_width)) if pane_width is not None else None
+            if pane_width is None:
+                from toga.style.pack import NONE
+                if pane.style.width != NONE:
+                    del pane.style.width
+            elif pane.style.width != pane_width:
+                pane.style.width = pane_width
         target = self._document_collection_header if use_companion else self._document_results_pane
         if self.document_results.parent is not target:
             self.document_results.parent.remove(self.document_results)
