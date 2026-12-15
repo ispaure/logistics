@@ -138,9 +138,12 @@ class ValidationPlanTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[3]
         rows = {r['name']: r for r in inventory(root)['suites']}
         for suite, owner, platform in [('desktop', 'Python/tests', 'desktop'), ('mobile-host', 'mobile_build/tests', 'mobile')]:
-            # The central root plus every feature's own tests/<platform> folder.
-            folders = [root / owner, *(feature / 'tests' / platform for feature in (root / 'Python/features').iterdir()
-                                       if not feature.is_symlink() and (feature / 'tests' / platform).is_dir())]
+            # The central root plus every feature's and sub-feature's own tests/<platform> folder.
+            features = [feature for feature in (root / 'Python/features').iterdir() if not feature.is_symlink()]
+            parts = [*features, *(sub for feature in features if (feature / 'subfeatures').is_dir()
+                                  for sub in (feature / 'subfeatures').iterdir() if not sub.name.startswith('_'))]
+            folders = [root / owner, *(part / 'tests' / platform for part in parts
+                                       if (part / 'tests' / platform).is_dir())]
             expected = sorted(str(p.relative_to(root)).replace('\\', '/') for folder in folders for p in folder.rglob('test*.py'))
             self.assertEqual(rows[suite]['test_files'], expected)
             self.assertEqual(rows[suite]['file_count'], len(expected))
