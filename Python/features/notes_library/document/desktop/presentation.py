@@ -13,7 +13,8 @@ from pathlib import PurePosixPath
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.markdown.navigation import MarkdownNavigation
-from ...obsidian_compat.plugins.dataview.desktop.views import NotesMarkdownViewer
+from .viewer import NotesMarkdownViewer
+from ...core.extensions import document_type
 from ...core.preparation import prepare_document
 from ...core.documents import NEURAL_VIEW_ENTRY
 from .saving import DocumentSaving
@@ -40,12 +41,12 @@ class DocumentPresentation(DocumentSaving, EditorPages):
         search.setFocus()
 
     def refresh_property_types(self):
-        """Use the vault's types.json for property types in the open note."""
+        """Use the property types the library keeps for the open note."""
         from commonUtils.formats.markdown.property_editing import PropertyTypes
         types = PropertyTypes()
         if self.library is not None:
-            from ...obsidian_compat.property_types import load_property_types
-            types = load_property_types(self.library, writable=self.viewer.allow_edit)
+            from ...core.extensions import property_types
+            types = property_types(self.library, writable=self.viewer.allow_edit)
         self.viewer.properties.set_types(types)
 
     def init_document(self, *, remote=False):
@@ -474,7 +475,7 @@ class DocumentPresentation(DocumentSaving, EditorPages):
             self.refresh_connections()
             self.idle.emit()
             return
-        if result.kind in ('text', 'base', 'canvas', 'kanban'):
+        if result.kind in ('text', 'canvas') or document_type(result.kind) is not None:
             if result.kind == 'text':
                 self.show_text(result.resource, result.snapshot)
             else:

@@ -335,7 +335,11 @@ async def _confirm_save(app):
 async def _choose_type(app):
     from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
-    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Better Canvas', 'bettercanvas'), ('Base', 'base'), ('Kanban', 'kanban')]
+    from features.notes_library.core.documents import DOCUMENT_LABELS, document_labels
+
+    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Better Canvas', 'bettercanvas')]
+    # Types Notes Library's sub-features add, while they are on.
+    choices += [(label, kind) for kind, label in document_labels().items() if kind not in DOCUMENT_LABELS]
     if app.feature_enabled('notebooks'):
         choices.append(('▧  Remarkable Document', 'rmdoc'))
     return await prompt_choose(app.main_window, DocumentTypeDialog(choices=choices))

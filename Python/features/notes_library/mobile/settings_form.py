@@ -23,7 +23,7 @@ from toga.style.pack import COLUMN
 from services.mobile_sizes import BUTTON_HEIGHT
 from ..config.library_folder import (
     BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, read_settings, save_settings)
-from ..obsidian_compat.vault_config import attachment_folder_setting
+from ..core.extensions import attachment_folder_setting
 
 BESIDE, IN_FOLDER = 'Next to the note', 'In one folder of the library'
 ROUTE, TITLE = 'notes-settings', 'Library settings'

@@ -107,11 +107,15 @@ def reset_states():
         _states.clear()
 
 
-def install(parent, features_path=None):
-    """Install each present, enabled sub-feature of ``parent`` once."""
+def install(parent, features_path=None, *, include_off=False):
+    """Install each present, enabled sub-feature of ``parent`` once.
+
+    ``include_off`` also installs present sub-features that are off. Their slot
+    values stay hidden from ordinary ``values()``; see ``ExtensionSlot``.
+    """
     for feature_id in discover(parent, features_path):
         with _lock:
-            if feature_id in _installed or not enabled(feature_id):
+            if feature_id in _installed or not (include_off or enabled(feature_id)):
                 continue
             _installed.add(feature_id)
         try:
@@ -144,10 +148,15 @@ class ExtensionSlot:
             if not any(entry == (owner, value) for entry in self._entries):
                 self._entries.append((owner, value))
 
-    def values(self):
-        install(self.parent)
+    def values(self, *, include_off=False):
+        """Values of the sub-features that are on.
+
+        ``include_off`` also returns those of present sub-features that are
+        off, for checks that keep data whole (never to add behaviour).
+        """
+        install(self.parent, include_off=include_off)
         with _lock:
-            return tuple(value for owner, value in self._entries if enabled(owner))
+            return tuple(value for owner, value in self._entries if include_off or enabled(owner))
 
     def first(self, default=None):
         values = self.values()

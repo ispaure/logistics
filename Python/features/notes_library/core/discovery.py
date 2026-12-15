@@ -4,7 +4,7 @@ import posixpath
 from pathlib import PurePosixPath
 from services.documents.storage import document_operation
 from ..config.library_folder import LIBRARY_MARKER
-from ..obsidian_compat.vault_config import VAULT_FOLDER
+from .extensions import library_markers
 
 
 
@@ -34,9 +34,9 @@ def marked_library_root(provider, directory, rows):
         return None
     directory = provider.relative(directory)
     marker = posixpath.join(directory, LIBRARY_MARKER)
-    vault = posixpath.join(directory, VAULT_FOLDER)
+    others = {posixpath.join(directory, name) for name in library_markers()}
     # .noteslibrary is a marker file in older libraries and a settings folder in newer ones.
-    if any(row['path'] == marker or (row['directory'] and row['path'] == vault) for row in rows):
+    if any(row['path'] == marker or (row['directory'] and row['path'] in others) for row in rows):
         return directory
     return None
 
@@ -68,13 +68,13 @@ def standalone_root(provider, path):
     """Library root used to resolve links when a document opens on its own.
 
     The nearest enclosing folder marked as a Notes Library (by its own marker
-    or ``obsidian_compat.vault_config.VAULT_FOLDER``) wins, so library-root
+    or a folder a sub-feature marks libraries with) wins, so library-root
     file paths keep working; otherwise the document's own folder is the root.
     """
     folder = posixpath.dirname(provider.relative(path))
     candidate = folder
     while True:
-        for marker in (LIBRARY_MARKER, VAULT_FOLDER):
+        for marker in (LIBRARY_MARKER, *library_markers()):
             try:
                 provider.entry(posixpath.join(candidate, marker))
                 return candidate

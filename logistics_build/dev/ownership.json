@@ -291,7 +291,7 @@
       "tests": {
         "desktop": [
           "Python/features/text_editor/tests/desktop",
-          "Python/features/notes_library/tests/desktop/obsidian_compat/test_text_editor*.py",
+          "Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_text_editor*.py",
           "Python/tests/ui_toolkit/test_editor*.py",
           "Python/tests/ui_toolkit/test_document_launchers.py",
           "Python/tests/documents/test_formats_progress.py"
@@ -571,11 +571,13 @@
       "tests": {
         "desktop": [
           "Python/features/notes_library/tests/desktop",
+          "Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop",
           "Python/tests/desktop_shell/test_notes_library*.py",
           "Python/tests/ui_toolkit/test_notes_library*.py"
         ],
         "mobile": [
-          "Python/features/notes_library/tests/mobile"
+          "Python/features/notes_library/tests/mobile",
+          "Python/features/notes_library/subfeatures/obsidian_compat/tests/mobile"
         ]
       },
       "mobile_manifest": "Python/features/notes_library/mobile_sources.json"

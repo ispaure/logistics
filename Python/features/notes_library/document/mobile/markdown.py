@@ -9,10 +9,8 @@ from pathlib import PurePosixPath
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 from commonUtils.runtime.operations import OperationCancelled
-from ...obsidian_compat.plugins.kanban.board import is_kanban
 from ...core.documents import MARKDOWN, document_kind
-from ...obsidian_compat.plugins.dataview.blocks import ViewPlan, view_plan
-from ...obsidian_compat.plugins.dataview.mobile.views import PageDataViews
+from ...core.extensions import note_type, note_views
 from .inline_video import PageVideos
 
 
@@ -27,13 +25,36 @@ def _script_on_dom(marker, script):
     return f'if ({_DOM_MARKER} === {dumps("logistics-note:" + marker)}) {{ {script} }}'
 
 
+class _PlainPlan:
+    """A note shown as written: no sub-feature generates views in it."""
+    blocks = ()
+
+    def __init__(self, source):
+        self.source = source
+
+    def render(self, results=None):
+        return self.source
+
+
+class _NoPageViews:
+    """Generated views of a page that has none."""
+    loading = False
+
+    def start(self, loop, render):
+        pass
+
+    def close(self):
+        pass
+
+
 @dataclass(frozen=True)
 class _PreparedMarkdown:
     path: str
     base: str
     html: str
     videos: dict[str, str]
-    plan: ViewPlan
+    plan: object
+    views: object = None
 
 
 @dataclass(eq=False)
@@ -41,7 +62,7 @@ class _ReaderPage:
     """An accepted note, retained across generated-content DOM replacements."""
 
     base: str
-    views: PageDataViews
+    views: object
     fragment: str = ''
     videos: PageVideos | None = None
 
@@ -80,10 +101,10 @@ class MarkdownOpening:
                 if kind != 'markdown':
                     self.page_loading.finish()
                     return await self._open_other_document(path, kind, epoch=epoch, remember=remember)
-            if is_kanban(data):
-                from ...obsidian_compat.plugins.kanban.mobile.editor import KanbanBoardView
+            stored = note_type(data)
+            if stored is not None and stored.mobile_editor is not None:
                 self.page_loading.finish()
-                return await self.open_embedded(path, KanbanBoardView.open, remember=remember, epoch=epoch)
+                return await self.open_embedded(path, stored.mobile_editor().open, remember=remember, epoch=epoch)
 
             base = READER_BASE + uuid4().hex + '/'
             prepared = await asyncio.to_thread(self._prepare_markdown, path, base, data,
@@ -145,11 +166,13 @@ class MarkdownOpening:
 
     def _prepare_markdown(self, path, base, data, *, cancelled, stage):
         stage('Preparing Markdown preview…')
-        plan = view_plan(data.decode("utf-8-sig"))
+        text = data.decode("utf-8-sig")
+        views = note_views.first()
+        plan = views.plan(text) if views is not None else _PlainPlan(text)
         active = bool(plan.blocks)
         text = plan.render() if active else plan.source
         html, videos = self.note_preview(text, path, base, active=active, cancelled=cancelled)
-        return _PreparedMarkdown(path, base, html, videos, plan)
+        return _PreparedMarkdown(path, base, html, videos, plan, views)
 
     def _adopt_markdown(self, prepared, pages, *, fragment, remember, epoch):
         # Native admission can still reject the styled page. Keep the current
@@ -164,7 +187,8 @@ class MarkdownOpening:
         self.article.add(self.web)
         self.path = prepared.path
         plan = prepared.plan if prepared.plan.blocks else None
-        views = PageDataViews(self.web, self.browser.library, plan)
+        views = (prepared.views.page_views(self.web, self.browser.library, plan)
+                 if prepared.views is not None and plan is not None else _NoPageViews())
         page = self._page = _ReaderPage(prepared.base, views, fragment)
         self._set_page_videos(page, prepared.videos)
         if self._open_timing is not None:

@@ -4,7 +4,25 @@
 
 Notes Library reads and edits Obsidian vaults, opens them in the Obsidian app
 on desktop, and supports these Obsidian formats and plugin syntaxes. All of
-this lives in `Python/features/notes_library/obsidian_compat/`.
+this is the **Obsidian compatibility** sub-feature of Notes Library
+(`notes_library.obsidian_compat`), in
+`Python/features/notes_library/subfeatures/obsidian_compat/`.
+
+## Turn Obsidian compatibility on or off
+
+It is on by default. Turn it off under **Settings → Features → Notes Library →
+Sub-features → Obsidian compatibility** (on Android and iOS, the same switch is
+on the Notes Library feature page). While it is off:
+
+- a folder holding only `.obsidian` is no longer a Notes Library, and the
+  vault's attachment folder, exclusions and property types are not used;
+- Kanban boards open as the Markdown notes they are stored in, `.base` files
+  open as ordinary files, and Dataview blocks show as written;
+- **Base** and **Kanban** leave the New document menus, and the Workspaces
+  **Open … Vault** action disappears.
+
+Notes, canvases and boards keep working, and nothing in the library changes.
+Turning it back on takes effect without a restart.
 
 ## Open a vault in Obsidian (desktop)
 
@@ -128,7 +146,7 @@ show a block error.
 ## Plugins
 
 Formats that an Obsidian community plugin defines live under
-`obsidian_compat/plugins/`, one folder per plugin:
+`subfeatures/obsidian_compat/plugins/`, one folder per plugin:
 
 - **Dataview** (`plugins/dataview/`): `dataview` and `dataviewjs` blocks; see [Data views](#data-views).
 - **Kanban** (`plugins/kanban/`): Markdown notes with `kanban-plugin` frontmatter open as
@@ -139,13 +157,20 @@ Formats of Obsidian itself, such as Bases tables (`bases/`), and vault handling
 
 ## Code and tests
 
-| Area | Path under `obsidian_compat/` |
+Notes Library never imports this package. `__init__.py` holds the sub-feature's
+`register()` (the vault folder actions and the **Base** launcher, in
+`declaration.py`) and `install()`, which fills Notes Library's extension slots
+from `extension.py`: the Base and Kanban document types, the vault settings and
+the Dataview note views (see `features/notes_library/core/extensions.py`).
+
+| Area | Path under `subfeatures/obsidian_compat/` |
 | --- | --- |
 | Finding vaults, registering them and opening Obsidian | `vaults/detection.py`, `vaults/registry.py`, `vaults/launch.py`; Workspaces actions in `vaults/folder_actions.py` |
 | Dataview blocks | `plugins/dataview/blocks.py` (block plans), `plugins/dataview/file_access.py` (the `ViewFiles` read broker), `plugins/dataview/js_runtime.py` (the worker, its data arrays and `dv` object, and the page bridge helpers), `plugins/dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `plugins/dataview/pages.py` (page fields and metadata from the link catalog), `plugins/dataview/values.py` (links, dates, ordering and the worker value format), `plugins/dataview/desktop/views.py`, `plugins/dataview/mobile/views.py` |
 | Kanban boards | `plugins/kanban/` (`board.py` model and session, `surface.py`, `keymaps.ini`, the board page in `assets/`), editors in `plugins/kanban/desktop/editor.py` and `plugins/kanban/mobile/editor.py` |
 | Bases tables | `bases/` (`config.py`, `expression.py`, `query.py`, `surface.py`, `assets/`), editors in `bases/desktop/editor.py` and `bases/mobile/editor.py` |
 | `.obsidian` settings | `vault_config.py` (`VAULT_FOLDER`, attachment folder, exclusions), `property_types.py` |
+| Notes Library slots and launchers | `extension.py`, `declaration.py`; the switch is covered by `tests/desktop/test_obsidian_compat_switch.py` |
 
 `vaults/registry.py:_write_registry` publishes a registration while preserving unknown
 fields and detecting concurrent writes. `vaults/launch.py` revalidates the vault, checks
@@ -157,7 +182,7 @@ then the most recently modified existing registry; without either it prefers Fla
 Snap, then native.
 
 ```sh
-python3 dev.py test desktop --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_obsidian_vaults.py
-python3 dev.py test desktop --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_dataview_query.py \
-  --exact-file Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_dataview_worker.py
+python3 dev.py test desktop --exact-file Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_library_obsidian_vaults.py
+python3 dev.py test desktop --exact-file Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_library_dataview_query.py \
+  --exact-file Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_library_dataview_worker.py
 ```

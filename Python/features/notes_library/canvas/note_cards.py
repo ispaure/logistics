@@ -2,12 +2,13 @@
 
 A file card that links a Markdown note in the library can be edited in place:
 the page asks for the note (``noteRead``), edits it, and sends it back
-(``noteWrite``) with the version stamp it read. Kanban notes come back as a
-board model instead and change through ``kanban`` commands, the same ones the
-Kanban editor uses. Every write re-reads the file and refuses to overwrite a
+(``noteWrite``) with the version stamp it read. A note a sub-feature keeps a
+board in (a Kanban note) comes back as a board model instead and changes through
+``kanban`` commands, the same ones its board editor uses. Every write re-reads the file and refuses to overwrite a
 version the page did not see.
 """
 
+from hashlib import sha256
 from pathlib import PurePosixPath
 
 from commonUtils.persistence.text import decode_bytes
@@ -21,9 +22,8 @@ CHANGED = "This note changed in another app. Its card now shows that version; ed
 
 def note_query(library, request, *, visible, cancelled):
     """Answer one in-place note request with a page method and its arguments."""
-    from ..obsidian_compat.plugins.kanban.board import is_kanban, stamp
-    from ..obsidian_compat.plugins.kanban.surface import KanbanSession
     from ..core.documents import MAX_NOTE
+    from ..core.extensions import note_type
 
     op, key = request["op"], request.get("key")
     try:
@@ -35,9 +35,11 @@ def note_query(library, request, *, visible, cancelled):
         with DocumentResource(library.provider, path, max_bytes=MAX_NOTE, independent=False) as resource:
             snapshot = decode_bytes(resource.read(cancelled=cancelled), path=PurePosixPath(path))
             text = snapshot.text
+            stored = note_type(text)
+            session = stored.canvas_session if stored is not None else None
             if op == "noteRead":
-                if is_kanban(text):
-                    return "receiveNote", (key, {"kanban": KanbanSession(library, resource, snapshot).model(cancelled)})
+                if session is not None:
+                    return "receiveNote", (key, {"kanban": session(library, resource, snapshot).model(cancelled)})
                 return "receiveNote", (key, {"text": text, "stamp": stamp(text)})
             if op == "noteWrite":
                 if stamp(text) != request.get("stamp"):
@@ -48,9 +50,11 @@ def note_query(library, request, *, visible, cancelled):
                 resource.save(snapshot.encode(value), cancelled=cancelled)
                 result = "noteWritten", (key, {})
             else:
-                session = KanbanSession(library, resource, snapshot)
+                if session is None:
+                    raise ValueError("This note is not a board.")
                 args = request.get("args") if isinstance(request.get("args"), dict) else {}
-                result = "kanbanModel", (key, session.command(str(request.get("action", "")), args, cancelled))
+                result = "kanbanModel", (key, session(library, resource, snapshot).command(
+                    str(request.get("action", "")), args, cancelled))
         library.connection_index.invalidate(path)
         return result
     except (OSError, ValueError) as error:
@@ -59,12 +63,6 @@ def note_query(library, request, *, visible, cancelled):
         return "tell", (str(error),)
 
 
-def kanban_preview(text, *, cards=12):
-    """The lists of a Kanban note, small enough to draw on its card."""
-    from ..obsidian_compat.plugins.kanban.board import Board
-
-    model = Board(text).model()
-    return {"lanes": [{"title": lane["title"], "total": len(lane["cards"]),
-                       "cards": [{"text": card["text"][:200], "checked": card["checked"]}
-                                 for card in lane["cards"][:cards]]}
-                      for lane in model["lanes"]]}
+def stamp(text):
+    """A short fingerprint of a note's text, to notice edits made elsewhere."""
+    return sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:24]

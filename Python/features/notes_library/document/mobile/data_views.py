@@ -1,10 +1,10 @@
-"""Rendering a note's data view blocks into its mobile reader page."""
+"""Rendering a note's generated views into its mobile reader page (see ``core.extensions.note_views``)."""
 
 import re
 from functools import partial
 from html import unescape
 from urllib.parse import quote
-from ...obsidian_compat.plugins.dataview.js_runtime import worker_policy
+from ...core.extensions import note_views
 
 
 class DataViews:
@@ -14,9 +14,10 @@ class DataViews:
         base = self.base if base is None else base
         html = re.sub(r'href="([^"]*)"', lambda match: 'href="' + base + '?target='
                       + quote(unescape(match[1]), safe='') + '"', html)
-        if active:
+        views = note_views.first() if active else None
+        if views is not None:
             html = html.replace('<body>', '<body data-logistics-data-view="' + base + '">', 1)
-            return worker_policy(html)
+            return views.page_policy(html)
         return html
 
     async def render_data_views(self, plan, base, path):

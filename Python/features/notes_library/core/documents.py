@@ -27,20 +27,23 @@ TEXT = {'.json', '.jsonc', '.js', '.mjs', '.cjs', '.css', '.txt', '.csv',
 CANVAS = {'.canvas', '.bettercanvas'}
 
 
-DOCUMENTS = MARKDOWN | TEXT | CANVAS | {'.rmdoc', '.base'}
+DOCUMENTS = MARKDOWN | TEXT | CANVAS | {'.rmdoc'}
 
 
-DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base',
-                   'kanban': 'Kanban'}
+DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'bettercanvas': 'Better Canvas'}
 
 
-# Document types stored with another type's filename suffix.
-DOCUMENT_SUFFIXES = {'kanban': 'md'}
+def document_labels():
+    """Creatable document types and their names, with those sub-features add."""
+    from .extensions import document_types
+    return {**DOCUMENT_LABELS, **{value.kind: value.label for value in document_types.values()}}
 
 
 def document_suffix(kind):
     """The filename extension a creatable document type is saved with."""
-    return DOCUMENT_SUFFIXES.get(kind, kind)
+    from .extensions import document_type
+    added = document_type(kind) if kind not in DOCUMENT_LABELS else None
+    return added.extension if added is not None else kind
 
 
 MAX_NOTE = 16 * 1024 * 1024
@@ -73,7 +76,11 @@ def document_kind(path):
         return 'text'
     if suffix in CANVAS:
         return 'canvas'
-    return {'.rmdoc': 'notebook', '.base': 'base'}.get(suffix)
+    if suffix == '.rmdoc':
+        return 'notebook'
+    from .extensions import suffix_type
+    added = suffix_type(path)
+    return added.kind if added is not None else None
 
 
 def new_document_data(extension):
@@ -84,14 +91,16 @@ def new_document_data(extension):
     if extension == 'bettercanvas':
         from ..better_canvas.package import new_board
         return new_board()
-    if extension == 'base':
-        from ..obsidian_compat.bases.query import NEW_BASE
-        return NEW_BASE
-    if extension == 'kanban':
-        from ..obsidian_compat.plugins.kanban.board import NEW_KANBAN
-        return NEW_KANBAN
-    return b''
+    from .extensions import document_type
+    added = document_type(extension) if extension not in DOCUMENT_LABELS else None
+    return added.new_data() if added is not None else b''
 
 
 # Documents that open in a structured editor, in or outside a library window.
-STANDALONE = CANVAS | {'.base'}
+STANDALONE = CANVAS
+
+
+def standalone_suffixes():
+    """Suffixes that open in a structured editor, with those sub-features add."""
+    from .extensions import standalone_suffixes as added
+    return STANDALONE | added()

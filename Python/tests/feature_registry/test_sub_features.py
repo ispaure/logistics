@@ -228,6 +228,11 @@ class SubFeatureDiscoveryTests(unittest.TestCase):
         sub_features.set_enabled('library.boards', False)
         self.assertEqual(self.slot().first(), 'tables')
 
+    def test_data_keeping_checks_can_list_values_of_sub_features_that_are_off(self):
+        sub_features.set_enabled('library.tables', False)
+        self.assertEqual(self.slot().values(include_off=True), ('boards', 'tables'))
+        self.assertEqual(self.slot().values(), ('boards',), 'ordinary use still skips it')
+
     def test_a_failing_install_leaves_the_parent_working(self):
         (self.root / 'library' / 'subfeatures' / 'boards' / '__init__.py').write_text('raise ImportError("gone")\n')
         with self.assertLogs(level='WARNING'):

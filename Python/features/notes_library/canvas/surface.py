@@ -165,10 +165,10 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dar
     path = canvas_file(library, name, visible=visible, cancelled=cancelled)
     check_cancelled(cancelled)
     suffix = PurePosixPath(path).suffix.lower()
-    if suffix == ".base":
-        from ..obsidian_compat.bases.query import base_card
-
-        card = base_card(
+    from ..core.extensions import note_type, suffix_type
+    added = suffix_type(path)
+    if added is not None and added.canvas_card is not None:
+        card = added.canvas_card(
             library,
             path,
             context_path=canvas_path,
@@ -202,11 +202,10 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dar
                     break
             else:
                 return {"text": "Heading or block unavailable"}
-        from ..obsidian_compat.plugins.kanban.board import is_kanban
-        if is_kanban(text):
-            from .note_cards import kanban_preview
+        stored = note_type(text)
+        if stored is not None and stored.canvas_preview is not None:
             try:
-                return {"kanban": kanban_preview(text)}
+                return {"kanban": stored.canvas_preview(text)}
             except ValueError:
                 pass
         # Enough for a selected card to scroll through.

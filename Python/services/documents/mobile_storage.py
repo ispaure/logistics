@@ -60,9 +60,9 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
 
 def _opens_in_notes(app, provider, path):
     from pathlib import PurePosixPath
-    from features.notes_library.core.documents import STANDALONE
+    from features.notes_library.core.documents import standalone_suffixes
     from features.notes_library.core.discovery import local_library
-    return (PurePosixPath(path).suffix.lower() in STANDALONE and app.feature_enabled('notes_library')
+    return (app.feature_enabled('notes_library') and PurePosixPath(path).suffix.lower() in standalone_suffixes()
             and local_library(provider))
 
 

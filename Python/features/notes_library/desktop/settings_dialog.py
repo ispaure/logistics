@@ -16,7 +16,7 @@ from commonUtils.ui.settings.forms import settings_form
 from ui_toolkit.qt.prompts import show_error
 from ..config.library_folder import (
     BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, clean_folder, read_settings, save_settings)
-from ..obsidian_compat.vault_config import attachment_folder_setting
+from ..core.extensions import attachment_folder_setting
 
 
 class LibrarySettingsDialog(qt.QDialog):

@@ -129,16 +129,16 @@ class NotesPageTests(unittest.TestCase):
         self.assertEqual(declared(page_style(html), '#tools', 'display'), 'flex')
 
     def test_kanban_and_bases_headers_are_flat(self):
-        from features.notes_library.obsidian_compat.bases.surface import surface_html as base_html
-        from features.notes_library.obsidian_compat.plugins.kanban.surface import surface_html as kanban_html
+        from features.notes_library.subfeatures.obsidian_compat.bases.surface import surface_html as base_html
+        from features.notes_library.subfeatures.obsidian_compat.plugins.kanban.surface import surface_html as kanban_html
 
         for mobile in (False, True):
             self.check_page(kanban_html('token', mobile=mobile), {'header': ['ec-row'], '#status': []})
             self.check_page(base_html('token', mobile=mobile), {'header': ['ec-row'], 'footer': ['ec-row'], '#status': []})
 
     def test_kanban_and_bases_header_commands_are_plain(self):
-        from features.notes_library.obsidian_compat.bases.surface import surface_html as base_html
-        from features.notes_library.obsidian_compat.plugins.kanban.surface import surface_html as kanban_html
+        from features.notes_library.subfeatures.obsidian_compat.bases.surface import surface_html as base_html
+        from features.notes_library.subfeatures.obsidian_compat.plugins.kanban.surface import surface_html as kanban_html
 
         kanban, bases = page_style(kanban_html('token')), page_style(base_html('token'))
         # The menu's ID rule outranks the shared row rule, so the page drops its own outline.
@@ -148,7 +148,7 @@ class NotesPageTests(unittest.TestCase):
         self.assertEqual(declared(bases, 'select', 'border-color'), 'transparent')
         # Filter is a toggle: it shows the selection fill while the filter field is open.
         self.assertRegex(kanban_html('token'), r'<button id="find"[^>]*aria-pressed="false"')
-        board = (PYTHON / 'features/notes_library/obsidian_compat/plugins/kanban/assets/board.js').read_text()
+        board = (PYTHON / 'features/notes_library/subfeatures/obsidian_compat/plugins/kanban/assets/board.js').read_text()
         self.assertIn("el('find').setAttribute('aria-pressed', String(open))", board)
 
     def test_neural_view_panels_keep_plain_chrome_and_outlined_settings_commands(self):

@@ -56,7 +56,16 @@ The sub-feature's `install()` calls `slot.provide('<feature>.<name>', value)`;
 the feature reads `slot.values()` or `slot.first()`. The slot installs present,
 enabled sub-features on first use and filters out those that are off, using the
 states the desktop registry or the mobile app publish. Nothing else in the
-feature refers to the sub-feature.
+feature refers to the sub-feature. `slot.values(include_off=True)` also lists
+values of present sub-features that are off; use it only for checks that keep
+data whole (a storage move that must not split a folder), never to add
+behaviour.
+
+Notes Library's slots are in `features/notes_library/core/extensions.py`:
+`document_types` (types it opens, creates and draws on canvases),
+`library_settings` (folders that mark a library, and settings another app keeps
+in it) and `note_views` (views generated inside notes). With all three empty,
+every document opens as what it is stored as.
 
 Validate contribution types before constructing widgets. Action descriptors
 specify exactly one callback or workflow. A server source supplies entries to

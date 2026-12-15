@@ -17,12 +17,21 @@ CHOICES = (('Plain text (.txt)', 'txt'), ('Markdown (.md)', 'md'), ('Remarkable 
 REQUIRED_FEATURE = {'rmdoc': 'notebooks', 'canvas': 'notes_library', 'bettercanvas': 'notes_library',
                     'base': 'notes_library'}
 KNOWN_SUFFIXES = ('.txt', '.md', '.markdown', '.rmdoc', '.canvas', '.bettercanvas', '.base')
+# Formats a Notes Library sub-feature adds: offered only while it is on.
+ADDED_FORMATS = {'base'}
+
+
+def _offered(extension):
+    if extension not in ADDED_FORMATS:
+        return True
+    from features.notes_library.core.extensions import document_type
+    return document_type(extension) is not None
 
 
 def available_choices(app):
     from services.mobile_features import enabled
     return tuple((label, extension) for label, extension in CHOICES
-        if enabled(app.preferences, REQUIRED_FEATURE.get(extension, 'text_editor')))
+        if enabled(app.preferences, REQUIRED_FEATURE.get(extension, 'text_editor')) and _offered(extension))
 
 
 def creation_filename(name, extension):

@@ -22,7 +22,7 @@ from features.notes_library.core.discovery import marked_library_root, local_lib
 
 def find_note_library(provider, path):
     from features.notes_library.config.library_folder import LIBRARY_MARKER
-    from features.notes_library.obsidian_compat.vault_config import VAULT_FOLDER
+    from features.notes_library.core.extensions import library_markers
     from services.documents.storage import document_operation
     if not local_library(provider):
         return None
@@ -30,7 +30,7 @@ def find_note_library(provider, path):
     with document_operation(provider):
         while True:
             rows = []
-            for marker in (VAULT_FOLDER, LIBRARY_MARKER):
+            for marker in (*library_markers(), LIBRARY_MARKER):
                 key = '/'.join(part for part in (folder, marker) if part)
                 try:
                     rows.append(provider.entry(key))

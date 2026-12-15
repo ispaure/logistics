@@ -22,6 +22,7 @@ from commonUtils.runtime.operations import check_cancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from ...better_canvas.members import split_board_path
 from ...core.documents import MAX_PREVIEW_HTML, document_kind
+from ...core.extensions import document_type, property_types
 from .inline_video import PAUSE_VIDEOS, install_controls, open_native_video, video_embed
 from .progress import LibraryOpening
 from .markdown import MarkdownOpening, READER_BASE
@@ -271,11 +272,12 @@ class LibraryDocuments(MarkdownOpening, DataViews, EmbeddedEditors):
         if kind is None:
             from ...files.mobile.preview import LibraryFilePreview
             return await self.open_embedded(path, LibraryFilePreview.open, remember=remember, epoch=epoch)
-        if kind in ('canvas', 'base'):
+        added = document_type(kind) if kind not in ('canvas', 'text') else None
+        if kind == 'canvas' or added is not None and added.mobile_editor is not None:
             if kind == 'canvas':
                 from ...canvas.mobile.editor import LibraryCanvas as Editor
             else:
-                from ...obsidian_compat.bases.mobile.editor import BaseTableView as Editor
+                Editor = added.mobile_editor()
             return await self.open_embedded(path, Editor.open, remember=remember, epoch=epoch)
         opener = self.open_text if kind == 'text' else self.open_canvas
         return await opener(path, remember=remember, epoch=epoch)
@@ -296,8 +298,7 @@ class LibraryDocuments(MarkdownOpening, DataViews, EmbeddedEditors):
             videos[key] = target
             return 'video/mp4', VideoPlaceholder(key)
 
-        from ...obsidian_compat.property_types import load_property_types
-        types = load_property_types(self.browser.library, writable=False, cancelled=cancelled)
+        types = property_types(self.browser.library, writable=False, cancelled=cancelled)
         html = self.browser.host.preview(text, image_source=media, properties=True, property_types=types)
         html = self.data_view_html(html, active=active, base=base)
         def video_button(match):

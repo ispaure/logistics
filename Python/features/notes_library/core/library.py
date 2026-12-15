@@ -16,7 +16,7 @@ from threading import RLock
 from services.documents.storage import DocumentResource, DocumentSizeExceeded, document_operation, document_remote
 from services.documents.access import can_write
 from .discovery import local_library
-from .documents import DOCUMENT_LABELS, MARKDOWN, MAX_NOTE, MAX_NOTE_IMAGES, document_kind, document_limit, document_suffix, new_document_data
+from .documents import document_labels, MARKDOWN, MAX_NOTE, MAX_NOTE_IMAGES, document_kind, document_limit, document_suffix, new_document_data
 
 
 
@@ -211,7 +211,8 @@ class NotesLibrary:
         from commonUtils.persistence.text import decode_bytes
         path = self.contained(path)
         kind = document_kind(path)
-        if kind not in ('markdown', 'text', 'canvas', 'base'):
+        from .extensions import document_type
+        if kind not in ('markdown', 'text', 'canvas') and (kind is None or document_type(kind) is None):
             return ''
         with DocumentResource(self.provider, path, max_bytes=document_limit(path), independent=False) as resource:
             data = resource.read(cancelled=cancelled)
@@ -225,7 +226,7 @@ class NotesLibrary:
         if not self.writable:
             raise ValueError('This Notes Library is read-only.')
         name = document_name(name)
-        if extension not in DOCUMENT_LABELS:
+        if extension not in document_labels():
             raise ValueError('Choose a supported Notes Library document type.')
         suffix = document_suffix(extension)
         suffixes = MARKDOWN if suffix == 'md' else {'.' + suffix}

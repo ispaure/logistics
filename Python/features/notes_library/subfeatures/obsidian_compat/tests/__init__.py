@@ -1,0 +1,1 @@
+"""Obsidian compatibility tests."""

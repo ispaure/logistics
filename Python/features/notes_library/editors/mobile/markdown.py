@@ -22,9 +22,9 @@ class LibraryMarkdown(LibraryText):
 
     @classmethod
     def preparation_inputs(cls, library, path):
-        from ...obsidian_compat.property_types import load_property_types
-        # The vault's types.json is small and local; the editor reuses this copy.
-        library.property_types = load_property_types(library.library, writable=library.library.writable)
+        from ...core.extensions import property_types
+        # The library's property types are small and local; the editor reuses this copy.
+        library.property_types = property_types(library.library, writable=library.library.writable)
         return dict(font_size=library.host.presentation.font_size('markdown'),
                     stylesheet=library.host.presentation.css_variables(),
                     image_source=library.library.image_source(path),

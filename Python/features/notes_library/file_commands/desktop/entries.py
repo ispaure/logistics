@@ -28,11 +28,14 @@ class EntryCommands:
         """Add one action per creatable document type to a menu."""
         from commonUtils.ui.appearance.icons import painted_icon
         from feature_registry.application import registry
-        from ...core.documents import DOCUMENT_LABELS
+        from ...core.documents import document_labels
         from ...browser.desktop.icons import ActionArtwork
 
-        for extension in ('rmdoc', 'md', 'canvas', 'bettercanvas', 'base', 'kanban'):
-            action = menu.addAction(painted_icon(ActionArtwork, 'format_' + extension), DOCUMENT_LABELS[extension])
+        labels = document_labels()
+        # Notes Library's own types first, then those its sub-features add.
+        for extension in ('rmdoc', 'md', 'canvas', 'bettercanvas', *[kind for kind in labels if kind not in
+                                                                   ('rmdoc', 'md', 'canvas', 'bettercanvas')]):
+            action = menu.addAction(painted_icon(ActionArtwork, 'format_' + extension), labels[extension])
             action.setEnabled(extension != 'rmdoc' or registry.is_feature_enabled('notebooks'))
             action.triggered.connect(lambda checked=False, ext=extension: self.new_entry(extension=ext))
 
@@ -58,8 +61,8 @@ class EntryCommands:
             return
         if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
             return
-        from ...core.documents import DOCUMENT_LABELS
-        title = 'New folder' if folder else 'New ' + DOCUMENT_LABELS[extension]
+        from ...core.documents import document_labels
+        title = 'New folder' if folder else 'New ' + document_labels()[extension]
         name, accepted = qt.QInputDialog.getText(self, title, 'Folder name' if folder else 'File name')
         if not accepted:
             return

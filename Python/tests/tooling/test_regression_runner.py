@@ -30,7 +30,7 @@ class RegressionRunnerTests(unittest.TestCase):
     def test_notes_timeout_capture_is_scoped_to_hosted_offscreen_macos_regression(self):
         from regression_timeout import output_root
 
-        notes = RUNNER.parents[1] / 'features/notes_library/tests/desktop/obsidian_compat/test_notes_library_tabs.py'
+        notes = RUNNER.parents[1] / 'features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_library_tabs.py'
         self.assertTrue(notes.is_file())
         results = RUNNER.parent / 'unused-results'
         with patch.dict(os.environ, GITHUB_ACTIONS='true', QT_QPA_PLATFORM='offscreen',
@@ -68,7 +68,7 @@ class RegressionRunnerTests(unittest.TestCase):
                     patch('regression_timeout._wait_until', return_value=None) as waits, \
                     patch('regression_timeout._sample', side_effect=failed_sample):
                 status, receipt = monitored_child(['fake'], {}, 300, directory, output,
-                                                  'Python/features/notes_library/tests/desktop/obsidian_compat/test_notes_library_tabs.py', 'regression', None)
+                                                  'Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_library_tabs.py', 'regression', None)
             self.assertEqual(status, 124)
             self.assertEqual(receipt['status'], 'incomplete')
             self.assertEqual(receipt['checkpoints'][-1]['phase'], 'teardown-started')

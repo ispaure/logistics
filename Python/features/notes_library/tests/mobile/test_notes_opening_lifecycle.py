@@ -126,7 +126,7 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
                 return 'http://127.0.0.1/' + target
 
             with patch.object(document, 'note_preview', side_effect=reuse_key), patch(
-                    'features.notes_library.obsidian_compat.plugins.dataview.mobile.views.execute_views',
+                    'features.notes_library.subfeatures.obsidian_compat.plugins.dataview.mobile.views.execute_views',
                     new=AsyncMock(return_value='# Updated\n\n![[new.mp4]]')), patch.object(
                     library.library, 'open_embedded_video', side_effect=open_media):
                 self.assertTrue(await library.open_note('Vault/Home.md'))

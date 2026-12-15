@@ -21,7 +21,7 @@ Settings
     * ``"./"``: next to each note (``"./files"``: a folder next to each note).
 
     When the library has never set it, the folder's existing attachment
-    setting applies (see ``obsidian_compat.vault_config``), then next to the
+    setting applies (see ``core.extensions.attachment_folder_setting``), then next to the
     note.
 """
 
@@ -175,7 +175,7 @@ def save_settings(library, settings, cancelled=lambda: False):
 
 def attachment_rule(library, cancelled=lambda: False):
     """Where new attachments go, in the stored spelling (see ``attachment_folder``)."""
-    from ..obsidian_compat.vault_config import attachment_folder_setting
+    from ..core.extensions import attachment_folder_setting
     rule = read_settings(library, cancelled).attachment_folder
     return attachment_folder_setting(library, cancelled) if rule is None else rule
 

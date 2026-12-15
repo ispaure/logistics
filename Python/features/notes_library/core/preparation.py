@@ -11,8 +11,8 @@ __status__ = "Production"
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from ..obsidian_compat.plugins.kanban.board import is_kanban
 from .documents import MAX_NOTE, document_kind, document_limit
+from .extensions import document_type, note_type
 from .breadcrumbs import breadcrumb_folders
 
 
@@ -63,7 +63,7 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             result.preview = FilePreview.open(provider, path, cancelled=cancelled)
             if result.preview.document is None:
                 result.rendered = result.preview.content()
-        elif result.kind in ('text', 'canvas', 'base'):
+        elif result.kind in ('text', 'canvas') or document_type(result.kind) is not None:
             from commonUtils.persistence.text import decode_bytes
             result.resource = DocumentResource(provider, path, max_bytes=document_limit(path))
             data = result.resource.read(cancelled=cancelled)
@@ -80,9 +80,9 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
             resource = DocumentResource(provider, path, max_bytes=DESKTOP_MAX_ARCHIVE)
             result.notebook = open_notebook(resource, cancelled=cancelled)
-        elif result.kind == 'markdown' and is_kanban(data):
+        elif result.kind == 'markdown' and (stored := note_type(data)) is not None:
             from commonUtils.persistence.text import decode_bytes
-            result.kind = 'kanban'
+            result.kind = stored.kind
             result.resource = DocumentResource(provider, path, max_bytes=MAX_NOTE)
             result.snapshot = decode_bytes(result.resource.read(cancelled=cancelled), path=provider.root / path)
         else:

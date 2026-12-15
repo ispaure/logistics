@@ -120,7 +120,9 @@ def _plan(private_root, base, phone, *, old_copies):
     from ..collection_drive import _unlinked
     from features.rclone.transfers.mobile.records import CopyRecords
     from features.notes_library.config.library_folder import LIBRARY_MARKER
-    from features.notes_library.obsidian_compat.vault_config import VAULT_FOLDER
+    from features.notes_library.core.extensions import library_markers
+    # Keep a folder another app marks as a library whole, even while its sub-feature is off.
+    other_markers = library_markers(include_off=True)
     moves = {}
     legacy = _unlinked(base / old_copies)
     copies = _unlinked(base / COPIES)
@@ -147,9 +149,9 @@ def _plan(private_root, base, phone, *, old_copies):
             to=(phone / name).relative_to(base).as_posix(), stat=_stat(child))
 
     def library(folder):
-        marker, vault = folder / LIBRARY_MARKER, folder / VAULT_FOLDER
+        marker = folder / LIBRARY_MARKER
         return ((marker.exists() and not marker.is_symlink())
-                or (vault.is_dir() and not vault.is_symlink()))
+                or any((folder / name).is_dir() and not (folder / name).is_symlink() for name in other_markers))
 
     if received.exists():
         for child in [received] if library(received) else sorted(received.iterdir()):

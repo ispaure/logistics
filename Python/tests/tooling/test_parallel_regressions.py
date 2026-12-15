@@ -111,7 +111,7 @@ class SchedulingTests(unittest.TestCase):
                 self.assertFalse(parallel.eligible(parallel.ROOT / group / 'test_new.py'))
                 self.assertTrue(all((parallel.ROOT / group / name).is_file() for name in names))
             for excluded in ('Python/features/notes_library/tests/desktop/browser/test_notes_library_integration.py',
-                             'Python/features/notes_library/tests/desktop/obsidian_compat/test_text_editor_dataview.py',
+                             'Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_text_editor_dataview.py',
                              'Python/commonUtils/tests/browser/test_entry_browser.py',
                              'Python/commonUtils/tests/markdown/test_markdown_presentation.py'):
                 self.assertFalse(parallel.eligible(parallel.ROOT / excluded))

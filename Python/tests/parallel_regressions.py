@@ -69,7 +69,7 @@ QT_GROUPS = {
     'Python/features/notes_library/tests/desktop/links': (
         'test_notes_library_connections.py',
     ),
-    'Python/features/notes_library/tests/desktop/obsidian_compat': (
+    'Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop': (
         'test_notes_library_obsidian_vaults.py',
     ),
     'Python/features/notes_library/tests/desktop/playlists': (

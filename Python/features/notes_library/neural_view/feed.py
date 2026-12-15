@@ -13,7 +13,7 @@ from time import monotonic
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
-from ..obsidian_compat.vault_config import excluded_patterns
+from ..core.extensions import excluded_patterns
 
 from ..links.catalog import Catalog, allowed, canvas_content, markdown_scopes
 from services.documents.storage import document_operation

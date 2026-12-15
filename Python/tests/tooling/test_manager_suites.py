@@ -97,7 +97,7 @@ class ManagerSuiteTests(unittest.TestCase):
                     ('Python/tests', ('--exact-file',
                                       'Python/features/notes_library/tests/desktop/browser/test_notes_library_desktop.py'), 4),
                     ('Python/tests', ('--exact-file',
-                                      'Python/features/notes_library/tests/desktop/obsidian_compat/test_text_editor_dataview.py'), 1)):
+                                      'Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_text_editor_dataview.py'), 1)):
                 with self.subTest(root=root, extra=extra):
                     phase = Phase('tests', (sys.executable, 'Python/tests/run_regressions.py', root,
                         '--isolate-modules', *extra), str(ROOT), environment={'QT_QPA_PLATFORM': 'offscreen'})

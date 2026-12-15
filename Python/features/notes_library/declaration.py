@@ -18,7 +18,7 @@ def create_page(parent=None):
 
 
 def _document_launchers():
-    """Canvas, Better Canvas and base documents in the app-wide New / Open chooser."""
+    """Canvas and Better Canvas documents in the app-wide New / Open chooser."""
     from functools import partial
     from feature_registry.contributions import DocumentLauncherContribution
 
@@ -30,18 +30,15 @@ def _document_launchers():
                                          partial(launch, 'new_format', kind), description)
             for kind, name, order, description in (
                 ('canvas', 'Canvas', 22, 'Arrange cards, files and links on an open board.'),
-                ('bettercanvas', 'Better Canvas', 23, 'A board that keeps its notes and files inside one package.'),
-                ('base', 'Base', 24, 'Table views of notes and their properties.'))]
+                ('bettercanvas', 'Better Canvas', 23, 'A board that keeps its notes and files inside one package.'))]
 
 
 def declare():
     from feature_registry.contributions import Feature, PageContribution, FolderFeatureContribution
     from .desktop.folder_actions import available, actions
-    from .obsidian_compat.vaults import folder_actions as vault_actions
     return Feature(id='notes_library', label='Notes Library', optional_requires=('notebooks', 'rclone', 'images', 'pdf'),
         pages=[PageContribution('Notes Library', 'notes_library.workspace', create_page,
             order=17, navigation_icon='notes_library', launch_description=FEATURE_DESCRIPTION)],
         document_launchers=_document_launchers(),
         folder_features=[FolderFeatureContribution('Notes Library', available, actions,
-            order=5, supports_private_folders=True), vault_actions.folder_feature()],
-        workflows=[vault_actions.workflow()])
+            order=5, supports_private_folders=True)])

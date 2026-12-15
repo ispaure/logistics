@@ -53,10 +53,12 @@ class StandaloneDocumentWindow(qt.QMainWindow):
             changed.connect(self.command_menus.rebuild)
 
     def _create_editor(self, kind):
+        from ..core.extensions import document_type
+        added = document_type(kind) if kind != "canvas" else None
         if kind == "canvas":
             from ..canvas.desktop.editor import LibraryCanvasEditor as Editor
-        elif kind == "base":
-            from ..obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
+        elif added is not None and added.suffix and added.desktop_editor is not None:
+            Editor = added.desktop_editor()
         else:
             raise ValueError("This document type does not open in a standalone window.")
         return Editor(self)
@@ -147,13 +149,23 @@ def open_standalone_document(choice, parent=None):
 _FORMATS = {
     "canvas": ("Canvas", ".canvas"),
     "bettercanvas": ("Better Canvas", ".bettercanvas"),
-    "base": ("Base", ".base"),
 }
+
+
+def _format(kind):
+    """Title and suffix of a launcher format, including those sub-features add."""
+    if kind in _FORMATS:
+        return _FORMATS[kind]
+    from ..core.extensions import document_type
+    added = document_type(kind)
+    if added is None or not added.suffix:
+        raise ValueError("This document type is not available.")
+    return added.label, added.suffix
 
 
 def open_format(kind, parent=None):
     from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-    choice = choose_editor_resource(parent, "open", extensions=(_FORMATS[kind][1],))
+    choice = choose_editor_resource(parent, "open", extensions=(_format(kind)[1],))
     return open_standalone_document(choice, parent) if choice is not None else None
 
 
@@ -162,7 +174,7 @@ def new_format(kind, parent=None):
     from services.documents.storage import DocumentResource
     from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
     from ..core.documents import MAX_NOTE, new_document_data
-    title, suffix = _FORMATS[kind]
+    title, suffix = _format(kind)
     choice = choose_editor_resource(parent, "save", name="Untitled" + suffix, extensions=(suffix,))
     if choice is None:
         return None

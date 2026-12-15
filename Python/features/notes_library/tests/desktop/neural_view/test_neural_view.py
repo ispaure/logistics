@@ -15,7 +15,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.links.catalog import Catalog, markdown_scopes
 from features.notes_library.neural_view.feed import NeuralViewFeed
-from features.notes_library.obsidian_compat.vault_config import excluded_patterns
+from features.notes_library.subfeatures.obsidian_compat.vault_config import excluded_patterns
 from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION

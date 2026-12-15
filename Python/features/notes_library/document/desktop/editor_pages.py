@@ -113,10 +113,9 @@ class EditorPages:
         if editor is None:
             if kind == 'canvas':
                 from ...canvas.desktop.editor import LibraryCanvasEditor as Editor
-            elif kind == 'kanban':
-                from ...obsidian_compat.plugins.kanban.desktop.editor import KanbanBoardEditor as Editor
             else:
-                from ...obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
+                from ...core.extensions import document_type
+                Editor = document_type(kind).desktop_editor()
             editor = self.structured_editors[kind] = Editor(self)
             self.document_stack.addWidget(editor)
             if hasattr(editor, 'commands_changed'):
