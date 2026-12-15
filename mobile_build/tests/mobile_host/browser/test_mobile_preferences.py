@@ -19,6 +19,7 @@ from commonUtils.testing.stages import TestStage
 from mobile.app.preferences import DEFAULTS, Preferences
 
 TEST_STAGE = TestStage.REGRESSION
+ATOMIC_WRITE = 'commonUtils.configuration.preferences.atomic_write_bytes'
 
 
 class MobilePreferencesTests(unittest.TestCase):
@@ -113,7 +114,8 @@ class MobilePreferencesTests(unittest.TestCase):
     def test_failed_publication_keeps_memory_and_disk_and_retries_migration(self):
         original = b'[Mobile]\nfont_size = 20\ndisabled_features = ["text_editor"]\n'
         self.path.write_bytes(original)
-        with patch('mobile.app.preferences.atomic_write_bytes', side_effect=OSError('Synthetic disk failure')):
+        # commonUtils INIPreferenceFile publishes the file for Preferences.
+        with patch(ATOMIC_WRITE, side_effect=OSError('Synthetic disk failure')):
             preferences = Preferences(self.root)
         self.assertTrue(preferences.error)
         self.assertEqual(preferences.values, DEFAULTS)
@@ -122,7 +124,7 @@ class MobilePreferencesTests(unittest.TestCase):
         self.assertEqual(preferences.error, '')
         self.assertIn('notes_library', json.loads(preferences.values['disabled_features']))
         before = dict(preferences.values), self.path.read_bytes()
-        with patch('mobile.app.preferences.atomic_write_bytes', side_effect=OSError('Synthetic disk failure')):
+        with patch(ATOMIC_WRITE, side_effect=OSError('Synthetic disk failure')):
             with self.assertRaises(OSError):
                 preferences.save(font_size='23')
         self.assertEqual((preferences.values, self.path.read_bytes()), before)
