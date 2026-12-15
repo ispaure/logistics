@@ -62,7 +62,7 @@ def _opens_in_notes(app, provider, path):
     from pathlib import PurePosixPath
     from features.notes_library.core.documents import standalone_suffixes
     from features.notes_library.core.discovery import local_library
-    return (app.feature_enabled('notes_library') and PurePosixPath(path).suffix.lower() in standalone_suffixes()
+    return (PurePosixPath(path).suffix.lower() in standalone_suffixes() and app.feature_enabled('notes_library')
             and local_library(provider))
 
 
