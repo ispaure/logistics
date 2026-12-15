@@ -56,6 +56,16 @@ documents in every window and finish its active work before turning it off.
 **Enable all features** turns every feature back on. Built-in Help stays
 available.
 
+### Sub-features
+
+Some feature pages list **Sub-features**: parts with their own switch, such as
+**Obsidian compatibility** on the **Notes Library** page. Each starts on unless
+its guide says otherwise. Turning one off removes only what it adds, and the
+feature keeps working; turning the feature off turns its sub-features off too.
+**Use default** below a sub-feature appears while you have stored your own
+choice and returns it to the default. The same parts have the same switches
+on desktop.
+
 | Feature page | Settings |
 | --- | --- |
 | **Notes Library** | Where notes found by search open |

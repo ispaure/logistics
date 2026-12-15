@@ -102,6 +102,12 @@ migration id. On the next start each person's stored choice moves to the new
 id (personal `FeatureOverrides`) and the application default list names the new
 id; each migration runs once, so a bundle may keep the old feature's id.
 
+| Feature | Sub-features (id) | Default | Guide |
+| --- | --- | --- | --- |
+| Notes Library | `notes_library.obsidian_compat` | On | [Compatibility](../../features/notes_library/obsidian_compat.md) |
+| rclone | `rclone.fuse` (formerly the `fuse` feature) | Off | [FUSE mounts](../../features/rclone/development/fuse.md) |
+| System Tools | `system_tools.maintenance` (formerly `system_tools`), `system_tools.file_tools` (formerly `file_tools`), `system_tools.bulk_rename` (formerly `bulk_rename`) | On | [System Tools development](../../features/system_tools/development/development.md) |
+
 ## Feature tests
 
 A feature's tests sit beside its code. `tests/desktop/` runs with the desktop

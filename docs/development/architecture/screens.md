@@ -101,7 +101,7 @@ Document and in the rail's document tree.
 | Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
 | Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
 | Better Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
-| Base | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
+| Base | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document, while its sub-feature is on |
 | Archives | `features/archives/desktop/window.py:ArchiveWindow` | archives | New / Open Document; File Browser open |
 
 ### Dialogs and tool windows
@@ -182,7 +182,8 @@ groups, icons and the features that show them.
 
 Settings → Features opens one page per feature from
 `mobile/settings/feature_pages/pages.py:feature_page`: the feature's switch,
-then its settings while it is on. A feature with settings has a module named
+then its settings while it is on, then a **Sub-features** section with one
+switch per sub-feature (`pages.py:_add_sub_feature`). A feature with settings has a module named
 after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`).
 
 | Screen | File | Owner | Reached from |

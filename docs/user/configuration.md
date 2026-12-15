@@ -8,6 +8,7 @@ bottom, **Reset**. Mobile Settings uses the same order.
 | I want to… | Go to |
 | --- | --- |
 | Enable a tool | Tick it under **Features** and see the [feature catalog](../features/features.md) |
+| Turn one part of a tool on or off | Its page under **Features**, see [Sub-features](#sub-features) |
 | Manage cloud credentials, SMB servers or the reMarkable address | [Connections](#connections) |
 | Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
 | Change update channels | [Logistics updates](#logistics-updates) |
@@ -15,6 +16,20 @@ bottom, **Reset**. Mobile Settings uses the same order.
 | Clear recent files or saved positions | **Reset → Cache & history**, see [Reader history](reader-history.md) |
 | Delete the neural view cache, the file index or all cache and history | **Reset → Cache & history**, see [Cache and history](saved-data.md) |
 | Return to the default settings | [Software defaults and personal settings](#software-defaults-and-personal-settings) |
+
+## Sub-features
+
+Some features have parts with their own switch, listed under **Sub-features**
+on the feature's page in **Settings → Features**: for example **FUSE** under
+rclone, **Maintenance**, **File Tools** and **Bulk Rename** under System Tools,
+and **Obsidian compatibility** under Notes Library. Each part has one checkbox
+and starts on unless the feature's guide says otherwise (FUSE starts off).
+
+Turning a part off removes only what it adds; the feature keeps working.
+Turning the feature off turns its parts off too, and their checkboxes wait
+greyed out until it is back on. **↶** beside a part appears while you have
+stored your own choice and returns it to the default. **Use Default Features**
+on the **Reset** page returns parts to their defaults as well.
 
 ## Connections
 
