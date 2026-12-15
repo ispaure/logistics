@@ -40,7 +40,7 @@ class RemarkableExportTests(unittest.TestCase):
         owner.operation.start.side_effect = lambda work, **kw: work(Mock(), lambda: False)
         with patch('features.notebooks.desktop.workspace.qt.QFileDialog.getSaveFileName',
                    return_value=('/synthetic/QA.rmdoc', '')), \
-                patch('features.notebooks.desktop.workspace.export_local_document') as publish:
+                patch('features.notebooks.desktop.document_saving.export_local_document') as publish:
             NotebookWorkspace.export_document(owner)
         exported = Notebook.read(publish.call_args.args[1])
         self.assertEqual(exported.content['fileType'], 'pdf')
@@ -68,7 +68,7 @@ class RemarkableExportTests(unittest.TestCase):
         writer.write(output)
         editor = Editor(notebook_from_pdf(output.getvalue(), 'Four pages'))
         with patch.object(editor, 'render_background', side_effect=lambda key: str(key[1]) * 3) as render, \
-                patch('features.notebooks.ink.commands.PDF_BACKGROUND_BYTES', 9):
+                patch('features.notebooks.ink.pdf_backgrounds.PDF_BACKGROUND_BYTES', 9):
             editor.index = 1
             self.assertEqual(editor.background(), '111')
             current = editor.background_key(1)

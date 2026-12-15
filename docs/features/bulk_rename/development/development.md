@@ -26,6 +26,7 @@ python3 dev.py test desktop --exact-file Python/features/system_tools/subfeature
 | `desktop/window.py` | `BulkRenameWindow` and `open_bulk_rename`, the one entry point every host uses |
 | `desktop/browser_actions.py` | `bulk_rename_actions`, the **Bulk Rename…** selection action the File Browser and the comic library offer |
 | `desktop/widget.py`, `rules.py`, `preview.py`, `menus.py` | The page widget, its rule controls, preview highlighting and menus |
+| `desktop/widget_layout.py`, `folder_tree.py`, `rename_work.py` | The widget's control layout, its folder tree and folder reveal, and its scan/preview/batch work state |
 | `__main__.py` | The standalone launcher |
 
 The main window hosts the page itself: `desktop/shell/main_window.py:_show_bulk_rename`

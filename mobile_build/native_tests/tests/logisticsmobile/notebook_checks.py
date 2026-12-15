@@ -147,9 +147,9 @@ async def exercise_notebooks(app, *, return_to_home=True):
                 await asyncio.sleep(.1)
                 native_tools = await native_drawing_row()
             if not native_tools:
-                from features.notebooks.mobile.panel import _bounded_input_result
+                from features.notebooks.mobile.canvas.script_waits import bounded_input_result
                 try:
-                    dom = await _bounded_input_result(panel.web.evaluate_javascript(
+                    dom = await bounded_input_result(panel.web.evaluate_javascript(
                         "JSON.stringify({lease:document.body.classList.contains('native-drawing-tools'),"
                         "hidden:document.body.classList.contains('tools-hidden'),"
                         "hook:typeof window.notebookNativeTools,busy,active:active!==null,queued:queue.length})"), 1)

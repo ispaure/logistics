@@ -33,8 +33,8 @@ changing a renderer.
 | Change | Start here |
 | --- | --- |
 | Enable, open or activate a video | `declaration.py` declares Video Player and `playback/formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
-| Desktop surface or controls | `decoders/desktop/backend.py`, `playback/desktop/player.py`, `playback/desktop/chrome.py`, `playback/desktop/panels.py`, `playback/desktop/presentation.py` |
-| Mobile playback or controls | `playback/mobile/player.py`, `playback/mobile/controls.py`, `playback/mobile/ios.py`, `playback/mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
+| Desktop surface or controls | `decoders/desktop/backend.py`, `playback/desktop/player.py`, `playback/desktop/chrome.py`, `playback/desktop/panels.py`, `playback/desktop/presentation.py`; track menus and sidecars in `playback/desktop/tracks.py`, chapters in `playback/desktop/chapters.py` |
+| Mobile playback or controls | `playback/mobile/player.py`, `playback/mobile/airplay.py`, `playback/mobile/controls.py`, `playback/mobile/ios.py`, `playback/mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
 | Android video view hierarchy and native events | In Android `VideoPlayer.java`, the view setup builds the overlay and controls, `applyControlInsets()` fits the controls to the safe area, `show()` attaches VLC to the mounted view, and `onPlayerEvent()` handles VLC events. |
 | iOS video view hierarchy and layout | The `VideoChrome` category in `mobile/ios/VideoPlayer.m` builds the inline surface and controls, resolves the fold and safe-area geometry, and sizes the inline picture and control deck. |
 | Provider admission, read-ahead or errors | `playback/content.py`, `playback/transport.py`, `playback/buffering.py` |
@@ -48,7 +48,10 @@ owner verifies the pinned archives and payloads on macOS/Windows. Linux uses
 distribution LibVLC 3. `decoders/desktop/vlc/surface.py` paints bounded SDR memory frames with
 aspect, padding and rotation correction. Captions can require software decoding
 when VLC cannot blend on an opaque hardware surface. Font changes replace the
-instance at its held position.
+instance at its held position. `decoders/desktop/vlc/backend.py` keeps the
+`VLCPlayer` state machine; its sibling modules own frame callbacks (`frames.py`),
+tracks and chapters (`tracks.py`), audio switching (`audio_switching.py`),
+unequal stream ends (`stream_tails.py`) and instance settings (`instance.py`).
 
 Header, picture and footer have separate allocations. Settings sit beside
 a wide picture and below a narrow one. Short windows use a compact category
@@ -358,7 +361,7 @@ end-of-file clamping while the receiver loads or has a pending seek.
 Failure diagnostics record fragment indices and track IDs or native error
 domains/codes, without logging source filenames or capability URLs.
 Closing the player stops the server and releases its file descriptor.
-In `playback/mobile/player.py`, remux preparation recovers its worker result into a
+In `playback/mobile/airplay.py`, remux preparation recovers its worker result into a
 provisional cleanup scope. Only an authorized, revision-checked native handoff moves
 that stream into the player's retained `mkv_stream`. Rejected or cancelled
 preparation drains provisional cleanup; detach drains retained-stream cleanup.

@@ -20,7 +20,7 @@ from uuid import uuid4
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.testing.stages import TestStage
 from features.rclone.remote.mobile.download_recovery import available_jobs
-from features.rclone.transfers.mobile.native_fallback import transfer_size
+from features.rclone.transfers.mobile.transfer_captions import transfer_size
 from mobile.app.application import LogisticsMobile
 from . import start_native_check
 

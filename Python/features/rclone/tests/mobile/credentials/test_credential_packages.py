@@ -24,7 +24,7 @@ import unittest
 from unittest.mock import patch, Mock, AsyncMock
 from mobile.app.application import LogisticsMobile
 from features.rclone.credentials.mobile.packages import CredentialPackages
-from features.rclone.credentials.mobile.presentation import SelectedCredentialZIP
+from features.rclone.credentials.mobile.selected_zip import SelectedCredentialZIP
 from commonUtils.runtime.resources.documents import LocalDocuments
 
 

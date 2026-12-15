@@ -17,7 +17,8 @@ from commonUtils.ui.settings.forms import settings_form
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.blender.addons.scanning import inspect_addons, scan_preset
-from features.blender.addons.library import AddonLibrary, addon_replacements, package_identity
+from features.blender.addons.library import AddonLibrary
+from features.blender.addons.packages import addon_replacements, package_identity
 from desktop.shell.landing import LaunchCard
 from .addon_panels import PresetAddonPresentation
 from .layout import build_layout

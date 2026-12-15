@@ -20,11 +20,12 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 SOURCE = Path(__file__).resolve().parents[4] / 'features/video/decoders/desktop/vlc/backend.py'
+FRAMES = SOURCE.with_name('frames.py')
 
 
-def method(name, source=SOURCE):
+def method(name, source=SOURCE, owner='VLCPlayer'):
     tree = ast.parse(source.read_text())
-    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'VLCPlayer')
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == owner)
     node = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == name)
     scope = {}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), scope)
@@ -32,7 +33,7 @@ def method(name, source=SOURCE):
 
 
 PLAY = method('play')
-PRESENT = method('present_picture')
+PRESENT = method('present_picture', FRAMES, 'VLCFrameDelivery')
 
 
 class SeekResumeTests(unittest.TestCase):

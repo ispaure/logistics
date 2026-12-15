@@ -52,7 +52,7 @@ python3 dev.py test desktop --exact-file Python/features/rclone/tests/desktop/sm
 
 ## Mobile credential import
 
-`credentials/mobile/panels.py` builds the buttons; `remote/mobile/browser_view.py` presents connection, picker and password routes. `credentials/mobile/presentation.py:CredentialWorkflow` opens the system picker first. Protected ZIPs take the password route; plain ZIPs go directly to Session-Only/Persistent. Retries reuse the admitted ZIP and choice. Route retirement advances the import epoch and clears pending ZIP, choice and password. Guard callbacks by epoch, client, route and generation through native submission. A stale view skips presentation, metadata and retention after commit. Compatibility callers can import without widgets. A mismatched unlocked package cannot resume a transfer.
+`credentials/mobile/panels.py` builds the buttons; `remote/mobile/browser_view.py` presents connection, picker and password routes. `credentials/mobile/presentation.py:CredentialWorkflow` opens the system picker first through its import steps in `credentials/mobile/package_import.py`. Protected ZIPs take the password route; plain ZIPs go directly to Session-Only/Persistent. Retries reuse the admitted ZIP and choice. Route retirement advances the import epoch and clears pending ZIP, choice and password. Guard callbacks by epoch, client, route and generation through native submission. A stale view skips presentation, metadata and retention after commit. Compatibility callers can import without widgets. A mismatched unlocked package cannot resume a transfer.
 
 ```sh
 python3 dev.py test mobile test_cloud_import_ui.py

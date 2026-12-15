@@ -288,7 +288,7 @@ def main(output, *, latency_mode='enforce'):
             exported_before = exported.read_bytes()
             original_document = probe.panel.document
             with patch.object(qt.QFileDialog, 'getSaveFileName', return_value=(str(exported), '')), \
-                    patch('features.notebooks.desktop.workspace.export_local_document', side_effect=PermissionError('Synthetic export denied')):
+                    patch('features.notebooks.desktop.document_saving.export_local_document',side_effect=PermissionError('Synthetic export denied')):
                 probe.action('export')
             assert exported.read_bytes() == exported_before and probe.panel.document is original_document
             assert 'Synthetic export denied' in probe.js("$('status').textContent")

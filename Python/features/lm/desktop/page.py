@@ -10,17 +10,13 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.search.policy import SEARCH_DEBOUNCE_MS
-from commonUtils.ui.appearance.typography import point_size
 from copy import deepcopy
-from math import ceil
 
 from commonUtils.ui import pyside as qt
 from ..conversations.records import validate_settings
 from ..conversations.storage import Store
 from ..conversations.session import ConversationSession
 from ..agent.orchestration import AgentClient
-from ..conversations.screenshots import encode_screenshot, MAX_IMAGES
-from ..conversations.desktop.image_view import ScreenshotView
 from ..generation.orchestration import GenerationCoordinator, GenerationInputs
 from ..agent.desktop.ide_context import registered_projects, editor_context
 from ..agent.desktop.project_edits import ProjectEditDispatcher
@@ -29,11 +25,12 @@ from ui_toolkit.qt.prompts import ask_to_save, DISCARD
 from .layout import build_layout
 from .menus import build_menus
 from ..agent.desktop.attachments import AttachmentController
-from ..conversations.desktop.composer import Composer
-from ..generation.desktop.profiles import ProfilesDialog
+from .draft_composer import DraftComposerMixin
+from .project_changes import ProjectChangesMixin
+from .server_profiles import ServerProfilesMixin
 
 
-class LMPage(qt.QWidget):
+class LMPage(DraftComposerMixin, ProjectChangesMixin, ServerProfilesMixin, qt.QWidget):
     idle = qt.Signal()
 
     # Existing hosts and callers can inspect these without duplicating state.
@@ -173,135 +170,6 @@ class LMPage(qt.QWidget):
         layout.addWidget(button)
         return button
 
-    def apply_chrome(self):
-        palette = qt.QApplication.palette()
-        border = palette.color(qt.QPalette.ColorRole.Mid).name()
-        base = palette.color(qt.QPalette.ColorRole.Base).name()
-        accent = palette.color(qt.QPalette.ColorRole.Highlight).name()
-        font = self.styling.font('reading')
-        family = font.family().replace('\\', '\\\\').replace('"', '\\"')
-        self.composer_frame.setStyleSheet(f'QFrame#lmComposerFrame {{ background: {base}; border: 1px solid {border}; border-radius: 20px; }}')
-        muted = palette.color(qt.QPalette.ColorRole.PlaceholderText).name()
-        self.disclaimer.setStyleSheet(f'color: {muted}; font-size: {point_size(max(6, self.styling.values["ui_font_size_int"] - .75))}pt;')
-        self.composer.setStyleSheet(f'QPlainTextEdit {{ background: transparent; border: none; padding: 8px; font-family: "{family}"; font-size: {font.pointSizeF()}pt; }}')
-        self.composer.document().setDefaultFont(font)
-        self.send_button.setStyleSheet(f'QToolButton {{ border: 1px solid {border}; border-radius: 15px; background: {accent}; }} QToolButton:disabled {{ background: {base}; }}')
-        self.model.setStyleSheet('QComboBox { border: none; background: transparent; padding: 2px 4px; }')
-        self.model.refresh_name()
-        self.transcript.setFrameShape(qt.QFrame.Shape.NoFrame)
-        self.search.setStyleSheet(f'QLineEdit {{ border: 1px solid {border}; border-radius: 8px; padding: 7px; }}')
-        self.fit_composer()
-
-    def fit_composer(self):
-        if getattr(self, '_fitting_composer', False):
-            return
-        self._fitting_composer = True
-        try:
-            editor = self.composer
-            document = editor.document()
-            # Hidden editors can retain their old viewport size until Qt lays out.
-            chrome = max(0, editor.height() - editor.viewport().height())
-            minimum = 2 * editor.fontMetrics().lineSpacing() + 2 * document.documentMargin() + chrome
-            # The draft overlays the transcript, with matching scroll padding below messages.
-            available = min(self.height(), self.message_surface.height())
-            dock_chrome = max(0, self.composer_dock.sizeHint().height() - editor.height())
-            maximum = max(minimum, available // 2 - dock_chrome)
-            height = document.documentMargin() + chrome
-            block = document.begin()
-            while block.isValid() and height < maximum:
-                # Force layout of wrapped/off-screen blocks, not just paragraph counts.
-                height += document.documentLayout().blockBoundingRect(block).height()
-                block = block.next()
-            # Qt needs a little rounding slack to fit the last full text line.
-            height = ceil(min(maximum, max(minimum, height + 2)))
-            if editor.height() != height:
-                editor.setFixedHeight(height)
-            self.transcript.set_bottom_inset(self.composer_dock.height() + 8)
-        finally:
-            self._fitting_composer = False
-
-    def eventFilter(self, watched, event):
-        if event.type() in (qt.QEvent.Type.Resize, qt.QEvent.Type.LayoutRequest):
-            if hasattr(self, 'composer_fit_timer'):
-                self.composer_fit_timer.start()
-        return super().eventFilter(watched, event)
-
-    def dragEnterEvent(self, event):
-        if Composer.image_source(event.mimeData()) and (self.data is None or self.lease is not None):
-            Composer.accept_image_drop(event)
-        else:
-            event.ignore()
-
-    def dragMoveEvent(self, event):
-        self.dragEnterEvent(event)
-
-    def dropEvent(self, event):
-        if Composer.image_source(event.mimeData()) and (self.data is None or self.lease is not None):
-            self.composer.insertFromMimeData(event.mimeData())
-            Composer.accept_image_drop(event)
-        else:
-            event.ignore()
-
-    def paste_screenshot(self, image):
-        if self.data is None:
-            self.conversations.new_conversation()
-        if self.data is None or self.lease is None:
-            return
-        try:
-            if len(self.draft_images) >= MAX_IMAGES:
-                raise ValueError('Attach at most four screenshots per message.')
-            self.draft_images.append(encode_screenshot(image))
-        except ValueError as error:
-            self.status.setText(str(error))
-            return
-        self.refresh_draft_images()
-        self.changed()
-        self.status.setText('Screenshot attached. Add a message or send it directly; image input requires a vision-capable model.')
-
-    def remove_screenshot(self, key):
-        self.draft_images = [image for image in self.draft_images if image['id'] != key]
-        self.refresh_draft_images()
-        self.changed()
-
-    def refresh_draft_images(self):
-        while self.image_draft_layout.count():
-            item = self.image_draft_layout.takeAt(0)
-            if item.widget():
-                item.widget().hide()
-                item.widget().deleteLater()
-        for image in self.draft_images:
-            card = qt.QWidget()
-            layout = qt.QVBoxLayout(card)
-            layout.setContentsMargins(0, 0, 0, 0)
-            layout.addWidget(ScreenshotView(image, card, preview=True))
-            remove = qt.QPushButton('Remove')
-            remove.setAccessibleName('Remove screenshot')
-            remove.clicked.connect(lambda checked=False, key=image['id']: self.remove_screenshot(key))
-            layout.addWidget(remove)
-            self.image_draft_layout.addWidget(card)
-        self.image_draft_layout.addStretch()
-        self.image_drafts.setVisible(bool(self.draft_images))
-
-    def load_projects(self):
-        key = (self.data.get('project_id', '') if self.loading and self.data
-               else self.project_picker.currentData())
-        try:
-            self.projects = self.context_projects()
-        except (ValueError, OSError) as error:
-            self.status.setText(str(error))
-            self.projects = {}
-        self.project_picker.blockSignals(True)
-        self.project_picker.clear()
-        self.project_picker.addItem('Select IDE project…', '')
-        for project in sorted(self.projects.values(), key=lambda p: p.name.casefold()):
-            self.project_picker.addItem(project.name, project.id)
-            self.project_picker.setItemData(self.project_picker.count() - 1, str(project.root), qt.Qt.ItemDataRole.ToolTipRole)
-        if key:
-            if key not in self.projects:
-                self.project_picker.addItem('Unavailable project — select another', key)
-            self.project_picker.setCurrentIndex(self.project_picker.findData(key))
-        self.project_picker.blockSignals(False)
-
     def mode_changed(self):
         if self.loading:
             return
@@ -347,13 +215,6 @@ class LMPage(qt.QWidget):
             self.conversations.new_conversation()
         self.update_controls()
 
-    def project_changed(self):
-        self.changed()
-        project = self.projects.get(self.project_picker.currentData())
-        if project:
-            access = 'Edits save directly' if self.allow_edits.isChecked() else 'Read-only access'
-            self.status.setText(f'Code mode: {project.name}. Project text may be sent to the selected server. {access}; IDE exclusions apply.')
-
     def attachment_context(self):
         return self.attachments.attachment_context()
 
@@ -375,36 +236,6 @@ class LMPage(qt.QWidget):
             self.client.cancel()
         else:
             self.send()
-
-    def load_profiles(self):
-        try:
-            self.profiles = self.store.profiles()
-        except (OSError, ValueError, UnicodeError) as error:
-            self.profiles = []
-            self.status.setText(f'Could not read server profiles: {error}')
-        selected = self.data['profile_id'] if self.data else self.profile.currentData()
-        self.loading = True
-        self.profile.clear()
-        for profile in self.profiles:
-            self.profile.addItem(profile['name'], profile['id'])
-        index = self.profile.findData(selected)
-        self.profile.setCurrentIndex(index if selected else (0 if self.profiles else -1))
-        self.token.setText(self.session_tokens.get(self.profile.currentData(), ''))
-        self.loading = False
-
-    def current_profile(self):
-        return next((p for p in self.profiles if p['id'] == self.profile.currentData()), None)
-
-    def profile_changed(self):
-        if self.loading:
-            return
-        self.token.setText(self.session_tokens.get(self.profile.currentData(), ''))
-        self.model.clear()
-        self.changed()
-
-    def token_changed(self, text):
-        if not self.loading and self.profile.currentData():
-            self.session_tokens[self.profile.currentData()] = text
 
     def refresh(self, *, reveal_current=False):
         if self.client.busy:
@@ -563,42 +394,6 @@ class LMPage(qt.QWidget):
         self.save_error.hide()
         self.list.update_conversation_label(self.data)
 
-    def edit_profiles(self):
-        if self.client.busy or not self.persist():
-            return
-        try:
-            dialog = ProfilesDialog(self.store, self)
-        except (OSError, ValueError, UnicodeError) as error:
-            self.status.setText(str(error))
-            return
-        if dialog.exec() == qt.QDialog.DialogCode.Accepted:
-            self.load_profiles()
-            self.changed()
-            self.update_controls()
-
-    def refresh_models(self):
-        profile = self.current_profile()
-        if self.client.busy or profile is None:
-            self.status.setText('Choose a server profile first.')
-            return
-        try:
-            self.client.start(profile, self.token.text())
-        except ValueError as error:
-            self.status.setText(str(error))
-            return
-        self.status.setText('Connecting and loading models…')
-        self.update_controls()
-
-    def models_loaded(self, models):
-        current = self.model.currentText()
-        self.loading = True
-        self.model.clear()
-        self.model.addItems(models)
-        self.model.setCurrentText(current or (models[0] if models else ''))
-        self.loading = False
-        self.changed()
-        self.status.setText(f'Connected. {len(models)} models available.' if models else 'Connected, but no models were listed. Load a model on the server and refresh models.')
-
     def send(self):
         if self.client.busy:
             return
@@ -669,78 +464,6 @@ class LMPage(qt.QWidget):
         self.render()
         self.update_controls()
         return True
-
-    def record_changes(self, changes):
-        entry = self.active_message
-        if entry is None:
-            return
-        entry['changes'] = deepcopy(changes)
-        self.dirty = True
-        # Publish after each successful edit, before another model round starts.
-        # A later failed/cancelled response still retains its already-saved edits.
-        self.checkpoint()
-        self.render(entry=entry)
-
-    def undo_changes(self, message_id):
-        if self.client.busy or self.data is None or self.lease is None or not self.persist():
-            return
-        entry = next((item for item in self.data['messages'] if item['id'] == message_id), None)
-        if not entry or not any(not item.get('undone', False) for item in entry.get('changes', [])):
-            return
-        changes = entry['changes']
-        previous = sum(bool(item.get('undone')) for item in changes)
-        try:
-            from pathlib import Path
-            request = entry.get('request', {})
-            project = self.context_projects().get(request.get('project_id'))
-            if project is None or not request.get('project_root') or project.root.resolve() != Path(request['project_root']).resolve():
-                raise ValueError('The original IDE project registration is missing or its root changed.')
-            def saved():
-                self.dirty = True
-                if not self.persist():
-                    raise ValueError('Undo progress could not be saved. Stop here and export or retry saving the conversation.')
-            self.project_edits.undo_changes(project, changes, saved)
-            count = sum(bool(item.get('undone')) for item in changes) - previous
-            self.status.setText(f'Undid this response’s changes in {count} file{"s" if count != 1 else ""}. Later unrelated edits were retained.')
-        except (OSError, ValueError) as error:
-            count = sum(bool(item.get('undone')) for item in changes) - previous
-            progress = f'{count} file(s) already reverted; remaining files were not reverted. ' if count else 'No files were reverted. '
-            self.status.setText('Undo stopped. ' + progress + str(error))
-        self.render(entry=entry)
-        self.update_controls()
-
-    def show_changes(self, message_id, path):
-        entry = next((item for item in self.data['messages'] if item['id'] == message_id), None) if self.data else None
-        if entry and entry.get('changes'):
-            key = (self.data['id'], message_id)
-            if not self.changes_pane.isHidden() and self.changes_pane.key == key and self.changes_pane.files.currentData() == path:
-                self.changes_pane.hide()
-                return
-            was_hidden = self.changes_pane.isHidden()
-            self.changes_pane.show_changes((self.data['id'], message_id), entry['changes'], path)
-            if was_hidden:
-                width = max(600, self.content_splitter.width())
-                self.content_splitter.setSizes([width // 2, width // 2])
-
-    def edit_changed_file(self, message_id, path):
-        entry = next((item for item in self.data['messages'] if item['id'] == message_id), None) if self.data else None
-        if not entry or path not in {item['path'] for item in entry.get('changes', [])}:
-            return
-        try:
-            from pathlib import Path
-            from ..agent.project_tools import ProjectTools
-            request = entry.get('request', {})
-            project = self.context_projects().get(request.get('project_id'))
-            if project is None or not request.get('project_root') or project.root.resolve() != Path(request['project_root']).resolve():
-                raise ValueError('The original IDE project registration is missing or its root changed.')
-            target = ProjectTools(project).path(path)
-            if not target.is_file():
-                raise ValueError('This file no longer exists.')
-            opener = getattr(self, 'working_file_opener', None)
-            if opener is None or not opener(target):
-                raise ValueError('Enable and open the IDE workspace to edit this file.')
-        except (OSError, ValueError) as error:
-            self.status.setText(f'Could not open file in IDE: {error}')
 
     def append_delta(self, text):
         if not self.session.append_delta(text):
@@ -850,10 +573,6 @@ class LMPage(qt.QWidget):
             action.setEnabled(editable)
         for action in getattr(self, 'idle_menu_actions', ()):
             action.setEnabled(not busy)
-
-
-
-
 
     def can_close(self):
         if self.discard_approved or self.persist():

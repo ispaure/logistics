@@ -640,13 +640,13 @@ class FolderTreeLayoutTests(QtTestCase):
         self.app = qt.QApplication.instance()
 
     def test_late_model_layout_preserves_visible_selection_but_respects_manual_scroll(self):
-        from features.system_tools.subfeatures.bulk_rename.desktop.widget import _FolderTree
+        from features.system_tools.subfeatures.bulk_rename.desktop.folder_tree import FolderTree
         model = qt.QStandardItemModel()
         parent = qt.QStandardItem('Parent')
         model.appendRow(parent)
         for number in range(80):
             parent.appendRow(qt.QStandardItem(f'Folder {number}'))
-        tree = _FolderTree(model)
+        tree = FolderTree(model)
         self.addCleanup(tree.deleteLater)
         self.addCleanup(tree.close)
         tree.resize(300, 200)
@@ -682,7 +682,7 @@ class FolderTreeLayoutTests(QtTestCase):
         self.assertFalse(tree.isExpanded(parent_index))
 
     def test_late_model_layout_keeps_a_deep_folder_horizontally_visible(self):
-        from features.system_tools.subfeatures.bulk_rename.desktop.widget import _FolderTree
+        from features.system_tools.subfeatures.bulk_rename.desktop.folder_tree import FolderTree
         model = qt.QStandardItemModel()
         parent = model.invisibleRootItem()
         for number in range(13):
@@ -690,7 +690,7 @@ class FolderTreeLayoutTests(QtTestCase):
             parent.appendRow(folder)
             parent = folder
         index = parent.index()
-        tree = _FolderTree(model)
+        tree = FolderTree(model)
         self.addCleanup(tree.deleteLater)
         self.addCleanup(tree.close)
         tree.setHeaderHidden(True)

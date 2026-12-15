@@ -100,7 +100,7 @@ class PortraitAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
     async def test_timeout_never_cancels_native_query_or_creates_overlap(self):
         panel,result=self.panel()
         async def timeout(query,seconds):raise TimeoutError
-        with patch('features.notebooks.mobile.panel._bounded_input_result',timeout):
+        with patch('features.notebooks.mobile.canvas.presentation_sync.bounded_input_result',timeout):
             panel.refresh_fold();await panel._fold_pending
             self.assertFalse(result.cancelled())
             panel.refresh_fold();await panel._fold_pending

@@ -31,6 +31,10 @@
     "mobile/android/io/github/ispaure/logistics/notebooks/NotebookInput.java",
     "mobile/android/io/github/ispaure/logistics/notebooks/NotebookPhotos.java",
     "mobile/panel.py",
+    "mobile/canvas/script_waits.py",
+    "mobile/canvas/presentation_sync.py",
+    "mobile/canvas/lifecycle.py",
+    "mobile/canvas/command_dispatch.py",
     "ink/mobile/android_photos.py",
     "ink/mobile/brush_presets.py",
     "ink/mobile/native_tools.py",
@@ -49,6 +53,8 @@
     "desktop/__init__.py",
     "ink/assets.py",
     "ink/commands.py",
+    "ink/pdf_backgrounds.py",
+    "ink/selection_edits.py",
     "ink/eraser.py",
     "documents/recovery.py",
     "ink/sampling.py",
@@ -101,6 +107,7 @@
     "creation/__init__.py",
     "creation/mobile/__init__.py",
     "documents/mobile/__init__.py",
+    "mobile/canvas/__init__.py",
     "remarkable/__init__.py",
     "remarkable/mobile/__init__.py"
   ]

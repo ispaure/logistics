@@ -15,7 +15,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from features.blender.addons import bluehole
-from features.blender.addons.library import version_tuple
+from features.blender.addons.packages import version_tuple
 from features.blender.addons.ui.page import source_label
 
 

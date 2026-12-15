@@ -722,7 +722,7 @@ class ChatUITests(unittest.TestCase):
             finally:
                 release.set()
                 await self.app.chat_render_task
-        with patch('features.lm.mobile.chat_screen.transcript_entries', side_effect=parse), \
+        with patch('features.lm.mobile.chat_transcript.transcript_entries', side_effect=parse), \
                 patch.object(self.app.chat_transcript, 'evaluate_javascript',
                              new=AsyncMock(side_effect=lambda script: scripts.append(script) or True)):
             self.app.loop.run_until_complete(exercise())

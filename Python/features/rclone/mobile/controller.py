@@ -15,7 +15,8 @@ from services.workflow_host import HostAttribute, HostService, StateAttribute
 from ..smb.mobile.connection import SMBConnection, SMBFormState, SMBSettings
 from ..remote.mobile.offline_copies import DownloadWorkflow, DownloadState
 from ..credentials.mobile.presentation import CredentialWorkflow
-from features.rclone.remote.mobile.browser_view import CloudUI, CloudBrowserPresentation, CloudActivityPresentation
+from features.rclone.remote.mobile.browser_view import CloudUI
+from features.rclone.remote.mobile.browser_presentation import CloudBrowserPresentation, CloudActivityPresentation
 from .activity import RemoteActivity
 from ..remote.mobile.browser_workflow import RemoteBrowserState, RemoteBrowserWorkflow
 

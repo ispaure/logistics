@@ -190,9 +190,9 @@ class NativeToolsTests(unittest.IsolatedAsyncioTestCase):
         close.assert_called_once()
 
     async def test_cancellation_does_not_cancel_native_javascript_completion(self):
-        from features.notebooks.mobile.panel import _bounded_input_result
+        from features.notebooks.mobile.canvas.script_waits import bounded_input_result
         native = asyncio.get_running_loop().create_future()
-        task = asyncio.create_task(_bounded_input_result(native, 1))
+        task = asyncio.create_task(bounded_input_result(native, 1))
         await asyncio.sleep(0)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):

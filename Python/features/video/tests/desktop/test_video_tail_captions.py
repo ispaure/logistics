@@ -31,7 +31,8 @@ class TailCaptionTests(QtTestCase):
     @stage(TestStage.REGRESSION)
     def test_unknown_tail_end_times_out_without_claiming_completion(self):
         from features.video.decoders.desktop.backend import SEEK_TIMEOUT
-        from features.video.decoders.desktop.vlc.backend import OutputObservation, VLCPlayer
+        from features.video.decoders.desktop.vlc.backend import VLCPlayer
+        from features.video.decoders.desktop.vlc.stream_tails import OutputObservation
         owner = qt.QWidget()
         self.addCleanup(owner.deleteLater)
         owner.content = NS(media_bounds=None)
@@ -49,9 +50,9 @@ class TailCaptionTests(QtTestCase):
         statuses = []
         player.mediaStatusChanged.connect(statuses.append)
         player.stats.played_abuffers += 1
-        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=SEEK_TIMEOUT + 1):
+        with patch('features.video.decoders.desktop.vlc.stream_tails.monotonic', return_value=SEEK_TIMEOUT + 1):
             self.assertFalse(player.observe_output(10000), 'Delivered audio still proves live output')
-        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=SEEK_TIMEOUT * 2 + 2):
+        with patch('features.video.decoders.desktop.vlc.stream_tails.monotonic', return_value=SEEK_TIMEOUT * 2 + 2):
             self.assertTrue(player.observe_output(10000))
         self.assertEqual(player.playbackState(), player.PlaybackState.PausedState)
         self.assertEqual(player.error(), player.Error.ResourceError)

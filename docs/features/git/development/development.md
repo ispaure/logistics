@@ -22,7 +22,7 @@ python3 dev.py test desktop --exact-file Python/features/git/tests/desktop/test_
 | Workspace and shared diff preview | `desktop/page.py` and `desktop/repository_view.py` own the workspace. The repository view moves the same `changes/desktop/preview.py` widget between File status, History and Search. |
 | File status, History and Search panels | `desktop/layout.py` assembles the views built by `changes/desktop/working_tree.py`, `history/desktop/commit_history.py` and `history/desktop/search.py`. |
 | History, paging, graph | `history/desktop/controller.py`, `history/graph.py` |
-| Forms, capture, dispatch, execution | `repository/desktop/commands/forms.py`, `repository/desktop/commands/requests.py`, `desktop/jobs.py`, `repository/operations.py`, `repository/runner.py` |
+| Forms, capture, dispatch, execution | `repository/desktop/commands/forms.py`, `repository/desktop/commands/requests.py`, `desktop/jobs.py`, `repository/operations.py` (with `commit_history.py`, `configuration.py` and `text_review.py`), `repository/command_arguments.py`, `repository/runner.py` |
 | Conflict review and working-file editing | `repository/desktop/commands/working_copy.py` |
 | Repository and application settings | `repository/desktop/settings.py` (repository dialog), `desktop/settings_page.py` (Settings panel), `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/git/config.ini`), `config/settings.py` (fields, defaults and validation), `config/options.py` (validated options and Git defaults), `config/preferences.py` (saved preferences), `repository/accounts.py` |
 

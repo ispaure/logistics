@@ -93,7 +93,7 @@ def verify_native_transfer_fallback(surface):
     buttons = {getattr(button, '_settings_source_text', button.text): button
                for button in fallback.buttons.children}
     if model.get('mode') == 'progress':
-        from features.rclone.transfers.mobile.native_fallback import progress_fields, progress_status
+        from features.rclone.transfers.mobile.transfer_captions import progress_fields, progress_status
         phase = model.get('phase', 'idle')
         notice = progress_status(model)
         assert getattr(fallback.status, '_settings_source_text', text(fallback.status)) == notice
@@ -120,7 +120,7 @@ def verify_native_transfer_fallback(surface):
         drawn_paths = text(fallback.paths)
         assert getattr(fallback.paths, '_settings_source_text', drawn_paths) == paths, 'Native transfer endpoints are stale'
         assert drawn_paths == fallback.paths.text, 'Native transfer endpoints are stale'
-        from features.rclone.transfers.mobile.native_fallback import review_fields, review_page_caption, review_status
+        from features.rclone.transfers.mobile.transfer_captions import review_fields, review_page_caption, review_status
 
         def source(widget):
             assert text(widget) == widget.text

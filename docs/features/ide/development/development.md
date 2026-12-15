@@ -19,7 +19,7 @@ python3 dev.py test desktop --exact-file Python/features/ide/tests/desktop/test_
 
 ## Owners
 
-Under `Python/features/ide/`, topics hold the code: `projects/` (registrations and project editors), `project_tree/`, `documents/` (shared buffers, autosave and save conflicts), `search/` (Find in Files) and `analysis/` (navigation and usages); `desktop/` keeps the page, workspace and menus. `desktop/page.py` registers and retains projects. `projects/registrations.py` owns checkpoint admission. `desktop/workspace.py` owns restore, editor groups and workers. See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
+Under `Python/features/ide/`, topics hold the code: `projects/` (registrations and project editors), `project_tree/`, `documents/` (shared buffers, autosave and save conflicts), `search/` (Find in Files) and `analysis/` (navigation and usages); `desktop/` keeps the page, workspace and menus. `desktop/page.py` registers and retains projects. `projects/registrations.py` owns checkpoint admission. `desktop/workspace.py` owns opening, saving and workers; it combines `desktop/editor_groups.py` (editor columns and dragging), `desktop/layout_state.py` (layout save and restore) and `desktop/disk_changes.py` (external changes). See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
 
 `projects/desktop/settings.py` shares a staged configuration dialog between project
 registration and the Project menu. `projects/desktop/structure.py` keeps excluded

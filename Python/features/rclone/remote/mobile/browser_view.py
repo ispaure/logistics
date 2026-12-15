@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+from services.mobile_prompts import message as prompt_message
 
 from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
@@ -27,6 +27,7 @@ from features.rclone.mobile.messages import import_hint
 from ...credentials.mobile.panels import (
     build_credential_import_controls, build_credential_pages, build_credential_password_page,
 )
+from .credential_commands import CloudCredentialCommands
 
 
 async def explain_remote_busy(app):
@@ -39,7 +40,7 @@ async def explain_remote_busy(app):
 
 
 
-class CloudUI(LocalCryptUI):
+class CloudUI(CloudCredentialCommands, LocalCryptUI):
     def remote_activity(self, stage):
         return self.activity_workflow.track(stage)
 
@@ -315,9 +316,6 @@ class CloudUI(LocalCryptUI):
             self.credential_workflow.cancel_import()
         self.show_cloud_connections()
 
-    def refresh_retained_credentials(self):
-        return self.credential_workflow.refresh_retained_credentials()
-
     def loaded_remote_names(self):
         client = getattr(self, 'cloud_client', None)
         # Package state is shared across iPad scenes; native selectors are not.
@@ -337,33 +335,6 @@ class CloudUI(LocalCryptUI):
         self.cloud_remote_generation = getattr(self.cloud_client, 'generation', None)
         if hasattr(self, 'cloud_remote'):
             self.cloud_remote.items = names
-
-    async def lock_cloud(self, widget=None, **kwargs):
-        if self.cloud_busy or self.cloud_client is None or not self.clear_private_reader():
-            return
-        self.set_cloud_busy(True)
-        try:
-            self.clear_private_catalog()
-            from ...mobile.service import native_service
-            await asyncio.to_thread(native_service(self.cloud_client).credentials.lock)
-            self.set_loaded_remote_names([])
-            self.cloud_crypt_remotes = set()
-            self.session_credential_packages = []
-            self.cloud_password.value = self.crypt_password.value = ''
-            if hasattr(self, 'credential_unlock_password'):
-                self.credential_unlock_password.value = ''
-            self.credential_workflow.cancel_import()
-            self.cloud_selected_zip.text = 'No ZIP selected'
-            self.cloud_rows = {}
-            self.cloud_entries.items = []
-            self.cloud_open_remote = None
-            self.cloud_location.value = self.cloud_path = ''
-            self.cloud_package.text = 'Credential session: locked'
-            self.cloud_status.value = 'Session locked. Retained ZIPs and saved credentials were kept.'
-        except (OSError, ValueError):
-            self.cloud_status.value = 'The credential session could not be locked. Try again.'
-        finally:
-            self.set_cloud_busy(False)
 
     def show_smb_connection(self, widget=None, **kwargs):
         if not self.app.require_feature('rclone'):
@@ -456,65 +427,6 @@ class CloudUI(LocalCryptUI):
             message = 'No crypt remote in the loaded ZIP.\nTo use crypt, include its configuration and its backing remote in the ZIP.'
         self.cloud_remote_help.text = import_hint(message)
 
-    async def _load_crypt_remote_names(self):
-        return await self.credential_workflow._load_crypt_remote_names()
-
-    def retained_packages(self, **kwargs):
-        return self.credential_workflow.retained_packages(**kwargs)
-
-    def remember_credential_association(self, name, remotes, *, session_only):
-        return self.credential_workflow.remember_credential_association(name, remotes, session_only=session_only)
-
-    def visible_remote_names(self, names):
-        return self.credential_workflow.visible_remote_names(names)
-
-    def package_remote_names(self, label, fallback):
-        return self.credential_workflow.package_remote_names(label, fallback)
-
-    def remember_loaded_packages(self, label, names, *, session_only):
-        return self.credential_workflow.remember_loaded_packages(label, names, session_only=session_only)
-
-    def loaded_package_label(self):
-        return self.credential_workflow.loaded_package_label()
-
-    def credential_groups(self, choices=None, *, loaded_remotes=None):
-        return self.credential_workflow.credential_groups(choices, loaded_remotes=loaded_remotes)
-
-    def credential_hidden_remotes(self, *, loaded_remotes=None):
-        return self.credential_workflow.credential_hidden_remotes(loaded_remotes=loaded_remotes)
-
-    def home_unlock_candidates(self):
-        if not self.app.feature_enabled('rclone'):
-            return []
-        return self.credential_workflow.home_unlock_candidates()
-
-    def show_home_unlock(self, widget=None, **kwargs):
-        return self.credential_workflow.show_home_unlock(widget, **kwargs)
-
-    def retained_credential_associations(self):
-        return self.credential_workflow.retained_credential_associations()
-
-    async def require_remote_credentials_async(self, remote, *, identity=None, resume=None):
-        if not self.app.require_feature('rclone'):
-            return False
-        return await self.credential_workflow.require_remote_credentials_async(remote, identity=identity, resume=resume)
-
-    def require_remote_credentials(self, remote, *, identity=None, resume=None, checked=False):
-        if not self.app.require_feature('rclone'):
-            return False
-        return self.credential_workflow.require_remote_credentials(remote, identity=identity, resume=resume, checked=checked)
-
-    def show_retained_unlock(self, key, remote=None, *, identity=None, resume=None, destination='files', choices=None,
-                             preserve_destination_picker=False):
-        return self.credential_workflow.show_retained_unlock(key, remote, identity=identity, resume=resume,
-            destination=destination, choices=choices, preserve_destination_picker=preserve_destination_picker)
-
-    async def restore_cloud(self, widget=None, *, initial=False, **kwargs):
-        return await self.credential_workflow.restore_cloud(widget, initial=initial, **kwargs)
-
-    def _publish_restored_connections(self, names):
-        return self.credential_workflow._publish_restored_connections(names)
-
     async def probe_cloud(self, widget=None, **kwargs):
         if self.cloud_busy or self.cloud_client is None:
             return
@@ -526,13 +438,6 @@ class CloudUI(LocalCryptUI):
             self.cloud_status.value = 'The embedded rclone engine could not complete its read check.'
         finally:
             self.set_cloud_busy(False)
-
-    async def choose_cloud_package(self, widget=None, *, automatic=False, **kwargs):
-        return await self.credential_workflow.choose_cloud_package(automatic=automatic or widget is not None)
-
-    async def import_cloud_package(self, widget=None, *, interactive=False, **kwargs):
-        return await self.credential_workflow.import_cloud_package(
-            interactive=interactive or widget is not None, choose_if_missing=widget is None)
 
     async def browse_cloud(self, widget=None, *, preserve_path=False, **kwargs):
         if not self.app.require_feature('rclone'):
@@ -657,54 +562,6 @@ class CloudUI(LocalCryptUI):
             if self.active_host and hasattr(self, 'cloud_status'):
                 self.cloud_status.value = 'Cancelling the remote request…'
 
-    async def clear_cloud(self, widget=None, **kwargs):
-        if self.cloud_busy or self.cloud_client is None:
-            return
-        client, origin = self.cloud_client, self.navigation_generation
-        generation = getattr(client, 'generation', 0)
-        if widget is not None:
-            if not await prompt_confirm(self.main_window, 'Forget all saved credentials?',
-                    'WARNING: This removes ALL saved and session credentials, retained credential ZIPs, and encrypted open/recent file lists from this device. '
-                    'Every associated remote will disappear from Cloud. You must import the packages again to reconnect. This cannot be undone.\n\n'
-                    'Cloud files and local folders will not be deleted.'):
-                return
-            if (self.cloud_busy or self.cloud_client is not client or self.navigation_generation != origin
-                    or getattr(client, 'generation', 0) != generation):
-                return
-        self.set_cloud_busy(True)
-        try:
-            if not self.clear_private_reader():
-                return
-            self.clear_private_catalog()
-            from ...mobile.service import native_service
-            from ...credentials.mobile.retention import NativeCredentialForget
-            from ...credentials.mobile.loading import run_credentials
-            await run_credentials(native_service(self.cloud_client).credentials.forget,
-                NativeCredentialForget(lambda: self.retained_packages(for_forget=True), self.app.credential_document_lists.root))
-            self.cloud_crypt_remotes = set()
-            self.set_loaded_remote_names([])
-            self.cloud_entries.items = []
-            self.cloud_rows = {}
-            self.cloud_open_remote = None
-            self.cloud_password.value = ''
-            if hasattr(self, 'credential_unlock_password'):
-                self.credential_unlock_password.value = ''
-            self.credential_workflow.cancel_import()
-            self.cloud_selected_zip.text = 'No ZIP selected'
-            self.cloud_import_message.text = import_hint('Choose a ZIP, then enter its password and tap Unlock.')
-            self.cloud_package.text = 'Credential package: none'
-            self.preferences.save(remote_packages='[]')
-            self.session_credential_packages = []
-            self.app.credential_document_lists.forget_memory()
-            self.app.folder_controller().discovery.invalidate()
-            if hasattr(self.app, 'folder_list'):
-                self.app.update_folder_list(self.app.folder_choices())
-            self.cloud_status.value = 'Saved and session credentials and encrypted document lists forgotten. Private downloads remain available.'
-        except Exception:
-            self.cloud_status.value = 'Some credential cleanup failed. Access may already be locked and saved data partly removed. Unlock the device and retry forgetting.'
-        finally:
-            self.set_cloud_busy(False)
-
     def refresh_downloads(self, selected=None):
         return self.download_workflow.refresh_downloads(selected)
 
@@ -716,91 +573,3 @@ class CloudUI(LocalCryptUI):
 
     async def export_download(self, widget=None, **kwargs):
         return await self.download_workflow.export_download(widget, **kwargs)
-
-
-class CloudBrowserPresentation:
-    """Translate browser effects to existing controls and navigation callbacks."""
-    def __init__(self, cloud):
-        self.cloud = cloud
-
-    def population_paused(self):
-        return self.cloud.remote_browser.population_paused()
-
-    def busy(self):
-        return self.cloud.cloud_busy
-
-    def selection(self):
-        entries = self.cloud.cloud_entries
-        return [item.value for item in entries.items], entries.value
-
-    def location(self, remote, folder):
-        if remote is not None:
-            self.cloud.cloud_remote.value = remote
-        self.cloud.cloud_location.value = folder
-
-    def status(self, message):
-        self.cloud.cloud_status.value = message
-
-    def set_busy(self, value):
-        self.cloud.set_cloud_busy(value)
-
-    def labels(self, labels, selected=None):
-        self.cloud.cloud_entries.items = labels
-        if selected in labels:
-            self.cloud.cloud_entries.value = selected
-
-    def activity(self, stage):
-        return self.cloud.remote_activity(stage)
-
-    def current(self, client, generation):
-        return (self.cloud.active_host and self.cloud.cloud_client is client
-                and getattr(client, 'generation', 0) == generation)
-
-    def has_listing(self):
-        return self.cloud.remote_browser.tree is not None
-
-    def publish(self, provider, rows, remote, folder):
-        cloud = self.cloud
-        # Online browsing must not open archives to fetch covers.
-        cloud.remote_browser.closed = False
-        cloud.remote_browser.thumbnail = None
-        cloud.remote_browser.set_entries(provider, folder,
-            rows, location=(remote, folder))
-        cloud.remote_browser.location_bar.update(folder, remote=True, provider=provider,
-            encrypted=remote in cloud.cloud_crypt_remotes, unlocked=True,
-            session_only=any(remote in record.get('remotes', ()) and not record.get('saved', False)
-                             for record in getattr(cloud.cloud_client, 'package_records', ())),
-            name=Path(folder).name if folder else remote)
-
-    def record(self, remote, folder):
-        cloud = self.cloud
-        cloud.rclone_ui.record_folder(cloud.cloud_view, cloud.remote_browser, 'remote-browser',
-                                     remote, folder, cloud.browser_cloud_location)
-
-    def stop(self):
-        self.cloud.remote_browser.stop()
-
-
-class CloudActivityPresentation:
-    """Project progress into existing controls; tasks stay with RemoteActivity."""
-    def __init__(self, cloud):
-        self.cloud = cloud
-
-    def start(self):
-        bar = self.cloud.cloud_transfer_progress
-        bar.max = None
-        bar.start()
-
-    def show(self, message):
-        cloud = self.cloud
-        cloud.cloud_status.value = message
-        status = getattr(cloud, 'folder_picker_status', None)
-        if status is not None:
-            status.text = message
-        if getattr(cloud, '_folder_opening', False):
-            cloud.folder_loading_status.text = message
-
-    def stop(self):
-        bar = self.cloud.cloud_transfer_progress
-        bar.stop()
-        bar.max, bar.value = 100, 0

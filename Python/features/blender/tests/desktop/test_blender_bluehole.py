@@ -123,7 +123,7 @@ class BlueHoleTests(unittest.TestCase):
 
     def test_deluxe_stamps_once_preserves_backup_and_rejects_symlink_escape(self):
         from dataclasses import replace
-        from features.blender.addons.library import inspect_package
+        from features.blender.addons.packages import inspect_package
         root = self.manager.create_preset(self.release, 'Deluxe')
         prefs = root / 'config/userpref.blend'
         prefs.write_bytes(b'original artist preferences')

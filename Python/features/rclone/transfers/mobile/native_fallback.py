@@ -10,7 +10,6 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from contextlib import ExitStack, contextmanager
-from datetime import datetime
 
 import toga
 from services.mobile_sizes import BUTTON_HEIGHT, ROW_GAP
@@ -18,7 +17,12 @@ from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.ui.native.appearance import accessible_name
-from commonUtils.ui.native.forms import FittedLabel, disclosure, fit_section, fit_text
+from commonUtils.ui.native.forms import FittedLabel, fit_section, fit_text
+
+from .fallback_history import TransferHistorySections, fit_transfer_control
+from .transfer_captions import (
+    progress_fields, progress_status, review_fields, review_page_caption, review_status, transfer_size,
+)
 
 
 @contextmanager
@@ -39,7 +43,7 @@ def batch_layout(*widgets):
             root.refresh()
 
 
-class NativeTransferFallback(toga.Box):
+class NativeTransferFallback(TransferHistorySections, toga.Box):
     def __init__(self, surface):
         super().__init__(style=Pack(direction=COLUMN, flex=1))
         self.surface = surface
@@ -360,48 +364,6 @@ class NativeTransferFallback(toga.Box):
                 self.rows.insert(index, card)
             self.file_cells.append((detail, bar))
 
-    def render_finished(self, model):
-        rows = tuple(model.get('finished_files', ()))
-        page, count = model.get('finished_page', 0), model.get('finished_count', 0)
-        query = model.get('finished_query', '')
-        if not rows and not query:
-            if self.finished_group is not None and self.finished_group.parent is self.body:
-                self.body.remove(self.finished_group)
-            self.finished_signature = None
-            return
-        if self.finished_group is None:
-            # Setup and review should mount without building detached progress controls.
-            self.finished_rows = toga.Box(style=Pack(direction=COLUMN, gap=6))
-            self.finished_search = toga.TextInput(placeholder='Search finished files')
-
-            async def search_finished(widget, **kwargs):
-                if self.surface is not None:
-                    await self.surface.dispatch('find-finished', dict(query=widget.value))
-
-            self.finished_search.on_change = search_finished
-            self.finished_group = toga.Box(children=[self.label('Finished copying', size=17, bold=True),
-                self.finished_search, self.finished_rows], style=Pack(direction=COLUMN, gap=ROW_GAP))
-        signature = rows, page, count, query
-        if signature == self.finished_signature:
-            return
-        self.finished_signature = signature
-        if self.finished_search.value != query:
-            self.finished_search.value = query
-        self.finished_rows.clear()
-        for name, token in rows:
-            controls = [self.label(name)]
-            if token:
-                controls.append(self.button('Play', 'play-file', id=token))
-            self.finished_rows.add(self.history_card(*controls))
-        from ..presentation import PAGE_SIZE
-        if not rows:
-            self.finished_rows.add(self.label('No matching files'))
-        if page or count > PAGE_SIZE:
-            self.finished_rows.add(self.button('Previous', 'finished-page', page > 0, direction='previous'),
-                                   self.button('Next', 'finished-page', (page + 1) * PAGE_SIZE < count, direction='next'))
-        if self.finished_group.parent is None:
-            self.body.add(self.finished_group)
-
     def reflow_file_rows(self, width):
         width -= self.rows.style.margin_left + self.rows.style.margin_right
         for card, detail, bar in self.active_cards.values():
@@ -524,117 +486,6 @@ class NativeTransferFallback(toga.Box):
             if getattr(value, '_settings_source_text', value.text) != detail:
                 value.text = detail
 
-    def render_overview(self, model):
-        if self.card.parent is self.body:
-            self.body.remove(self.card)
-        if self.buttons.parent is self:
-            self.remove(self.buttons)
-        phase = model.get('phase', 'idle')
-        show_card = model.get('busy') or phase in ('failed', 'conflict', 'cancelled')
-        if show_card:
-            title = {
-                'scan': 'Preparing transfer', 'verify': 'Verifying transfer',
-                'stopping': 'Stopping transfer', 'failed': 'Transfer stopped',
-                'conflict': 'Files changed during sync', 'cancelled': 'Transfer cancelled',
-            }.get(phase, {'Pull': 'Pulling', 'Push': 'Pushing', 'Download': 'Downloading'}.get(
-                model.get('operation'), 'Transferring'))
-            percentage = model.get('percentage')
-            suffix = f' · {percentage:.0f}%' if percentage is not None else ''
-            caption = title + suffix
-            workspace = model.get('workspace')
-            if workspace and workspace != '—':
-                caption += ' · ' + workspace
-            if self.active_card is None:
-                control = self.button(caption, 'open-transfer')
-                disclosure(control)
-                control.style.height = 68
-                self.active_card = self.history_card(control, self.progress)
-                self.body.insert(0, self.active_card)
-            else:
-                control = self.active_card.children[0].children[0]
-                if getattr(control, '_settings_source_text', control.text) != caption:
-                    control.text = caption
-            display = 'pack' if percentage is not None else 'none'
-            if self.progress.style.display != display:
-                self.progress.style.display = display
-            if percentage is not None and self.progress.value != percentage:
-                self.progress.value = percentage
-        elif self.active_card is not None:
-            self.remove_active_card()
-        previous_history = self.history_signature
-        self.render_history(model)
-        if self._fitted_width is not None:
-            width = max(24, min(640, self._fitted_width - 32))
-            if self.active_card is not None:
-                fit_section(self.active_card, width, fit=fit_transfer_control)
-            if self.history_signature != previous_history:
-                fit_section(self.history, width, fit=fit_transfer_control)
-        if self.active_card is not None:
-            accessible_name(control, caption + '. View transfer details')
-
-    def remove_active_card(self):
-        self.active_card.children[0].remove(self.progress)
-        self.body.remove(self.active_card)
-        self.active_card = None
-
-    def render_history(self, model):
-        downloads, completed = model.get('downloads'), model.get('history')
-        history_error = model.get('history_error')
-        signature = (bool(model.get('busy')), downloads, completed, model.get('downloads_notice'),
-                     model.get('history_notice'), history_error)
-        if self.history_signature == signature:
-            return
-        self.history_signature = signature
-        if self.history.parent is None:
-            self.body.add(self.history)
-        self.history.clear()
-        if model.get('busy') and model.get('mode') != 'overview':
-            self.render_completed(completed, history_error, model)
-            return
-        self.history.add(self.label('Interrupted downloads', size=17, bold=True))
-        if not downloads:
-            self.history.add(self.label(model.get('downloads_notice', 'Loading interrupted downloads…'), muted=True))
-        for job in downloads or ():
-            title = self.label(job['name'], size=16, bold=True)
-            progress = transfer_size(job['offset']) + ' of ' + transfer_size(job['size'])
-            status = ('Folder · ' if job.get('folder') else '') + job['path'] + '\n' + progress
-            status = self.label(status, size=13, muted=True)
-            actions = dict(id=job['id'])
-            idle = not model.get('busy')
-            resume = self.button('Resume', 'resume-download', idle, **actions)
-            discard = self.button('Discard…', 'discard-download', idle, **actions)
-            accessible_name(resume, 'Resume ' + job['name'])
-            accessible_name(discard, 'Discard ' + job['name'])
-            resume.style.flex = discard.style.flex = 1
-            self.history.add(self.history_card(title, status,
-                toga.Box(children=[resume, discard], style=Pack(direction=ROW, gap=ROW_GAP))))
-        self.render_completed(completed, history_error, model)
-
-    def render_completed(self, completed, history_error, model):
-        heading = self.label('Completed transfers', size=17, bold=True)
-        self.history.add(heading)
-        if history_error:
-            self.history.add(self.label(history_error, muted=True))
-        if not completed and not history_error:
-            self.history.add(self.label(model.get('history_notice', 'Loading transfer history…'), muted=True))
-        for entry in completed or ():
-            date = datetime.fromtimestamp(entry['time'] / 1_000_000_000)
-            title = entry['operation'].capitalize() + ' completed'
-            status = entry['source'] + '\n→ ' + entry['destination'] + '\n' + date.strftime('%b %d, %Y %H:%M')
-            if entry['bytes']:
-                status += ' · ' + transfer_size(entry['bytes'])
-            self.history.add(self.history_card(self.label(title, size=16, bold=True),
-                                              self.label(status, size=13, muted=True)))
-        if completed and not model.get('busy'):
-            self.history.add(self.button('Clear history…', 'clear-history'))
-
-    def history_card(self, *controls):
-        contents = toga.Box(children=controls, style=Pack(direction=COLUMN, gap=6, margin=12))
-        card = toga.Box(children=[contents], style=Pack(direction=COLUMN))
-        if self.presentation:
-            self.presentation.surface(card, radius=12, background='surface', eink_outlined=False)
-        return card
-
     def clear_private_content(self):
         if self._layout_subscription is not None:
             self._layout_subscription.dispose()
@@ -675,82 +526,3 @@ class NativeTransferFallback(toga.Box):
         self.active_cards.clear()
         self.show_copying_group(False)
         self.scope = self.remote = None
-
-
-def fit_transfer_control(control, width):
-    fit_text(control, width)
-    if getattr(control, 'accessible_name', None):
-        accessible_name(control, control.accessible_name)
-
-
-def transfer_size(size):
-    if size >= 1_000_000_000:
-        return f'{size / 1_000_000_000:,.2f} GB'
-    if size >= 1_000_000:
-        return f'{size / 1_000_000:,.1f} MB'
-    return f'{size:,} bytes'
-
-
-def review_status(model):
-    return model.get('notice') or 'Review the changes before starting.'
-
-
-def review_fields(model):
-    counts = model.get('counts', {})
-    return [
-        (('Add', f"{counts.get('add', 0):,}"), ('Replace', f"{counts.get('replace', 0):,}")),
-        (('Delete', f"{counts.get('delete', 0):,}"), ('Local cleanup', f"{counts.get('cleanup', 0):,}")),
-    ]
-
-
-def review_page_caption(model):
-    page, size, total = model.get('page', 0), model.get('page_size', 30), model.get('total', 0)
-    return f"{total:,} matching changes · Page {page + 1} of {max(1, (total + size - 1) // size)}"
-
-
-def progress_status(model):
-    phase = model.get('phase', 'idle')
-    if phase == 'idle':
-        return model.get('message') or 'No transfer is running.'
-    if model.get('busy'):
-        if model.get('retrying'):
-            return f"Retrying · Attempt {model.get('attempt', 0)} of {model.get('max_attempts', 0)}"
-        status = {'scan': model.get('status') or 'Finding and comparing files…',
-                  'verify': model.get('status') or 'Verifying the destination…',
-                  'stopping': 'Stopping transfer…'}.get(phase, model.get('status', 'Copying files…'))
-        if (phase == 'transfer' and model.get('operation') in ('Pull', 'Push')
-                and model.get('percentage') is not None):
-            status += ' Totals reflect work found so far.'
-        return status
-    return model.get('message') or model.get('status') or 'No transfer is running.'
-
-
-def progress_fields(model):
-    done = transfer_size(model.get('done', 0))
-    total = model.get('total', 0)
-    files = model.get('files', 0)
-    total_files = model.get('total_files', 0)
-    amount = f'{done} / {transfer_size(total)}' if total else done
-    count = f'{files:,} / {total_files:,}' if total_files else f'{files:,}'
-    rows = [(('Files copied', count), ('Data copied', amount))]
-    verified = model.get('verified_bytes')
-    verification_total = model.get('verification_total')
-    if model.get('phase') == 'verify' and verified is not None and verification_total:
-        rows.append((('Verified on disk', f'{transfer_size(verified)} / {transfer_size(verification_total)}'),))
-    if model.get('busy'):
-        rate = model.get('bytes_per_second')
-        minutes, seconds = divmod(model.get('elapsed', 0), 60)
-        rows.append((('Speed', f'{rate / 1_000_000:,.2f} MB/s' if rate is not None else '—'),
-                     ('Elapsed', f'{minutes}:{seconds:02d}')))
-        if model.get('retrying') and model.get('max_attempts'):
-            rows.append((('Attempt', f"{model.get('attempt', 1)} / {model['max_attempts']}"),))
-    if model.get('checks') or model.get('listed'):
-        rows.append((('Files found', f"{model.get('listed', 0):,}"),
-                     ('Files compared', f"{model.get('checks', 0):,}")))
-    removals = tuple((label, f'{model[key]:,}') for key, label in (
-        ('file_delete_attempts', 'File deletion attempts'), ('folder_removal_attempts', 'Folder removal attempts'))
-        if model.get(key) is not None)
-    if removals:
-        rows.append(removals)
-    rows.extend(((('Source', model.get('source', '—')),), (('Destination', model.get('destination', '—')),)))
-    return rows

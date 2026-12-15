@@ -493,7 +493,7 @@ class TransferSurfaceAcceptanceTests(unittest.IsolatedAsyncioTestCase):
                     verify_native_transfer_fallback(surface)
 
     def review_fixture(self, *, notice='Ready', rows=(('delete', 'current/file'),), total=31):
-        from features.rclone.transfers.mobile.native_fallback import review_fields, review_page_caption, review_status
+        from features.rclone.transfers.mobile.transfer_captions import review_fields, review_page_caption, review_status
 
         surface = self.surface()
         fallback = surface.native_fallback

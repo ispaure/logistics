@@ -22,10 +22,10 @@ from .brushes import (
     BRUSHES, DARK_INK_COLORS, EXPANDED_BRUSHES, EXPANDED_INK_SCALE, HIGHLIGHTS, HIGHLIGHT_IDS,
     NATIVE_HIGHLIGHTS, PALETTE, SHADERS, WIDTHS, pdf_fit_brushes,
 )
+from .pdf_backgrounds import PDFBackgroundsMixin
+from .selection_edits import SelectionEditsMixin
 
 
-PDF_BACKGROUND_BYTES = 12 * 1024 * 1024
-PDF_BACKGROUND_PAGES = 3
 MOVE_PDF_VIEWPORT = (954, 1696)
 
 
@@ -37,7 +37,7 @@ def _pdf_reader(data):
         yield PdfReader(stream)
 
 
-class Editor:
+class Editor(PDFBackgroundsMixin, SelectionEditsMixin):
     def __init__(self, notebook, checkpoint=lambda book: None, *, checkpoint_stroke=None, capture_clipboard=None):
         self.notebook = notebook
         self.checkpoint = checkpoint
@@ -60,50 +60,6 @@ class Editor:
         self._pdf_geometry = (None, None)
         self._pdf_link_index = None
         self._pdf_links = (None, [])
-
-    def background_key(self, page_index):
-        book = self.notebook
-        if book.content.get('fileType') != 'pdf' or not 0 <= page_index < len(book.pages):
-            return None
-        index = book.pages[page_index].record.get('redir', {}).get('value', -1)
-        data = self.pdf_data() if index >= 0 else None
-        return (data, index) if data is not None else None
-
-    @staticmethod
-    def render_background(key):
-        from base64 import b64encode
-        from services.documents.pdf.document import PDFDocument
-
-        data, index = key
-        return 'data:image/png;base64,' + b64encode(
-            PDFDocument.render_page(data, index, max_bytes=DESKTOP_MAX_ARCHIVE)).decode('ascii')
-
-    def cached_background(self, key):
-        return self._backgrounds.get(key)
-
-    def cache_background(self, key, image, *, keep=None):
-        if keep is not None and key != keep:
-            # Lookahead cannot evict the page already being displayed.
-            if len(image) + len(self._backgrounds.get(keep, '')) > PDF_BACKGROUND_BYTES:
-                return
-        self._backgrounds[key] = image
-        self._backgrounds.move_to_end(key)
-        while len(self._backgrounds) > 1 and (len(self._backgrounds) > PDF_BACKGROUND_PAGES or
-                sum(map(len, self._backgrounds.values())) > PDF_BACKGROUND_BYTES):
-            oldest = next(candidate for candidate in self._backgrounds if candidate not in (keep, key))
-            del self._backgrounds[oldest]
-
-    def background(self):
-        key = self.background_key(self.index)
-        if key is None:
-            return None
-        image = self.cached_background(key)
-        if image is None:
-            image = self.render_background(key)
-            self.cache_background(key, image)
-        else:
-            self._backgrounds.move_to_end(key)
-        return image
 
     def expanded_pdf_layout(self):
         content = self.notebook.content
@@ -161,68 +117,6 @@ class Editor:
                 raise ValueError('Invalid or oversized PDF page dimensions.')
             self._pdf_geometry = (key, dict(x=(WIDTH - width) / 2, y=0, width=width, height=height))
         return self._pdf_geometry[1]
-
-    def pdf_data(self, password=None):
-        """Decrypt solely for rendering; retain encrypted source bytes on Save."""
-        from io import BytesIO
-        from pypdf import PdfReader, PdfWriter
-        if self.notebook.content.get('fileType') != 'pdf':
-            self._locked_pdf = None
-            return None
-        data = self.notebook.members[self.notebook.id + '.pdf']
-        if isinstance(data, Path):
-            return data  # Large views validate encryption at extraction.
-        if self._locked_pdf is not None and self._locked_pdf != data:
-            self._locked_pdf = None
-        if password is None and self._locked_pdf is not None:
-            return None
-        # Structural recovery re-reads unchanged members into fresh byte objects.
-        # Keep the session unlock only for identical encrypted PDF contents.
-        if self._unlocked_pdf and self._unlocked_pdf[0] == data:
-            return self._unlocked_pdf[1]
-        from ..documents.pdf_crypto import enable_aes
-        enable_aes()
-        reader = PdfReader(BytesIO(data))
-        if not reader.is_encrypted:
-            self._locked_pdf = None
-            self._unlocked_pdf = (data, data)
-            return data
-        if not reader.decrypt(password if password is not None else ''):
-            if password is not None:
-                raise ValueError('Incorrect PDF password. Try again.')
-            self._locked_pdf = data
-            return None
-        self._locked_pdf = None
-        writer = PdfWriter(clone_from=reader)
-        output = BytesIO()
-        writer.write(output)
-        self._unlocked_pdf = (data, output.getvalue())
-        return self._unlocked_pdf[1]
-
-    def page_links(self):
-        from services.documents.pdf.links import PDFLinkIndex
-        data = self.pdf_data()
-        if data is None or isinstance(data, Path):
-            return []
-        pages = self.notebook.pages
-        source = pages[self.index].record.get('redir', {}).get('value', -1)
-        if source < 0:
-            return []
-        targets = {}
-        for i, page in enumerate(pages):
-            targets.setdefault(page.record.get('redir', {}).get('value', -1), i)
-        if self._pdf_link_index is None or self._pdf_link_index.data is not data:
-            self._pdf_link_index = PDFLinkIndex(data)
-            self._pdf_links = (None, [])
-        if self._pdf_links[0] != source:
-            self._pdf_links = (source, self._pdf_link_index.safe_page_links(source))
-        return [dict(rect=link['rect'], index=targets[link['index']])
-                for link in self._pdf_links[1] if link['index'] in targets]
-
-    def prepare_pdf(self):
-        """Warm the current page's PDF metadata before mounting the canvas."""
-        self.pdf_data()
-        self.page_links()
 
     def page_height(self):
         bounds = self.pdf_bounds()
@@ -517,146 +411,6 @@ class Editor:
             book.metadata_dirty = True
         else:
             raise ValueError('Unknown notebook command.')
-
-    def _paste_selection(self, ink, clipboard, pasted_indexes, left, right, height):
-        from uuid import uuid4
-        from .native_images import add_picture
-        from .native_ink import MAX_PAGE_POINTS
-
-        if ink.warning:
-            raise ValueError(ink.warning)
-        visible = [key for key, _, shown in ink.layers if shown]
-        if not visible or not clipboard:
-            raise ValueError('Copy a selection and choose a visible layer first.')
-        point_count = sum(len(s.points) for s in ink.strokes)
-        point_count += sum(len(item.points) for item, data in clipboard if data is None)
-        if point_count > MAX_PAGE_POINTS:
-            raise ValueError('Too many points on this page.')
-        for item, data in clipboard:
-            if data is not None:
-                add_picture(self.notebook, self.index, data, visible[-1], item.corners)
-                pasted_indexes.append(('images', len(ink.images) - 1))
-                continue
-            stroke = deepcopy(item)
-            if any(not left <= x <= right or not 0 <= y <= height for x, y, _, _ in stroke.points):
-                raise ValueError('Keep pasted strokes inside the page.')
-            stroke.id, stroke.layer = uuid4().hex, visible[-1]
-            ink.strokes.append(stroke)
-            ink.order = [*ink.order, stroke.id]
-            pasted_indexes.append(('strokes', len(ink.strokes) - 1))
-        if ink.images:
-            ink.ordering_dirty = True
-
-    def _transform_selection(self, ink, action, left, right, height):
-        import math
-        from .native_images import validate_corners
-
-        if ink.warning:
-            raise ValueError(ink.warning)
-        self.selected_items(ink, action['ids'])
-        dx, dy = action['dx'], action['dy']
-        scale, angle = action.get('scale', 1), action.get('angle', 0)
-        if (dx, dy, scale, angle) == (0, 0, 1, 0):
-            return
-        selected_ids = set(action['ids'])
-        cx, cy = action.get('cx', 0), action.get('cy', 0)
-        cosine, sine = math.cos(angle), math.sin(angle)
-
-        def transform(x, y):
-            return [cx + scale * ((x-cx)*cosine - (y-cy)*sine) + dx,
-                    cy + scale * ((x-cx)*sine + (y-cy)*cosine) + dy]
-
-        for index, stroke in enumerate(ink.strokes):
-            if stroke.id in selected_ids:
-                moved = deepcopy(stroke)
-                moved.points = [[*transform(x, y), p, w * scale] for x, y, p, w in moved.points]
-                moved.scale *= scale
-                if not math.isfinite(moved.scale) or moved.scale <= 0:
-                    raise ValueError('Invalid native stroke scale.')
-                if any(not left <= x <= right or not 0 <= y <= height
-                       or not math.isfinite(w) or not 0 <= w <= 65535 / 4
-                       for x, y, p, w in moved.points):
-                    raise ValueError('Keep transformed strokes inside the page and supported width range.')
-                ink.strokes[index] = moved
-        for index, picture in enumerate(ink.images):
-            if picture.id in selected_ids:
-                corners = [transform(x, y) for x, y in picture.corners]
-                validate_corners(corners)
-                ink.images[index] = type(picture)(picture.id, picture.layer, picture.resource, corners)
-
-    def _erase(self, ink, action, left, right, height):
-        old_ids = {s.id for s in ink.strokes}
-        if ink.warning:
-            raise ValueError(ink.warning)
-        if 'points' in action:
-            if any(not left <= x <= right or y > height for x, y, _ in action['points']):
-                raise ValueError('Eraser is outside the page.')
-            from .eraser import erase, hit_text_highlights
-            radius = action['radius'] * self.eraser_scale()
-            removed = hit_text_highlights(ink.text_highlights, ink.layers, action['points'], radius)
-            ink.text_highlights = tuple(item for item in ink.text_highlights if item.id not in removed)
-            ink.order = [key for key in ink.order if key not in removed]
-            ink.strokes = erase(ink.strokes, ink.layers, action['points'], radius, action.get('kind') == 'whole')
-        else:
-            ids = set(action['ids'])
-            shown = {key for key, _, visible in ink.layers if visible}
-            ids.difference_update(p.id for p in ink.images if p.layer not in shown)
-            self.remove_selection(ink, ids)
-        fragments, owner = {}, None
-        for stroke in ink.strokes:
-            if stroke.id in old_ids:
-                owner = stroke.id
-            fragments.setdefault(owner, []).append(stroke.id)
-        ink.order = [part for key in ink.order for part in
-                     (fragments.get(key, []) if key in old_ids else [key])]
-        if ink.images:
-            ink.ordering_dirty = True
-
-    @staticmethod
-    def _arrange_image(ink, action):
-        if ink.warning:
-            raise ValueError(ink.warning)
-        picture = next((p for p in ink.images if p.id == action['id']), None)
-        shown = {key for key, _, visible in ink.layers if visible}
-        if picture is None or picture.layer not in shown:
-            raise ValueError('Select a visible image.')
-        members = {s.id for s in [*ink.strokes, *ink.images] if s.layer == picture.layer}
-        order = [key for key in ink.order if key in members]
-        order += [s.id for s in [*ink.strokes, *ink.images] if s.id in members and s.id not in order]
-        old = order.index(picture.id)
-        positions = {'front': len(order) - 1, 'back': 0,
-                     'forward': min(old + 1, len(order) - 1), 'backward': max(0, old - 1)}
-        if action['direction'] not in positions:
-            raise ValueError('Unknown image arrangement.')
-        order.insert(positions[action['direction']], order.pop(old))
-        other = [key for key in ink.order if key not in members]
-        ink.order = [*other, *order]
-        ink.ordering_dirty = True
-
-    @staticmethod
-    def selected_items(ink, ids):
-        shown = {key for key, _, visible in ink.layers if visible}
-        wanted = set(ids)
-        chosen = [s for s in [*ink.strokes, *ink.images] if s.id in wanted and s.layer in shown]
-        if not wanted or {s.id for s in chosen} != wanted:
-            raise ValueError('Select visible strokes or images first.')
-        # Follow scene order when copied ink overlaps images or other strokes.
-        order = {key: i for i, key in enumerate(ink.order)}
-        return sorted(chosen, key=lambda s: order.get(s.id, len(order)))
-
-    def copy_selection(self, ids):
-        from .native_images import Picture, picture_assets
-        ink = self.notebook.page(self.index)
-        read = picture_assets(self.notebook, self.index)
-        return [(deepcopy(item), read(item) if isinstance(item, Picture) else None)
-                for item in self.selected_items(ink, ids)]
-
-    @staticmethod
-    def remove_selection(ink, ids):
-        ink.ordering_dirty |= bool(ink.images)
-        ink.strokes = [s for s in ink.strokes if s.id not in ids]
-        ink.images = [p for p in ink.images if p.id not in ids]
-        ink.order = [key for key in ink.order if key not in ids]
 
     def state(self):
         from .templates import (

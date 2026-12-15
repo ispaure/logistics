@@ -22,7 +22,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from features.blender.addons.library import AddonLibrary, inspect_package
+from features.blender.addons.library import AddonLibrary
+from features.blender.addons.packages import inspect_package
 from features.blender.presets.manager import BlenderManager
 from features.blender.installation.releases import load_releases
 
@@ -426,9 +427,9 @@ class BlenderLibraryTests(unittest.TestCase):
         self.assertEqual(self.library.errors, [])
 
     def test_metadata_cache_invalidates_modified_zip_and_accepts_legacy_nickname(self):
-        from features.blender.addons import library
+        from features.blender.addons import packages
         path = self.package('named.zip', version=(1, 13, 2, 'DeusEx'))
-        with patch.object(library, '_inspect_package', wraps=library._inspect_package) as inspect:
+        with patch.object(packages, '_inspect_package', wraps=packages._inspect_package) as inspect:
             first = inspect_package(path)
             self.assertEqual(first.version, '1.13.2')
             self.assertEqual(inspect_package(path), first)
@@ -439,11 +440,11 @@ class BlenderLibraryTests(unittest.TestCase):
 
     def test_repeated_catalog_refresh_reuses_metadata_and_discovers_new_packages(self):
         import shutil
-        from features.blender.addons import library
+        from features.blender.addons import packages
         provided = self.library.provided_root
         provided.mkdir()
         shutil.copyfile(self.package('first.zip'), provided / 'first.zip')
-        with patch.object(library, '_inspect_package', wraps=library._inspect_package) as inspect:
+        with patch.object(packages, '_inspect_package', wraps=packages._inspect_package) as inspect:
             first = self.library.entries(shared_only=True)
             self.assertEqual(len(first), 1)
             self.assertEqual(self.library.entries(shared_only=True), first)

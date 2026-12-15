@@ -97,7 +97,8 @@ class AudioSwitchTests(QtTestCase):
         player.setActiveAudioTrack(1)
         player.poll_audio_switch('playing', 4000, 15)
         player.pause()
-        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 100):
+        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 100), \
+                patch('features.video.decoders.desktop.vlc.audio_switching.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 100):
             self.buffering(player, 0)
             self.buffering(player, 100)
             player.poll_audio_switch('paused', 4000, 20)
@@ -107,7 +108,7 @@ class AudioSwitchTests(QtTestCase):
             player.play()
         responses = []
         player.audioSwitchChanged.connect(lambda *state: responses.append(state))
-        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 110):
+        with patch('features.video.decoders.desktop.vlc.audio_switching.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 110):
             player.poll_audio_switch('playing', 4000, 21)
         self.assertEqual(player.playbackState(), player.PlaybackState.PausedState)
         self.assertEqual(player.position(), 4000)

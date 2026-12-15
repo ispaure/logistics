@@ -94,7 +94,7 @@ class RepositorySettingsDialog(qt.QDialog):
         url = dialog.text('URL or local path', item.text(1) if item else '')
         if dialog.submitted():
             key, value = name.text().strip(), url.text().strip()
-            from ..operations import argument, remote_url
+            from ..command_arguments import argument, remote_url
             from ..runner import GitError
             try:
                 argument(key, 'Remote name'); remote_url(value)

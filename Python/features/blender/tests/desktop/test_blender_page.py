@@ -492,7 +492,7 @@ class BlenderPageTests(QtTestCase):
         import zipfile
 
         from features.blender.addons import bluehole
-        from features.blender.addons.library import inspect_package
+        from features.blender.addons.packages import inspect_package
 
         release = self.builds[0]
         preset = self.manager.create_preset(release, 'Art')

@@ -23,7 +23,7 @@ python3 dev.py test desktop --exact-file Python/features/blender/tests/desktop/t
 | --- | --- |
 | Release config and migration | `config/config-<version>.ini` (packaged release defaults; personal overrides keep `configuration/features/blender/config-<version>.ini`), `installation/releases.py`, `desktop/settings_page.py` (Settings panel) |
 | Install and isolated launch | `installation/install.py`, `presets/manager.py` |
-| Library and preset apply | `addons/library.py`, `addons/scanning.py`, `addons/metadata.py` |
+| Library and preset apply | `addons/library.py`, `addons/packages.py` (ZIP inspection and versions), `addons/scanning.py`, `addons/metadata.py` |
 | Special package | [Blue Hole consumer maintenance](blue-hole-maintenance.md) |
 
 Exact `config-<major.minor.patch>.ini` files pin platform checksums. Legacy explicit-file callers still work. Migration preserves the old INI and new overrides, retries on failure, and stays complete after global personal reset.

@@ -9,32 +9,26 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.ui.native.forms import FittedLabel, fit_text
-import asyncio
+from commonUtils.ui.native.forms import FittedLabel
 import inspect
-import time
 import toga
 from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
-from toga.style.pack import COLUMN, ROW, END, NONE, PACK
+from toga.style.pack import COLUMN, ROW, END
 
-from features.lm.conversations.records import conversation, validate_settings
+from features.lm.conversations.records import validate_settings
 from features.lm.conversations.mobile.storage import ChatStore, DEFAULT_SETTINGS, export_chat
 from features.lm.generation.mobile.transport import ChatClient
-from features.lm.generation.mobile.on_device import MODELS, PROVIDERS, configured, client_for
-from features.lm.conversations.mobile.presentation import (COMPOSER_BOTTOM_GAP, ConversationTree, composer_height,
-                                           transcript_document, transcript_entries, transcript_update)
+from features.lm.generation.mobile.on_device import MODELS, PROVIDERS, client_for
+from features.lm.conversations.mobile.presentation import COMPOSER_BOTTOM_GAP, ConversationTree, transcript_document
 
+from .chat_conversations import ChatConversationsMixin
+from .chat_layout import ChatLayoutMixin
 from .chat_settings import ChatSettingsPanel
+from .chat_transcript import ChatTranscript, ChatTranscriptMixin
 
 
-class ChatTranscript(toga.WebView):
-    # The transcript scrolls internally. Its default 100dp minimum must not
-    # push the composer outside the smaller viewport above a phone keyboard.
-    _MIN_HEIGHT = 0
-
-
-class ChatUI(ChatSettingsPanel):
+class ChatUI(ChatLayoutMixin, ChatConversationsMixin, ChatTranscriptMixin, ChatSettingsPanel):
     def show_chat(self, widget=None, *, present=True, **kwargs):
         if not self.active_host:
             return
@@ -154,173 +148,6 @@ class ChatUI(ChatSettingsPanel):
         from .laptop import LaptopChat
         self.laptop = LaptopChat(self)
 
-    def toggle_chat_conversations(self, widget=None, **kwargs):
-        self.chat_drawer_open = not self.chat_drawer_open
-        self.render_chat_workspace()
-
-    def render_chat_workspace(self):
-        if not hasattr(self, 'chat_workspace'):
-            return
-        self.update_chat_readiness()
-        self.reserve_chat_navigation()
-        self.fit_chat_keyboard()
-        if self.laptop.reflow(self):
-            self.sync_chat_navigation()
-            self.sync_chat_appearance()
-            self.update_chat_header()
-            self.resize_chat_composer()
-            return
-        children = []
-        if self.chat_drawer_open:
-            children.append(self.chat_sidebar)
-        if not self.chat_drawer_open or self.adaptive.width() >= 640:
-            children.append(self.chat_messages)
-        if list(self.chat_workspace.children) != children:
-            for child in list(self.chat_workspace.children):
-                self.chat_workspace.remove(child)
-            self.chat_workspace.add(*children)
-        if len(children) == 2:
-            self.chat_sidebar.style.width = self.chat_sidebar_width()
-            self.chat_sidebar.style.flex = 0
-            self.chat_messages.style.margin_left = 12
-        else:
-            del self.chat_sidebar.style.width
-            self.chat_sidebar.style.flex = 1
-            self.chat_messages.style.margin_left = 0
-        self.sync_chat_navigation()
-        self.reserve_chat_navigation()
-        self.sync_chat_appearance()
-        self.update_chat_header()
-        self.update_chat_readiness()
-        self.resize_chat_composer()
-
-    def update_chat_readiness(self):
-        ready = configured(self.chat_profile)
-        hide_setup = ready or (self.chat_drawer_open and self.adaptive.width() < 640)
-        if hide_setup and self.chat_setup in self.chat_setup_box.children:
-            self.chat_setup_box.remove(self.chat_setup)
-        elif not hide_setup and self.chat_setup not in self.chat_setup_box.children:
-            self.chat_setup_box.add(self.chat_setup)
-        self.chat_send.enabled = ((self.state.generating and not self.state.cancelled)
-                                  or (ready and not self.state.busy))
-        self.chat_setup.enabled = not self.state.busy
-
-    def sync_chat_navigation(self):
-        """Place the iPhone drawer in the same native bar as Documents' menu."""
-        if not self.routes.apple or self.chat_view not in self.routes.body('chat').children:
-            return
-        # Native controls are mounted by the application's screen-toolbar pass.
-        # The semantic title and drawer label remain feature-owned.
-        self.chat_menu_button._workspace_menu_label = (
-            'Close conversations' if self.chat_drawer_open else 'Conversations')
-        self.chat_menu_button.accessible_name = self.chat_menu_button._workspace_menu_label
-
-    def reserve_chat_navigation(self):
-        """The floating UIKit tab bar can extend above its reported safe inset."""
-        adapter = self.native_host.adapter
-        if adapter is None or not hasattr(adapter, 'navigation'):
-            return
-        container = self.chat_view._impl.container
-        if container is None or container.native.bounds.size.height <= 0:
-            return
-        tab = adapter.controller.tabBar
-        hidden = adapter.tabs_hidden() if hasattr(adapter, 'tabs_hidden') else bool(tab.isHidden())
-        if hidden:
-            margin = COMPOSER_BOTTOM_GAP
-        else:
-            window = self.main_window._impl.native
-            viewport = container.native.convertRect(container.native.bounds, toView=window)
-            bar = tab.convertRect(tab.bounds, toView=window)
-            bottom = float(viewport.origin.y + viewport.size.height - container.bottom_inset)
-            top = float(viewport.origin.y + container.top_inset)
-            from features.lm.conversations.mobile.presentation import navigation_clearance
-            margin = navigation_clearance(top, bottom, float(bar.origin.y), float(bar.size.height),
-                                          bar_width=float(bar.size.width))
-        # Vertical Duo bars do not reserve the Home-indicator strip through
-        # the content container. Keep the fixed composer within the window's
-        # actual bottom safe area without double-counting horizontal tab bars.
-        window = self.main_window._impl.native
-        viewport = container.native.convertRect(container.native.bounds, toView=window)
-        bottom = float(viewport.origin.y + viewport.size.height - container.bottom_inset)
-        safe_bottom = float(window.bounds.size.height - window.safeAreaInsets.bottom)
-        margin = max(margin, COMPOSER_BOTTOM_GAP + max(0, bottom - safe_bottom))
-        from .laptop import docked_keyboard_top
-        keyboard_top = docked_keyboard_top(self, container.native)
-        if keyboard_top is not None:
-            layout_bottom = float(container.native.bounds.size.height - container.bottom_inset)
-            margin = max(margin, COMPOSER_BOTTOM_GAP + layout_bottom - keyboard_top)
-        if self.chat_view.style.margin_bottom != margin:
-            self.chat_view.style.margin_bottom = margin
-
-    def chat_available_height(self):
-        container = self.chat_view._impl.container
-        if container is None:
-            return 0
-        return max(0, container.height - self.chat_view.style.margin_top - self.chat_view.style.margin_bottom)
-
-    def fit_chat_keyboard(self):
-        keyboard = self.chat_keyboard_visible()
-        self.chat_compact_keyboard = keyboard and self.chat_available_height() < 210
-        display = NONE if self.chat_compact_keyboard else PACK
-        for item in (self.chat_header, self.chat_conversation_heading, self.chat_setup_box, self.chat_status_box):
-            if item.style.display != display:
-                item.style.display = display
-
-    def chat_sidebar_width(self):
-        return min(320, self.adaptive.content_width('chat') // 3)
-
-    def chat_message_width(self):
-        width = self.adaptive.content_width('chat')
-        if self.chat_drawer_open and self.adaptive.width() >= 640 and not self.laptop.active:
-            width -= self.chat_sidebar_width() + 12
-        return width
-
-    def update_chat_header(self):
-        title = (self.state.current or {}).get('title', 'New conversation')
-        model = self.chat_profile.get('model')
-        provider = MODELS.get(self.chat_profile.get('provider'))
-        identity = provider or ('Server · ' + model if model else 'Set up chat')
-        width = max(24, int(self.chat_message_width()) - 16)
-        for label, value in ((self.chat_title, title), (self.chat_model_label, identity)):
-            if label.style.width != width:
-                label.style.width = width
-            if getattr(label, '_settings_source_text', None) != value:
-                label.text = value
-            fit_text(label, width)
-
-    def resize_chat_composer(self):
-        if not hasattr(self, 'chat_messages'):
-            return
-        width = self.chat_message_width()
-        inset = max(0, int((width - 780) / 2))
-        self.chat_composer.style.margin_left = self.chat_composer.style.margin_right = inset
-        self.chat_status_box.style.margin_left = self.chat_status_box.style.margin_right = inset
-        available_height = self.chat_available_height()
-        self.chat_prompt.style.height = composer_height(self.chat_prompt.value, min(width, 780) - 84,
-            self.presentation.font_size('markdown'), available_height=available_height or None)
-        if self.laptop.active:
-            self.chat_prompt.style.height = self.laptop.prompt_height
-
-    def sync_chat_appearance(self):
-        """Match the navigation/status area to Chat without moving its menu."""
-        self.presentation.surface(self.routes.roots['chat'], radius=0, background='chat_background', outlined=False)
-        if not self.routes.apple:
-            return
-        from rubicon.objc import ObjCClass
-        navigation = self.native_host.adapter.navigation[self.native_host.destinations.index('chat')]
-        color = self.presentation.apple_color('chat_background')
-        navigation.view.backgroundColor = color
-        bar = navigation.navigationBar
-        if not hasattr(self, 'chat_bar_appearance'):
-            self.chat_bar_appearance = ObjCClass('UINavigationBarAppearance').alloc().init()
-            self.chat_bar_appearance.configureWithOpaqueBackground()
-            self.chat_bar_appearance.backgroundColor = color
-            self.chat_bar_appearance.shadowColor = ObjCClass('UIColor').clearColor
-        bar.standardAppearance = self.chat_bar_appearance
-        bar.scrollEdgeAppearance = self.chat_bar_appearance
-        bar.compactAppearance = self.chat_bar_appearance
-        bar.tintColor = self.presentation.apple_color('text')
-
     def set_chat_status(self, value, *, validation=False):
         if not self.active_host:
             return
@@ -362,11 +189,6 @@ class ChatUI(ChatSettingsPanel):
         if inspect.isawaitable(result):
             self.loop.create_task(result)
 
-    def show_chat_messages(self):
-        if self.adaptive.width() < 640 or self.laptop.active:
-            self.chat_drawer_open = False
-        self.render_chat_workspace()
-
     def save_chat_configuration(self, widget=None, **kwargs):
         if not self.active_host:
             return
@@ -385,232 +207,6 @@ class ChatUI(ChatSettingsPanel):
                 self.routes.back()
         except (OSError, ValueError) as error:
             self.set_chat_status(str(error), validation=True)
-
-    def refresh_chats(self):
-        if not self.active_host:
-            return
-        try:
-            asyncio.get_running_loop()
-            asynchronous = True
-        except RuntimeError:
-            asynchronous = type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
-        if not asynchronous:
-            self._publish_chat_inventory(*self.chat_store.summaries(), authoritative=True)
-            return
-        self._publish_chat_inventory(*self.chat_store.cached_summaries())
-        self.state.inventory_again = True
-        task = self.state.inventory_task
-        if task is None or task.done():
-            async def refresh():
-                while self.active_host and self.state.inventory_again:
-                    self.state.inventory_again = False
-                    records, warnings = await asyncio.to_thread(self.chat_store.summaries)
-                    if self.active_host and not self.state.inventory_again:
-                        self._publish_chat_inventory(records, warnings, authoritative=True)
-            self.state.inventory_task = self.loop.create_task(refresh())
-
-    def _publish_chat_inventory(self, records, warnings, *, authoritative=False):
-        self.state.loading = True
-        labels = {}
-        for record in records:
-            label = record['title'][:60]
-            while label in labels:
-                label += ' (copy)'
-            labels[label] = record['id']
-        self.chat_labels = labels
-        self.chat_selector.items = list(labels)
-        if self.state.current:
-            selected_label = next((label for label, key in labels.items() if key == self.state.current['id']), None)
-            if selected_label is not None:
-                self.chat_selector.value = selected_label
-        self.state.loading = False
-        self.chat_tree.publish(labels, records, self.state.current)
-        if warnings:
-            self.set_chat_status(f'{len(warnings)} conversation(s) could not be read; originals preserved.')
-        if (authoritative and not self.state.busy
-                and self.state.needs_initial_selection):
-            self.state.needs_initial_selection = False
-            if self.chat_labels:
-                self.open_chat(next(iter(self.chat_labels.values())))
-            else:
-                self.new_chat()
-
-    def _select_conversation_row(self, widget, **kwargs):
-        if widget.updating or self.state.busy:
-            return
-        row = widget.selection
-        if row is None:
-            return
-        if row.folder:
-            self.chat_tree.toggle(row)
-        elif self.state.current is None or row.key != self.state.current['id']:
-            self.open_chat(row.key)
-
-    def checkpoint_chat(self):
-        return self._checkpoint_chat_record(self.state.current)
-
-    def _checkpoint_chat_record(self, record):
-        if record is None:
-            return True
-        try:
-            self.chat_store.save(record)
-            return True
-        except (OSError, ValueError) as error:
-            self.set_chat_status('Chat not saved: ' + str(error))
-            return False
-
-    def open_chat(self, key):
-        if not self.active_host or self.state.busy or not self.checkpoint_chat():
-            return
-        self.state.needs_initial_selection = False
-        try:
-            self.state.current = self.chat_store.load(key)
-            self.state.loading = True
-            self.chat_prompt.value = self.state.current['draft']
-            self.state.loading = False
-            self.set_chat_status('')
-            self.update_chat_transcript()
-            self.refresh_chats()
-            self.show_chat_messages()
-        except (OSError, ValueError) as error:
-            self.set_chat_status(str(error))
-
-    def select_chat(self, widget, **kwargs):
-        if not self.state.loading and not self.state.busy and widget.value in self.chat_labels:
-            key = self.chat_labels[widget.value]
-            # Android can deliver programmatic selection notifications after
-            # chat_loading clears. Reopening the current chat republishes its
-            # inventory and schedules another notification indefinitely.
-            if self.state.current is None or key != self.state.current['id']:
-                self.open_chat(key)
-
-    def new_chat(self, widget=None, **kwargs):
-        if not self.active_host or self.state.busy or not self.checkpoint_chat():
-            return
-        self.state.needs_initial_selection = False
-        try:
-            self.state.current = self.chat_store.new(self.chat_profile['settings'])
-            self.state.loading = True
-            self.chat_prompt.value = ''
-            self.state.loading = False
-            self.set_chat_status('')
-            self.update_chat_transcript()
-            self.refresh_chats()
-            self.show_chat_messages()
-        except (OSError, ValueError) as error:
-            self.set_chat_status(str(error))
-
-    def chat_draft_changed(self, widget, **kwargs):
-        if not self.active_host:
-            return
-        self.resize_chat_composer()
-        if (not self.state.loading and widget.value and self.state.current is None
-                and self.state.needs_initial_selection):
-            # Typing wins over a cold inventory result. Keep the new draft in
-            # memory and use the normal queued save instead of opening an older
-            # conversation (or clearing the composer) when discovery completes.
-            self.state.needs_initial_selection = False
-            self.state.current = conversation(self.chat_profile['settings'], profile_id='mobile')
-        if not self.state.loading and self.state.current is not None:
-            self.state.current['draft'] = widget.value
-            self.chat_store.queue_save(self.state.current, self.loop,
-                failed=lambda error: self.set_chat_status('Chat not saved: ' + str(error)))
-
-    def update_chat_transcript(self):
-        if not self.active_host:
-            return
-        self.transcript.revision += 1
-        self.update_chat_header()
-        self.schedule_chat_render()
-
-    def chat_transcript_navigation(self, widget, url, **kwargs):
-        if self.active_host and widget is self.chat_transcript and url == 'https://logistics.invalid/chat/copy':
-            if policy := getattr(self.app, 'clipboard', None):
-                self.loop.create_task(self.copy_transcript(widget, policy, self.transcript.generation))
-        return False
-
-    async def copy_transcript(self, widget, policy, generation):
-        copied = False
-        if not policy.restricted():
-            text = await widget.evaluate_javascript("""(() => {
-                const state = window.chatView;
-                if (!state) return null;
-                const text = state.clipboardText;
-                delete state.clipboardText;
-                return text ?? null;
-            })()""")
-            if not self.active_host or widget is not self.chat_transcript or generation != self.transcript.generation:
-                return
-            if isinstance(text, str) and text:
-                copied = policy.copy_text(text)
-        if self.active_host and widget is self.chat_transcript and generation == self.transcript.generation:
-            message = 'Copied' if copied else 'Clipboard unavailable'
-            await widget.evaluate_javascript(f"""(() => {{
-                const notice = document.getElementById('copy-status');
-                if (!notice) return;
-                notice.textContent = '{message}';
-                setTimeout(() => {{ if (notice.textContent === '{message}') notice.textContent = ''; }}, 3000);
-            }})()""")
-
-    def chat_transcript_loaded(self, widget=None, **kwargs):
-        if not self.active_host:
-            return
-        self.transcript.ready = True
-        self.transcript.revision += 1
-        self.transcript.generation += 1
-        self.transcript.key = None
-        self.transcript.entries = []
-        self.schedule_chat_render()
-
-    def schedule_chat_render(self):
-        if self.active_host and self.transcript.ready and (self.transcript.task is None or self.transcript.task.done()):
-            self.transcript.task = self.loop.create_task(self.render_chat_transcript())
-
-    async def render_chat_transcript(self):
-        rendered = -1
-        try:
-            while self.active_host and rendered != self.transcript.revision:
-                rendered = self.transcript.revision
-                generation = self.transcript.generation
-                data = self.state.current
-                if data is None:
-                    return
-                if data['messages'] and data['messages'][-1]['status'] == 'streaming':
-                    # One renderer owns each WebView; merge bursts while keeping
-                    # all native control access on the UI loop.
-                    await asyncio.sleep(.08)
-                    if not self.active_host:
-                        return
-                force_latest, self.transcript.force_latest = self.transcript.force_latest, False
-                previous = self.transcript.entries if self.transcript.key == data['id'] else []
-                messages = [dict(role=entry['role'], status=entry['status'], content=entry['content'])
-                            for entry in data['messages']]
-                entries = await asyncio.to_thread(transcript_entries, messages, tuple(previous))
-                if not self.active_host:
-                    return
-                if generation != self.transcript.generation or self.state.current is not data:
-                    rendered = -1
-                    continue
-                start = 0
-                while start < min(len(entries), len(previous)) and entries[start] is previous[start]:
-                    start += 1
-                script = transcript_update(data['id'], entries[start:],
-                    self.presentation.font_size('markdown'),
-                    configured=configured(self.chat_profile),
-                    force_latest=force_latest, start=start, native_clipboard=getattr(self.app, 'clipboard', None) is not None)
-                ready = await self.chat_transcript.evaluate_javascript(script)
-                if not self.active_host:
-                    return
-                if not ready:
-                    # The initial blank-page load may finish before set_content.
-                    # Its next real load event will render the current record.
-                    if rendered == self.transcript.revision:
-                        self.transcript.ready = False
-                        return
-                elif generation == self.transcript.generation:
-                    self.transcript.key, self.transcript.entries = data['id'], entries
-        except (RuntimeError, ValueError) as error:
-            self.set_chat_status('Conversation display unavailable: ' + str(error)[:200])
 
     async def chat_primary_action(self, widget=None, **kwargs):
         if not self.active_host:

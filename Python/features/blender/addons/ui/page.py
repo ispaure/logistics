@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from features.blender.addons.library import addon_replacements, version_tuple
+from features.blender.addons.packages import addon_replacements, version_tuple
 from features.blender.addons import bluehole
 
 

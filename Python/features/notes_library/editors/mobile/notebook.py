@@ -39,7 +39,7 @@ async def notes_editor(app, library, path):
                     return
                 from features.notebooks.ink.protocol import update_script
                 from features.notebooks.ink.bridge import RetiredCanvas
-                from features.notebooks.mobile.panel import NotebookResponseTimeout
+                from features.notebooks.mobile.canvas.script_waits import NotebookResponseTimeout
                 # Release the canvas queue before library navigation/save guards.
                 try:
                     await self._respond(web, update_script(self.state()), canvas)

@@ -26,7 +26,7 @@ import zipfile
 from commonUtils.persistence.publication import rename_exclusive
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import copy_stream, iter_chunks, write_all
-from features.blender.addons.library import Addon, inspect_package, legacy_version, version_string, version_tuple
+from features.blender.addons.packages import Addon, inspect_package, legacy_version, version_string, version_tuple
 from features.blender.installation.releases import relative_path
 
 IDENTITY = 'legacy:BlueHole'

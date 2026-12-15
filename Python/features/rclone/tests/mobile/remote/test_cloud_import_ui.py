@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.app.application import LogisticsMobile
-from features.rclone.credentials.mobile.presentation import SelectedCredentialZIP
+from features.rclone.credentials.mobile.selected_zip import SelectedCredentialZIP
 
 
 class AutomaticCredentialImportTests(unittest.TestCase):

@@ -8,6 +8,7 @@
     "tracks/audio.py",
     "mobile/__init__.py",
     "playback/mobile/player.py",
+    "playback/mobile/airplay.py",
     "casting/mobile/contract.py",
     "casting/mobile/admission.py",
     "playback/mobile/android.py",
