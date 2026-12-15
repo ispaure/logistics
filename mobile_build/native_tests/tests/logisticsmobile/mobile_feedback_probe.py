@@ -161,7 +161,7 @@ class FeedbackProbe(LogisticsMobile):
                 more = button(help_page, 'More +')
                 tap(more)
                 await asyncio.sleep(.3)
-                developer = button(help_page, 'Android Developer Settings…')
+                developer = button(help_page, 'Android Developer Settings')
                 assert frame(developer)[2] > 0 and frame(developer)[3] > 0
                 await capture_window(self, output / 'feedback-more.png')
                 tap(more)

@@ -118,7 +118,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
         await invoke(owner.edit, lambda: not owner.editing)
         actions = owner.reader_actions_button._impl.native
         assert actions.menu is not None and actions.showsMenuAsPrimaryAction
-        assert any(label == 'Contents…' for label, _ in owner.reader_actions.actions)
+        assert any(label == 'Contents' for label, _ in owner.reader_actions.actions)
         assert await owner.open_note(breadcrumb_note)
         await asyncio.sleep(.3)
         # Check that title content cannot swallow taps on the folder row.

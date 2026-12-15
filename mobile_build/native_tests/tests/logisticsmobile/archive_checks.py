@@ -69,7 +69,7 @@ async def exercise_archives(app):
             timeout=6, message=lambda: ('Archive missing after returning to its folder', app.file_path, app.file_status.value))
         commands = dict(app.file_item_commands(context=(app.file_provider, 'Local files', row)))
         assert 'Open' in commands
-        assert await commands['Manage archive…']()
+        assert await commands['Manage archive']()
         manager = app._archives
         assert manager.visible(), app.native_host.state.destination
         manager.select('One.txt')
@@ -102,7 +102,7 @@ async def exercise_archives(app):
         await asyncio.sleep(.15)
         manager.close()
         app.set_feature_enabled('archives', False, refresh=False)
-        assert 'Manage archive…' not in dict(app.file_item_commands(
+        assert 'Manage archive' not in dict(app.file_item_commands(
             context=(app.file_provider, 'Local files', row)))
         assert not await reopen_archive(app, recent.source)
         app.set_feature_enabled('archives', True, refresh=False)

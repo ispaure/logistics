@@ -695,9 +695,11 @@ class LocalDocumentSearchTests(TestCase):
             await app.hub_controller()._document_comics_discovery
             await app.hub_controller()._document_books_discovery
         app.loop.run_until_complete(wait())
-        self.assertEqual([w.text for w in app.document_notes_list.children if isinstance(w, toga.Label)][:1], ['Notes'])
+        # The heading row stays in place when the search ends; only its note clears.
+        heading_row = app.document_notes_list.children[0]
+        self.assertEqual([w.text for w in heading_row.children], ['Notes', ''])
         self.assertEqual(labels(app.document_comics_list)[0], 'Comics')
-        self.assertEqual(labels(app.document_books_list), ['Books'])
+        self.assertEqual(labels(app.document_books_list), ['Books', ''])
         book_rows = [w for w in widgets(app.document_books_list) if isinstance(w, toga.Button)]
         self.assertEqual([row.text for row in book_rows], ['Calibre', 'More Books'])
         libraries = [w.text for w in widgets(app.document_libraries_list) if isinstance(w, toga.Button)]

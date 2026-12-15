@@ -69,7 +69,7 @@ class TransferFeedbackProbe(LogisticsMobile):
             assert menu.native_context() is self._impl.native
             self.stage('comic-menu')
             await asyncio.sleep(5)
-            index = next(i for i, (title, _) in enumerate(menu.actions) if title == 'Comic pages…')
+            index = next(i for i, (title, _) in enumerate(menu.actions) if title == 'Comic pages')
             menu.menu.popup.getMenu().performIdentifierAction(index, 0)
             await asyncio.sleep(.5)
             assert contains(self.body, reader.reader_tools_view)

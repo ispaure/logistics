@@ -69,8 +69,10 @@ class UpdateUITests(QtTestCase):
             self.assertNotIn('General', tabs)
             self.assertTrue(editor.fields[('Updates', 'enabled_bool')].isChecked())
             branch = editor.fields[('Updates', 'branch_mode')]
-            self.assertEqual([branch.itemText(i) for i in range(branch.count())], ['main', 'beta', 'alpha'])
-            self.assertEqual(branch.currentText(), 'main')
+            # Personal settings show plain labels and keep the stored values.
+            self.assertEqual([branch.itemText(i) for i in range(branch.count())], ['Main', 'Beta', 'Alpha'])
+            self.assertEqual([branch.itemData(i) for i in range(branch.count())], ['main', 'beta', 'alpha'])
+            self.assertEqual(branch.currentData(), 'main')
             self.assertIn(('FeatureDefaults', 'disabled_list-str'), editor.fields)
             panel.deleteLater()
             self.app.processEvents()
