@@ -20,7 +20,8 @@ import unittest
 
 from mobile.app.application import LogisticsMobile
 from features.comics.metadata.comicinfo import ComicInfoXML
-from features.comics.metadata.mobile.form_values import batch_form
+from features.comics.metadata.mobile.editor import metadata_editor
+from features.comics.metadata.mobile.form_values import values
 from features.comics.metadata.mobile.private_batch import PrivateCollectionBatch
 from services.session_auth import ResumePassword
 
@@ -42,14 +43,17 @@ class CollectionPrivacyUITests(unittest.TestCase):
                     plan.documents = [doc]
                     async def save(changes):
                         self.fail('A retired form must not publish')
-                    view = batch_form([doc], save=save, back=lambda w: None, cancel=lambda w: None,
-                                      choices={'Writer': ['Private suggestion']}, width=300)
+                    view = metadata_editor([values(doc)], save=save, back=lambda w: None, cancel=lambda w: None,
+                                           choices={'Writer': ['Private suggestion']}, width=300)
+                    editor = view.metadata_editor
+                    editor.open('Credits')
                     plan.view = view
                     app.private_comic_batch = plan
                     app.show_view(view, destination='files', route='private-comic-batch')
-                    field = view.metadata_inputs['Writer']
-                    stale_apply = view.metadata_apply
-                    self.assertIn('Private writer', field.value)
+                    field = editor.rows['Writer'].control
+                    self.assertEqual(field.values, ['Private writer'])
+                    editor.fields['Writer'].value = 'Private writer, Edited'
+                    self.assertTrue(editor.changes())
                     self.assertTrue(app.screen_privacy.sensitive())
                     if retirement == 'navigate':
                         app.show_settings()
@@ -59,10 +63,11 @@ class CollectionPrivacyUITests(unittest.TestCase):
                         valid[0] = False
                         app.screen_privacy.retire_stale()
                     self.assertTrue(plan.closed)
-                    self.assertEqual(field.value, '')
-                    self.assertEqual(view.metadata_inputs, {})
+                    self.assertEqual(field.values, [])
+                    self.assertEqual(editor.fields, {})
+                    self.assertEqual(editor.choices, {}, 'Suggestions leave with the batch')
                     self.assertEqual(plan.documents, [])
-                    await stale_apply(None)
+                    await editor.save_changes()
                     self.assertNotIn('Private writer', (app.private_root / 'workspace.json').read_text())
             try:
                 app.loop.run_until_complete(exercise())

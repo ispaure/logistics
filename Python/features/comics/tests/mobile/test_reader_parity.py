@@ -674,11 +674,15 @@ class SpeechAndLibraryUITests(unittest.TestCase):
                 await app.show_files(location=("Local files", "Comics"))
                 app.file_selection.value = "Select an item…"
                 await app.edit_local_comic_folder()
-                view = app.local_comic_batch_view
-                view.metadata_inputs["Title"].value = "Batch title"
-                view.metadata_switches["Title"].value = True
-                await view.metadata_apply(None)
-                self.assertIn("2 saved; 0 failed", view.metadata_status.text)
+                editor = app.local_comic_batch_view.metadata_editor
+                self.assertEqual(editor.count, 2, "Nested comics join the folder batch")
+                editor.fields["Title"].value = "Batch title"
+                editor.review()
+                self.assertEqual(editor.page, "review", "Saving starts with a review")
+                await editor.save_changes()
+                self.assertIn("2 saved; 0 failed", editor.status.text.replace("\n", " "))
+                self.assertEqual(editor.changes(), {}, "The editor shows what was written")
+                self.assertEqual(editor.fields["Title"].value, "Batch title")
                 for source in sources:
                     self.assertEqual(
                         ComicDocument(source).info.get_field("Title"), "Batch title"
@@ -688,15 +692,59 @@ class SpeechAndLibraryUITests(unittest.TestCase):
 
             app.loop.run_until_complete(exercise())
 
-    def test_batch_suggestions_are_explicit_and_apply_cannot_reenter(self):
-        from features.comics.metadata.mobile.form_values import batch_form
-        from types import SimpleNamespace
-        import asyncio
-
-        info = SimpleNamespace(
-            FIELDS=["Title", "Writer"],
-            get_field=lambda key: "Original" if key == "Title" else "Alice",
+    def test_imported_selection_edits_the_imported_copies_after_review(self):
+        from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import (
+            image_bytes,
         )
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = ReaderParityUITests.host(self, root)
+            sources = [root / "one.cbz", root / "two.cbz"]
+            for source, writer in zip(sources, ("Ann", "Bo")):
+                with ZipFile(source, "w") as archive:
+                    archive.writestr("page.png", image_bytes(b"\x00\xff\x00\xff"))
+                    archive.writestr(
+                        "ComicInfo.xml",
+                        f"<ComicInfo><Writer>{writer}</Writer><Series>Saga</Series></ComicInfo>",
+                    )
+            catalog = app.reader_manager().catalog
+            for source in sources:
+                catalog.library_store.import_book(LocalDocuments(), source)
+
+            async def exercise():
+                catalog.refresh_library()
+                await catalog.wait_for_refresh()
+                catalog.imported_selected.update(record["id"] for record in catalog.imported_records)
+                shown = []
+                with patch.object(catalog, "show_view", side_effect=lambda view, **kw: shown.append(view)):
+                    await catalog.edit_imported_comics()
+                self.assertEqual(len(shown), 1, catalog.book_status.text)
+                editor = shown[0].metadata_editor
+                self.assertEqual(editor.count, 2)
+                self.assertEqual(editor.rows.get("Writer"), None, "Fields are built when their category opens")
+                editor.open("Credits")
+                self.assertEqual(editor.rows["Writer"].marker.text, "Mixed")
+                editor.fields["Series"].value = "Saga Deluxe"
+                editor.review()
+                await editor.save_changes()
+                self.assertIn("2 saved; 0 failed", editor.status.text.replace("\n", " "))
+                self.assertEqual(editor.changes(), {})
+                for record in catalog.imported_records:
+                    _, reader = catalog.library_store.open(record["id"])
+                    self.assertEqual(reader.document.info.get_field("Series"), "Saga Deluxe")
+                for source in sources:
+                    with ZipFile(source) as archive:
+                        self.assertIn(b"<Series>Saga</Series>", archive.read("ComicInfo.xml"),
+                                      "The files they came from are unchanged")
+                # Saving refreshes the library and its suggestion index; let them finish.
+                await catalog.wait_for_refresh()
+
+            app.loop.run_until_complete(exercise())
+
+    def test_batch_suggestions_are_explicit_and_save_cannot_reenter(self):
+        from features.comics.metadata.mobile.editor import metadata_editor
+        import asyncio
 
         async def exercise():
             entered = asyncio.Event()
@@ -709,30 +757,48 @@ class SpeechAndLibraryUITests(unittest.TestCase):
                 await release.wait()
                 return "Saved"
 
-            view = batch_form(
-                [SimpleNamespace(info=info)],
+            snapshots = [{"Title": "Original", "Writer": "Alice"}, {"Title": "Original", "Writer": "Carol"}]
+            view = metadata_editor(
+                snapshots,
                 save=save,
                 back=lambda w: None,
                 cancel=lambda w: None,
                 choices={"Writer": ["Alice", "Bob"]},
             )
-            self.assertFalse(view.metadata_switches["Writer"].value)
-            self.assertEqual(view.metadata_inputs["Writer"].value, "Alice")
-            selectors = [
-                child
-                for child in view.content.children
-                if child.__class__.__name__ == "Selection"
-            ]
-            selectors[0].value = "Bob"
-            self.assertEqual(view.metadata_inputs["Writer"].value, "Alice, Bob")
-            self.assertTrue(view.metadata_switches["Writer"].value)
-            task = asyncio.create_task(view.metadata_apply(None))
+            editor = view.metadata_editor
+            self.assertEqual(editor.changes(), {}, "Opening the editor changes nothing")
+            editor.open("Credits")
+            writer = editor.rows["Writer"]
+            self.assertEqual(writer.marker.text, "Mixed")
+            self.assertEqual(writer.control.values, [], "Mixed names are not shown as one list")
+            writer.control.entry.value = "b"
+            self.assertEqual(
+                [button.text for button in writer.control.list.box.children], ["Bob"],
+                "Typing shows matching suggestions",
+            )
+            self.assertEqual(editor.changes(), {}, "Suggestions are offered, not applied")
+            writer.control.list.box.children[0].on_press()
+            self.assertEqual(editor.changes(), {"Writer": "Bob"})
+            self.assertEqual(writer.marker.text, "Edited")
+            self.assertEqual(editor.category_rows["Credits"][1].text, "Edited")
+            editor.undo("Writer")
+            self.assertEqual(editor.changes(), {})
+            self.assertEqual(writer.marker.text, "Mixed")
+            editor.clear("Writer")
+            self.assertEqual(editor.changes(), {"Writer": ""}, "Clear in all is explicit")
+            editor.fields["Title"].value = "New"
+            editor.review()
+            task = asyncio.create_task(editor.save_changes())
             await entered.wait()
-            self.assertTrue(view.metadata_inputs["Writer"].readonly)
-            await view.metadata_apply(None)
+            self.assertTrue(editor.fields["Title"].readonly)
+            await editor.save_changes()
             self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0], {"Title": "New", "Writer": ""})
             release.set()
             await task
-            self.assertFalse(view.metadata_inputs["Writer"].readonly)
+            self.assertFalse(editor.fields["Title"].readonly)
+            self.assertEqual(editor.changes(), {})
+            self.assertEqual(editor.fields["Writer"].value, "")
+            self.assertEqual(editor.status.text, "Saved")
 
         asyncio.run(exercise())

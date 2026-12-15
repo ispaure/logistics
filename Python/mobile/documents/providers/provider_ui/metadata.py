@@ -33,6 +33,8 @@ class ProviderMetadataEditing:
             except Exception as error:
                 self.crypt_title.text = private_label('Cannot edit metadata: ' + str(error)[:200])
                 return
+            self._show_crypt_comic_metadata(reader, initial)
+            return
         self.crypt_metadata_initial = initial
         self.crypt_metadata_fields = {key: toga.MultilineTextInput(value=value, style=Pack(height=80)) for key, value in initial.items()}
         self.crypt_metadata_status = toga.Label(private_label('Save updates only the encrypted local copy.'))
@@ -51,7 +53,61 @@ class ProviderMetadataEditing:
         prepare_form(self.crypt_metadata_view, primary='Save encrypted metadata', back='Back to reader')
         self.show_view(self.crypt_metadata_view)
 
+    def _show_crypt_comic_metadata(self, reader, initial):
+        """The comic editor for an encrypted local copy; its values leave with the document."""
+        from features.comics.metadata.mobile.editor import metadata_editor
+        from features.comics.metadata.mobile.form_values import values
+        view = metadata_editor([initial], app=self.app, key=('private-reader', id(self)),
+                               save=self._save_crypt_comic_metadata, back=self.resume_crypt,
+                               back_label='Back to reader', reload=lambda: [values(self.crypt_reader.comic)],
+                               destination='Saved to the encrypted local copy only.',
+                               actions=(('Cancel request', self.cancel_cloud),
+                                        ('Discard changes and close', self.discard_crypt)))
+        editor = view.metadata_editor
+        editor.status.text = private_label('Editing ' + Path(reader.name).name)
+        self.crypt_metadata_view, self.crypt_metadata_status = view, editor.status
+        self.crypt_metadata_fields, self.crypt_metadata_initial = editor.fields, editor.baseline
+        self.show_view(view)
+
+    async def _save_crypt_comic_metadata(self, changes):
+        document = self.provider_document()
+        current = document.capture()
+        if (not current() or not document.can_start() or getattr(self.crypt_reader, 'read_only', False)
+                or self.cloud_busy or self.crypt_reader is None):
+            raise ValueError('Wait for the current request to finish.')
+        operation = document.begin_operation(current)
+        current = operation.current
+        try:
+            result = await document.save_reader(operation, self._crypt_reader_store.save_metadata, changes)
+            operation.raise_cancelled()
+            if current():
+                await self._show_saved_crypt_pages(document, operation, current, result)
+            return 'Metadata saved encrypted locally.'
+        except Exception as error:
+            raise ValueError(private_label(str(error)[:200])) from None
+        finally:
+            document.finish_operation(operation)
+
+    async def _show_saved_crypt_pages(self, document, operation, current, result):
+        index = min(result.labels.index(self.crypt_page.value)
+                    if self.crypt_page.value in result.labels else 0, len(result.labels) - 1)
+        self.crypt_page.items = result.labels
+        self.crypt_page.value = result.labels[index]
+        self._provider_comic_mode = self.private_comic_mode()
+        self._provider_comic_sharing = self.format_services.comic_sharing()
+        self._provider_comic_seam = self.private_comic_seam()
+        kind, content = await document.read(operation, self.provider_page_content, result, index)
+        if current():
+            self._show_crypt_content(kind, content)
+            self.refresh_private_bookmarks()
+            self.watch_provider_layout()
+            self.watch_provider_epub_width()
+
     async def save_crypt_metadata(self, widget=None, **kwargs):
+        editor = getattr(getattr(self, 'crypt_metadata_view', None), 'metadata_editor', None)
+        if editor is not None:
+            await editor.save_changes()
+            return
         document = self.provider_document()
         current = document.capture()
         if not current() or not document.can_start() or getattr(self.crypt_reader, 'read_only', False):
@@ -91,19 +147,7 @@ class ProviderMetadataEditing:
             if not current():
                 return
             self.crypt_metadata_status.text = 'Metadata saved encrypted locally.'
-            index = min(result.labels.index(self.crypt_page.value)
-                        if self.crypt_page.value in result.labels else 0, len(result.labels) - 1)
-            self.crypt_page.items = result.labels
-            self.crypt_page.value = result.labels[index]
-            self._provider_comic_mode = self.private_comic_mode()
-            self._provider_comic_sharing = self.format_services.comic_sharing()
-            self._provider_comic_seam = self.private_comic_seam()
-            kind, content = await document.read(operation, self.provider_page_content, result, index)
-            if current():
-                self._show_crypt_content(kind, content)
-                self.refresh_private_bookmarks()
-                self.watch_provider_layout()
-                self.watch_provider_epub_width()
+            await self._show_saved_crypt_pages(document, operation, current, result)
         except Exception as error:
             if current():
                 self.crypt_metadata_status.text = private_label('Save failed; edits retained: ' + str(error)[:200])

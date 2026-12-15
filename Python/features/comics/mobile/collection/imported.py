@@ -40,16 +40,15 @@ class ImportedComicBatch:
             return
         finally:
             self.set_book_busy(False)
-        from features.comics.metadata.mobile.form_values import batch_form
+        from features.comics.metadata.mobile.editor import metadata_editor
+        from features.comics.metadata.mobile.form_values import values
         import threading
 
         cancel = threading.Event()
 
         async def save(changes):
             if self.book_busy:
-                return "Wait for the current batch."
-            if not changes:
-                return "No fields selected."
+                raise ValueError("Wait for the current batch.")
             self.set_book_busy(True)
             cancel.clear()
             try:
@@ -63,6 +62,13 @@ class ImportedComicBatch:
                 selected[:] = [
                     replacements.get(record["id"], record) for record in selected
                 ]
+                # Show what each saved comic now holds, not what was asked for.
+                for index, record in enumerate(selected):
+                    if record["id"] in replacements:
+                        _, reader = await asyncio.to_thread(
+                            self.library_store.open, record["id"]
+                        )
+                        documents[index] = reader.document
                 self.refresh_library()
                 return (
                     f"{len(completed)} saved; {len(failures)} failed; "
@@ -72,19 +78,23 @@ class ImportedComicBatch:
             finally:
                 self.set_book_busy(False)
 
-        from features.comics.collection import suggestions
-
+        # Library suggestions join the selection's own values once the index is ready.
         choices = (
             self.metadata_index.suggestions()
             if getattr(self, "metadata_ready", False)
-            else suggestions(())
+            else {}
         )
-        view = batch_form(
-            documents,
+        view = metadata_editor(
+            [values(document) for document in documents],
+            app=self.app,
+            key="imported",
             save=save,
             back=self.show_library,
-            cancel=lambda widget, **kw: cancel.set(),
+            back_label="Back to library",
+            cancel=lambda *args, **kw: cancel.set(),
+            reload=lambda: [values(document) for document in documents],
             choices=choices,
-            width=max(1, min(640, min(self.main_window.size) - 24)),
+            destination=f"Saved to the imported copies of {len(documents)} comics. "
+            "The files they came from are unchanged.",
         )
         self.show_view(view, reader_route="metadata-batch", title="Edit comic metadata")

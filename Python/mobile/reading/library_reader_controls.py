@@ -623,33 +623,69 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         if getattr(self, 'book_metadata_fields', None) and hasattr(self, 'book_metadata_view'):
             self.show_view(self.book_metadata_view, reader_route='metadata', title='Edit metadata')
             return
-        if self.book_record['kind'] == 'epub':
-            from features.books.library.metadata import values
-            self.book_metadata_initial, self.book_metadata_original = values(self.book_reader)
-        else:
-            from features.comics.metadata.mobile.form_values import values
-            self.book_metadata_initial = values(self.book_reader.document)
+        if self.book_record['kind'] != 'epub':
+            self._show_comic_metadata()
+            return
+        from features.books.library.metadata import values
+        self.book_metadata_initial, self.book_metadata_original = values(self.book_reader)
         self.book_metadata_fields = {key: toga.MultilineTextInput(value=value, style=Pack(height=80))
             for key, value in self.book_metadata_initial.items()}
         self.book_metadata_status = toga.Label('Saves update the imported copy; the original import source is unchanged.')
-        choices = {}
-        if self.book_record['kind'] == 'comic':
-            catalog = self.manager.catalog
-            if getattr(catalog, 'metadata_ready', False):
-                choices = catalog.metadata_index.suggestions()
         children = [self.book_metadata_status]
         for key, field in self.book_metadata_fields.items():
             children.extend([toga.Label(key), field])
-            if choices.get(key):
-                from features.comics.metadata.mobile.form_values import suggestion_picker
-                children.append(suggestion_picker(key, field, choices[key]))
         children.extend([toga.Button('Save metadata', on_press=self.save_book_metadata, style=Pack(height=BUTTON_HEIGHT)),
             toga.Button('Return to reading', on_press=self.show_library, style=Pack(height=BUTTON_HEIGHT))])
         self.book_metadata_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=children,
             style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
         self.show_view(self.book_metadata_view, reader_route='metadata', title='Edit metadata')
 
+    def _show_comic_metadata(self):
+        """The comic editor: categories, suggestions and a review before saving the imported copy."""
+        from features.comics.metadata.mobile.editor import metadata_editor
+        from features.comics.metadata.mobile.form_values import values
+        catalog = self.manager.catalog
+        choices = catalog.metadata_index.suggestions() if getattr(catalog, 'metadata_ready', False) else {}
+        view = metadata_editor([values(self.book_reader.document)], app=self.app, key=('reader', id(self)),
+                               save=self._save_comic_metadata, back=self.show_library, back_label='Return to reading',
+                               reload=lambda: [values(self.book_reader.document)], choices=choices,
+                               destination='Saved to the imported copy. The file it came from is unchanged.')
+        editor = view.metadata_editor
+        self.book_metadata_view, self.book_metadata_status = view, editor.status
+        self.book_metadata_fields, self.book_metadata_initial = editor.fields, editor.baseline
+        self.show_view(view, reader_route='metadata', title='Edit metadata')
+
+    async def _save_comic_metadata(self, changes):
+        pending = getattr(self, '_epub_location_task', None)
+        if pending is not None and not pending.done():
+            self.request_position_flush()
+            await pending
+        if self.book_busy or self.book_reader is None:
+            raise ValueError('Wait for the reader to finish.')
+        self.set_book_busy(True)
+        try:
+            index, reader, epoch = self.book_record['position'], self.book_reader, self.book_epoch
+            record, updated = await asyncio.to_thread(
+                self.library_store.save_metadata, self._library_baseline, reader, changes)
+            if self.book_reader is not reader or self.book_epoch != epoch or not self.active_host:
+                raise ValueError('The comic closed before its metadata was saved.')
+            self._library_baseline = record
+            # Metadata edits leave the archive-member revision unchanged.
+            self.book_reader = updated
+            self.book_record = dict(self.book_record, digest=record['digest'], revision=record['revision'])
+            await self.display_book_page(index)
+            self.refresh_library()
+            if self.manager.catalog is not self:
+                self.manager.catalog.refresh_library()
+            return 'Metadata saved to the imported copy.'
+        finally:
+            self.set_book_busy(False)
+
     async def save_book_metadata(self, widget=None, **kwargs):
+        editor = getattr(getattr(self, 'book_metadata_view', None), 'metadata_editor', None)
+        if editor is not None:
+            await editor.save_changes()
+            return
         pending = getattr(self, '_epub_location_task', None)
         if pending is not None and not pending.done():
             self.request_position_flush()
@@ -657,12 +693,8 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         if self.book_busy or self.book_reader is None:
             return
         edited = {key: field.value for key, field in self.book_metadata_fields.items()}
-        if self.book_record['kind'] == 'epub':
-            from features.books.library.metadata import patch
-            changes = patch(self.book_metadata_initial, edited, self.book_metadata_original)
-        else:
-            from features.comics.metadata.mobile.form_values import patch
-            changes = patch(self.book_metadata_initial, edited)
+        from features.books.library.metadata import patch
+        changes = patch(self.book_metadata_initial, edited, self.book_metadata_original)
         if not changes:
             self.book_metadata_status.text = 'No changes to save.'
             return
@@ -679,10 +711,8 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             # Metadata edits leave the archive-member revision unchanged.
             self.book_reader = updated
             self.book_record = dict(self.book_record, digest=record['digest'], revision=record['revision'])
-            self.book_metadata_initial = edited
-            if record['kind'] == 'epub':
-                from features.books.library.metadata import values
-                self.book_metadata_initial, self.book_metadata_original = values(updated)
+            from features.books.library.metadata import values
+            self.book_metadata_initial, self.book_metadata_original = values(updated)
             for key, field in self.book_metadata_fields.items():
                 field.value = self.book_metadata_initial[key]
             await self.display_book_page(index)

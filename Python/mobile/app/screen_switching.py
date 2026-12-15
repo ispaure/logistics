@@ -144,6 +144,11 @@ class ScreenSwitching:
             self.editor_view.session.view['markdown_mode'] = 'edit'
         self.schedule_reader_resume()
 
+    def follow_layout(self, key, owner, reflow):
+        """Call ``reflow(owner, frame)`` after each window resize, for views that features own."""
+        from ..ui.layout_participants import participants
+        return participants(self).register(key, owner, reflow)
+
     def resize_workspace(self, widget=None, *args, **kwargs):
         from ..ui.layout_events import defer_host_resize
         if defer_host_resize(self, widget, lambda current: ScreenSwitching._resize_workspace_now(self, current)):

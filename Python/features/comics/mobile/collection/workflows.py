@@ -57,11 +57,10 @@ class ComicBatchController:
         from features.comics.collection import (
             scan_comics,
             CollectionBatch,
-            suggestions,
             open_local_comic,
         )
-        from features.comics.collection.metadata import metadata_fields
-        from features.comics.metadata.mobile.form_values import batch_form
+        from features.comics.metadata.mobile.editor import metadata_editor
+        from features.comics.metadata.mobile.form_values import values
 
         provider = self.file_provider
         if not local_folder_storage(provider):
@@ -98,9 +97,7 @@ class ComicBatchController:
 
         async def apply(changes):
             if self.cloud_busy:
-                return "Wait for the current operation."
-            if not changes:
-                return "No fields selected."
+                raise ValueError("Wait for the current operation.")
             self.set_cloud_busy(True)
             cancel.clear()
             try:
@@ -115,20 +112,20 @@ class ComicBatchController:
             finally:
                 self.set_cloud_busy(False)
 
-        choices = suggestions(
-            metadata_fields(document) for document in plan.documents
-        )
-
         async def back(widget=None, **kwargs):
             await self.show_files()
 
-        view = batch_form(
-            plan.documents,
+        # Suggestions come from the comics in this folder, held in memory only.
+        view = metadata_editor(
+            [values(document) for document in plan.documents],
+            app=self.app,
+            key="folder",
             save=apply,
-            choices=choices,
-            width=max(1, min(640, min(self.main_window.size) - 24)),
-            cancel=lambda w, **kw: cancel.set(),
+            reload=lambda: [values(document) for document in plan.documents],
+            cancel=lambda *args, **kw: cancel.set(),
             back=back,
+            back_label="Back to folder",
+            destination=f"Written to {len(plan.documents)} comics in this folder.",
         )
         self.local_comic_batch, self.local_comic_batch_view = plan, view
         self.show_view(
@@ -155,9 +152,8 @@ class ComicBatchController:
         from services.documents.mobile_storage import document_source
         from services.documents.storage import DocumentPolicy
         from features.comics.metadata.mobile.private_batch import PrivateCollectionBatch
-        from features.comics.collection.metadata import metadata_fields
-        from features.comics.collection import suggestions
-        from features.comics.metadata.mobile.form_values import batch_form
+        from features.comics.metadata.mobile.editor import metadata_editor
+        from features.comics.metadata.mobile.form_values import values
         from commonUtils.runtime.operations import OperationCancelled
 
         provider = self.file_provider
@@ -235,9 +231,7 @@ class ComicBatchController:
                     or plan.closed
                     or plan.requires_reopen
                 ):
-                    return "Private batch is unavailable. Reopen the folder."
-                if not changes:
-                    return "No fields selected."
+                    raise ValueError("Private batch is unavailable. Reopen the folder.")
                 plan.cancel.clear()
                 self.set_cloud_busy(True)
                 count = len(plan.entries)
@@ -254,16 +248,17 @@ class ComicBatchController:
                 self.retire_private_comic_batch()
                 await self.show_files()
 
-            choices = suggestions(
-                metadata_fields(document) for document in plan.documents
-            )
-            view = batch_form(
-                plan.documents,
+            # Suggestions come from this batch only and are forgotten when it closes or locks.
+            view = metadata_editor(
+                [values(document) for document in plan.documents],
+                app=self.app,
+                key="private-folder",
                 save=save,
                 back=back,
-                choices=choices,
-                width=max(1, min(640, min(self.main_window.size) - 24)),
-                cancel=lambda w, **kw: plan.cancel.set(),
+                back_label="Back to folder",
+                reload=lambda: [values(document) for document in plan.documents],
+                cancel=lambda *args, **kw: plan.cancel.set(),
+                destination=f"Written to {len(plan.documents)} comics, encrypted in this folder.",
             )
             plan.view = view
             self.show_view(
