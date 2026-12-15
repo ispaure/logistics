@@ -670,7 +670,8 @@ class WorkspacesPage(pyside.QWidget):
         from desktop.settings.window import open_settings
         page = open_settings(self.window(), category='accounts:cloud')
         page.scope_selector.setCurrentIndex(page.scope_selector.findData('personal'))
-        panel = page.panels.get('accounts:cloud')
+        connections = page.panels.get('connections')
+        panel = connections.show_section('cloud') if connections is not None else None
         if panel is not None:
             panel.page.import_button.setFocus()
 

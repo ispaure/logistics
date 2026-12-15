@@ -383,7 +383,8 @@ class ReaderSessionTests(unittest.TestCase):
                 self.assertEqual(len(owner.library_view.children), 2)
                 owner.toggle_reading_mode()
                 app.show_settings(present=False)
-                settings = app.settings_navigation.sections['EPUB']
+                from mobile.settings.epub import epub
+                settings = epub(app)
                 origin = app.native_host.state.destination
                 settings_stack = list(app.routes.screens['settings'])
                 original = owner.epub_view._chapter_bridge

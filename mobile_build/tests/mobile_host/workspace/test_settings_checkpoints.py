@@ -60,7 +60,7 @@ class SettingsCheckpointTests(unittest.TestCase):
                 app.current.text = f'unsaved edits at {width}'
                 with patch.object(app.store, 'checkpoint', wraps=app.store.checkpoint) as checkpoint, \
                         patch('os.fsync', wraps=os.fsync) as flush:
-                    nav.choose('Text')
+                    nav.choose('Appearance')
                 checkpoint.assert_called_once_with(app.current)
                 self.assertEqual(flush.call_count, 2)
                 self.assertEqual(app.store.open(app.current.id).text, app.current.text)
@@ -80,13 +80,13 @@ class SettingsCheckpointTests(unittest.TestCase):
                 selected = nav.selected
                 screens = list(app.routes.screens['settings'])
                 with patch('mobile.documents.private_text.atomic_write_json', side_effect=OSError('storage full')):
-                    nav.choose('Books & Comics')
+                    nav.choose('Features')
                     self.assertFalse(app.select_destination('home'))
                 self.assertEqual(nav.selected, selected)
                 self.assertEqual(app.routes.screens['settings'], screens)
                 self.assertIn('Could not preserve edits', app.status.text)
-                nav.choose('Books & Comics')
-                self.assertEqual(nav.selected, 'Books & Comics')
+                nav.choose('Features')
+                self.assertEqual(nav.selected, 'Features')
                 self.assertEqual(app.store.open(app.current.id).text, app.current.text)
 
     def test_private_unsaved_draft_still_blocks_settings_navigation(self):
@@ -96,7 +96,7 @@ class SettingsCheckpointTests(unittest.TestCase):
         app.store.privatize(app.current)
         app.current.text = 'session-only edit'
         with patch('mobile.documents.private_text.atomic_write_json') as write:
-            nav.choose('Books & Comics')
+            nav.choose('Features')
             self.assertFalse(app.select_destination('home'))
         self.assertEqual(nav.selected, 'App')
         self.assertIn('session-only', app.status.text)

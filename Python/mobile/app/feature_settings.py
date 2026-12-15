@@ -140,7 +140,7 @@ def disabled_view(app, name, *, destination=None):
             app.loop.call_soon(app.show_chat)
     view = toga.Box(style=Pack(direction=COLUMN, margin=16), children=[
         toga.Label(feature.label + ' is turned off', style=Pack(font_size=20, margin_bottom=12)),
-        SettingsLabel('Enable it here or in Settings → Features. Your files and settings are kept.'),
+        SettingsLabel('Enable it here or in Settings → Features. Its files and settings are kept.'),
         toga.Button('Enable ' + feature.label, on_press=enable, style=Pack(height=TOUCH_TARGET, margin_top=12)), status])
     fit_section(view, app.adaptive.content_width(destination or app.native_host.state.destination, margin=0))
     return view
@@ -162,36 +162,3 @@ def require(app, name, *, destination=None, present=True):
             root.remove(child)
         root.add(view)
     return False
-
-
-def feature_controls(app, box):
-    import toga
-    from toga.style import Pack
-    from ..settings.forms import switch_row, SettingsLabel
-    box.add(SettingsLabel('Choose which features appear on this device. Turning one off keeps its files and settings.'))
-    switches = box.feature_switches = {}
-    def change(widget, name):
-        try:
-            set_enabled(app, name, bool(widget.value))
-        except (OSError, ValueError) as error:
-            widget.on_change = None
-            widget.value = group_enabled(app.preferences, name)
-            widget.on_change = lambda widget, name=name, **kw: change(widget, name)
-            app.settings_status.text = str(error)
-    for feature in FEATURES:
-        control = toga.Switch(feature.label, value=group_enabled(app.preferences, feature.name), style=Pack(height=TOUCH_TARGET))
-        control.on_change = lambda widget, name=feature.name, **kw: change(widget, name)
-        switches[feature.name] = control
-        box.add(switch_row(app, feature.label, control, feature.description))
-    def reset(widget=None, **kwargs):
-        try:
-            preferences = selection_preferences(app.preferences)
-            preferences.save(disabled_features='[]')
-        except (OSError, ValueError) as error:
-            app.settings_status.text = str(error)
-            return
-        for host in hosts(app):
-            if host.preferences is not preferences:
-                host.preferences.feature_preferences = preferences
-            host.loop.call_soon(refresh_features, host)
-    box.add(toga.Button('Enable all features', on_press=reset, style=Pack(height=TOUCH_TARGET)))

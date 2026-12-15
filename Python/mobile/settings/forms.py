@@ -38,6 +38,30 @@ def page(title):
     return box
 
 
+def subsection(content, heading=None):
+    """Embed a page built by ``page()`` as a headed part of another page.
+
+    The page title becomes a smaller section heading (or ``heading``), so one
+    page can hold related settings, such as Appearance → Markdown.
+    """
+    title = next((child for child in content.children if getattr(child, '_settings_page_title', None)), None)
+    if title is not None:
+        content.remove(title)
+        heading = heading or title._settings_page_title
+    content.style.margin = 0
+    content.style.margin_top = SECTION_GAP
+    if heading:
+        content.insert(0, section_heading(heading))
+    content._settings_subsection = True
+    return content
+
+
+def section_heading(text):
+    label = SettingsLabel(text, style=Pack(font_size=OPTION_FONT_SIZE + 2, font_weight='bold', margin_top=8))
+    label._settings_section_heading = text
+    return label
+
+
 def fit_text(control, width):
     if isinstance(control.parent, PasswordInput) or getattr(control.parent, '_settings_size_row', False):
         return  # Fixed-size icons have their own fit and accessible name.

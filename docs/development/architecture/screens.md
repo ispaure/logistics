@@ -59,24 +59,27 @@ Declared as `PageContribution` in each feature's `declaration.py`, built by its
 
 ### Settings sections
 
-`SettingsPage.GROUPS` lists the sidebar. Each enabled feature also gets a row
-under **Features**, built by `desktop/settings/feature_settings.py:FeatureSettingsPanel`
-from its `SettingsContribution` entries.
+`SettingsPage.GROUPS` lists the sidebar in the same order as mobile: General,
+Features, then Connections, About and Reset (red, last) without headings. Each
+feature gets a row with its checkbox under **Features**, built by
+`desktop/settings/feature_settings.py:FeatureSettingsPanel`: its **Enabled**
+switch first, then its `SettingsContribution` entries.
 
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
 | Appearance | `desktop/settings/appearance.py:AppearanceSettingsPanel` | desktop-shell | Settings → General |
 | Workspaces | `desktop/settings/workspaces.py:WorkspaceSettingsPanel` | desktop-shell | Settings → General |
-| Saved data & caches | `desktop/settings/saved_data.py:SavedDataPanel`, `desktop/settings/reader_history.py:ReaderHistoryPanel` | desktop-shell | Settings → General |
 | File indexing | `desktop/settings/indexing.py:IndexSettingsPanel` | desktop-shell | Settings → General |
 | Privacy & Security | `desktop/settings/privacy_security.py:PrivacyPanel` | desktop-shell | Settings → General |
-| Cloud credentials | `desktop/settings/accounts.py:CloudCredentialsPanel` | desktop-shell | Settings → Accounts & connections (with rclone) |
-| Servers | `desktop/settings/accounts.py:ServersPanel` | desktop-shell | Settings → Accounts & connections (with rclone) |
-| reMarkable | `desktop/settings/accounts.py:RemarkablePanel` | desktop-shell | Settings → Accounts & connections (with Notebooks) |
+| Configuration | `desktop/settings/configuration.py:ConfigurationPanel` | desktop-shell | Settings → General |
 | Feature settings | `desktop/settings/feature_settings.py:FeatureSettingsPanel` | desktop-shell | Settings → Features → a feature; Logistics → Tool Settings |
-| Feature overrides | `desktop/settings/feature_overrides.py:FeatureOverridesPanel` | desktop-shell | Settings → Advanced |
-| Configuration | `desktop/settings/configuration.py:ConfigurationPanel` | desktop-shell | Settings → Advanced |
-| Open-source licenses | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings → Advanced |
+| Connections | `desktop/settings/connections.py:ConnectionsPanel` | desktop-shell | Settings, with rclone or Notebooks |
+| Cloud credentials | `desktop/settings/accounts.py:CloudCredentialsPanel` | desktop-shell | Settings → Connections (with rclone) |
+| Servers | `desktop/settings/accounts.py:ServersPanel` | desktop-shell | Settings → Connections (with rclone) |
+| reMarkable | `desktop/settings/accounts.py:RemarkablePanel` | desktop-shell | Settings → Connections (with Notebooks) |
+| About | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings |
+| Reset | `desktop/settings/reset.py:ResetPanel` | desktop-shell | Settings, last |
+| Saved data & caches | `desktop/settings/saved_data.py:SavedDataPanel`, `desktop/settings/reader_history.py:ReaderHistoryPanel` | desktop-shell | Settings → Reset |
 | Git preferences | `features/git/desktop/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
 | Blender configuration | `features/blender/desktop/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
 | Push exclusions | `features/rclone/transfers/desktop/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
@@ -114,8 +117,8 @@ open lives in `ui_toolkit/qt/`.
 | Encrypted copy browser | `features/rclone/localcrypt/desktop/views.py:CryptBrowserView` | rclone | Workspaces → LocalCrypt source |
 | Review changes (Pull) | `features/rclone/transfers/desktop/review.py:ReviewDialog` | rclone | Workspaces → Cloud → Pull |
 | Push | `features/rclone/transfers/desktop/push_dialog.py:RclonePushDialog` | rclone | Workspaces → Cloud → Push |
-| Unlock credentials | `features/rclone/credentials/desktop/unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
-| SMB server | `features/rclone/smb/desktop/connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
+| Unlock credentials | `features/rclone/credentials/desktop/unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Connections → Cloud credentials |
+| SMB server | `features/rclone/smb/desktop/connection.py:ServerConnectionDialog` | rclone | Settings → Connections → Servers → Add Server… |
 | Comic library | `features/comics/desktop/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
 | Comic metadata | `features/comics/metadata/desktop/editor.py:MetadataEditor` | comics | Comic reader and File Browser |
 | Encrypt comics | `features/comics/archive/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
@@ -159,30 +162,39 @@ screens reach the host through the ports composed in `mobile/app/composition/`.
 
 ### Settings categories
 
-`mobile/settings/categories.py:CATEGORIES` lists the categories, their icons
-and the features that show them.
+`mobile/settings/categories.py:CATEGORIES` lists the categories, their menu
+groups, icons and the features that show them.
 
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
 | App | `mobile/settings/app.py:application` | mobile-host | Settings |
-| Appearance | `mobile/settings/appearance.py:appearance` | mobile-host | Settings |
-| Features | `mobile/app/feature_settings.py:feature_controls` | mobile-host | Settings |
-| Camera | `features/images/mobile/burst_camera.py:settings_controls` | images | Settings, with a camera and Images |
+| Appearance | `mobile/settings/appearance.py:appearance`, `mobile/settings/text.py:text_size` | mobile-host | Settings; Markdown and Text are sections, with Text Editor or Notes Library |
 | Read aloud | `mobile/settings/speech.py:speech_voice_setting` | mobile-host | Settings |
-| Markdown | `mobile/settings/text.py:text_size` | mobile-host | Settings, with Text Editor or Notes Library |
-| Text | `mobile/settings/text.py:text_size` | mobile-host | Settings, with Text Editor or Notes Library |
-| EPUB | `mobile/settings/epub.py:epub` | mobile-host | Settings, with Books |
-| Books & Comics | `mobile/settings/categories.py:books`, `mobile/settings/reader_cover.py:controls` | mobile-host | Settings, with Comics or PDF (titled PDF without Comics) |
-| Video | `mobile/settings/video.py:video` | mobile-host | Settings on iOS, with Video |
-| LM Chat | `features/lm/mobile/chat_settings.py:ChatSettingsPanel` | lm | Settings, with LM Chat |
 | Workspaces | `mobile/settings/workspaces.py:workspaces` | mobile-host | Settings |
-| rclone | `mobile/settings/rclone.py:rclone` | mobile-host | Settings, with rclone |
-| SMB shares | `mobile/settings/smb.py:smb` | mobile-host | Settings, with rclone |
-| reMarkable | `mobile/settings/remarkable.py:remarkable` | mobile-host | Settings, with Notebooks |
 | Privacy & Security | `mobile/settings/privacy_security.py:privacy` | mobile-host | Settings |
-| Reset | `mobile/settings/categories.py:reset` | mobile-host | Settings |
+| Features | `mobile/settings/feature_pages/pages.py:features_list` | mobile-host | Settings |
+| Connections | `mobile/settings/connections.py:connections`, `mobile/settings/rclone.py:rclone`, `mobile/settings/smb.py:smb`, `mobile/settings/remarkable.py:remarkable` | mobile-host | Settings, with rclone or Notebooks |
 | Help | `mobile/settings/help.py:help` | mobile-host | Settings |
 | About | `mobile/settings/help.py:about` | mobile-host | Settings |
+| Reset | `mobile/settings/categories.py:reset` | mobile-host | Settings, last |
+
+### Feature pages in Settings
+
+Settings → Features opens one page per feature from
+`mobile/settings/feature_pages/pages.py:feature_page`: the feature's switch,
+then its settings while it is on. A feature with settings has a module named
+after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`).
+
+| Screen | File | Owner | Reached from |
+| --- | --- | --- | --- |
+| Notes Library | `mobile/settings/feature_pages/notes_library.py:settings_controls` | mobile-host | Settings → Features |
+| Notebooks | `mobile/settings/feature_pages/notebooks.py:settings_controls` | mobile-host | Settings → Features |
+| Books & Comics | `mobile/settings/feature_pages/books.py:settings_controls`, `mobile/settings/epub.py:epub`, `mobile/settings/reader_cover.py:controls` | mobile-host | Settings → Features |
+| PDF Reader | `mobile/settings/feature_pages/pdf.py:settings_controls` | mobile-host | Settings → Features |
+| Image Tools | `mobile/settings/feature_pages/images.py:settings_controls`, `features/images/mobile/burst_camera.py:settings_controls` | images | Settings → Features, with a camera |
+| Video Player | `mobile/settings/feature_pages/video.py:settings_controls` | mobile-host | Settings → Features, on iPhone and iPad |
+| LM Chat | `mobile/settings/feature_pages/lm.py:settings_controls`, `features/lm/mobile/chat_settings.py:ChatSettingsPanel` | lm | Settings → Features |
+| rclone | `mobile/settings/feature_pages/rclone.py:settings_controls` | mobile-host | Settings → Features |
 
 ### Routes
 
@@ -232,6 +244,7 @@ session, folder or feature id added at run time.
 | `transfer-review`, `local-push`, `transfer-settings` | `features/rclone/transfers/mobile/review_ui.py:TransferReviewUI` | rclone | Review changes; Push to server; Transfer settings |
 | `settings-category` | `mobile/settings/navigation.py:SettingsNavigation` | mobile-host | A Settings category on a narrow screen |
 | `settings-about` | `mobile/settings/help.py:show_about` | mobile-host | Settings → About |
+| `settings-feature` | `mobile/settings/feature_pages/pages.py:show_feature` | mobile-host | Settings → Features → a feature |
 | `documentation` | `mobile/settings/documentation.py:show_documentation` | mobile-host | Settings → Help → Mobile documentation |
 | `saved-data`, `saved-data-location` | `mobile/settings/saved_data.py:show` | mobile-host | Settings → Reset → Saved data & caches |
 | `saved-files` | `mobile/settings/saved_files.py:show_saved_files` | mobile-host | Settings → Reset → Cached documents |
@@ -239,7 +252,7 @@ session, folder or feature id added at run time.
 | `app-reset` | `mobile/settings/reset.py:show_app_reset` | mobile-host | Settings → Reset → Erase all app data |
 | `trusted-wifi` | `mobile/settings/trusted_wifi.py:show` | mobile-host | Settings → Privacy & Security → Trusted Wi-Fi networks |
 | `open-source-licenses`, `open-source-notice` | `mobile/settings/licenses.py:show_licenses` | mobile-host | Settings → About → Open-source licenses |
-| `remarkable-settings`, `remarkable-tablet` | `mobile/settings/remarkable.py:show_tablets`, `mobile/settings/remarkable.py:TabletPage` | mobile-host | Settings → reMarkable → a tablet |
+| `remarkable-settings`, `remarkable-tablet` | `mobile/settings/remarkable.py:show_tablets`, `mobile/settings/remarkable.py:TabletPage` | mobile-host | Settings → Connections → reMarkable → a tablet |
 
 ### Drawers, sheets and prompts
 

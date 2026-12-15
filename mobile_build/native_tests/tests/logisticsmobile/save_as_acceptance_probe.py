@@ -330,11 +330,10 @@ class AcceptanceProbe(DestinationProbe):
             await asyncio.sleep(.2)
         nav = self.settings_navigation
         names = list(nav.sections)
-        expected = ['App', 'Appearance', 'Read aloud', 'Markdown', 'Text', 'EPUB',
-                    'Books & Comics', 'LM Chat', 'Workspaces', 'Reset', 'Help', 'About']
-        from features.images.mobile.burst_camera import available
-        if available(self):
-            expected.insert(2, 'Camera')
+        expected = ['App', 'Appearance', 'Read aloud', 'Workspaces', 'Privacy & Security', 'Features',
+                    'Connections', 'Help', 'About', 'Reset']
+        if 'Connections' not in names:
+            expected.remove('Connections')
         assert names == expected, names
         for name in names:
             nav.choose(name)

@@ -26,6 +26,7 @@ from toga_dummy.utils import EventLog
 from mobile.app.application import LogisticsMobile
 from mobile.app.preferences import Preferences
 from mobile.reading.font_scaling import FONT_KEYS, refresh
+from mobile.settings.feature_pages.pages import show_feature
 
 
 class FontScalingTests(unittest.TestCase):
@@ -162,21 +163,22 @@ class FontScalingTests(unittest.TestCase):
 
     def test_settings_offer_one_independent_size_for_each_category(self):
         self.app.show_settings()
-        for title, key, size in zip(('Markdown', 'Text', 'EPUB'), FONT_KEYS, ('20', '24', '28')):
-            self.app.settings_navigation.choose(title)
+        self.app.settings_navigation.choose('Appearance')
+        show_feature(self.app, 'books')
+        for key, size in zip(FONT_KEYS, ('20', '24', '28')):
             getattr(self.app, key + '_choice').value = size
         self.assertEqual([Preferences(self.app.private_root).values[key] for key in FONT_KEYS], ['20', '24', '28'])
 
     def test_justification_settings_persist_independently_and_reload(self):
         self.app.show_settings()
         nav = self.app.settings_navigation
-        nav.choose('Markdown')
+        nav.choose('Appearance')
         self.assertFalse(self.app.markdown_justify_choice.value)
         self.app.markdown_justify_choice.value = True
         saved = Preferences(self.app.private_root)
         self.assertEqual(saved.values['markdown_justify'], 'true')
         self.assertEqual(saved.values['epub_justify'], 'false')
-        nav.choose('EPUB')
+        show_feature(self.app, 'books')
         self.app.epub_justify_choice.value = True
         self.app.markdown_justify_choice.value = False
         saved = Preferences(self.app.private_root)
@@ -184,7 +186,8 @@ class FontScalingTests(unittest.TestCase):
         self.assertEqual(saved.values['epub_justify'], 'true')
         self.app.reload_preferences()
         self.assertFalse(hasattr(self.app, 'epub_justify_choice'))
-        self.app.settings_navigation.choose('EPUB')
+        self.app.settings_navigation.choose('Features')
+        show_feature(self.app, 'books')
         self.assertTrue(self.app.epub_justify_choice.value)
         for key in ('markdown_justify', 'epub_justify'):
             with self.assertRaises(ValueError):
@@ -199,7 +202,7 @@ class FontScalingTests(unittest.TestCase):
         formatted.view.evaluate_javascript = AsyncMock()
         preview.evaluate_javascript = AsyncMock()
         self.app.show_settings()
-        self.app.settings_navigation.choose('Markdown')
+        self.app.settings_navigation.choose('Appearance')
         with patch.object(formatted.view, 'set_content') as formatted_load, patch.object(preview, 'set_content') as preview_load:
             for enabled, alignment in ((True, 'justify'), (False, 'start')):
                 self.app.markdown_justify_choice.value = enabled
@@ -214,7 +217,7 @@ class FontScalingTests(unittest.TestCase):
     def test_epub_appearance_and_renderer_share_justification_preference(self):
         from features.books.reader.mobile.typography import css, options
         self.app.show_settings()
-        form = self.app.settings_navigation.sections['EPUB']
+        form = show_feature(self.app, 'books').epub_section
         self.assertFalse(form.justify_choice.value)
         form.justify_choice.value = True
         self.assertEqual(self.app.preferences.values['epub_justify'], 'true')
@@ -286,8 +289,9 @@ class FontScalingTests(unittest.TestCase):
     def test_settings_layout_boxes_and_pickers_have_transparent_card_backgrounds(self):
         import toga
         self.app.show_settings()
-        for title in ('App', 'Markdown', 'Text', 'EPUB'):
-            section = self.app.settings_navigation.sections[title]
+        sections = [self.app.settings_navigation.sections[title] for title in ('App', 'Appearance')]
+        sections.append(show_feature(self.app, 'books').epub_section)
+        for section in sections:
             for group in section.children:
                 if getattr(group, '_settings_group', False):
                     for row in group.children:

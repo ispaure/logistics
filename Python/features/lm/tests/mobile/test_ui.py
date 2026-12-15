@@ -50,7 +50,7 @@ class MobileUITests(unittest.TestCase):
             self.assertEqual(creator.control_icon, 'compose')
             app.show_settings()
             app.settings_navigation.sections['App']
-            app.settings_navigation.sections['Text']
+            app.settings_navigation.sections['Appearance']
             app.text_font_size_choice.value = '20'
             app.settings_navigation.sections['App'].restart_choice.value = 'Start at Home'
             app.save_preferences()

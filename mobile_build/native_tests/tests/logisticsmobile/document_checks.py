@@ -93,7 +93,7 @@ async def exercise_documents(app, passed):
     assert app.editor.value == 'Draft survives actual Back'
     passed.append('native_route_back')
     app.show_settings()
-    app.settings_navigation.choose('Text')
+    app.settings_navigation.choose('Appearance')
     app.text_font_size_choice.value = '18'
     app.save_preferences()
     assert Preferences(app.private_root).values['text_font_size'] == '18'

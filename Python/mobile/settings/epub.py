@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import sys
+from weakref import WeakSet
 
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
@@ -29,9 +30,8 @@ def epub(app, *, from_reader=False):
 
     def sync_category():
         if from_reader:
-            navigation = getattr(app, 'settings_navigation', None)
-            section = navigation.sections.built.get('EPUB') if navigation is not None else None
-            if section is not None:
+            # Settings → Features → Books & Comics may be open in another tab.
+            for section in list(app.__dict__.get('_epub_settings_sections', ())):
                 section._settings_on_open()
 
     def sync(control, value):
@@ -108,6 +108,8 @@ def epub(app, *, from_reader=False):
     box._settings_on_open = on_open
     if from_reader:
         box.add(status)
+    else:
+        app.__dict__.setdefault('_epub_settings_sections', WeakSet()).add(box)
     return box
 
 

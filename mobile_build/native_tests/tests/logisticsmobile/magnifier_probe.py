@@ -173,7 +173,9 @@ class MagnifierProbe(LogisticsMobile):
                     assert not popup.isShowing()
                 result[name] = dict(buttons=True,bounds=True,shared=True,persisted=True)
             self.show_settings()
-            self.settings_navigation.choose('Books & Comics')
+            self.settings_navigation.choose('Features')
+            from mobile.settings.feature_pages.pages import show_feature
+            show_feature(self, 'books')
             self.magnifier_choice.value = 225
             assert comic.magnifier_zoom == pdf.magnifier_zoom == 225
             assert Preferences(self.private_root).values['magnifier_zoom'] == '225'

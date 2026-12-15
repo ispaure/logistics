@@ -97,7 +97,7 @@ async def exercise_scenes(app):
     before_font = app.preferences.values['text_font_size']
     after_font = '20' if before_font == '18' else '18'
     child.show_settings()
-    child.settings_navigation.choose('Text')
+    child.settings_navigation.choose('Appearance')
     try:
         app.preferences.save(text_font_size=after_font)
         await asyncio.sleep(0)

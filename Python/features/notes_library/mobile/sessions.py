@@ -68,7 +68,7 @@ async def open_search_note(app, provider, path, *, regular):
                     app.preferences.save(**{SEARCH_OPENING: mode})
                     choice = getattr(app, '_notes_search_open_choice', None)
                     if choice is not None:
-                        choice.value = 'Notes Library' if mode == 'notes' else 'Regular Viewer'
+                        choice.value = 'Notes Library' if mode == 'notes' else 'Regular viewer'
                 except (OSError, ValueError) as error:
                     app.settings_status.text = str(error)
     if mode == 'viewer':

@@ -74,10 +74,13 @@ class FeaturesProbe(LogisticsMobile):
                     self.show_settings()
                     self.settings_navigation.choose('Features')
                 nav = self.settings_navigation
-                control = nav.sections['Features'].feature_switches[feature.name]
+                from mobile.settings.feature_pages.pages import show_feature
+                control = show_feature(self, feature.name).feature_switch
                 assert control.value
                 control.value = False
                 await self.wait_refresh(nav)
+                if self.routes.screens['settings']:
+                    self.routes.back()
                 assert not self.feature_enabled(feature.name), (feature.name, self.settings_status.text)
                 assert not enabled(Preferences(self.preferences.path.parent), feature.name)
                 if feature.name == 'rclone':

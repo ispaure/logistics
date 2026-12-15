@@ -23,22 +23,33 @@ import toga
 from mobile.app.application import LogisticsMobile
 from mobile.app.preferences import Preferences
 from mobile.ui.fold_layout import Division
+from mobile.settings.feature_pages.pages import show_feature
+
+
+def walk(widget):
+    yield widget
+    content = getattr(widget, 'content', None)
+    if content is not None:
+        yield from walk(content)
+    for child in getattr(widget, 'children', ()):
+        yield from walk(child)
 
 
 class SettingsNavigationTests(unittest.TestCase):
     def test_cold_chat_settings_stays_in_settings_and_back_restores_category(self):
         app, nav = self.app, self.nav
         with patch('features.lm.mobile.chat_screen.ChatClient') as client:
-            nav.choose('LM Chat')
-            button = nav.sections['LM Chat'].children[1].children[0]
+            nav.choose('Features')
+            page = show_feature(app, 'lm')
+            button = next(widget for widget in walk(page) if getattr(widget, 'text', '').startswith('Server'))
             button.on_press()
             chat = app.chat_controller()
             self.assertEqual(app.native_host.state.destination, 'settings')
             self.assertEqual(app.routes.screens['settings'][-1][0], 'chat-settings')
             self.assertFalse(app.routes.screens['chat'])
             chat.chat_config_back.on_press()
-            self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-category')
-            self.assertEqual(nav.selected, 'LM Chat')
+            self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-feature')
+            self.assertEqual(nav.selected, 'Features')
             client.assert_not_called()
 
     def test_chat_settings_save_and_validation_keep_origin_on_phone_and_tablet(self):
@@ -47,7 +58,7 @@ class SettingsNavigationTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.width.return_value = width
                 app.resize_workspace()
-                nav.choose('LM Chat')
+                nav.choose('Features')
                 app.show_chat_configuration()
                 app.save_chat_configuration()
                 self.assertEqual(app.native_host.state.destination, 'settings')
@@ -61,12 +72,12 @@ class SettingsNavigationTests(unittest.TestCase):
                     client.assert_not_called()
                 self.assertEqual(app.native_host.state.destination, 'settings')
                 self.assertFalse(any(route == 'chat-settings' for route, *_ in app.routes.screens['settings']))
-                self.assertEqual(nav.selected, 'LM Chat')
+                self.assertEqual(nav.selected, 'Features')
                 app.chat_model.value = ''
 
     def test_chat_settings_moves_between_tabs_without_leaving_empty_routes(self):
         app = self.app
-        self.nav.choose('LM Chat')
+        self.nav.choose('Features')
         app.show_chat_configuration()
         config = app.chat_config_view
         app.show_chat()
@@ -119,10 +130,10 @@ class SettingsNavigationTests(unittest.TestCase):
         app, nav = self.app, self.nav
         self.assertEqual(list(nav.panes.children), [nav.sidebar])
         self.assertFalse(app.routes.screens['settings'])
-        nav.buttons['Text'].on_press()
+        nav.buttons['Appearance'].on_press()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-category')
-        self.assertEqual(list(app.body.children), [nav.options['Text']])
-        self.assertIs(app.settings_status.parent, nav.sections['Text'])
+        self.assertEqual(list(app.body.children), [nav.options['Appearance']])
+        self.assertIs(app.settings_status.parent, nav.sections['Appearance'])
         app.text_font_size_choice.value = '24'
         self.assertEqual(Preferences(app.private_root).values['text_font_size'], '24')
         app.routes.back()
@@ -212,25 +223,25 @@ class SettingsNavigationTests(unittest.TestCase):
         from mobile.settings.titles import sync_route_title
 
         app, nav = self.app, self.nav
-        nav.choose('Text')
-        section = nav.sections['Text']
+        nav.choose('Appearance')
+        section = nav.sections['Appearance']
         heading, controls = section.children[:2]
         nested = toga.Box(children=[toga.Label('Different information')])
         with patch('mobile.settings.titles.bar_shows_title', return_value=True) as shown:
-            sync_route_title(nav.options['Text'], None, None)
+            sync_route_title(nav.options['Appearance'], None, None)
             self.assertIsNone(heading.parent)
             self.assertIs(section.children[0], controls)
-            shown.assert_called_once_with(None, None, 'Text')
+            shown.assert_called_once_with(None, None, 'Appearance')
             sync_route_title(nested, None, None)
             self.assertEqual(nested.children[0].text, 'Different information')
         with patch('mobile.settings.titles.bar_shows_title', return_value=False):
-            sync_route_title(nav.options['Text'], None, None)
+            sync_route_title(nav.options['Appearance'], None, None)
             self.assertIs(section.children[0], heading)
         with patch('mobile.settings.titles.bar_shows_title', return_value=True):
-            sync_route_title(nav.options['Text'], None, None)
+            sync_route_title(nav.options['Appearance'], None, None)
         self.width.return_value = 900
         app.resize_workspace()
-        self.assertIs(nav.options['Text'].parent, nav.detail)
+        self.assertIs(nav.options['Appearance'].parent, nav.detail)
         self.assertIs(section.children[0], heading)
 
     def test_default_wide_category_does_not_push_a_compact_route_on_rotation(self):
@@ -254,7 +265,7 @@ class SettingsNavigationTests(unittest.TestCase):
             with self.subTest(width=width):
                 self.width.return_value = width
                 nav.reflow()
-                nav.choose('Text')
+                nav.choose('Appearance')
                 app.native_host._selected(app.native_host.root)
                 self.assertFalse(app.routes.screens['settings'])
                 self.assertFalse(nav.detail_requested)
@@ -269,14 +280,14 @@ class SettingsNavigationTests(unittest.TestCase):
         app, nav = self.app, self.nav
         self.width.return_value = 900
         app.resize_workspace()
-        nav.choose('Text')
+        nav.choose('Appearance')
         app.show_home()
         self.width.return_value = 390
         nav.reflow()
         app.native_host.activate('settings')
         nav.reflow()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-category')
-        self.assertIs(app.body.children[0], nav.options['Text'])
+        self.assertIs(app.body.children[0], nav.options['Appearance'])
         app.routes.back()
         self.assertFalse(nav.detail_requested)
 
@@ -299,27 +310,27 @@ class SettingsNavigationTests(unittest.TestCase):
 
     def test_rotation_preserves_selected_options_and_control_values(self):
         app, nav = self.app, self.nav
-        nav.choose('Text')
+        nav.choose('Appearance')
         app.text_font_size_choice.value = '25'
         font = app.text_font_size_choice
         self.width.return_value = 900
         app.resize_workspace()
         self.assertFalse(app.routes.screens['settings'])
         self.assertEqual(list(app.body.children), [nav])
-        self.assertEqual(list(nav.detail.children), [nav.options['Text']])
+        self.assertEqual(list(nav.detail.children), [nav.options['Appearance']])
         self.width.return_value = 390
         app.resize_workspace()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-category')
-        self.assertEqual(list(app.body.children), [nav.options['Text']])
+        self.assertEqual(list(app.body.children), [nav.options['Appearance']])
         app.routes.back()
         self.assertEqual(list(app.body.children), [nav])
-        nav.choose('Text')
+        nav.choose('Appearance')
         self.assertIs(app.text_font_size_choice, font)
         self.assertEqual(font.value, '25')
 
     def test_resizing_nested_page_preserves_it_then_back_restores_wide_category(self):
         app, nav = self.app, self.nav
-        nav.choose('Books & Comics')
+        nav.choose('Workspaces')
         nested = toga.Box()
         app.show_view(nested, destination='settings', route='settings-nested', title='Saved books')
         self.width.return_value = 900
@@ -335,13 +346,13 @@ class SettingsNavigationTests(unittest.TestCase):
         app.routes.back()
         self.assertFalse(app.routes.screens['settings'])
         self.assertEqual(list(app.body.children), [nav])
-        self.assertEqual(list(nav.detail.children), [nav.options['Books & Comics']])
+        self.assertEqual(list(nav.detail.children), [nav.options['Workspaces']])
 
     def test_wide_back_gives_the_revealed_page_its_sidebar_before_the_slide(self):
         app, nav = self.app, self.nav
         self.width.return_value = 900
         nav.reflow()
-        nav.choose('Books & Comics')
+        nav.choose('Workspaces')
         nested = toga.Box()
         app.show_view(nested, destination='settings', route='settings-nested', title='Saved books')
         panel = app.routes.screens['settings'][-1][1]
@@ -385,7 +396,7 @@ class SettingsNavigationTests(unittest.TestCase):
         app, nav = self.app, self.nav
         self.width.return_value = 900
         nav.reflow()
-        nav.choose('Books & Comics')
+        nav.choose('Workspaces')
         first = toga.Box(children=[toga.Label('Saved books')])
         app.show_view(first, destination='settings', route='settings-nested', title='Saved books')
         first_panel = app.routes.screens['settings'][-1][1]
@@ -424,10 +435,10 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertFalse(app.reset_button.enabled)
         app.reset_phrase.value = 'ERASE'
         self.assertTrue(app.reset_button.enabled)
-        nav.buttons['Text'].on_press()
+        nav.buttons['Appearance'].on_press()
         self.assertEqual(list(app.body.children), [nav])
         self.assertEqual(list(nav.panes.children), [nav.sidebar, nav.detail])
-        self.assertIs(nav.detail.children[0], nav.options['Text'])
+        self.assertIs(nav.detail.children[0], nav.options['Appearance'])
         self.assertFalse(app.routes.screens['settings'])
 
     def test_duo_landscape_seam_splits_the_panes_and_unfolded_width_keeps_them(self):
@@ -474,22 +485,25 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertGreater(len(note.text.splitlines()), 1)
             self.assertEqual(note.text.replace('\n', ' '), note._settings_source_text)
             self.assertIs(choice, section.restart_choice)
-            nav.choose('LM Chat')
-            button = nav.sections['LM Chat'].children[1].children[0]
+            nav.choose('Workspaces')
+            button = next(widget for widget in walk(nav.sections['Workspaces'])
+                          if getattr(widget, 'text', '').startswith('Migrate'))
             self.assertIn('\n', button.text)
             self.assertGreater(button.style.height, 48)
-            nav.choose('Books & Comics')
-            hint = next(child for child in nav.sections['Books & Comics'].children
+            nav.choose('Features')
+            page = show_feature(app, 'books')
+            hint = next(child for child in walk(page)
                         if isinstance(child, toga.Label) and child.text.startswith('While holding'))
             original = hint._settings_source_text
             self.assertGreater(len(hint.text.splitlines()), len(original.splitlines()))
         self.width.return_value = 1400
         nav.reflow()
         self.assertEqual(hint.text, original)
-        self.assertEqual(nav.selected, 'Books & Comics')
+        self.assertEqual(nav.selected, 'Features')
+        app.routes.back()
         # Hidden categories fit their new pane width when revisited.
-        nav.choose('LM Chat')
-        self.assertEqual(button.text, 'Server & generation settings…')
+        nav.choose('Workspaces')
+        self.assertEqual(button.text, 'Migrate protected reader history…')
         self.assertEqual(button.style.height, 52)
 
     def test_changed_status_is_rewrapped_from_the_new_message(self):

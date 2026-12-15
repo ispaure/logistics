@@ -12,7 +12,6 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from feature_registry.application import registry
-from .feature_overrides import FeatureOverridesPanel
 from desktop.settings.appearance import AppearanceSettingsPanel
 from desktop.settings.configuration import ConfigurationPanel
 from desktop.settings.feature_settings import FeatureSettingsPanel
@@ -28,7 +27,21 @@ CommonUtilsPanel = AppearanceSettingsPanel
 
 
 class SettingsPage(qt.QWidget):
+    # Earlier category keys that now open a part of a merged page.
+    ALIASES = {'accounts:cloud': ('connections', 'cloud'), 'accounts:servers': ('connections', 'servers'),
+               'accounts:remarkable': ('connections', 'remarkable'), 'saved-data': ('reset', 'saved-data')}
+
     def show_category(self, category):
+        category, part = self.ALIASES.get(category, (category, None))
+        self._select(category)
+        panel = self.panels.get(category)
+        if part == 'saved-data' and panel is not None:
+            panel.show_saved_data()
+        elif part is not None and panel is not None:
+            panel.show_section(part)
+        return panel
+
+    def _select(self, category):
         iterator = qt.QTreeWidgetItemIterator(self.sidebar)
         while iterator.value():
             item = iterator.value()
@@ -65,10 +78,11 @@ class SettingsPage(qt.QWidget):
         scope_row = qt.QHBoxLayout()
         scope_row.addWidget(self.scope_selector)
         scope_row.addStretch()
+        # Shown on the Reset page, at the bottom of the sidebar.
         self.reset_personal_button = qt.QPushButton('Reset All Personal Settings…')
-        self.reset_personal_button.setToolTip('Restore defaults for every settings category, not just the current tab.')
+        self.reset_personal_button.setToolTip('Restore defaults for every settings category.')
         self.reset_personal_button.clicked.connect(self._reset_all_personal_settings)
-        scope_row.addWidget(self.reset_personal_button)
+        self.reset_personal_button.setVisible(self.scope_selector.currentData() == 'personal')
         layout.addLayout(scope_row)
         self.reset_status = qt.QLabel()
         self.reset_status.setWordWrap(True)
@@ -162,21 +176,20 @@ class SettingsPage(qt.QWidget):
             qt.QTimer.singleShot(0, self._fit_sidebar)
         return super().eventFilter(watched, event)
 
+    # Same order as mobile: app-wide settings, Features, Connections, About,
+    # then Reset. Rows without a heading sit at the sidebar's top level.
     GROUPS = (
         ('General', (('commonutils', 'Appearance'), ('workspaces', 'Workspaces'),
-                     ('saved-data', 'Saved data & caches'),
-                     ('indexing', 'File indexing'),
-                     ('privacy', 'Privacy & Security'))),
-        ('Accounts & connections', (('accounts:cloud', 'Cloud credentials', ('rclone',)),
-                                    ('accounts:servers', 'Servers', ('rclone',)),
-                                    ('accounts:remarkable', 'reMarkable', ('notebooks',)))),
+                     ('indexing', 'File indexing'), ('privacy', 'Privacy & Security'),
+                     ('configuration', 'Configuration'))),
         ('Features', ()),
-        ('Advanced', (('features', 'Feature overrides'), ('configuration', 'Configuration'),
-                      ('licenses', 'Open-source licenses'))),
+        (None, (('connections', 'Connections', ('rclone', 'notebooks')),)),
+        (None, (('licenses', 'About'),)),
+        (None, (('reset', 'Reset'),)),
     )
 
     def _structure(self, states):
-        """Group headings and their (key, title) rows; accounts follow their features."""
+        """Group headings and their (key, title) rows; Connections follows its features."""
         enabled = {state.name for state in states if state.enabled}
         groups = []
         for heading, rows in self.GROUPS:
@@ -230,26 +243,35 @@ class SettingsPage(qt.QWidget):
             self.sidebar.clear()
             items = {}
             for heading_text, rows in groups:
-                heading = qt.QTreeWidgetItem([heading_text.upper()])
-                heading.setFlags(qt.Qt.ItemFlag.ItemIsEnabled)
-                font = heading.font(0)
-                font.setBold(True)
-                font.setPointSizeF(font.pointSizeF() * 0.85)
-                heading.setFont(0, font)
-                heading.setForeground(0, self.palette().brush(qt.QPalette.ColorRole.PlaceholderText))
-                heading.setData(0, qt.Qt.ItemDataRole.AccessibleTextRole, heading_text)
-                self.sidebar.addTopLevelItem(heading)
+                heading = None
+                if heading_text:
+                    heading = qt.QTreeWidgetItem([heading_text.upper()])
+                    heading.setFlags(qt.Qt.ItemFlag.ItemIsEnabled)
+                    font = heading.font(0)
+                    font.setBold(True)
+                    font.setPointSizeF(font.pointSizeF() * 0.85)
+                    heading.setFont(0, font)
+                    heading.setForeground(0, self.palette().brush(qt.QPalette.ColorRole.PlaceholderText))
+                    heading.setData(0, qt.Qt.ItemDataRole.AccessibleTextRole, heading_text)
+                    self.sidebar.addTopLevelItem(heading)
                 for key, title in rows:
                     item = qt.QTreeWidgetItem([title])
                     item.setData(0, qt.Qt.ItemDataRole.UserRole, key)
-                    heading.addChild(item)
+                    if heading is not None:
+                        heading.addChild(item)
+                    else:
+                        self.sidebar.addTopLevelItem(item)
+                    if key == 'reset':
+                        from desktop.settings.reset import destructive_color
+                        item.setForeground(0, destructive_color(self.sidebar))
                     items[key] = item
                     if key.startswith('feature:'):
                         state = self._feature_states[key.removeprefix('feature:')]
                         self._decorate_feature(item, state)
                         if key in self.panels:
                             self.panels[key].refresh(state)
-                heading.setExpanded(True)
+                if heading is not None:
+                    heading.setExpanded(True)
             self.sidebar.setCurrentItem(items.get(selected) or items['commonutils'])
             self._category_items = items
         self.sidebar.verticalScrollBar().setValue(scroll_position)
@@ -264,6 +286,10 @@ class SettingsPage(qt.QWidget):
         enabled = item.checkState(0) == qt.Qt.CheckState.Checked
         if state is None or enabled == self._feature_checked(state):
             return
+        self.set_feature(state, enabled)
+
+    def set_feature(self, state, enabled):
+        """Turn a feature on or off from its sidebar checkbox or its page."""
         try:
             if self.scope_selector.currentData() == 'application':
                 registry.set_feature_default(state.name, enabled)
@@ -286,15 +312,12 @@ class SettingsPage(qt.QWidget):
         if key is None:
             return
         if key not in self.panels:
-            if key.startswith('accounts:'):
-                from desktop.settings import accounts
-                panel = {'accounts:cloud': accounts.CloudCredentialsPanel, 'accounts:servers': accounts.ServersPanel,
-                         'accounts:remarkable': accounts.RemarkablePanel}[key](self)
-            elif key == 'features':
-                panel = FeatureOverridesPanel(self, scope=self.scope_selector.currentData())
-            elif key == 'saved-data':
-                from desktop.settings.saved_data import SavedDataPanel
-                panel = SavedDataPanel(self)
+            if key == 'connections':
+                from desktop.settings.connections import ConnectionsPanel
+                panel = ConnectionsPanel(self)
+            elif key == 'reset':
+                from desktop.settings.reset import ResetPanel
+                panel = ResetPanel(self)
             elif key == 'workspaces':
                 panel = WorkspaceSettingsPanel(self)
             elif key == 'indexing':
@@ -314,12 +337,15 @@ class SettingsPage(qt.QWidget):
                 panel = LicensesPanel(self)
             else:
                 state = next(state for state in registry.get_feature_states() if key == f'feature:{state.name}')
-                panel = FeatureSettingsPanel(state, self, scope=self.scope_selector.currentData())
+                panel = FeatureSettingsPanel(state, self, scope=self.scope_selector.currentData(),
+                                             toggle=self.set_feature)
             self.panels[key] = panel
             self.stack.addWidget(panel)
         panel = self.panels[key]
         if key == 'privacy':
             panel.reload()
+        elif key == 'connections':
+            panel.refresh()
         self.stack.setCurrentWidget(panel)
 
     def can_close(self):

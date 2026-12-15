@@ -160,7 +160,7 @@ class ReaderFormatTests(unittest.TestCase):
                         self.assertIn('bookmark', tools_text)
                     else:
                         self.assertIn('Chapters and bookmarks…', menu)
-                    self.assertIn('epub font size', form)
+                    self.assertIn('epub\nfont size', form)
                     self.assertNotIn('comic page layout', form)
                     self.assertNotIn('Fit comic page', menu)
                     self.assertNotIn('Previous comic', menu)

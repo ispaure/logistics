@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, patch
 from mobile.app.application import LogisticsMobile
 from mobile.app.preferences import Preferences
 from mobile.documents.choices import available_choices
+from mobile.settings.feature_pages.pages import show_feature
 from services.mobile_features import FEATURES, enabled
 from features.notebooks.documents.mobile.workspace import open_notebook
 
@@ -90,57 +91,53 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertEqual(old.values['text_font_size'], '24')
         self.assertTrue(all(enabled(old, feature.name) for feature in FEATURES))
 
-    def test_switches_persist_desktop_groups_and_remain_on_the_features_page(self):
+    def test_switches_persist_desktop_groups_and_stay_on_the_feature_page(self):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('Features')
-        control = app.settings_navigation.sections['Features'].feature_switches['books']
-        control.value = False
+        page = show_feature(app, 'books')
+        self.assertTrue(page.settings_body.children)
+        page.feature_switch.value = False
         self.run_async(asyncio.sleep(0))
         self.assertFalse(app.feature_enabled('books'))
         self.assertFalse(app.feature_enabled('comics'))
         self.assertTrue(app.feature_enabled('pdf'))
         self.assertFalse(enabled(Preferences(self.root), 'books'))
         self.assertEqual(app.settings_navigation.selected, 'Features')
-        self.assertFalse(app.settings_navigation.sections['Features'].feature_switches['books'].value)
-        self.assertNotIn('EPUB', app.settings_navigation.sections)
-        self.assertNotIn('comics', app.settings_navigation.sections['Features'].feature_switches)
-        control = app.settings_navigation.sections['Features'].feature_switches['books']
-        control.value = True
+        self.assertEqual(app.routes.screens['settings'][-1][0], 'settings-feature')
+        self.assertFalse(page.feature_switch.value)
+        self.assertFalse(page.settings_body.children, 'a feature that is off shows only its switch')
+        features = app.settings_navigation.sections['Features']
+        self.assertNotIn('comics', features.feature_buttons)
+        self.assertEqual(features.feature_buttons['books'].text, 'Books & Comics · Off')
+        page.feature_switch.value = True
         self.run_async(asyncio.sleep(0))
         self.assertTrue(app.feature_enabled('books'))
         self.assertTrue(app.feature_enabled('comics'))
+        self.assertTrue(page.settings_body.children)
 
-    def test_disabling_selected_reader_keeps_only_enabled_settings_and_saved_values(self):
+    def test_disabling_a_reader_keeps_its_saved_values(self):
         app = self.app
         app.preferences.save(epub_font_size='24', magnifier_zoom='225')
         app.show_settings()
-        app.settings_navigation.choose('EPUB')
+        app.settings_navigation.choose('Features')
         app.set_feature_enabled('books', False)
         self.run_async(asyncio.sleep(0))
-        nav = app.settings_navigation
-        self.assertNotIn('EPUB', nav.buttons)
-        self.assertEqual(nav.buttons['Books & Comics'].text, 'PDF')
-        self.assertFalse(nav.detail_requested)
-        self.assertFalse(app.routes.screens['settings'])
-        nav.choose('Books & Comics')
-        self.assertEqual(app.magnifier_choice.value, 225)
-        app.set_feature_enabled('pdf', False)
-        self.run_async(asyncio.sleep(0))
         self.assertNotIn('Books & Comics', app.settings_navigation.buttons)
+        page = show_feature(app, 'pdf')
+        self.assertEqual(app.magnifier_choice.value, 225)
         app.set_feature_enabled('books', True)
         self.run_async(asyncio.sleep(0))
-        nav = app.settings_navigation
-        nav.choose('EPUB')
+        page = show_feature(app, 'books')
+        self.assertIsNotNone(page.epub_section)
         self.assertEqual(app.epub_font_size_choice.value, '24')
-        nav.choose('Books & Comics')
         self.assertEqual(app.magnifier_choice.value, 225)
 
     def test_legacy_partial_book_selection_can_enable_the_entire_group(self):
         self.app.preferences.save(disabled_features='["comics"]')
         self.app.show_settings()
         self.app.settings_navigation.choose('Features')
-        control = self.app.settings_navigation.sections['Features'].feature_switches['books']
+        control = show_feature(self.app, 'books').feature_switch
         self.assertFalse(control.value)
         control.value = True
         self.run_async(asyncio.sleep(0))
@@ -194,19 +191,16 @@ class MobileFeatureTests(unittest.TestCase):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('Features')
-        app.settings_navigation.options['Features'].vertical_position = 640
-        control = app.settings_navigation.sections['Features'].feature_switches['lm']
+        control = show_feature(app, 'lm').feature_switch
         control.value = False
         self.run_async(asyncio.sleep(0))
-        self.assertEqual(app.settings_navigation.options['Features'].vertical_position, 640)
         self.assertFalse(app.navigation.content[3].enabled)
         self.assertEqual(app.native_host.state.destination, 'settings')
         self.assertFalse(app.select_destination('chat'))
         self.assertFalse(hasattr(app.chat_controller(), 'chat_store'))
         self.assertEqual(app.navigation.content[4].text, 'Settings')
-        app.settings_navigation.sections['Features'].feature_switches['lm'].value = True
+        control.value = True
         self.run_async(asyncio.sleep(0))
-        self.assertEqual(app.settings_navigation.options['Features'].vertical_position, 640)
         self.assertTrue(app.navigation.content[3].enabled)
         app.show_chat()
         self.assertIsNone(app.chat_controller().state.client)
@@ -220,13 +214,14 @@ class MobileFeatureTests(unittest.TestCase):
             self.assertTrue(nav.wide)
             nav.sidebar.vertical_position = 48
             nav.options['Features'].vertical_position = 640
-            nav.sections['Features'].feature_switches['lm'].value = False
+            app.set_feature_enabled('lm', False)
             self.run_async(asyncio.sleep(0))
             nav = app.settings_navigation
             features = nav.options['Features']
             self.assertIs(features.parent, nav.detail)
             self.assertEqual(features.vertical_position, 640)
             self.assertEqual(nav.sidebar.vertical_position, 48)
+            self.assertEqual(nav.sections['Features'].feature_buttons['lm'].text, 'LM Chat · Off')
 
     def test_disabling_selected_chat_returns_home_and_preserves_conversation(self):
         app = self.app
@@ -336,7 +331,7 @@ class MobileFeatureTests(unittest.TestCase):
         app = self.app
         app.show_settings()
         app.settings_navigation.choose('Features')
-        control = app.settings_navigation.sections['Features'].feature_switches['books']
+        control = show_feature(app, 'books').feature_switch
         with patch.object(app.preferences, 'save', side_effect=OSError('Disk full')):
             control.value = False
         self.assertTrue(control.value)

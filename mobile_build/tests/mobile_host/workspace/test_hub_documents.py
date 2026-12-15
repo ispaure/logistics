@@ -1021,7 +1021,7 @@ class HubDocumentTests(unittest.TestCase):
         app = self.app
         app.show_settings()
         categories = app.settings_navigation.sections
-        sections = ['App', 'Text', 'Books & Comics', 'LM Chat', 'Workspaces']
+        sections = ['App', 'Appearance', 'Workspaces', 'Features', 'Connections']
         self.assertEqual([title for title in categories if title in sections], sections)
         self.assertFalse(any(getattr(widget, 'text', '') == 'Document card overview'
                              for section in categories.values() for widget in widgets(section)))

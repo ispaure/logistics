@@ -36,14 +36,14 @@ class RotationInventoryTests(unittest.TestCase):
     def test_source_navigation_and_settings_catalogs_expose_coverage_gaps(self):
         from mobile.app.navigation import DESTINATION_ITEMS
         from mobile.settings.categories import CATEGORIES
-        inventory = rotation_screens.coverage_inventory(DESTINATION_ITEMS, CATEGORIES, panels={'settings-text'})
-        self.assertEqual([r['panel'] for r in inventory['screens'] if r['selected']], ['settings-text'])
+        inventory = rotation_screens.coverage_inventory(DESTINATION_ITEMS, CATEGORIES, panels={'settings-features'})
+        self.assertEqual([r['panel'] for r in inventory['screens'] if r['selected']], ['settings-features'])
         covered = {r['title'] for r in inventory['screens']}
         missing = {r['title'] for r in inventory['gaps']}
         self.assertTrue({row[1] for row in DESTINATION_ITEMS} <= covered)
         self.assertEqual({'Settings → ' + c.title for c in CATEGORIES} - covered, missing)
         self.assertIn('Settings → Appearance', covered)
-        self.assertIn('Settings → Camera', missing)
+        self.assertIn('Settings → Read aloud', missing)
         self.assertTrue({title for _, title in rotation_screens.SETTINGS_SCREENS} <= {c.title for c in CATEGORIES})
         future = rotation_screens.coverage_inventory(
             (*DESTINATION_ITEMS, ('future', 'Future screen', '', '')), (*CATEGORIES, NS(title='New category')))
@@ -121,7 +121,7 @@ class RotationVisitTests(unittest.IsolatedAsyncioTestCase):
                     for cycle in range(2) for orientation in expected_poses]
         fields = ('panel', 'cycle', 'orientation')
         samples = result['rotation_samples']
-        self.assertEqual(len(samples), 320)
+        self.assertEqual(len(samples), 310)
         self.assertEqual([tuple(row[field] for field in fields) for row in samples], expected)
         self.assertEqual([tuple(call.kwargs[field] for field in fields) for call in rotate.await_args_list], expected)
         self.assertTrue(all(row['pose'] == pose and row['fixed_controls'] == 3 for row in samples))
@@ -138,7 +138,7 @@ class RotationScenarioTests(unittest.TestCase):
         from mobile_build.tests.support.app import mobile_app
         with mobile_app() as app, patch.object(app.adaptive, 'content_width', return_value=900):
             app.show_settings()
-            app.settings_navigation.choose('Text')
+            app.settings_navigation.choose('Appearance')
             self.assertTrue(app.settings_navigation.detail_requested)
             async def check(name):
                 self.assertEqual(name, 'settings')
@@ -185,8 +185,8 @@ class RotationScenarioTests(unittest.TestCase):
                 seen.append(name)
                 if name == 'nested-folder':
                     self.assertTrue(any(row['name'] == 'Note.md' for row in app.file_rows.values()))
-                elif name in {'settings-text', 'settings-epub'}:
-                    title = 'EPUB' if name == 'settings-epub' else 'Text'
+                elif name in {'settings-appearance', 'settings-features'}:
+                    title = 'Features' if name == 'settings-features' else 'Appearance'
                     self.assertEqual(app.settings_navigation.selected, title)
                 elif name == 'provider-epub-find':
                     self.assertIsNotNone(app.private_sessions.active.provider_epub_view)

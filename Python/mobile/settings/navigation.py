@@ -16,7 +16,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from commonUtils.ui.native.multi_pane import MultiPaneGeometry, PersistentSidebar
 from ..ui.fold_layout import panes
-from .categories import BY_TITLE, display_title
+from .categories import BY_TITLE
 from .titles import show_body_title
 from .forms import settings_presentation, fit_section, disclosure, group_rows
 
@@ -68,18 +68,25 @@ class SettingsNavigation(toga.Box):
         surface(self, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         menu = toga.Box(style=Pack(direction=COLUMN, margin=16))
         rows = []
+        group = None
         for title in sections:
             def choose(widget=None, selected=title, **kwargs):
                 self.choose(selected)
-            button = list_button(toga.Button(display_title(app, title), on_press=choose, style=Pack(height=52)))
+            entry = BY_TITLE[title]
+            if rows and entry.group != group:
+                menu.add(group_rows(rows, icon_inset=True))
+                rows = []
+            group = entry.group
+            button = list_button(toga.Button(title, on_press=choose, style=Pack(height=52)))
             button._settings_list_styled = True
-            button_icons(button, [(BY_TITLE[title].icon, '')])
+            button_icons(button, [(entry.icon, '')])
             disclosure(button)
             button._settings_row = True
             # Match the initial unselected state during detached construction,
             # rather than restyling every native button on the first reflow.
             button._settings_selected = False
-            surface(button, radius=8, background='transparent', foreground='text',
+            button._settings_foreground = 'destructive' if entry.destructive else 'text'
+            surface(button, radius=8, background='transparent', foreground=button._settings_foreground,
                     outlined=False, eink_outlined=False)
             self.buttons[title] = button
             if len(self.buttons) == 1:
@@ -90,10 +97,6 @@ class SettingsNavigation(toga.Box):
                 rows.append(self._status_row)
             else:
                 rows.append(button)
-            end_group = title == ('Features' if 'Features' in sections else 'Appearance' if 'Appearance' in sections else 'App')
-            if end_group or title in ('Books & Comics', 'Workspaces', 'Reset', 'About'):
-                menu.add(group_rows(rows, icon_inset=True))
-                rows = []
         if rows:
             menu.add(group_rows(rows, icon_inset=True))
         self._menu = menu
@@ -139,7 +142,7 @@ class SettingsNavigation(toga.Box):
         else:
             # The guard above also protects wide layouts; do not checkpoint twice.
             self.owner.show_view(view, checkpoint=False, destination='settings',
-                                 route='settings-category', title=display_title(self.owner, title))
+                                 route='settings-category', title=title)
 
     def restore_selection(self, previous):
         screens = self.owner.routes.screens['settings']
@@ -210,7 +213,8 @@ class SettingsNavigation(toga.Box):
                 continue
             button.style.font_weight = 'bold' if selected else 'normal'
             surface(button, radius=8, background='hover' if selected else 'transparent',
-                    foreground='text', outlined=False, eink_outlined=False, eink_selected=selected)
+                    foreground=getattr(button, '_settings_foreground', 'text'), outlined=False,
+                    eink_outlined=False, eink_selected=selected)
             backend = type(button._impl).__module__
             if backend.startswith('toga_iOS.'):
                 button._impl.native.accessibilityTraits = (1 | 4) if selected else 1

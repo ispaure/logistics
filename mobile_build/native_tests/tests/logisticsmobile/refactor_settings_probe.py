@@ -36,9 +36,9 @@ class Probe(LogisticsMobile):
             await asyncio.sleep(.3)
             nav = self.settings_navigation
             assert 'App' in nav.sections and 'About' in nav.sections
-            nav.choose('Text')
+            nav.choose('Appearance')
             await asyncio.sleep(.2)
-            assert 'Text' in nav.sections.built
+            assert 'Appearance' in nav.sections.built
             nav.choose('Workspaces')
             await asyncio.sleep(.2)
             self.show_smb_connection()

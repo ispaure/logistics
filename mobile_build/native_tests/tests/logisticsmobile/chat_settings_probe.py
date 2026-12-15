@@ -69,7 +69,7 @@ class ChatSettingsProbe(LogisticsMobile):
         report = dict(success=False, cases=[], samples=[])
         try:
             self.show_settings()
-            self.settings_navigation.choose('LM Chat')
+            self.settings_navigation.choose('Features')
             self.show_chat_configuration(destination='settings')
             owner = self.chat_controller()
             assert self.native_host.state.destination == 'settings'

@@ -1,4 +1,4 @@
-"""Device-wide video playback settings on iPhone and iPad."""
+"""Settings → Features → Video Player: playback options on iPhone and iPad."""
 
 # AUTHORSHIP INFORMATION
 
@@ -13,31 +13,21 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
-from .forms import page, save_boolean_switch, switch_row
+from ..forms import save_boolean_switch, switch_row
 
 
-def video(app):
-    box = page('Video')
+def settings_controls(app, box):
+    if not type(app._impl).__module__.startswith('toga_iOS.'):
+        return  # AirPlay is offered on iPhone and iPad only.
     key = 'native_video_airplay'
     title = 'Native AirPlay video'
     switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
+    box.airplay_choice = switch
 
     def changed(widget, *args, **kwargs):
         if save_boolean_switch(app.preferences, widget, key, changed, app.settings_status):
             app.settings_status.text = ''
 
-    def refresh():
-        value = app.preferences.values[key] == 'true'
-        if switch.value != value:
-            switch.on_change = None
-            try:
-                switch.value = value
-            finally:
-                switch.on_change = changed
-
     switch.on_change = changed
-    box._settings_on_open = refresh
     box.add(switch_row(app, title, switch,
-        'Show an AirPlay picker in the Logistics player for compatible local MP4, MOV, M4V and MKV files. '
-        'Applies when you reopen a video.'))
-    return box
+        'Show an AirPlay picker for local MP4, MOV, M4V and MKV videos. Applies when you reopen a video.'))

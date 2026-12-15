@@ -28,9 +28,15 @@ class FeatureSettingsPlacement:
 
 
 class FeatureSettingsPanel(qt.QWidget):
-    def __init__(self, state, parent=None, *, scope=None):
+    """A feature's page: its switch first, then its settings, then its sub-features.
+
+    ``toggle(state, enabled)`` turns the feature on or off; Settings passes the
+    same handler its sidebar checkboxes use, so both stay in step.
+    """
+    def __init__(self, state, parent=None, *, scope=None, toggle=None):
         super().__init__(parent)
         self.feature_name = state.name
+        self.toggle = toggle
         self.selected_scope = scope
         self.custom = {}
         self.config = None
@@ -61,6 +67,27 @@ class FeatureSettingsPanel(qt.QWidget):
         self.summary.setForegroundRole(qt.QPalette.ColorRole.PlaceholderText)
         self.summary.setSizePolicy(qt.QSizePolicy.Policy.Preferred, qt.QSizePolicy.Policy.Maximum)
         self.layout.addWidget(self.summary)
+        switch_row = qt.QHBoxLayout()
+        self.enabled_choice = qt.QCheckBox('Enabled')
+        self.enabled_choice.setAccessibleName(f'Enable {state.label}')
+        self.enabled_choice.toggled.connect(self._toggled)
+        switch_row.addWidget(self.enabled_choice)
+        self.enabled_reset = qt.QToolButton()
+        self.enabled_reset.setText('↶')
+        self.enabled_reset.setAccessibleName(f'Use the default for {state.label}')
+        self.enabled_reset.setToolTip('Use the software default')
+        self.enabled_reset.clicked.connect(self._use_default)
+        policy = self.enabled_reset.sizePolicy(); policy.setRetainSizeWhenHidden(True)
+        self.enabled_reset.setSizePolicy(policy)
+        switch_row.addWidget(self.enabled_reset)
+        switch_row.addStretch()
+        self.layout.addLayout(switch_row)
+        # Extension point: parts of a feature with their own switch. Empty until
+        # a feature declares sub-features; see _refresh_sub_features.
+        self.sub_features = qt.QWidget()
+        self.sub_features.setLayout(qt.QVBoxLayout())
+        self.sub_features.layout().setContentsMargins(0, 0, 0, 0)
+        self.sub_features.hide()
         self.status = qt.QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(qt.Qt.TextFormat.PlainText)
@@ -68,6 +95,7 @@ class FeatureSettingsPanel(qt.QWidget):
         self.layout.addWidget(self.status)
         self.body = None
         self.layout.addWidget(self.sections, 1)
+        self.layout.addWidget(self.sub_features)
         self.refresh(state)
 
     def set_scope(self, scope):
@@ -80,6 +108,8 @@ class FeatureSettingsPanel(qt.QWidget):
     def refresh(self, state=None):
         state = state or self._state()
         self._describe(state)
+        self._refresh_switch(state)
+        self._refresh_sub_features(state)
         members = getattr(state, 'members', ()) or (state.name,)
         entries = [entry.contribution for entry in registry.get_settings() if entry.feature_name in members]
         self._refresh_editor_sources(entries, members)
@@ -87,12 +117,49 @@ class FeatureSettingsPanel(qt.QWidget):
         if not state.available:
             self.status.setText('Required feature dependencies are unavailable.')
         elif not state.enabled:
-            self.status.setText(f'{state.label} is off. Turn it on with its checkbox in the sidebar to use it.')
+            self.status.setText(f'{state.label} is off. Its files and settings are kept.')
         elif not entries and not self.configs:
             self.status.setText('No additional settings.')
         else:
             self.status.setText('')
         self.status.setVisible(bool(self.status.text()))
+
+    def _checked(self, state):
+        if self.selected_scope == 'application':
+            defaults = registry.default_disabled_features()
+            return all(member not in defaults for member in getattr(state, 'members', ()) or (state.name,))
+        return state.enabled
+
+    def _refresh_switch(self, state):
+        with qt.QSignalBlocker(self.enabled_choice):
+            self.enabled_choice.setChecked(self._checked(state))
+        self.enabled_choice.setEnabled(bool(state.available) and self.toggle is not None)
+        # ↶ appears only while this feature's choice is stored in personal settings.
+        members = getattr(state, 'members', ()) or (state.name,)
+        overrides = registry.feature_overrides() if self.selected_scope != 'application' else {}
+        stored = any(member in overrides for member in members)
+        self.enabled_reset.setVisible(stored)
+        self.enabled_reset.setEnabled(stored)
+
+    def _toggled(self, enabled):
+        state = self._state()
+        if self.toggle is not None and enabled != self._checked(state):
+            self.toggle(state, enabled)
+        self._refresh_switch(self._state())
+
+    def _use_default(self):
+        state = self._state()
+        try:
+            registry.reset_feature_override(state.name)
+        except Exception as error:
+            self.status.setText(str(error))
+            self.status.show()
+        self.refresh()
+
+    def _refresh_sub_features(self, state):
+        """Show the feature's sub-feature switches. No feature declares any yet."""
+        parts = getattr(state, 'sub_features', ())
+        self.sub_features.setVisible(bool(parts))
 
     def _describe(self, state):
         labels = {item.name: item.label for item in registry.get_feature_states()}

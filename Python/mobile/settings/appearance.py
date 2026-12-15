@@ -12,7 +12,7 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
-from .forms import page, switch_row
+from .forms import page, subsection, switch_row
 
 
 def appearance(app):
@@ -25,12 +25,26 @@ def appearance(app):
     box.add(switch_row(app, 'Seasonal snow', app.snow_choice,
         'Show falling snow from December 15 to January 2. Hidden in high-contrast / E Ink mode.'))
     app.snow_choice.on_change = app.change_seasonal_snow
-    if not type(app._impl).__module__.startswith('toga_android.'):
-        return box
+    if type(app._impl).__module__.startswith('toga_android.'):
+        android_contrast(app, box)
+    document_text(app, box)
+    return box
+
+
+def document_text(app, box):
+    """Markdown and Text are built into the app, so their text options live here."""
+    from services.mobile_features import enabled
+    if not any(enabled(app.preferences, name) for name in ('text_editor', 'notes_library')):
+        return
+    from .text import text_size
+    for title, key in (('Markdown', 'markdown_font_size'), ('Text', 'text_font_size')):
+        box.add(subsection(text_size(app, title, key)))
+
+
+def android_contrast(app, box):
     app.android_eink_choice = toga.Switch('High contrast / E Ink',
         value=app.preferences.values['android_eink'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'High contrast / E Ink', app.android_eink_choice,
         'Use black text on white, simpler panels, and clearer controls and selections. '
         'Overrides dark mode and reader colors. Images stay unchanged.'))
     app.android_eink_choice.on_change = app.change_android_eink
-    return box

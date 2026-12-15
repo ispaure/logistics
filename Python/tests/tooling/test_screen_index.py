@@ -183,6 +183,15 @@ class ScreenIndexTests(unittest.TestCase):
     def test_mobile_settings_categories_match(self):
         self.assertListed(mobile_categories(), 'Mobile', 'Settings categories', exact=True)
 
+    def test_mobile_feature_settings_pages_match(self):
+        modules = assigned('Python/mobile/settings/feature_pages/__init__.py', 'SETTINGS_MODULES')
+        rows = self.rows('Mobile', 'Feature pages in Settings')
+        listed = {re.search(r'feature_pages/(\w+)\.py', row[1]).group(1) for row in rows}
+        self.assertEqual(set(modules.values()), listed)
+        for module in modules.values():
+            source = (PYTHON / 'mobile/settings/feature_pages' / f'{module}.py').read_text(encoding='utf-8')
+            self.assertRegex(source, r'(?m)^def settings_controls\(app, box\):', module)
+
     def test_mobile_routes_match_source(self):
         self.assertListed(route_ids(), 'Mobile', 'Routes', exact=True)
 

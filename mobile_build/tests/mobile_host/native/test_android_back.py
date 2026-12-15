@@ -221,7 +221,7 @@ class AndroidBackTests(unittest.TestCase):
         with patch.object(self.app.adaptive, 'content_width', return_value=390):
             nav = self.app.settings_navigation
             nav.reflow()
-            nav.choose('Text')
+            nav.choose('Appearance')
             self.app.text_font_size_choice.value = '24'
             self.app.show_view(toga.Label('Connections'), route='connections')
             self.app.native_host.activate('files')

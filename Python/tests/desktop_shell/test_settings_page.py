@@ -164,13 +164,13 @@ class SettingsPageTests(QtTestCase):
                         patch.object(registry, 'get_feature_states', return_value=[]):
                     page = SettingsPage(); self.addCleanup(page.deleteLater)
                     self.assertEqual(page.scope_selector.currentData(), 'personal')
-                    page.show_category('features')
-                    self.assertEqual(page.panels['features'].scope, 'personal')
-                    self.assertEqual(page.panels['features'].sections.tabs.tabText(0), 'Personal')
+                    page.show_category('configuration')
+                    self.assertEqual(page.panels['configuration'].scope, 'personal')
                     if name == 'marca':
                         self.assertNotEqual(page.scope_selector.findData('application'), -1)
                         page.scope_selector.setCurrentIndex(page.scope_selector.findData('application'))
-                        self.assertEqual(page.panels['features'].scope, 'application')
+                        self.assertEqual(page.panels['configuration'].scope, 'application')
+                        self.assertFalse(page.reset_personal_button.isVisibleTo(page))
                     else:
                         self.assertEqual(page.scope_selector.count(), 1)
                         self.assertEqual(page.scope_selector.findData('application'), -1)
@@ -451,13 +451,22 @@ class SettingsPageTests(QtTestCase):
             self.assertTrue(editor.is_modified)
             editor.text.document().setModified(False)
 
-    def test_feature_status_directs_enablement_to_sidebar_checkbox_and_reports_missing_dependencies(self):
+    def test_feature_page_starts_with_its_switch_and_reports_missing_dependencies(self):
         state = self.state()
         state.enabled = False
-        with patch.object(registry, 'get_settings', return_value=[]):
-            panel = FeatureSettingsPanel(state); self.addCleanup(panel.deleteLater)
-            self.assertEqual(panel.findChildren(qt.QCheckBox), [])
-            self.assertIn('checkbox in the sidebar', panel.status.text())
+        toggled = []
+        with patch.object(registry, 'get_settings', return_value=[]), \
+                patch.object(registry, 'get_feature_states', return_value=[state]), \
+                patch.object(registry, 'feature_overrides', return_value={}):
+            panel = FeatureSettingsPanel(state, toggle=lambda state, enabled: toggled.append(enabled))
+            self.addCleanup(panel.deleteLater)
+            self.assertEqual(panel.findChildren(qt.QCheckBox), [panel.enabled_choice])
+            self.assertFalse(panel.enabled_choice.isChecked())
+            self.assertIn('is off', panel.status.text())
+            self.assertTrue(panel.enabled_reset.isHidden())
+            self.assertTrue(panel.sub_features.isHidden(), 'no feature declares sub-features yet')
+            panel.enabled_choice.setChecked(True)
+            self.assertEqual(toggled, [True])
             state.available = False
             panel.refresh(state)
             self.assertIn('dependencies are unavailable', panel.status.text())
@@ -553,11 +562,17 @@ class SettingsPageTests(QtTestCase):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
             headings = [page.sidebar.topLevelItem(i).data(0, qt.Qt.ItemDataRole.AccessibleTextRole)
                         for i in range(page.sidebar.topLevelItemCount())]
-            self.assertEqual(headings, ['General', 'Accounts & connections', 'Features', 'Advanced'])
+            self.assertEqual(headings, ['General', 'Features', None, None, None])
+            rows = [page.sidebar.topLevelItem(i).text(0) for i in range(2, page.sidebar.topLevelItemCount())]
+            self.assertEqual(rows, ['Connections', 'About', 'Reset'], 'Reset is last')
             self.assertEqual(page.sidebar.currentItem().data(0, qt.Qt.ItemDataRole.UserRole), 'commonutils')
-            for key in ('accounts:cloud', 'accounts:servers', 'accounts:remarkable'):
-                self.assertIn(key, page._category_items)
+            connections = page.show_category('accounts:remarkable')
+            self.assertEqual(list(connections.sections), ['cloud', 'servers', 'remarkable'])
+            self.assertEqual(connections.current_key(), 'remarkable')
             rclone.enabled = False
             page.refresh()
-            self.assertNotIn('accounts:cloud', page._category_items)
-            self.assertIn('accounts:remarkable', page._category_items)
+            connections.refresh()
+            self.assertEqual(list(connections.sections), ['remarkable'])
+            notebooks.enabled = False
+            page.refresh()
+            self.assertNotIn('connections', page._category_items)

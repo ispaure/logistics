@@ -25,58 +25,79 @@ from mobile.app.application import LogisticsMobile
 from mobile.settings.information import build_information
 
 
+def walk(widget):
+    yield widget
+    content = getattr(widget, 'content', None)
+    if content is not None:
+        yield from walk(content)
+    for child in getattr(widget, 'children', ()):
+        yield from walk(child)
+
+
 class SettingsUITests(unittest.TestCase):
-    def test_category_visibility_keeps_shared_text_settings_and_checks_camera_support(self):
+    def test_categories_follow_features_and_text_options_live_in_appearance(self):
         from mobile.settings.categories import settings_sections
+        from mobile.settings.feature_pages.pages import feature_page
+
+        def headings(widget):
+            return [child.text for child in walk(widget) if getattr(child, '_settings_section_heading', False)]
 
         app = self.make_app()
-        app.preferences.save(disabled_features=json.dumps([
-            'text_editor', 'notes_library', 'books', 'comics', 'pdf', 'lm', 'images']))
-        with patch('features.images.mobile.burst_camera.available', return_value=True):
-            sections = settings_sections(app)
-            self.assertEqual(list(sections), ['App', 'Appearance', 'Features', 'Read aloud',
-                'Workspaces', 'rclone', 'SMB shares', 'reMarkable', 'Privacy & Security', 'Reset', 'Help', 'About'])
-            # Notes Library still reads text even if the standalone editor is off.
-            app.preferences.save(disabled_features=json.dumps([
-                'text_editor', 'books', 'comics', 'pdf', 'lm']))
-            sections = settings_sections(app)
-            self.assertEqual(list(sections)[3:7], ['Camera', 'Read aloud', 'Markdown', 'Text'])
-            self.assertFalse(hasattr(app, 'text_font_size_choice'))
-        with patch('features.images.mobile.burst_camera.available', return_value=False):
-            self.assertNotIn('Camera', settings_sections(app))
+        self.assertEqual(list(settings_sections(app)), ['App', 'Appearance', 'Read aloud', 'Workspaces',
+            'Privacy & Security', 'Features', 'Connections', 'Help', 'About', 'Reset'])
+        self.assertFalse(hasattr(app, 'text_font_size_choice'), 'pages are built when opened')
+        self.assertEqual(headings(settings_sections(app)['Appearance']())[-2:], ['Markdown', 'Text'])
+        # Notes Library still reads text even if the standalone editor is off.
+        app.preferences.save(disabled_features=json.dumps(['text_editor', 'rclone', 'notebooks']))
+        sections = settings_sections(app)
+        self.assertNotIn('Connections', sections)
+        self.assertIn('Text', headings(sections['Appearance']()))
+        app.preferences.save(disabled_features=json.dumps(['text_editor', 'notes_library']))
+        self.assertNotIn('Text', headings(settings_sections(app)['Appearance']()))
+        for available in (True, False):
+            with self.subTest(camera=available), \
+                    patch('features.images.mobile.burst_camera.available', return_value=available), \
+                    patch('features.images.mobile.burst_camera.settings_controls') as controls:
+                self.assertEqual('Burst camera' in headings(feature_page(app, 'images')), available)
+                self.assertEqual(controls.called, available)
 
     def test_native_airplay_switch_is_ios_only_off_by_default_and_persisted(self):
+        import toga
         from mobile.app.preferences import Preferences
-        from mobile.settings.categories import settings_sections
+        from mobile.settings.feature_pages import video
 
         app = self.make_app()
-        self.assertNotIn('Video', settings_sections(app))
+        box = toga.Box()
+        video.settings_controls(app, box)
+        self.assertFalse(box.children, 'AirPlay is offered on iPhone and iPad only')
         ios = type('IOSApp', (), {'__module__': 'toga_iOS.app'})
-        host = SimpleNamespace(_impl=ios(), preferences=app.preferences, main_window=app.main_window)
-        page = settings_sections(host)['Video']()
-        row = next(child for child in page.children if getattr(child, '_settings_switch_row', False))
-        switch = row.children[-1]
+        host = SimpleNamespace(_impl=ios(), preferences=app.preferences, main_window=app.main_window,
+                               settings_status=SimpleNamespace(text=''))
+        video.settings_controls(host, box)
+        switch = box.airplay_choice
         self.assertFalse(switch.value)
         switch.value = True
         switch.on_change(switch)
         self.assertEqual(Preferences(app.preferences.path.parent).values['native_video_airplay'], 'true')
-        app.preferences.save(disabled_features='["video"]')
-        self.assertNotIn('Video', settings_sections(host))
 
     def test_parallel_folder_downloads_defaults_on_and_can_be_disabled(self):
+        import toga
         from mobile.app.preferences import Preferences
         from mobile.settings.categories import settings_sections
 
         app = self.make_app()
-        page = settings_sections(app)['rclone']()
-        row = next(child for child in page.children if getattr(child, '_settings_switch_row', False))
-        switch = row.children[-1]
+        def parallel(page):
+            return [row.children[-1] for row in walk(page) if getattr(row, '_settings_switch_row', False)
+                    and any(getattr(part, 'text', '').startswith('Parallel') for part in walk(row))]
+
+        switch, = parallel(settings_sections(app)['Connections']())
+        self.assertIsInstance(switch, toga.Switch)
         self.assertTrue(switch.value)
         switch.value = False
         switch.on_change(switch)
         self.assertEqual(Preferences(app.preferences.path.parent).values['rclone_parallel_folder_downloads'], 'false')
         app.preferences.save(disabled_features='["rclone"]')
-        self.assertNotIn('rclone', settings_sections(app))
+        self.assertEqual(parallel(settings_sections(app)['Connections']()), [])
 
     def test_read_aloud_loads_automatically_and_refreshes_when_reopened(self):
         app = self.make_app()
@@ -388,9 +409,10 @@ class SettingsUITests(unittest.TestCase):
             'Workspaces': {
                 'Migrate protected reader history…': False,
             },
-            'rclone': {'rclone connections…': True},
-            'SMB shares': {'SMB connections…': True, 'Add SMB connection…': True},
-            'reMarkable': {'Tablets & passwords…': True},
+            'Connections': {
+                'rclone connections…': True, 'SMB connections…': True, 'Add SMB connection…': True,
+                'Tablets & passwords…': True,
+            },
             # Reader history lives on the Saved data & caches page it opens.
             'Reset': {
                 'Saved data & caches': True, 'Erase all app data…': True,
@@ -477,11 +499,12 @@ class SettingsUITests(unittest.TestCase):
         for title, button in nav.buttons.items():
             self.assertEqual(paints[button._impl], 1)
             self.assertEqual(button._impl._surface_roles,
-                             ('hover' if title == 'App' else 'transparent', 'text', False))
+                             ('hover' if title == 'App' else 'transparent',
+                              'destructive' if title == 'Reset' else 'text', False))
             self.assertGreaterEqual(button.style.height, 52)
-        nav.choose('Text')
-        self.assertEqual(set(nav.sections.built), {'App', 'Text'})
-        self.assertEqual(set(nav.options.built), {'App', 'Text'})
+        nav.choose('Appearance')
+        self.assertEqual(set(nav.sections.built), {'App', 'Appearance'})
+        self.assertEqual(set(nav.options.built), {'App', 'Appearance'})
 
     def test_retained_category_skips_fitting_but_messages_and_resize_still_refit(self):
         from mobile.settings.forms import fit_section
@@ -517,7 +540,7 @@ class SettingsUITests(unittest.TestCase):
             about.assert_not_called()
             app.show_settings()
             self.assertIs(app.settings_navigation, nav)
-            nav.choose('Text')
+            nav.choose('Appearance')
             font = app.text_font_size_choice
             font.value = '23'
             self.assertNotIn('App', nav.sections.built)
@@ -527,15 +550,15 @@ class SettingsUITests(unittest.TestCase):
             nav.choose('About')
             app.loop.run_until_complete(app.build_information_task)
             about.assert_called_once()
-            nav.choose('Text')
+            nav.choose('Appearance')
             self.assertIs(app.text_font_size_choice, font)
             nav.choose('About')
             about.assert_called_once()
-            self.assertEqual(set(nav.sections.built), {'Text', 'About'})
+            self.assertEqual(set(nav.sections.built), {'Appearance', 'About'})
             app.reload_preferences()
             self.assertIsNot(app.settings_navigation, nav)
             self.assertFalse(hasattr(app, 'text_font_size_choice'))
-            app.settings_navigation.choose('Text')
+            app.settings_navigation.choose('Appearance')
             self.assertEqual(app.text_font_size_choice.value, '23')
 
     def test_apple_fitting_reuses_measurement_label_and_skips_unchanged_text(self):
@@ -568,8 +591,10 @@ class SettingsUITests(unittest.TestCase):
         keys = ('markdown_font_size', 'text_font_size', 'epub_font_size')
         app.preferences.save(**dict.fromkeys(keys, '23'))
         app.show_settings()
+        app.settings_navigation.choose('Appearance')
+        from mobile.settings.feature_pages.pages import show_feature
+        show_feature(app, 'books')
         for title, key in zip(('Markdown', 'Text', 'EPUB'), keys, strict=True):
-            app.settings_navigation.choose(title)
             choice = getattr(app, key + '_choice')
             reset = choice.parent.children[1]
             self.assertEqual(reset.accessible_name, f'Reset {title} font size to default')
@@ -609,7 +634,7 @@ class SettingsUITests(unittest.TestCase):
             app = LogisticsMobile('Logistics Mobile', 'io.github.ispaure.logisticsmobile', version='0.1.5')
             app.show_settings()
             section = app.settings_navigation.sections['App']
-            app.settings_navigation.sections['Text']
+            app.settings_navigation.sections['Appearance']
             box = app.settings_navigation.sections['About']
             choice = section.restart_choice
             label, control = choice.parent.children
@@ -625,7 +650,7 @@ class SettingsUITests(unittest.TestCase):
             from mobile.settings.app import RESTART_CHOICES
             self.assertEqual(note.text.replace('\n', ' '), RESTART_CHOICES['resume'][1])
             self.assertLess(note.style.font_size, label.style.font_size)
-            self.assertEqual(list(app.settings_navigation.sections)[-1], 'About')
+            self.assertEqual(list(app.settings_navigation.sections)[-2:], ['About', 'Reset'])
             self.assertEqual(box.children[0].text, 'About')
             self.assertIs(box.children[1], app.build_version_label)
             self.assertIn('0.1.5', app.build_version_label.text)

@@ -46,7 +46,7 @@ class ConnectionSettingsTests(unittest.TestCase):
         app.show_settings()
         sections = app.settings_navigation.sections
         buttons = {getattr(w, '_settings_source_text', w.text): w
-                   for section in ('Workspaces', 'rclone', 'SMB shares')
+                   for section in ('Workspaces', 'Connections')
                    for w in self.descendants(sections[section]) if isinstance(w, toga.Button)}
         buttons['rclone connections…'].on_press()
         self.assertEqual(app.routes.screens['settings'][-1][0], 'connections')

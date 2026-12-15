@@ -50,7 +50,9 @@ class BurstCameraProbe(LogisticsMobile):
         try:
             await asyncio.sleep(1)
             self.show_settings()
-            self.settings_navigation.choose('Camera')
+            self.settings_navigation.choose('Features')
+            from mobile.settings.feature_pages.pages import show_feature
+            show_feature(self, 'images')
             await asyncio.sleep(.5)
             await capture_window(self, Path(self.paths.cache) / 'burst-settings.png')
             self.preferences.save(burst_camera='front', burst_photos_per_second='3')
