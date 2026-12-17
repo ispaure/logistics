@@ -55,7 +55,7 @@ aside{top:calc(var(--edge-top) + var(--view-header,54px));bottom:var(--view-foot
 :root[data-opaque-rails] .rail{background:var(--bg)}
 :root[data-opaque-rails] .rail::before,:root[data-opaque-rails] .rail::after{display:none}
 @media(prefers-reduced-transparency:reduce){aside{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
-html[data-chrome=host] header{display:none}
+html[data-chrome=host] :is(header,footer,#notice){display:none}
 html[data-chrome=embedded] header{flex-wrap:nowrap}
 html[data-chrome=embedded] header :is(#back,h1){display:none}
 html[data-chrome=embedded] header input{min-width:0;flex:1 1 0}

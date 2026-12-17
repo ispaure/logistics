@@ -116,6 +116,7 @@ class NeuralViewPage(qt.QWidget):
             )
         self.web.setPage(self.page)
         self.controls = NeuralViewControls(self)
+        self.footer = self.status_row()
         self.feed = NeuralViewFeed(owner.library)
         self.ready = self.busy = False
         self.timer = qt.QTimer(self)
@@ -125,6 +126,39 @@ class NeuralViewPage(qt.QWidget):
         self.page.loadFinished.connect(self.loaded)
         dark = owner.palette().color(qt.QPalette.ColorRole.Window).lightness() < 128
         self.page.setHtml(neural_view_html(self.feed.token, active, dark=dark, host_chrome=True))
+
+    def status_row(self):
+        """The count or the newest notice, then the selected node with Open file, then
+        zoom and Fit, in the library's bottom row (``document/desktop/status_row.py``)."""
+        from commonUtils.ui.appearance.status_line import StatusLine
+        from ...document.desktop.status_row import PageStatusRow
+        self.notice, self.count = "Opening Neural view…", ""
+        self.status = StatusLine(self.notice)
+        row = PageStatusRow(self, self.owner, message=self.status,
+                            shown=lambda: getattr(self, "feed", None) is not None)
+        self.selection = row.add_control(qt.QLabel())
+        self.selection.setMaximumWidth(280)
+        self.open_button = row.button("Open file", "Open the selected file", lambda: self.run("openSelected", None))
+        self.view_controls = {
+            key: row.button(label, tip, lambda method=method: self.run(method, None))
+            for key, label, tip, method in (
+                ("minus", "\u2212", "Zoom out", "zoomOut"),
+                ("plus", "+", "Zoom in", "zoomIn"),
+                ("fit", "Fit", "Fit the whole view", "fit"),
+            )
+        }
+        self.show_selection("", "", False)
+        return row
+
+    def show_status(self):
+        self.status.setText(self.notice or self.count)
+
+    def show_selection(self, name, title, openable):
+        label = self.selection
+        label.setText(label.fontMetrics().elidedText(name, qt.Qt.TextElideMode.ElideMiddle, label.maximumWidth()))
+        label.setToolTip(title)
+        label.setVisible(bool(name))
+        self.open_button.setVisible(bool(openable))
 
     @property
     def title(self):
@@ -168,6 +202,15 @@ class NeuralViewPage(qt.QWidget):
             kind = action.get("kind")
             if kind == "layout":
                 self.feed.remember_layout(action.get("path"))
+            elif kind == "notice":
+                self.notice = action.get("path") or ""
+                self.show_status()
+            elif kind == "count":
+                self.count = action.get("path") or ""
+                self.show_status()
+            elif kind == "selection":
+                self.show_selection(action.get("path") or "", action.get("title") or "",
+                                    action.get("open"))
             elif kind == "panel":
                 self.controls.panel_shown(action.get("path") or "")
             elif kind == "query":
@@ -196,6 +239,7 @@ class NeuralViewPage(qt.QWidget):
         self.timer.stop()
         self.feed.close()
         self.feed = None
+        self.footer.place()
         self.page.runJavaScript("window.neuralView?.close()")
         if isValid(self.controls):
             self.controls.hide()

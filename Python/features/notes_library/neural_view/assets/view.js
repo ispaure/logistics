@@ -37,8 +37,22 @@ function queue(kind, path) {
   if (commands.length < 16 && !commands.some(c => c.kind === kind && c.path === path))
     commands.push({kind, path});
 }
+// The desktop host draws the count, notices, selection and view buttons in its
+// own bottom row; the page reports them there instead of drawing them.
+const hostFooter = html.dataset.chrome === "host";
+function report(kind, path, extra = {}) {
+  if (!hostFooter || closed)
+    return;
+  commands.splice(0, commands.length, ...commands.filter(c => c.kind !== kind));
+  commands.push({kind, path, ...extra});
+}
 function notice(message) {
   $("notice").textContent = message;
+  report("notice", message);
+}
+function showCount(text) {
+  $("count").textContent = text;
+  report("count", text);
 }
 function showProgress(update) {
   indexing = true;
@@ -97,6 +111,7 @@ function selection(m) {
   name.textContent = m.node ? (m.node.kind === "tag" ? m.node.path : m.node.path.split("/").pop()) : "";
   name.title = m.node?.path || "";
   $("open").hidden = !m.node || !["note", "canvas", "attachment"].includes(m.node.kind);
+  report("selection", name.textContent, {title: name.title, open: !$("open").hidden});
   document.querySelector(".neighborList").replaceChildren(...m.nearby.map(n => pickList(n, true)));
   $("neighbors").hidden = !m.node;
   repaint();
@@ -151,7 +166,8 @@ function failWorker(message) {
   canvas.style.visibility = "hidden";
   labels.replaceChildren();
   $("listItems").replaceChildren();
-  $("count").textContent = $("range").textContent = "";
+  showCount("");
+  $("range").textContent = "";
   selection({i: -1, node: null, nearby: []});
   notice(message);
 }
@@ -332,8 +348,7 @@ function startWorker() {
         waitTick = false;
         instrumentation.update = performance.now();
         graphics?.scene(m);
-        $("count").textContent =
-            m.count.toLocaleString() + " nodes · " + m.edgeCount.toLocaleString() + " links";
+        showCount(m.count.toLocaleString() + " nodes · " + m.edgeCount.toLocaleString() + " links");
         if (!indexing) {
           indexProgress = null;
           notice(graphics ? (m.count ? "" : "No files match these filters.") :
@@ -462,6 +477,11 @@ window.neuralView = {
     }
   },
   showPanel: id => panel($(id)?.tagName === "ASIDE" && $(id).hidden ? id : null),
+  // Host bottom-row buttons.
+  zoomIn: () => smoothZoom.zoomIn(),
+  zoomOut: () => smoothZoom.zoomOut(),
+  fit: () => send("fit"),
+  openSelected: () => $("open").click(),
   poll: token => token === sessionToken && !closed ? JSON.stringify(commands.splice(0, 16)) : null,
   close: closeNeuralView,
   coverage(layer) {

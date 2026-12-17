@@ -6,6 +6,7 @@ import json
 from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance.status_line import StatusLine
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from ui_toolkit.qt.prompts import ask_to_save, DISCARD, SAVE
 from PySide6 import (
@@ -60,19 +61,19 @@ class BoardPage(QWebEnginePage):
             self.wake.emit()
 
 
-class StatusLine(qt.QLabel):
-    """A status label that only takes space while it has something to report."""
+class BoardStatus(StatusLine):
+    """The status row's message: the newest of the host's messages and the board's
+    own notice (such as unsaved changes); a cleared notice shows the message again."""
 
-    def __init__(self):
-        super().__init__()
-        self.hide()
+    message = notice = ""
 
     def setText(self, text):
+        self.message = str(text)
         super().setText(text)
-        self.setVisible(bool(text))
 
-    def clear(self):
-        self.setText("")
+    def set_notice(self, text):
+        self.notice = str(text)
+        super().setText(self.notice or self.message)
 
 
 class LibraryCanvasEditor(qt.QWidget):
@@ -111,17 +112,10 @@ class LibraryCanvasEditor(qt.QWidget):
         self.slow_requests = []
         self.lane_requests = {False: None, True: None}
         self.retiring = []
-        self.status = StatusLine()
-        self.status.setWordWrap(True)
-        self.status.setTextFormat(qt.Qt.TextFormat.PlainText)
-        # Save lives in the canvas toolbar; this row only reports status.
-        footer = qt.QHBoxLayout()
-        footer.setContentsMargins(8, 2, 8, 2)
-        footer.addWidget(self.status, 1)
         self.layout_box = qt.QVBoxLayout(self)
         self.layout_box.setContentsMargins(0, 0, 0, 0)
-        self.layout_box.addLayout(footer)
-        self.layout_box.addWidget(self.operation)
+        self.layout_box.setSpacing(0)
+        self.footer = self.status_row()
         from ui_toolkit.qt.documents.file_drops import enable_file_drops
         from ...document.desktop.drops import CanvasDrops
         enable_file_drops()
@@ -129,6 +123,36 @@ class LibraryCanvasEditor(qt.QWidget):
         # Notebook and PDF cards draw their pages with the app-wide paper choices.
         from services.documents.paper_appearance import watch as watch_paper
         watch_paper(self)
+
+    def status_row(self):
+        """The board's status, then Jump, zoom and Fit (Save stays in the toolbar);
+        see ``document/desktop/status_row.py``."""
+        from commonUtils.ui.appearance.status_line import compact_operation_footer
+        from ...document.desktop.status_row import PageStatusRow
+        self.status = BoardStatus()
+        row = PageStatusRow(self, self.owner, message=self.status, shown=lambda: self.web is not None)
+        row.add_widget(compact_operation_footer(self.operation, row), 1)
+        run = lambda name: (lambda: self.command(name))
+        self.view_controls = {
+            key: row.button(label, tip, run(command), enabled=False)
+            for key, label, tip, command in (
+                ("jump", "Jump to Card", "Jump to a card", "jump"),
+                ("less", "\u2212", "Zoom out", "zoomOut"),
+                ("zoom", "100%", "Reset zoom", "actualSize"),
+                ("more", "+", "Zoom in", "zoomIn"),
+                ("fit", "Fit Canvas", "Fit canvas", "fit"),
+            )
+        }
+        zoom = self.view_controls["zoom"]
+        zoom.setMinimumWidth(zoom.fontMetrics().horizontalAdvance("1200%") + 16)
+        return row
+
+    def place_footer(self):
+        self.footer.place()
+
+    def enable_view(self, enabled):
+        for button in self.view_controls.values():
+            button.setEnabled(enabled)
 
     def paper_changed(self, kind, value):
         if self.web is not None and getattr(self, "ready", False):
@@ -152,6 +176,8 @@ class LibraryCanvasEditor(qt.QWidget):
         self.web.customContextMenuRequested.connect(self.context_menu)
         self.layout_box.insertWidget(0, self.web, 1)
         self.status.setText("Opening canvas…")
+        self.view_controls["zoom"].setText("100%")
+        self.place_footer()
 
         def loaded(ok):
             if not ok or self.token != token:
@@ -160,6 +186,7 @@ class LibraryCanvasEditor(qt.QWidget):
             def started(value):
                 if self.token == token:
                     self.ready = bool(value)
+                    self.enable_view(self.ready)
                     self.commands_changed.emit()
                     member, self.focus_member = getattr(self, "focus_member", None), None
                     if value and member:
@@ -178,6 +205,7 @@ class LibraryCanvasEditor(qt.QWidget):
                 options["pens"] = desktop_pens().load()
             from ui_toolkit.qt.documents.paper_appearance import desktop_appearances
             options["paper"] = desktop_appearances()
+            options["hostView"] = True
             # A board window on its own draws Save at the end of its row. In a library
             # the pane's row above (line 2) shows Save where the library does not save it.
             from ...document.desktop.autosave import shows_save
@@ -477,6 +505,10 @@ class LibraryCanvasEditor(qt.QWidget):
                 if request["op"] == "state":
                     self.dirty_hint = bool(request["dirty"])
                     self.page_state = request
+                elif request["op"] == "notice":
+                    self.status.set_notice(request.get("text", ""))
+                elif request["op"] == "view":
+                    self.view_controls["zoom"].setText(f"{int(request['zoom'])}%")
                 elif request["op"] == "save":
                     self.save()
                 elif request["op"] == "editEmbedded":
@@ -593,4 +625,7 @@ class LibraryCanvasEditor(qt.QWidget):
             self.web.stop()
             self.web.deleteLater()
             self.web = None
+        self.status.set_notice("")
         self.status.clear()
+        self.enable_view(False)
+        self.place_footer()

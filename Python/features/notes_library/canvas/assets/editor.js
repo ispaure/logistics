@@ -37,6 +37,11 @@ const board = window.board = {
         this.model = new CanvasModel(data, writable);
         this.token = token;
         this.mobile = mobile;
+        // A desktop host draws Jump, zoom and Fit in its own status row.
+        this.hostView = !mobile && !!options.hostView;
+        this.shownZoom = null;
+        this.shownNotice = '';
+        $('viewbar').hidden = $('notice').hidden = this.hostView;
         // Better Canvas boards store notes and uploaded files in their package.
         this.container = !!options.container;
         this.reveals = !!options.reveals;
@@ -200,8 +205,17 @@ const board = window.board = {
         this.camera.z = scale;
         this.camera.x = p.x - w.x * this.camera.z;
         this.camera.y = p.y - w.y * this.camera.z;
-        $('zoom').textContent = Math.round(100 * this.camera.z) + '%';
+        this.showZoom();
         this.draw();
+    },
+    // The zoom readout, in the page's view bar or, on desktop, in the host's status row.
+    showZoom(z = this.camera.z) {
+        const percent = Math.round(100 * z);
+        $('zoom').textContent = percent + '%';
+        if (this.hostView && percent !== this.shownZoom) {
+            this.shownZoom = percent;
+            this.send({op: 'view', zoom: percent});
+        }
     },
     fit(ids) {
         if (!this.model)
@@ -332,7 +346,13 @@ const board = window.board = {
         this.showStatus();
     },
     showStatus() {
-        $('notice').textContent = this.message || (!this.mobile && this.model && this.dirty() ? 'Unsaved changes' : '');
+        const text = this.message || (!this.mobile && this.model && this.dirty() ? 'Unsaved changes' : '');
+        $('notice').textContent = this.hostView ? '' : text;
+        // A desktop host shows the notice in its status row, beside the zoom controls.
+        if (this.hostView && text !== this.shownNotice) {
+            this.shownNotice = text;
+            this.send({op: 'notice', text});
+        }
     },
     snapshot() {
         if (this.draft?.modified && !this.applyDraft())

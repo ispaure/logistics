@@ -237,7 +237,7 @@ function frameEditedCard(shown) {
         x: shown.width / 2 - (g.x + g.width / 2) * z,
         y: (tall ? top : top + (height - g.height * z) / 2) - g.y * z,
     };
-    $('zoom').textContent = Math.round(100 * z) + '%';
+    board.showZoom(z);
     board.draw();
 }
 function restoreView() {
@@ -246,7 +246,7 @@ function restoreView() {
         return;
     board.camera = editView;
     editView = null;
-    $('zoom').textContent = Math.round(100 * board.camera.z) + '%';
+    board.showZoom();
 }
 new ResizeObserver(boardResized).observe(canvas);
 window.visualViewport?.addEventListener('resize', boardResized);

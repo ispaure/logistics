@@ -304,6 +304,36 @@ class CanvasHostTests(QtTestCase):
             self.assertIsNone(editor.source)
             self.assertIsNone(editor.resource)
 
+    def test_status_and_view_controls_share_the_window_footer_row(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / "Home.md").write_text("# Home")
+            pane, editor, js = self.open_board(root, {"nodes": [card("a")]})
+            window = pane.workspace
+            footer, status, zoom = editor.footer, editor.status, editor.view_controls["zoom"]
+            # One row across the whole window, below the side panel and the board.
+            self.assertTrue(window.operation_footer.isAncestorOf(footer))
+            self.assertTrue(footer.isVisible())
+            self.assertTrue(js("document.getElementById('viewbar').hidden"))
+            self.assertLessEqual(footer.mapTo(window, qt.QPoint()).x(), window.split.mapTo(window, qt.QPoint()).x())
+            self.assertGreater(footer.mapTo(window, qt.QPoint()).y(), window.split.geometry().bottom())
+            self.assertAlmostEqual(status.mapTo(window, qt.QPoint()).y() + status.height() / 2,
+                                   zoom.mapTo(window, qt.QPoint()).y() + zoom.height() / 2, delta=2)
+            # The board reports its zoom and notices to the row.
+            js("board.zoom(1.5)")
+            self.wait_until(lambda: zoom.text() == "150%", timeout=5)
+            editor.view_controls["fit"].click()
+            self.wait_until(lambda: zoom.text() != "150%", timeout=5)
+            js("board.tell('Card moved')")
+            self.wait_until(lambda: status.text() == "Card moved", timeout=5)
+            self.assertEqual(js("document.getElementById('notice').textContent"), "")
+            js("board.tell('')")
+            self.wait_until(lambda: status.text() == "", timeout=5)
+            # Another document in the same tab hides the board's row.
+            pane.open_note("Home.md")
+            self.wait_until(lambda: not footer.isVisible(), timeout=10)
+            pane.retire()
+
     def test_command_zoom_keys_and_webkit_trackpad_pinch(self):
         with self.temporary_directory() as directory:
             pane, editor, js = self.open_board(Path(directory), {"nodes": [card("a")]})

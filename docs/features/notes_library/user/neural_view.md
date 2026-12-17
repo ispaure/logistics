@@ -11,7 +11,8 @@
 2. Drag empty space, drag with the right or middle mouse button, or scroll
    with two fingers on a trackpad to pan. Pinch, turn a mouse wheel or use
    **+** and **−** to zoom. Choose **Fit** to see all visible nodes. Labels
-   appear as you zoom in.
+   appear as you zoom in. On desktop, **−**, **+** and **Fit** sit at the right of
+   the status line at the bottom of the window, as in boards and notebooks.
 3. Drag a node to move it. Its linked notes follow closely, notes linked
    to those follow loosely, and the rest of its cluster drifts along. The
    cluster stays where you leave it. On a touch screen, hold a node still for half a second, then
@@ -58,7 +59,7 @@ The Neural view respects the vault’s excluded-file patterns. Add temporary
 exclusions under **Excluded paths**, one vault-relative path, wildcard or
 `/regular expression/` per line. Use **Refresh library** to pick up outside edits.
 
-While the Neural view opens or refreshes, the status below **Filter Neural view** shows the current step and the number of files, links and tags found so far. The counts at the bottom show the nodes and links visible with your current filters.
+While the Neural view opens or refreshes, its status shows the current step and the number of files, links and tags found so far. On mobile the status sits below **Filter Neural view**; on desktop it sits at the left of the status line at the bottom of the window. Afterwards that place shows the nodes and links visible with your current filters.
 
 ## Color and layout
 
