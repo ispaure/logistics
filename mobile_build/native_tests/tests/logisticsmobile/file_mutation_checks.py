@@ -144,11 +144,14 @@ async def exercise_destination_edges(app):
         original_accessory = native_name.inputAccessoryView
         accessory = ObjCClass('UIView').alloc().initWithFrame(CGRectMake(0, 0, 100, 32))
         orientations *= 3
+    # On Android the IME and the Activity have to settle during the same
+    # orientation change. Keep the native acknowledgement and geometry gates.
+    rotation_timeout = None if ios else 30
     for pose, orientation in enumerate(orientations):
         if ios and pose % 3 == 0:
             native_name.inputAccessoryView = accessory if pose // 3 != 1 else original_accessory
             native_name.reloadInputViews()
-        await rotate(app, orientation)
+        await rotate(app, orientation, timeout=rotation_timeout)
         picker.save_as_name.focus()
         if type(app._impl).__module__.startswith('toga_iOS.'):
             native = picker.save_as_name._impl.native

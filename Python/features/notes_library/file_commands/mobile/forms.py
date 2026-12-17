@@ -88,10 +88,10 @@ class LibraryFileForms:
             return
         await chooser.navigate('' if relative == '.' else relative)
 
-    def manage_entry(self, *, folder=False, move=False, return_side=None):
+    def manage_entry(self, *, folder=False, move=False, return_side=None, path=None):
         if not self.valid() or not self.library.supports('rename' if move else 'create'):
             return False
-        source = self.selected_path if move else None
+        source = (self.selected_path if path is None else path) if move else None
         if move and source is None:
             return False
         title = 'Rename' if move else 'New folder'

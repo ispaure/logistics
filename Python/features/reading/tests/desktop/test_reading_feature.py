@@ -39,7 +39,7 @@ class ReadingFeatureTests(QtTestCase):
             self.assertEqual(set(states), {'reading', 'images'})
             self.assertEqual(states['reading'].label, 'Reading')
             self.assertEqual(states['reading'].members, ('reading',))
-            self.assertEqual(states['reading'].dependencies, ('images',))
+            self.assertNotIn('images', states['reading'].dependencies)
             definition = registry.get_feature_definition('reading')
             self.assertEqual([launcher.editor_id for launcher in definition.document_launchers], ['epub', 'comic', 'pdf'])
             self.assertEqual(registry.get_pages(), [])

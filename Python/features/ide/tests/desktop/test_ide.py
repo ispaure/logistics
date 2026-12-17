@@ -633,7 +633,10 @@ class WorkspaceTests(WorkspaceFixture):
             left.redo()
             self.assertIn('# right', right.toPlainText())
             for group in view.groups:
-                self.assertTrue(group.tabText(0).endswith(' *'))
+                bar = group.tabBar()
+                button = bar.tabButton(0, qt.QTabBar.ButtonPosition.RightSide)
+                self.assertIn('unsaved', button.accessibleName())
+                self.assertEqual(bar.tabText(0), path.name)
             with patch.object(qt.QMessageBox, 'question') as prompt:
                 self.assertTrue(view.close_document(left))
                 prompt.assert_not_called()
@@ -1005,6 +1008,10 @@ class RestoreTests(WorkspaceFixture):
             self.wait(view)
             view.show()
             self.app.processEvents()
+            # The post-open disk reread is independent of the mocked analysis
+            # requests. Drain it before testing navigation and synchronous close.
+            self.wait_until(lambda: not (view.disk_pending or view.disk_timer.isActive() or view.worker or view.queue),
+                            message='The initial editor disk check did not finish')
             pending = []
             with patch.object(view, 'run', side_effect=lambda work, done: pending.append(done)):
                 view.query('definition')

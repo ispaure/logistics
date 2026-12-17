@@ -258,7 +258,7 @@ class ProviderProgress(ProgressWrites):
         self.restored = self.state.load()
         self.marked_read = self.restored.get('marked_read') is True
         if getattr(self.reader, 'image_document', False):
-            from features.images.viewer.mobile.zoom import ImageViewport
+            from mobile.documents.providers.image_zoom import ImageViewport
             self.image_viewport = ImageViewport(self.state, self.restored)
         return self.restored
 

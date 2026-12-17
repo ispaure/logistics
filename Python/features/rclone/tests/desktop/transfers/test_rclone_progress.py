@@ -38,6 +38,54 @@ class RcloneProgressTests(QtTestCase):
         self.assertEqual(success.state, 'running')  # Only an exit code can establish final success.
         self.assertIsNone(parser(''))
 
+    def test_invalid_phase_counts_stay_indeterminate(self):
+        parser = RcloneProgressParser()
+        for stats in ({'bytes': 101, 'totalBytes': 100}, {'totalBytes': 1},
+                      {'bytes': 0, 'totalChecks': 10}, {'transfers': 4, 'totalTransfers': 3}):
+            with self.subTest(stats=stats):
+                self.assertEqual(parser.parse_record({'stats': stats}).total, 0)
+
+    def test_managed_download_reports_verification_before_publication(self):
+        from contextlib import nullcontext
+        from threading import Event
+        from types import SimpleNamespace
+        from features.rclone.tests.desktop.transfers.test_download_recovery import Fixture
+        from features.rclone.transfers import download_recovery
+        from features.rclone.transfers.desktop.progress import open_download_progress
+
+        source = Fixture()
+        root = Path(self.temporary_directory().name).resolve()
+        target = root / 'received.bin'
+        release = Event()
+        reads = source.read
+        def gated_read(version, offset, count):
+            if not release.wait(5):
+                raise TimeoutError('Transfer controls did not start')
+            return reads(version, offset, count)
+
+        provider = SimpleNamespace(check=lambda: None, relative=str, storage_label='Generated',
+            acquire=lambda: lambda: None, operation=lambda _: nullcontext(),
+            entry=lambda _: dict(directory=False, size=len(source.data)))
+        queue = download_recovery.DownloadQueue(root, 'synthetic', provider.check)
+        updates, published = [], []
+        with patch.object(download_recovery, 'MINIMUM', 1), patch.object(download_recovery, 'CHUNK', 65536), \
+                patch('features.rclone.transfers.desktop_download_source.DesktopRanges', return_value=source), \
+                patch('features.rclone.transfers.desktop_download_source.desktop_queue', return_value=queue), \
+                patch.object(source, 'read', side_effect=gated_read):
+            job = open_download_progress(provider, 'generated.bin', target, published=published.append)
+            job.runner.progress.connect(updates.append)
+            release.set()
+            self.wait_until(lambda: not job.busy)
+            self.assertTrue(job.result.succeeded, job.result.error)
+            self.assertEqual(published, [target])
+            self.assertEqual(target.read_bytes(), source.data)
+            self.assertEqual(queue.jobs(), [])
+            self.assertTrue(any(row.message == 'Transferring…' for row in updates))
+            verifying = [row for row in updates if row.message == 'Verifying the destination…']
+            self.assertEqual(verifying[0].done, 0)
+            self.assertEqual((verifying[-1].done, verifying[-1].total), (len(source.data), len(source.data)))
+            job.close()
+
     def test_streamed_retry_success_is_confirmed_by_the_actual_exit(self):
         import sys
         import time

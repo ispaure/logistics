@@ -167,8 +167,8 @@ def edge_document(view):
     """Whether route ``view`` draws its document beneath the bottom system edge."""
     if getattr(view, '_notebook_canvas', None) is not None:
         return True
-    from ..reading.reader_edges import embedded_edge_canvas
-    return embedded_edge_canvas(view) is not None or bottom_area(view) is not None
+    from ..reading.reader_edges import embedded_edge_surface
+    return embedded_edge_surface(view, include_side_only=False) is not None or bottom_area(view) is not None
 
 
 def android_route(app, view=None):

@@ -29,6 +29,45 @@ from mobile.app.composition.notes import hosted_notes_library_browser
 
 
 class NotesLibraryHostTests(unittest.TestCase):
+    def test_document_menu_combines_editor_options_with_the_open_files_actions(self):
+        owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
+        self.assertTrue(self.run_async(owner.open_note('Vault/Home.md')))
+        self.assertTrue(self.run_async(owner.open_editor()))
+        owner.selected_path = 'Vault/attachment.txt'
+        owner.refresh_reader_actions()
+        actions = dict(owner.reader_actions.actions)
+        labels = list(actions)
+        self.assertLess(labels.index('Edit YAML…'), labels.index('Rename…'))
+        self.assertLess(labels.index('Rename…'), labels.index('Library Settings…'))
+        with patch.object(owner, 'manage_entry') as rename:
+            actions['Rename…']()
+        rename.assert_called_once_with(move=True, path='Vault/Home.md', return_side=None)
+
+    def test_markdown_actions_end_breadcrumbs_or_move_to_the_duo_rail(self):
+        async def exercise():
+            from dataclasses import replace
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            self.assertIs(owner.secondary.children[-1], owner.document_actions_button)
+            read = [owner.edit, owner.contents_button, owner.find_button, owner.speech.button]
+            self.assertEqual(list(owner.document_row.children), read)
+            owner.host = replace(owner.host, apple=True)
+            owner.view._native_reader_room = (280, True)
+            self.assertEqual(owner.native_note_buttons(), [owner.document_actions_button])
+            owner.refresh_chrome()
+            header = owner.secondary.parent
+            self.assertIs(header.children[header.children.index(owner.secondary) + 1], owner.document_tools_bar)
+            self.assertEqual(list(owner.document_row.children), read)
+            self.assertIsNone(owner.document_actions_button.parent)
+            self.assertIs(owner.breadcrumb_scroll.parent, owner.secondary)
+            self.assertTrue(await owner.open_editor())
+            self.assertEqual(list(owner.document_row.children), read[:-1])
+            self.assertEqual(owner.find_button.accessible_name, 'Find and replace')
+            owner._save_shown = True
+            self.assertIn(owner.save_button, owner.native_note_buttons())
+            self.assertIsNone(owner.save_button.parent)
+        self.run_async(exercise())
+
     def test_recent_note_reuses_loaded_library_at_selected_section(self):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
@@ -125,7 +164,7 @@ class NotesLibraryHostTests(unittest.TestCase):
             self.assertEqual((surface.page_bar.label.text, int(surface.page_bar.number.value)), ('of 3', 1))
             # The page field sits on line 3, under the breadcrumbs.
             self.assertIs(surface.pager.parent, owner.document_row)
-            self.assertIs(owner.document_row.parent, owner.secondary.parent)
+            self.assertIs(owner.document_tools_bar.parent, owner.secondary.parent)
             self.assertFalse(surface.previous.enabled)
             scroll.location = {'zoom': 1.25}
             with patch('services.documents.pdf.document.PDFDocument.page', side_effect=ValueError('Cannot render')) as render, \
@@ -429,14 +468,13 @@ class NotesLibraryHostTests(unittest.TestCase):
         self.assertFalse(owner.sidebar.sidebar_open)
         self.assertIs(owner.toolbar.parent, owner.article)
         self.assertIn(owner.toolbar, owner.article.children)
-        self.assertTrue(all(button.parent is owner.secondary for button in
-            (owner.back_button, owner.forward_button, owner.reader_actions_button)))
+        self.assertTrue(all(button.parent is owner.secondary for button in (owner.back_button, owner.forward_button)))
+        self.assertIs(owner.secondary.children[-1], owner.document_actions_button)
         self.assertIsNone(owner.up_button.parent)
-        self.assertIsNone(owner.speech.button.parent)
-        read_aloud = next(action for label, action in owner.reader_actions.actions if label == 'Read aloud…')
+        self.assertIs(owner.speech.button.parent, owner.document_row)
         from unittest.mock import patch
         with patch.object(owner.speech, 'show') as show:
-            read_aloud()
+            owner.speech.button.on_press()
         show.assert_called_once()
         owner.reflow(390)
         self.assertEqual(list(owner.sidebar.view.children), [owner.article])
@@ -453,8 +491,20 @@ class NotesLibraryHostTests(unittest.TestCase):
     def test_links_stay_within_vault_and_text_opens_in_library(self):
         owner = self.run_async(open_library_session(self.app, self.provider, 'Vault', 'files'))
         self.run_async(owner.open_note('Vault/Home.md'))
-        owner.follow_link(owner.web, owner.base + '?target=Projects%2FPlan.MD')
-        self.run_async(asyncio.sleep(.05))
+
+        async def follow():
+            loop = asyncio.get_running_loop()
+            schedule, tasks = loop.create_task, []
+            def track(coro):
+                task = schedule(coro)
+                tasks.append(task)
+                return task
+            with patch.object(loop, 'create_task', side_effect=track):
+                owner.follow_link(owner.web, owner.base + '?target=Projects%2FPlan.MD')
+            self.assertEqual(len(tasks), 1)
+            await asyncio.wait_for(tasks[0], timeout=5)
+
+        self.run_async(follow())
         self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')
 
         for target in ('../../outside.md', '/tmp/outside.md', '../.obsidian/private.md', 'https://example.com/note.md'):

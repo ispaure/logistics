@@ -19,8 +19,8 @@ import asyncio
 import inspect
 
 import toga
+from commonUtils.ui.native.presentation import document_tool_row
 from toga.style import Pack
-from toga.style.pack import CENTER, ROW
 
 TYPING_PAUSE = 0.8
 
@@ -35,7 +35,8 @@ class PDFPageBar:
                                        on_change=self._typed, style=Pack(width=64))
         self.label = toga.Label(f'of {self.count}', style=Pack(margin_left=4, margin_right=2))
         children = [button for button in (previous, self.number, self.label, following) if button is not None]
-        self.widget = toga.Box(children=children, style=Pack(direction=ROW, align_items=CENTER))
+        self.widget, tools = document_tool_row()
+        tools.add(*children)
 
     @property
     def editing(self):

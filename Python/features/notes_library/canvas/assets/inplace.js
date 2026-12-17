@@ -195,6 +195,12 @@ window.addEventListener('scroll', () => {
 function boardResized() {
     const shown = visibleArea();
     if (!inPlace.open || !fullBoard) {
+        if (board.mobile && board.model && fullBoard?.width && shown.width && fullBoard.width !== shown.width) {
+            // Keep the board's focal point and zoom when the Files pane takes width.
+            board.smooth?.stop();
+            board.camera.x += (shown.width - fullBoard.width) / 2;
+            board.draw();
+        }
         fullBoard = shown;
         return;
     }

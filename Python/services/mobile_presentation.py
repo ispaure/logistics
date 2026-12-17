@@ -132,3 +132,5 @@ class MobilePresentation:
     reset_reader_layout: Callable[[Any], None] = lambda view: None
     is_iphone_duo: Callable[[], bool] = lambda: False
     comic_canvas: Callable[[Any], Any] = lambda view: None
+    leading_icons: Callable = lambda button, icons: button
+    document_control_insets: Callable[[Any], tuple[int, int, int] | None] = lambda view: None

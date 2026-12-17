@@ -12,8 +12,10 @@ calls ``refresh_commands`` and the menus and shortcuts follow.
 """
 
 from services.documents.keymap import qt_keys
+from services.editor_controls import document_actions
 from commonUtils.ui import pyside as qt
-from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action
+from commonUtils.ui.document_host import close_document
+from ui_toolkit.qt.menus.commands import Command, CommandMenus, adopt_action, commands_from, merge
 
 
 def current_pane(window):
@@ -35,7 +37,7 @@ def library_commands(window):
         Command("new-document", "New Document…", window.new_note, "File", qt_keys('features.notes_library.browser', 'new-document'), creatable, group="new"),
         Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", qt_keys('features.notes_library.browser', 'new-folder'),
                 creatable, group="new"),
-        Command("library-settings", "Library Settings…", lambda: _library_settings(window), "File", None,
+        Command("library-settings", "Library Settings…", lambda: show_library_settings(window), "File", None,
                 usable, group="settings"),
         Command("files-panel", "Files", lambda: window.panel_tabs.setCurrentWidget(window.files_panel), "View",
                 qt_keys('features.notes_library.browser', 'files-panel'), usable, group="panels"),
@@ -49,12 +51,16 @@ def library_commands(window):
     ]
     tabs = getattr(window, "document_tabs", None)
     if tabs is not None:
-        commands.append(Command("close-tab", "Close Tab", lambda: tabs.close_tab(tabs.current) if tabs.current else None,
-                                "File", qt_keys('features.notes_library.browser', 'close-tab'), lambda: tabs.current is not None, group="close"))
+        commands.append(Command("close-tab", "Close Tab", tabs.close_active_tab,
+                                "File", qt_keys('features.notes_library.browser', 'close-tab'),
+                                lambda: tabs.current is not None and not tabs.current.closing, group="close"))
+    commands.append(Command("close-library", "Close Library", lambda: close_document(window),
+                            "File", qt_keys('features.notes_library.browser', 'close-library'),
+                            lambda: not window.closing, group="close"))
     return commands
 
 
-def _library_settings(window):
+def show_library_settings(window):
     from ...desktop.settings_dialog import open_library_settings
     open_library_settings(window)
 
@@ -75,14 +81,17 @@ def document_commands(pane):
     save = adopt_action(pane.save_action, id="save", menu="File", group="save")
     own = getattr(editor, "commands", None)
     if callable(own):
-        return [save, *own()]
-    if editor is getattr(pane, "canvas", None) and editor is not None:
-        return [save, *notebook_commands(editor)]
-    if editor is getattr(pane, "text_document", None) and editor is not None:
-        return [save, *text_commands(editor)]
-    if editor is getattr(pane, "viewer", None):
-        return [save, *markdown_commands(pane.viewer)]
-    return [save]
+        commands = own()
+    elif editor is getattr(pane, "canvas", None) and editor is not None:
+        commands = notebook_commands(editor)
+    elif editor is getattr(pane, "text_document", None) and editor is not None:
+        commands = text_commands(editor)
+    elif editor is getattr(pane, "viewer", None):
+        commands = markdown_commands(pane.viewer)
+    else:
+        commands = []
+    extras = merge([commands, commands_from(document_actions(editor))])
+    return [save, *(command for command in extras if command.id != 'save')]
 
 
 def text_commands(editor):

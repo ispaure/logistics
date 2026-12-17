@@ -14,7 +14,7 @@ from typing import List
 from commonUtils.filesystem.directories import Directory
 from commonUtils.filesystem.files import File, has_subdirectories
 from commonUtils.runtime.diagnostics import Severity, log
-from features.images.processing import image_files as imageUtils
+from commonUtils.formats import image_conversion
 
 tool_name = "features.reading.comics.archive.cbz"
 
@@ -112,7 +112,7 @@ class CBZSanitizationMixin:
                     )
                     return False
                 continue
-            elif extracted_file.ext not in imageUtils.image_file_cls_supported_ext_lst:
+            elif extracted_file.ext not in image_conversion.IMAGE_EXTENSIONS:
                 msg = (
                     f'Found unexpected file in archive!: "{extracted_file.file_name}" Manual cleanup in the original'
                     f".CBZ file required!"
@@ -305,7 +305,7 @@ class CBZSanitizationMixin:
         # Validate the complete rename plan before changing any extracted page.
         planned_paths = set()
         for file in files:
-            if file.ext not in imageUtils.image_file_cls_supported_ext_lst:
+            if file.ext not in image_conversion.IMAGE_EXTENSIONS:
                 continue
             if (
                 file.file_name.count(".") != 1
@@ -335,7 +335,7 @@ class CBZSanitizationMixin:
 
         for file in files:
             # Skip padding on non-image files
-            if file.ext not in imageUtils.image_file_cls_supported_ext_lst:
+            if file.ext not in image_conversion.IMAGE_EXTENSIONS:
                 continue
 
             # Determine padded name (without ext)

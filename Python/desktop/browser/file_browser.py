@@ -23,7 +23,7 @@ from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 from commonUtils.ui.file_browser.status import WorkspaceIndexStatus
 
 
-BROWSER_POLICY = WorkspacePolicy(allow_last_tab_detach=False,
+BROWSER_POLICY = WorkspacePolicy(allow_last_tab_detach=False, minimum_main_tabs=1, split_pane_width=560,
                                  show_single_tab_in_main=True,
                                  show_single_tab_in_detached=False,
                                  detached_title='{title} — File Browser')
@@ -156,19 +156,21 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
     initial = path or root_path or Path.home()
     from features.rclone.remote.desktop.browser import RemoteLocation, RemoteBrowserView
     if isinstance(initial, RemoteLocation):
-        return RemoteBrowserView(initial, published=refresh_download_directory)
-    if isinstance(initial, _PrivateBrowserLocation):
-        from features.rclone.localcrypt.desktop.views import CryptBrowserView, ensure_session
-        if not ensure_session(initial.item.context, package=initial.item.package, parent=qt.QApplication.activeWindow()):
-            return None
-        return CryptBrowserView(initial.item, directory=initial.directory)
-    item, _managed = _crypt_location(initial)
-    if item is not None:
-        from features.rclone.localcrypt.desktop.views import CryptBrowserView, ensure_session
-        if not ensure_session(item.context, package=item.package, parent=qt.QApplication.activeWindow()):
-            return None
-        return CryptBrowserView(item, directory=item.data)
-    return BrowserView(root_path=initial, filesystem_scope=filesystem_scope)
+        view = RemoteBrowserView(initial, published=refresh_download_directory)
+    else:
+        item, directory = ((initial.item, initial.directory) if isinstance(initial, _PrivateBrowserLocation)
+                           else (_crypt_location(initial)[0], None))
+        if item is not None:
+            from features.rclone.localcrypt.desktop.views import CryptBrowserView, ensure_session
+            if not ensure_session(item.context, package=item.package, parent=qt.QApplication.activeWindow()):
+                return None
+            view = CryptBrowserView(item, directory=directory if directory is not None else item.data, hosted=True)
+        else:
+            view = BrowserView(root_path=initial, filesystem_scope=filesystem_scope)
+    if view.file_browser is not None:
+        from commonUtils.ui.file_browser.compact_toolbar import CompactBrowserToolbar
+        view.file_browser.compact_toolbar = CompactBrowserToolbar(view.file_browser)
+    return view
 
 
 def _new_browser_tab(workspace):
@@ -287,8 +289,7 @@ class _BrowserHost:
                     for dock in workspace.docks:
                         if getattr(dock.widget(), 'item', None) == item:
                             dock.show()
-                            dock.raise_()
-                            workspace._activate(dock)
+                            workspace.activate_tab(dock)
                             return
                     if workspace.add_view(item.data) is not None:
                         return
@@ -351,9 +352,23 @@ class _BrowserHost:
         if self.closing and self.file_browser.sqlite_browser.can_retire:
             self.window().close()
 
+    def close_revision(self):
+        return tuple((id(editor), editor.staging_revision, editor.can_retire)
+                     for editor in self.file_browser.sqlite_browser.windows)
+
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        for editor in tuple(self.file_browser.sqlite_browser.windows):
+            result = editor.preflight_close()
+            if result is not CloseOutcome.ACCEPTED:
+                self.can_retire = False
+                return result
+        return CloseOutcome.ACCEPTED
+
     def prepare_close(self):
+        from commonUtils.ui.document_host import close_is_approved
         sqlite = self.file_browser.sqlite_browser
-        if not sqlite.prepare_close():
+        if not sqlite.prepare_close(approved=close_is_approved(self)):
             self.closing = sqlite.closing
             self.can_retire = sqlite.can_retire
             return False
@@ -426,10 +441,15 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
         self.workspace_controls = self.file_browser.workspace_controls
         self.file_browser.views.directory_changed.connect(lambda path: self.title_changed.emit(self.view_title))
         self.file_browser.idle.connect(self.idle)
+        self.file_browser.sqlite_browser.idle.connect(self.idle)
         from .header_commands import BrowserMenus
         self.header_menus = BrowserMenus(self)
         from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser)
+
+    def workspace_tab_actions(self):
+        from ui_toolkit.qt.documents.tab_paths import local_tab_actions, local_tab_path
+        return local_tab_actions(lambda: local_tab_path(self.file_browser.navigation.directory), self)
 
     @property
     def view_title(self):
@@ -450,7 +470,7 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
 class _WorkspaceHost:
     @property
     def closing(self):
-        return self.workspace._closing
+        return self.workspace.closing
 
     @property
     def file_browser(self):
@@ -484,7 +504,7 @@ class FileBrowserPage(_WorkspaceHost, qt.QWidget):
         self.workspace = Workspace(lambda path: _browser_view(
             root_path=path or root_path or Path.home(),
             filesystem_scope=root_path is None and (path is None or not self.workspace.all_docks)), self,
-            keep_one_tab=True, policy=BROWSER_POLICY, new_view=_new_browser_tab,
+            policy=BROWSER_POLICY, new_view=_new_browser_tab,
             setup_container=_browser_container)
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -503,7 +523,7 @@ class FileBrowserWindow(_WorkspaceHost, qt.QMainWindow):
         self.resize(1200, 800)
         self.workspace_publish_menus = True
         self.workspace = Workspace(lambda path: _browser_view(root_path=path or root_path), self,
-                                   keep_one_tab=True, allow_new_tabs=allow_new_tabs,
+                                   allow_new_tabs=allow_new_tabs,
                                    policy=replace(BROWSER_POLICY, max_tabs=None if allow_new_tabs else 1),
                                    new_view=_new_browser_tab, setup_container=_browser_container)
         self.workspace.active_changed.connect(self._update_title)

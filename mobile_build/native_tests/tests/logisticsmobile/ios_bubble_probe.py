@@ -63,8 +63,8 @@ class BubbleProbe(ReaderCloseIconProbe):
                 self.main_window._impl.native.overrideUserInterfaceStyle = style
                 await self.inspect('epub-' + mode)
                 assert self._reader_toolbar_controller.navigationItem.trailingItemGroups
-                assert owner.reader_actions_button._impl.native.menu is not None
-                assert owner.reader_actions_button._impl.native.showsMenuAsPrimaryAction
+                assert owner.document_actions_button._impl.native.menu is not None
+                assert owner.document_actions_button._impl.native.showsMenuAsPrimaryAction
                 # Fullscreen rebuilds both items and their native menu anchors.
                 owner.set_reading_mode(True)
                 await asyncio.sleep(.2)

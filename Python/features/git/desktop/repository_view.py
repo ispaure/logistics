@@ -162,20 +162,30 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             trim.removeSelectedText()
         self.log.setTextCursor(cursor)
 
+    def close_revision(self):
+        return self.changes.message.document().revision()
+
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        return CloseOutcome.ACCEPTED if self.closing or self.can_close() else CloseOutcome.VETOED
+
     def prepare_close(self):
-        if not self.closing and not self.can_close():
+        from commonUtils.ui.document_host import close_is_approved
+        if not close_is_approved(self) and not self.closing and not self.can_close():
             return False
+        self.changes.message.clear()
         return super().prepare_close()
 
     def can_close(self):
-        return self._discard_draft()
+        return self._discard_draft(clear=False)
 
-    def _discard_draft(self):
+    def _discard_draft(self, *, clear=True):
         if not self.changes.message.toPlainText().strip() or self.changes.message.toPlainText() == self._template_message:
             return True
         if not self._confirm('Discard commit message?', 'The uncommitted message draft will be discarded. Files and staged changes are kept.'):
             return False
-        self.changes.message.clear()
+        if clear:
+            self.changes.message.clear()
         return True
 
     def _confirm(self, title, text):
@@ -281,6 +291,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         """Project repository/branch/tracking identity before rendering controls."""
         name = snapshot.display_name or snapshot.root.name
         self.view_title = name + " (Git)"
+        self.setProperty('workspace_tab_tooltip', str(self.path))
         self.title_changed.emit(self.view_title)
         self.setToolTip(str(snapshot.root))
         status = snapshot.status

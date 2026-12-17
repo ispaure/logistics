@@ -19,6 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from mobile_build.build_support.camera_build import configure
+from mobile_build.build_support.scene_build import configure as configure_scenes
 import mobile_build.tests.mobile_host.workspace.test_hub_documents as home_fixture
 from mobile_build.tests.mobile_host.workspace.test_hub_documents import widgets
 
@@ -101,14 +102,19 @@ class CameraBuildTests(unittest.TestCase):
             app = project / 'LogisticsMobile'
             app.mkdir()
             launcher = app / 'main.m'
-            launcher.write_text('#import <UIKit/UIKit.h>\nint main() {}\n')
+            launcher.write_text('#import <UIKit/UIKit.h>\nint main(int argc, char *argv[]) { '
+                                'return UIApplicationMain(argc, argv, nil, @"PythonAppDelegate"); }\n')
             info = app / 'LogisticsMobile-Info.plist'
             info.write_bytes(plistlib.dumps({'ExistingKey': True}))
+            configure_scenes(project)
+            self.assertTrue((project / 'Support/RasterView.m').is_file())
+            self.assertFalse((project / 'Support/BurstCamera.m').exists())
             configure(project)
+            configure_scenes(project)
             configure(project)
             self.assertEqual(launcher.read_text().count('#import "../Support/BurstCamera.m"'), 1)
             self.assertEqual(launcher.read_text().count('#import "../Support/ReaderCoverDisplay.m"'), 1)
-            self.assertIn('int main() {}', launcher.read_text())
+            self.assertIn('UIApplicationMain(argc, argv, nil, @"LogisticsSceneAppDelegate")', launcher.read_text())
             settings = plistlib.loads(info.read_bytes())
             self.assertTrue(settings['ExistingKey'])
             self.assertIn('NSCameraUsageDescription', settings)

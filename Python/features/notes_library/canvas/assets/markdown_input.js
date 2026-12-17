@@ -8,6 +8,7 @@
 // nothing is converted and saving writes exactly what was typed.
 const bulletPattern = /^(\s*)([-*+])(?=\s)/;  // the bullets a card draws as '•'
 const fencePattern = new RegExp(livePatterns.fence);
+const yamlEnd = text => ['---', '...'].includes(text.trim());
 
 function createMarkdownInput(value, label) {
     const root = document.createElement('div');
@@ -19,6 +20,10 @@ function createMarkdownInput(value, label) {
     root.setAttribute('aria-label', label);
     const initial = value.replace(/\r\n?/g, '\n');
     let source = initial, composing = false, dragged = null;
+    const lines = [], lineIndex = new WeakMap();
+    let shownMarkers = new Set();
+    const mutations = new MutationObserver(() => {});
+    mutations.observe(root, {childList: true, characterData: true, subtree: true});
     // Decorations replace text nodes, which the browser's own undo cannot
     // follow, so the editor keeps the source history itself. Typing within a
     // moment of the last keystroke joins its undo step, as text boxes do.
@@ -32,10 +37,6 @@ function createMarkdownInput(value, label) {
             element.classList.add(...classes);
         return element;
     }
-    function interval(element, start, end) {
-        element.dataset.start = start;
-        element.dataset.end = end;
-    }
     function cut(parts, offsets) {
         return parts.flatMap(part => {
             const edges = [part.start, ...offsets.filter(at => part.start < at && at < part.end), part.end];
@@ -43,55 +44,87 @@ function createMarkdownInput(value, label) {
                 text: part.text.slice(edges[i] - part.start, end - part.start)}));
         });
     }
-    function render() {
-        const lines = document.createDocumentFragment();
-        let offset = 0, fence = null;
-        for (const text of source.split('\n')) {
-            const line = document.createElement('div'), start = offset;
-            line.className = 'ln';
-            offset += text.length + 1;
-            const opening = !fence && fencePattern.exec(text);
-            if (fence || opening) {
-                // Code blocks are monospace and never parsed; their fences
-                // show while the caret is anywhere in the block.
-                line.classList.add('live-pre');
-                if (opening)
-                    fence = {marker: opening[1], start, spans: []};
-                const closing = !opening && fenceClose(text, fence.marker);
-                if (opening || closing) {
-                    const marker = span(text, ['live-marker', 'live-fence']);
-                    fence.spans.push(marker);
-                    line.append(marker);
-                } else if (text)
-                    line.append(span(text));
-                if (closing) {
-                    fence.spans.forEach(marker => interval(marker, fence.start, start + text.length));
-                    fence = null;
-                }
-            } else {
-                const heading = headingPattern.exec(text), bullet = !heading && bulletPattern.exec(text);
-                if (heading)
-                    line.dataset.heading = heading[1].length;
-                let parts = liveSegments(text, heading);
-                if (bullet)
-                    parts = cut(parts, [bullet[1].length, bullet[0].length]);
-                for (const part of parts) {
-                    const element = span(part.text, part.classes);
-                    if (bullet && part.start === bullet[1].length && part.end === bullet[0].length) {
-                        element.classList.add('live-bullet');
-                        interval(element, start, start + text.length);
-                    } else if (part.marker)
-                        interval(element, start + part.marker.start, start + part.marker.end);
-                    line.append(element);
-                }
+    function renderLine(record) {
+        const {element, text, fence} = record;
+        element.replaceChildren();
+        record.markers = [];
+        if (record.yaml) {
+            if (text)
+                element.append(document.createTextNode(text));
+        } else if (fence) {
+            if (record.index === fence.first || record.index === fence.last && fence.closed) {
+                const marker = span(text, ['live-marker', 'live-fence']);
+                fence.markers.push(marker);
+                element.append(marker);
+            } else if (text)
+                element.append(span(text));
+        } else {
+            const heading = headingPattern.exec(text), bullet = !heading && bulletPattern.exec(text);
+            if (heading)
+                element.dataset.heading = heading[1].length;
+            else
+                delete element.dataset.heading;
+            let parts = liveSegments(text, heading);
+            if (bullet)
+                parts = cut(parts, [bullet[1].length, bullet[0].length]);
+            for (const part of parts) {
+                const marker = span(part.text, part.classes);
+                if (bullet && part.start === bullet[1].length && part.end === bullet[0].length) {
+                    marker.classList.add('live-bullet');
+                    record.markers.push({element: marker, start: 0, end: text.length});
+                } else if (part.marker)
+                    record.markers.push({element: marker, start: part.marker.start, end: part.marker.end});
+                element.append(marker);
             }
-            if (!text)
-                line.append(document.createElement('br'));
-            lines.append(line);
         }
-        if (fence)
-            fence.spans.forEach(marker => interval(marker, fence.start, source.length));
-        root.replaceChildren(lines);
+        if (!text)
+            element.append(document.createElement('br'));
+    }
+    function render() {
+        const fragment = document.createDocumentFragment();
+        lines.length = 0;
+        shownMarkers.clear();
+        const sourceLines = source.split('\n');
+        let start = 0, fence = null, yaml = sourceLines[0].trim() === '---';
+        for (const text of sourceLines) {
+            const element = document.createElement('div'), index = lines.length;
+            const opening = !yaml && !fence && fencePattern.exec(text);
+            if (opening)
+                fence = {marker: opening[1], first: index, last: index, closed: false, markers: []};
+            if (fence) {
+                fence.last = index;
+                fence.closed = !opening && fenceClose(text, fence.marker);
+            }
+            const record = {element, text, start, index, fence, yaml};
+            element.className = yaml ? 'ln live-yaml' : fence ? 'ln live-pre' : 'ln';
+            renderLine(record);
+            lineIndex.set(element, record);
+            lines.push(record);
+            fragment.append(element);
+            start += text.length + 1;
+            if (fence?.closed)
+                fence = null;
+            if (yaml && index > 0 && yamlEnd(text))
+                yaml = false;
+        }
+        root.replaceChildren(fragment);
+        mutations.takeRecords();
+    }
+    function lineFor(node) {
+        while (node && node.parentNode !== root)
+            node = node === root ? null : node.parentNode;
+        return lineIndex.get(node);
+    }
+    function lineAt(offset) {
+        let first = 0, last = lines.length;
+        while (first + 1 < last) {
+            const mid = Math.floor((first + last) / 2);
+            if (lines[mid].start <= offset)
+                first = mid;
+            else
+                last = mid;
+        }
+        return lines[first];
     }
 
     // Lines are the editor's top-level blocks. Right after the browser edits
@@ -117,7 +150,16 @@ function createMarkdownInput(value, label) {
     function read() {
         return lineUnits().map(unit => unit.map(node => node.textContent).join('')).join('\n');
     }
-    function offsetOf(node, at) {
+    function offsetOf(node, at, readDOM = false) {
+        if (!readDOM) {
+            const line = lineFor(node);
+            if (line) {
+                const range = document.createRange();
+                range.setStart(line.element, 0);
+                range.setEnd(node, at);
+                return line.start + range.toString().length;
+            }
+        }
         let total = 0;
         for (const unit of lineUnits()) {
             const whole = document.createRange();
@@ -131,28 +173,23 @@ function createMarkdownInput(value, label) {
         }
         return Math.max(0, total - 1);
     }
-    function selection() {
+    function selection(readDOM = false) {
         const chosen = getSelection();
         if (!chosen.rangeCount || !root.contains(chosen.getRangeAt(0).startContainer))
             return null;
         const range = chosen.getRangeAt(0);
-        return [offsetOf(range.startContainer, range.startOffset), offsetOf(range.endContainer, range.endOffset)];
+        return [offsetOf(range.startContainer, range.startOffset, readDOM), offsetOf(range.endContainer, range.endOffset, readDOM)];
     }
     function point(offset) {
-        for (const line of root.children) {
-            const length = line.textContent.length;
-            if (offset <= length) {
-                const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-                while (walker.nextNode()) {
-                    if (offset <= walker.currentNode.length)
-                        return [walker.currentNode, offset];
-                    offset -= walker.currentNode.length;
-                }
-                return [line, 0];
-            }
-            offset -= length + 1;
+        const line = lineAt(offset);
+        let remaining = offset - line.start;
+        const walker = document.createTreeWalker(line.element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            if (remaining <= walker.currentNode.length)
+                return [walker.currentNode, remaining];
+            remaining -= walker.currentNode.length;
         }
-        return [root, root.childNodes.length];
+        return [line.element, line.element.childNodes.length];
     }
     function select(first, last = first, show = false) {
         const range = document.createRange();
@@ -181,10 +218,32 @@ function createMarkdownInput(value, label) {
     function refresh() {
         if (!root.isConnected)
             return document.removeEventListener('selectionchange', refresh);
+        if (composing)
+            return;
         const chosen = document.activeElement === root ? selection() : null;
-        for (const element of root.querySelectorAll('[data-start]'))
-            element.classList.toggle('on', !!chosen &&
-                syntaxActive(+element.dataset.start, +element.dataset.end, chosen[0], chosen[1]));
+        const next = new Set();
+        if (chosen) {
+            const [first, last] = chosen;
+            const firstLine = lineAt(first).index, lastLine = lineAt(last).index;
+            for (let i = firstLine; i <= lastLine; i++) {
+                const {start, fence, markers} = lines[i];
+                if (fence) {
+                    const end = lines[fence.last];
+                    if (syntaxActive(lines[fence.first].start, end.start + end.text.length, first, last))
+                        fence.markers.forEach(marker => next.add(marker));
+                    i = fence.last;
+                } else {
+                    for (const marker of markers)
+                        if (syntaxActive(start + marker.start, start + marker.end, first, last))
+                            next.add(marker.element);
+                }
+            }
+        }
+        for (const marker of shownMarkers)
+            if (!next.has(marker)) marker.classList.remove('on');
+        for (const marker of next)
+            if (!shownMarkers.has(marker)) marker.classList.add('on');
+        shownMarkers = next;
     }
     function remember(first, last, typing = false) {
         const top = undo[undo.length - 1], time = Date.now();
@@ -222,10 +281,39 @@ function createMarkdownInput(value, label) {
         render();
         select(current.first, current.last, true);
     }
+    function updateTypedLine() {
+        const changes = mutations.takeRecords();
+        const line = lineFor(changes[0]?.target);
+        // Browser input can also merge, insert or replace whole blocks. Keep
+        // the full DOM read for structural edits and changes to Markdown fences.
+        if (!line || changes.some(change => lineFor(change.target) !== line) ||
+            line.element.querySelector('div,p'))
+            return null;
+        const text = line.element.textContent, {fence, index, start} = line;
+        const changesYaml = index === 0 ? line.yaml !== (text.trim() === '---') :
+            line.yaml && yamlEnd(line.text) !== yamlEnd(text);
+        const changesFence = !line.yaml && (fence ? index === fence.first || index === fence.last && fence.closed ||
+            fenceClose(text, fence.marker) : fencePattern.test(text));
+        if (changesYaml || changesFence || text.includes('\n'))
+            return null;
+        const oldLength = line.text.length;
+        source = source.slice(0, start) + text + source.slice(start + oldLength);
+        line.text = text;
+        const delta = text.length - oldLength;
+        for (let i = index + 1; delta && i < lines.length; i++)
+            lines[i].start += delta;
+        return line;
+    }
     function typed() {
-        const chosen = selection();
-        source = read();
-        render();
+        const line = updateTypedLine();
+        const chosen = selection(!line);
+        if (line) {
+            renderLine(line);
+            mutations.takeRecords();
+        } else {
+            source = read();
+            render();
+        }
         if (chosen)
             select(...chosen);
         remember(...(chosen || [source.length, source.length]), true);

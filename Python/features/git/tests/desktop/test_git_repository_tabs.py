@@ -105,6 +105,21 @@ class GitRepositoryTabsTests(QtTestCase):
         self.assertEqual(window.workspace.active_view.path, self.second_path)
         self.assertIs(first, dock.widget())
 
+    def test_saved_close_action_uses_its_repository_after_return_all(self):
+        first = self.page.open_repository(self.first_path)
+        self.wait()
+        dock = self.page.workspace.active_dock
+        window = self.page.workspace.detach_dock(dock)
+        second = first.repository_opener(self.second_path)
+        self.wait()
+        self.assertTrue(window.dock_to_main())
+        self.assertIs(self.page.workspace.active_view, second)
+        action = next(action for action in first.menu_controls.menus['File'].actions()
+                      if action.text() == 'Close Repository Tab')
+        action.trigger()
+        self.assertNotIn(dock, self.page.workspace.docks)
+        self.assertIs(self.page.workspace.active_view, second)
+
     def test_new_tab_shows_shared_launch_menu_without_toolbar_dropdown(self):
         self.wait()
         view = self.page.workspace.active_view

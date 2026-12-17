@@ -139,6 +139,6 @@ class EntryCommands:
                 except (OSError, ValueError, OperationCancelled) as error:
                     errors.append(str(error))
             # Once published, retain the new path even if refreshing is cancelled.
-            return MutationResult(change, rows, errors)
+            return MutationResult(change, rows, errors, list(change.reference_errors))
         # The worker returns the authoritative destination, including an added .md.
         self.progress.start(run, message='Updating Notes Library…')

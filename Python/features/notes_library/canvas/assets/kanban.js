@@ -5,7 +5,8 @@
 // between lists. Every change is one command on the note's Markdown, applied
 // and saved by the host ("kanban" request) with the note's version stamp, so
 // a note changed in another app is reloaded instead of overwritten.
-const KANBAN_LANE_MIN = 96, KANBAN_ROW = 24;
+const KANBAN_LANE_WIDTH = 220, KANBAN_GAP = 8, KANBAN_HEADER = 32, KANBAN_ROW = 33;
+const kanbanOffsets = new Map();
 
 function cardLine(text) {
     // First line, with [[target|alias]] shown as alias and [[folder/name]] as name.
@@ -20,33 +21,53 @@ function paintKanban(c, n, kanban, p, top) {
     const lanes = kanban.lanes || [];
     if (!lanes.length)
         return;
-    const gap = 8, inner = n.width - 20;
-    const laneWidth = Math.max(KANBAN_LANE_MIN, (inner - gap * (lanes.length - 1)) / lanes.length);
+    const inner = n.width - KANBAN_GAP * 2, laneWidth = Math.min(inner, KANBAN_LANE_WIDTH);
+    if (inner < 1 || top >= n.y + n.height - KANBAN_GAP)
+        return;
+    const totalWidth = lanes.length * (laneWidth + KANBAN_GAP) - KANBAN_GAP;
+    const overflow = Math.max(0, totalWidth - inner);
+    const scroll = Math.min(overflow, kanbanOffsets.get(n.id) || 0);
+    const end = n.y + n.height - KANBAN_GAP;
     lanes.forEach((lane, i) => {
-        const x = n.x + 10 + i * (laneWidth + gap);
-        if (x > n.x + n.width)
+        const x = n.x + KANBAN_GAP + i * (laneWidth + KANBAN_GAP) - scroll;
+        if (x > n.x + n.width || x + laneWidth < n.x)
             return;
         c.fillStyle = p.paper;
-        c.fillRect(x, top, laneWidth, n.y + n.height - top - 8);
+        c.beginPath();
+        c.roundRect(x, top, laneWidth, end - top, 6);
+        c.fill();
         c.fillStyle = p.ink;
-        c.font = '600 12px system-ui';
-        c.fillText(fit(c, lane.title + '  ' + lane.total, laneWidth - 10), x + 6, top + 16);
-        c.font = '12px system-ui';
+        c.font = '600 13px system-ui';
+        const count = String(lane.total ?? lane.cards.length);
+        c.fillText(fit(c, lane.title, laneWidth - c.measureText(count).width - 25), x + 8, top + 16);
+        c.fillStyle = p.muted;
+        c.fillText(count, x + laneWidth - c.measureText(count).width - 8, top + 16);
+        c.font = '13px system-ui';
         lane.cards.forEach((card, row) => {
-            const y = top + 24 + row * KANBAN_ROW;
-            if (y + KANBAN_ROW > n.y + n.height - 8)
+            const y = top + 26 + row * KANBAN_ROW;
+            if (y + KANBAN_ROW > end)
                 return;
             c.fillStyle = p.surface;
-            c.fillRect(x + 4, y, laneWidth - 8, KANBAN_ROW - 4);
+            if (laneWidth < 18)
+                return;
+            c.beginPath();
+            c.roundRect(x + 6, y, laneWidth - 12, KANBAN_ROW - 5, 5);
+            c.fill();
             c.strokeStyle = p.line;
             c.lineWidth = 1;
-            c.strokeRect(x + 4, y, laneWidth - 8, KANBAN_ROW - 4);
+            c.stroke();
             c.fillStyle = p.ink;
             c.globalAlpha = card.checked ? .55 : 1;
-            c.fillText(fit(c, (card.checked ? '✓ ' : '') + cardLine(card.text), laneWidth - 18), x + 9, y + 14);
+            const label = (card.task ? (card.checked ? '☑ ' : '☐ ') : '') + cardLine(card.text);
+            c.fillText(fit(c, label, laneWidth - 25), x + 13, y + 18);
             c.globalAlpha = 1;
         });
     });
+    if (overflow > 0) {
+        c.fillStyle = p.line;
+        const track = inner * inner / totalWidth;
+        c.fillRect(n.x + KANBAN_GAP + (inner - track) * scroll / overflow, end + 3, track, 2);
+    }
 }
 function fit(c, text, width) {
     if (c.measureText(text).width <= width)
@@ -61,11 +82,11 @@ function fit(c, text, width) {
 function openKanban(n, model) {
     closeInPlace();
     const box = document.createElement('div');
-    box.className = 'inplace panel kanban';
+    box.className = 'inplace kanban';
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', 'Kanban board ' + fileTitle(n));
     document.getElementById('stage').append(box);
-    inPlace = {open: true, node: n.id, box, panel: true, minWidth: 640, minHeight: 380, model, kanban: true,
+    inPlace = {open: true, node: n.id, box, panel: false, model, kanban: true,
                finish: () => board.refreshEmbedded(n.file)};
     renderKanban();
     editorOpened();
@@ -93,6 +114,9 @@ function kanbanCommand(action, args) {
 }
 function renderKanban() {
     const {box, model} = inPlace, n = board.model.nodes.get(inPlace.node);
+    const previous = box.querySelector('.klanes');
+    const vertical = [...box.querySelectorAll('.kcards')].map(list => list.scrollTop);
+    const offset = previous?.scrollLeft ?? kanbanOffsets.get(n.id) ?? 0;
     box.replaceChildren();
     const head = document.createElement('div');
     head.className = 'khead';
@@ -105,12 +129,17 @@ function renderKanban() {
     head.append(title, done);
     const lanes = document.createElement('div');
     lanes.className = 'klanes';
+    lanes.style.setProperty('--kanban-lane-width', KANBAN_LANE_WIDTH + 'px');
+    head.style.height = KANBAN_HEADER + 'px';
     box.append(head, lanes);
     if (model.error) {
         lanes.textContent = model.error;
         return;
     }
     model.lanes.forEach((lane, laneIndex) => lanes.append(kanbanLane(lane, laneIndex, model.writable)));
+    lanes.scrollLeft = offset;
+    lanes.querySelectorAll('.kcards').forEach((list, index) => list.scrollTop = vertical[index] || 0);
+    lanes.addEventListener('scroll', () => kanbanOffsets.set(n.id, lanes.scrollLeft));
 }
 function kanbanLane(lane, laneIndex, writable) {
     const section = document.createElement('section');

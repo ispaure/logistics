@@ -168,6 +168,52 @@ class PDFReaderTests(QtTestCase):
         qt.QCoreApplication.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
         self.assertTrue(released)
 
+    def test_cancel_measured_provider_open_retires_before_releasing_choice(self):
+        from threading import Event
+        from commonUtils.runtime.resources.range_reader import RangeReader
+        from commonUtils.runtime.resources.selection import ResourceChoice
+        from commonUtils.ui.resources.picker import ResourceTaskDialog
+        from ui_toolkit.qt.documents.opening.readers import open_reader_choice
+
+        source = pdf_bytes() + bytes(256 * 1024)
+        waiting = Event()
+        released = []
+        observed = []
+        class Provider:
+            root = Path('/fixture')
+            private = True
+
+            @contextmanager
+            def open(self, path):
+                def read(start, count):
+                    if start == 0 and not waiting.wait(5):
+                        raise TimeoutError('The dialog never displayed the measured read')
+                    return source[start:start + count]
+                try:
+                    with RangeReader(len(source), read) as stream:
+                        yield stream
+                finally:
+                    released.append('stream')
+
+        def observe(dialog):
+            def progress(done, total, message):
+                if not observed and total:
+                    observed.append((dialog.operation.bar.maximum(), message))
+                    dialog.reject()
+                    dialog.reject()
+                    observed.append((dialog.operation.cancel_button.isEnabled(), list(released)))
+                    waiting.set()
+            dialog.operation.progress_changed.connect(progress)
+            return ResourceTaskDialog.exec(dialog)
+
+        choice = ResourceChoice(Provider(), 'generated.pdf', lambda: released.append('choice'))
+        class ObservedDialog(ResourceTaskDialog):
+            exec = observe
+        with patch('ui_toolkit.qt.documents.opening.readers.ResourceTaskDialog', ObservedDialog):
+            self.assertIsNone(open_reader_choice(choice, None, 'pdf'))
+        self.assertEqual(observed, [(1000, 'Reading 0%'), (False, [])])
+        self.assertEqual(released, ['stream', 'choice'])
+
     def test_page_numbers(self):
         self.assertEqual(page_index(' 3 ', 3), 2)
         for value in ('0', '4', '-1', 'one', '1.5', ''):
@@ -222,7 +268,12 @@ class PDFReaderTests(QtTestCase):
         view = pdf.viewport()
         point = QPointF(view.width() * .3, view.height() * .4)
         bars = pdf.horizontalScrollBar(), pdf.verticalScrollBar()
-        spot = [(bar.value() + offset) / pdf.zoomFactor() for bar, offset in zip(bars, (point.x(), point.y()))]
+        def page_point():
+            left, top, size = pdf._page_rects(pdf.zoomFactor(), pdf.zoomMode())[0]
+            return ((bars[0].value() + point.x() - left) / size.width(),
+                    (bars[1].value() + point.y() - top) / size.height())
+
+        spot = page_point()
 
         def wheel(notch, pixels=QPoint()):
             QApplication.sendEvent(view, QWheelEvent(
@@ -234,9 +285,8 @@ class PDFReaderTests(QtTestCase):
         self.assertLess(pdf.zoomFactor(), smooth_zoom.NOTCH)
         self.wait_until(lambda: not pdf._zoom_timer.isActive(), timeout=2)
         self.assertAlmostEqual(pdf.zoomFactor(), smooth_zoom.NOTCH, places=3)
-        after = [(bar.value() + offset) / pdf.zoomFactor() for bar, offset in zip(bars, (point.x(), point.y()))]
-        for before, now in zip(spot, after):
-            self.assertAlmostEqual(before, now, delta=12)
+        for before, now in zip(spot, page_point()):
+            self.assertAlmostEqual(before, now, delta=.015)
         # Buttons ease too, and a fit chosen mid-way wins.
         from PySide6.QtPdfWidgets import QPdfView
         window.zoom.step(1)
@@ -245,6 +295,23 @@ class PDFReaderTests(QtTestCase):
         pdf.setZoomMode(QPdfView.ZoomMode.FitToWidth)
         self.assertFalse(pdf._zoom_timer.isActive())
         self.assertEqual(pdf.zoomMode(), QPdfView.ZoomMode.FitToWidth)
+        window.close()
+
+    def test_pdf_footer_pages_overview_can_jump_and_retires_on_close(self):
+        from PySide6.QtWidgets import QListView
+        from features.reading.pdf.reader.desktop.window import PDFWindow
+        window = PDFWindow('fixture.pdf', pdf_bytes(['First', 'Second', 'Third']))
+        window.show()
+        reader = window.reader
+        self.assertIs(reader.pager.parentWidget(), reader.footer)
+        reader.overview_button.click()
+        overview = reader.overview
+        tiles = overview.findChild(QListView)
+        self.wait_until(lambda: len(overview.pages.thumbnails) >= 1)
+        tiles.activated.emit(tiles.model().index(2))
+        self.assertEqual(window.index, 2)
+        self.assertIsNone(reader.overview)
+        self.assertIsNone(overview.pages.document)
         window.close()
 
     def test_search_real_pdf_case_insensitive_matches_and_limits(self):

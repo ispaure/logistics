@@ -6,7 +6,7 @@ import json
 
 from commonUtils.persistence.text import TextSnapshot
 from commonUtils.runtime.operations import check_cancelled
-from .surface import external_url, files_in, preview_card
+from .surface import MAX_BACKGROUND, background_picture, external_url, files_in, preview_card, read_file
 from .json_canvas import CanvasSource, canvas_file
 
 
@@ -45,8 +45,10 @@ def editor_options(snapshot, library=None, path=""):
     the destination offered when an embedded file moves into the library.
     """
     from posixpath import dirname, relpath
+    from services.documents.raster.pipeline import IMAGE_EXTENSIONS
     options = getattr(snapshot, "editor_options", None)
     value = options() if options else {"container": False}
+    value["backgroundImageTypes"] = ",".join(sorted(IMAGE_EXTENSIONS))
     if library is not None and path:
         folder = relpath(dirname(path) or ".", library.root or ".")
         value["folder"] = "" if folder == "." else folder
@@ -117,15 +119,9 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
     """Return a host action or a call on the originating canvas surface."""
     op = request["op"]
     check_cancelled(cancelled)
-    if op == "embed" and not getattr(snapshot, "container", False):
-        # A plain canvas links files: they are saved in the attachment folder.
-        from ..files.attachments import save_attachment
-        from ..better_canvas.package import decode_upload
-        from ..files.drops import root_relative_path
-        target = save_attachment(library, path, request["name"], decode_upload(request["data"]),
-                                 cancelled=cancelled)
-        return "linked", (root_relative_path(library.root, target), request.get("point"), request.get("serial"))
-    if op in ("embed", "embeddedPreview", "promote"):
+    if op == "embed":
+        return import_attachment(library, path, snapshot, request, cancelled)
+    if op in ("embeddedPreview", "promote"):
         if not getattr(snapshot, "container", False):
             raise ValueError("Only Better Canvas boards embed files.")
         return board_query(library, snapshot, request, visible=visible, cancelled=cancelled)
@@ -137,10 +133,18 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
         target = create_sub_board(library, path, cancelled=cancelled)
         return "boardCreated", (request.get("point"), relpath(target, library.root or "."))
     if op == "list":
-        rows = files_in(library, request["path"], visible=visible, cancelled=cancelled)
+        rows = files_in(library, request["path"], visible=visible, cancelled=cancelled,
+                        images_only=request.get("imagesOnly") is True)
         return "files", (request["serial"], rows)
     if op == "preview":
         try:
+            if request.get("background") is True:
+                from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+                if PurePosixPath(request["name"]).suffix.lower() in IMAGE_EXTENSIONS:
+                    target = canvas_file(library, request["name"], visible=visible, cancelled=cancelled)
+                    value = background_picture(read_file(library, target, MAX_BACKGROUND, cancelled=cancelled),
+                                               cancelled=cancelled)
+                    return "receivePreview", (request["key"], value)
             value = preview_card(
                 library,
                 path,
@@ -181,20 +185,57 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
 
 def board_query(library, snapshot, request, *, visible, cancelled):
     """Requests about files stored inside a Better Canvas package."""
-    from ..better_canvas.package import decode_upload
     op = request["op"]
-    if op == "embed":
-        member = snapshot.embed(request["name"], decode_upload(request["data"]))
-        return "embedded", (member, request["name"], request.get("point"), request.get("serial"))
     if op == "embeddedPreview":
         try:
-            value = snapshot.preview(request["name"], dark=bool(request.get("dark")), cancelled=cancelled,
-                                     page=request.get("page") or 0, edge=request.get("edge") or 320)
+            if request.get("background") is True:
+                value = background_picture(snapshot.member(request["name"]), cancelled=cancelled)
+            else:
+                value = snapshot.preview(request["name"], dark=bool(request.get("dark")), cancelled=cancelled,
+                                         page=request.get("page") or 0, edge=request.get("edge") or 320)
         except Exception as error:  # noqa: BLE001 - any failure still answers the card
             value = preview_failure(error, cancelled)
         return "receivePreview", (request["key"], value)
     return "promoted", (request["id"], promote(library, snapshot, request, visible=visible,
                                                 cancelled=cancelled))
+
+
+def import_attachment(library, path, snapshot, request, cancelled, *, selected=None):
+    from commonUtils.runtime.streams import read_up_to
+    from ..better_canvas.package import MAX_EMBEDDED, decode_upload
+    from ..files.attachments import save_attachment
+    from ..files.drops import root_relative_path
+
+    into_field = request.get("target") in ("background", "file")
+    embedded = getattr(snapshot, "container", False)
+    point, serial = request.get("point"), request.get("serial")
+    try:
+        if selected is None:
+            name, data = request["name"], decode_upload(request["data"])
+        else:
+            adapter, reference = selected
+            with adapter.open(reference) as (name, stream):
+                data = read_up_to(stream, MAX_EMBEDDED + 1, cancelled=cancelled)
+            if len(data) > MAX_EMBEDDED:
+                raise ValueError(f"{name} is larger than 64 MiB.")
+        if request.get("target") == "background":
+            # Refuse undecodable selections before publishing an attachment.
+            background_picture(data, cancelled=cancelled)
+        check_cancelled(cancelled)
+        if embedded:
+            file = snapshot.embed(name, data)
+        else:
+            target = save_attachment(library, path, name, data, cancelled=cancelled)
+            file = root_relative_path(library.root, target)
+    except (OSError, ValueError) as error:
+        if into_field:
+            return "pickedAttachment", (serial, "", False, str(error))
+        raise
+    if into_field:
+        return "pickedAttachment", (serial, file, embedded, "")
+    if embedded:
+        return "embedded", (file, name, point, serial)
+    return "linked", (file, point, serial)
 
 
 def promote(library, snapshot, request, *, visible, cancelled):

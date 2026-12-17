@@ -9,13 +9,15 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.video.playback.formats import VIDEO_EXTENSIONS
 from pathlib import PurePosixPath
+
+from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+from features.video.playback.formats import VIDEO_EXTENSIONS
 
 LOCAL_COPY_MESSAGE = ('This file cannot be previewed directly through the remote. '
                       'Download a local copy, then open it.')
 TEXT = {'.txt', '.md', '.markdown', '.ini'}
-IMAGES = {'.png', '.jpg', '.jpeg', '.webp'}
+IMAGES = IMAGE_EXTENSIONS
 ARCHIVES = {'.epub', '.cbz', '.zip'}
 TEXT_LIMIT = 1024 * 1024
 IMAGE_LIMIT = 16 * 1024 * 1024

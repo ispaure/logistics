@@ -36,7 +36,7 @@ def editor_html(state, bridge, *, console_bridge=False, desktop=False, mobile=Fa
     if desktop and mobile:
         raise ValueError('Choose one notebook presentation.')
     from services.appearance_palette import css_variables
-    from services.web_assets import editor_chrome_css, smooth_zoom_script
+    from services.web_assets import editor_chrome_css, editor_panels_script, smooth_zoom_script, view_controls_script
     style = css_variables() + '\n' + editor_chrome_css() + '\n' + asset('base.css')
     chrome = asset('controls.html')
     presentation = ''
@@ -70,7 +70,8 @@ const templateArtwork=__TEMPLATE_ARTWORK__;
     setup = setup.replace('__CANVAS_PIXEL_LIMIT__', str((8 if mobile else 16) * 1024 * 1024))
     setup = setup.replace('__TEMPLATE_ARTWORK__', _template_artwork_json())
     from services.documents.keymap import web_keys
-    engine = setup + ICON_SCRIPT + '\n' + smooth_zoom_script() + '\n' + web_keys('features.notebooks.ink') + '\n' + '\n'.join(asset(name) for name in (
+    engine = setup + '\n'.join((ICON_SCRIPT, smooth_zoom_script(), view_controls_script(), editor_panels_script(),
+                                web_keys('features.notebooks.ink'), '')) + '\n'.join(asset(name) for name in (
         'drawing.js', 'queue.js', 'viewport.js', 'palm.js', 'input.js', 'zoom.js', 'keys.js', 'images.js', 'selection.js', 'links.js', 'touch_navigation.js', 'boot.js'))
     engine = engine.replace('__MAX_COMMAND__', str(MAX_COMMAND)).replace(
         '__SEND_COMMAND__', 'console.info(command)' if console_bridge else 'location.href=command')

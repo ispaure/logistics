@@ -41,15 +41,15 @@ You can edit one comic or many at once:
   folders, then **Metadata…**.
 
 The editor groups fields like Settings: **Title & series**, **Credits**,
-**Publication**, **Story**, **Genre & rating** and **Notes**. A category shows
-**Edited** once you change one of its fields. When you edit several comics, it
-shows **Mixed** where their values differ. On a phone, tap a category to open
-it and **All categories** to go back. On a tablet, a wide window or an unfolded
-phone, the categories stay beside their fields.
+**Publication**, **Story**, **Genre & rating** and **Notes**. Each category shows
+how many fields you changed. When you edit several comics, **Mixed** marks
+different values. Tap a category to open its fields and **Back** to return to
+the list. On a wide window, the list stays beside the fields. Back from the
+category list returns to the reader or collection and asks before discarding edits.
 
-- A **Mixed** field keeps each comic's own value until you change it. **Clear in
-  all** empties it in every comic.
-- **Undo** beside a field puts back the value it had when you opened the editor.
+- A **Mixed** field keeps each comic's own value until you change it. Tap **×**
+  on a mixed field or empty a value you entered to clear it in every comic.
+- An asterisk marks a changed field. Tap **↶** to restore its original values.
 - Names, tags, characters and similar fields are lists. Type a value and tap
   **Add**, or tap a suggestion. Suggestions come from your comics library and
   from the comics you are editing. Adding to a mixed list replaces it in every
@@ -58,12 +58,17 @@ phone, the categories stay beside their fields.
   **Not set** leaves the field empty. **Format** suggests the usual formats as you
   type.
 
-Nothing is written until you choose **Review changes**. The review lists every
-change with its value before and after, and where it will be written. You can
-still undo a change there. Choose **Save** (or **Save to N comics**) to write,
-or **Keep editing** to go back. Saving keeps page images, other files in the
-archive and any inner archive password. If a save fails, your edits stay in the
-editor.
+Tap **Review changes** to see the before and after values and where they will
+be written. On a wide screen, use the sidebar to switch between categories with
+edits. If you edited one category, it fills the review. On a narrow screen,
+the edited categories appear in a single list.
+
+For a batch, the title shows how many comics you are editing. The review shows
+each edited field once and marks fields that started with different values.
+You can undo individual changes or use Back to keep editing. The checkmark
+saves the edits across all categories and applies them to the selected comics.
+Saving keeps page images, other files in the archive and any inner archive
+password. If a save fails, your edits stay in the editor.
 
 For a LocalCrypt comic or folder, enter the configured inner password for
 protected archives when asked. Saves update the encrypted files on the device;

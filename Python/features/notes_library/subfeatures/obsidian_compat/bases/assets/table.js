@@ -52,11 +52,13 @@
     if (multiline) node.className = 'code';
     return node;
   }
-  function dialog(title, build) {
+  function dialog(title, build, {focusHeading = false} = {}) {
     el('menu').open = false;
     origin = document.activeElement;
     el('fields').replaceChildren();
-    el('title').textContent = title;
+    const heading = el('title');
+    heading.textContent = title;
+    heading.autofocus = focusHeading;
     el('error').textContent = '';
     buildCommand = build();
     el('apply').hidden = !buildCommand;
@@ -197,7 +199,7 @@
       }
       drawList();
       return () => ({action, args: sorting ? {sort:chosen} : {columns:chosen.map(x=>x.property)}});
-    });
+    }, {focusHeading: sorting});
   }
   function rename(create) {
     dialog(create?'New view':'Rename view', () => {
@@ -311,6 +313,11 @@
     pending=null; el('apply').disabled=false;el('cancel').disabled=false;
     el(modal.open?'error':'status').textContent=message || 'Could not complete the operation.';
   }
-  window.Base={token:'BRIDGE_TOKEN',draw,failed,editProperty,payload:()=>JSON.stringify(pending),draft:()=>JSON.stringify(draft()),dirty,save,
+  function setSideInsets([left, right]) {
+    const style = document.documentElement.style;
+    style.setProperty('--rail-left', left + 'px');
+    style.setProperty('--rail-right', right + 'px');
+  }
+  window.Base={token:'BRIDGE_TOKEN',draw,failed,editProperty,setSideInsets,payload:()=>JSON.stringify(pending),draft:()=>JSON.stringify(draft()),dirty,save,
     released:()=>{pending=null;}};
 })();

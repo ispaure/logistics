@@ -620,11 +620,18 @@ class MirrorProgressDisplayTests(unittest.TestCase):
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
                               transfer_progress=bar, refresh_transfer_status=Mock(),
                               transfer_status_label=SimpleNamespace(text=''), cloud_status=SimpleNamespace(value=''))
-        for files, total_files, expected in ((1, 4, 25), (4, 4, 99), (5, 4, 99)):
+        for files, total_files, expected in ((1, 4, 25), (4, 4, 99)):
             MirrorUI.publish_mirror_progress(app, 1, dict(phase='Checking', files=files,
                                                         total_files=total_files, done=0, total=0))
             self.assertEqual(bar.value, expected)
             self.assertIn(f'{expected}% of known work', app.transfer_message)
+        for verified, expected in ((None, None), (1, 25), (5, None)):
+            MirrorUI.publish_mirror_progress(app, 1, dict(phase='Sync complete; verifying local copy',
+                done=4, total=4, files=1, verified_bytes=verified, verification_total=4))
+            self.assertEqual(app.transfer_percentage, expected)
+            self.assertEqual(bar.max, 100 if expected is not None else None)
+        MirrorUI.publish_mirror_progress(app, 1, dict(phase='Checking', files=5, total_files=4, done=0, total=0))
+        self.assertIsNone(app.transfer_percentage)
         MirrorUI.publish_mirror_progress(app, 1, dict(phase='Discovering', files=0, done=0, total=0))
         self.assertIsNone(app.transfer_percentage)
         self.assertNotIn('%', app.transfer_message)

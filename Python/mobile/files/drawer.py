@@ -115,7 +115,7 @@ class FileDrawer(ScopedFileActions):
             self.breadcrumb.value = title
             self.parent_button.enabled = True
             self.build_file_selection()
-            self.browser_widget.insert(1, self.file_select_bar)
+            self.file_selection_parent = self.browser_widget
             from ..ui.control_icons import apply_icon, icon_button
             apply_icon(self.parent_button, 'back', 'Back to Libraries')
             self.folder_select_button = browser_command(icon_button(

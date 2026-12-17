@@ -48,6 +48,22 @@ class BreadcrumbScroll(toga.ScrollContainer):
             self._pending_end.cancel()
             self._pending_end = None
 
+    def apple_split_layout(self):
+        """Keep the trail's layout and scroll anchor in the pane animation."""
+        native = self._impl.native
+        offset = float(native.contentOffset.x)
+        at_end = self._needs_end or self.max_horizontal_position - offset <= 1
+
+        def layout():
+            self.content.refresh()
+            maximum = self.max_horizontal_position
+            from rubicon.objc import NSMakePoint
+            native.setContentOffset(NSMakePoint(maximum if at_end else min(max(0, offset), maximum), 0), animated=False)
+            native.layoutIfNeeded()
+            self.update_edge_fade()
+
+        return layout
+
     def _layout_ready(self):
         backend = type(self._impl).__module__
         if backend.startswith('toga_android.'):

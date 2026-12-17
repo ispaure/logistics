@@ -11,6 +11,8 @@ __status__ = "Production"
 
 from types import SimpleNamespace
 
+SPLIT_DURATION = .28
+
 
 def slide_in(overlay, direction, *, eink):
     backend = type(overlay.panel._impl).__module__
@@ -27,27 +29,109 @@ def slide_in(overlay, direction, *, eink):
     finish_page_slide(proxy, direction)
 
 
-def resize_panes(view, apply):
+def _apple_pane_container(view, eink):
     impl = view._impl
-    if type(impl).__module__.startswith('toga_iOS.') and impl.native.window is not None:
-        from ctypes import CDLL, c_bool
-        reduced = CDLL(None).UIAccessibilityIsReduceMotionEnabled
-        reduced.restype = c_bool
-        if not reduced():
-            from rubicon.objc import Block, ObjCClass
-            # Toga attaches pane constraints to the shared native container.
-            container = impl.container.native
-            container.layoutIfNeeded()
+    if eink or not type(impl).__module__.startswith('toga_iOS.') or impl.native.window is None:
+        return None
+    from ctypes import CDLL, c_bool
+    reduced = CDLL(None).UIAccessibilityIsReduceMotionEnabled
+    reduced.restype = c_bool
+    return None if reduced() else impl.container.native
 
-            def layout():
+
+def _animate_apple_layout(container, apply, layout_detail=None, finish=None):
+    from rubicon.objc import Block, ObjCClass
+    from ctypes import c_bool
+
+    container.layoutIfNeeded()
+
+    def layout():
+        apply()
+        container.layoutIfNeeded()
+        if layout_detail is not None:
+            layout_detail()
+
+    ObjCClass('UIView').animateWithDuration(SPLIT_DURATION, delay=0, options=(1 << 2) | (1 << 1),
+        animations=Block(layout, None), completion=Block(lambda completed: finish() if completed else None, None, c_bool)
+        if finish is not None else None)
+
+
+def resize_panes(view, apply, *, eink=False):
+    container = _apple_pane_container(view, eink)
+    if container is not None:
+        _animate_apple_layout(container, apply)
+    else:
+        apply()
+
+
+def change_split(view, sidebar, apply, *, opening, width, gap, eink, breadcrumbs=None,
+                 layout_canvas=None, finish_canvas=None, finish=None):
+    """Animate the split allocation so the document can lay out at its new width."""
+    container = _apple_pane_container(view, eink)
+    if container is not None:
+        layout_breadcrumbs = (breadcrumbs.apple_split_layout()
+                              if breadcrumbs is not None and breadcrumbs.parent is not None else None)
+
+        def layout_detail():
+            if layout_breadcrumbs is not None:
+                layout_breadcrumbs()
+            if layout_canvas is not None:
+                layout_canvas()
+
+        def complete():
+            if finish is not None:
+                finish()
+            if finish_canvas is not None:
+                finish_canvas()
+
+        hidden_margin = -(width + sidebar.style.margin_right + gap)
+        if opening:
+            # Toga mounts a Box and its controls as siblings in the native
+            # container. Start the whole pane outside the allocation using Pack.
+            entering = sidebar.parent is not view
+            if entering:
+                sidebar.style.margin_left = hidden_margin
                 apply()
                 container.layoutIfNeeded()
 
-            # Match Workspaces and retarget from the current presentation.
-            ObjCClass('UIView').animateWithDuration(.28, delay=0, options=(1 << 2) | (1 << 1),
-                animations=Block(layout, None), completion=None)
-            return
+            def expand():
+                if not entering:
+                    apply()
+                sidebar.style.margin_left = 0
+
+            _animate_apple_layout(container, expand, layout_detail, complete)
+        else:
+            def collapse():
+                sidebar.style.margin_left = hidden_margin
+                apply(retain_files=True)
+
+            _animate_apple_layout(container, collapse, layout_detail, complete)
+        return
+    if not eink and type(view._impl).__module__.startswith('toga_android.'):
+        _prepare_android_split(view, sidebar)
+    if opening:
+        sidebar.style.margin_left = 0
     apply()
+
+
+def _prepare_android_split(view, sidebar):
+    from android.provider import Settings
+    from android.transition import ChangeBounds, Slide, TransitionManager, TransitionSet
+    from android.view import Gravity
+
+    native = view._impl.container.native
+    resolver = native.getContext().getContentResolver()
+    if not native.isLaidOut() or Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1.0) == 0:
+        return
+    slide = Slide(Gravity.LEFT)
+    pending = [sidebar]
+    while pending:
+        widget = pending.pop()
+        slide.addTarget(widget._impl.native)
+        pending.extend(widget.children)
+    transition = TransitionSet().addTransition(ChangeBounds()).addTransition(slide)
+    transition.setDuration(round(SPLIT_DURATION * 1000))
+    TransitionManager.beginDelayedTransition(native, transition)
 
 
 def slide_out(overlay, direction, *, eink):

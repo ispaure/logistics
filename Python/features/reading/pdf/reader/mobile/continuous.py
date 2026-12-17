@@ -17,7 +17,7 @@ from math import isfinite
 
 from commonUtils.ui.native.inline_html import set_inline_html
 from commonUtils.ui.native.text_size import native_backend
-from features.images.viewer.validation import image_dimensions
+from services.documents.raster.validation import image_dimensions
 
 from .scroll_script import SHELL
 

@@ -102,7 +102,9 @@ class RepositoryMenus(qt.QObject):
         self.view.addAction(action)
 
     def focus_changed(self, old, current):
-        self.update()
+        if any(isinstance(widget, (qt.QLineEdit, qt.QTextEdit, qt.QPlainTextEdit))
+               and self.view.isAncestorOf(widget) for widget in (old, current)):
+            self.update()
 
     def editor(self):
         widget = qt.QApplication.focusWidget()

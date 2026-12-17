@@ -30,7 +30,7 @@ On macOS the browser uses the shared vnode watcher to re-list affected expanded
 directories through the existing model. Model indexes, filters and selection
 stay in place.
 
-`search/desktop/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The first match can be selected and opened while the worker scans the remaining files. Opening a result closes the popup and requests cancellation. Keep the existing worker retirement on close. `analysis/queries.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
+`search/desktop/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The scanner publishes the first match during candidate discovery, so it can be opened while the worker continues. Opening a result closes the popup and requests cancellation. The poll retires the search and preview futures, and a replacement search clears its debounce timer when it starts. `analysis/queries.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
 
 `search/text_search.py` supplies the shared directory cache to `commonUtils.search.files`.
 Find in Files reuses saved child names for unchanged folders and enumerates
@@ -63,3 +63,13 @@ python3 dev.py test desktop --exact-file Python/features/ide/tests/desktop/test_
 ```
 
 Expect live-buffer navigation, shared-index reuse, retry, stale-result suppression and close cancellation. Shared `test_search.py` covers changed-folder fallback, exclusions, links and result limits. For other changes, use `Python/features/ide/tests/desktop/test_ide_browser.py`, `test_ide_markdown.py`, `test_ide_links.py`, `test_ide_usages.py` or `test_ide_drag.py`. Use `Python/features/ide/tests/desktop/test_ide_external_edits.py` for watcher and save-race coverage. Shared markers and autosave use `Python/tests/ui_toolkit/test_editor_changes.py`.
+
+Run `python3 dev.py test desktop test_ide_search_load.py` for the extended timing
+check. It uses a generated project in the desktop Hub with an empty or prebuilt
+directory cache. It repeats the search with idle, indexing, approved local
+transfer and combined workloads. Completion trials use a folder mask and Escape
+trials cancel a whole-project search after its first hit. Native and offscreen
+runs report queue, worker, first openable result, final delivery, Escape and
+retirement timings. Fedora can use Xvfb for the XCB backend. To time unmasked
+completion, run the probe module with `--measure --full-completion` in the
+desktop test environment.

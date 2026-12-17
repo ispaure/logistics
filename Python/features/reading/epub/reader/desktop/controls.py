@@ -13,7 +13,9 @@ from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
-from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, reader_button, READER_MARGINS, READER_SPACING, reading_spin
+from commonUtils.ui.readers.reader_chrome import (
+    ReaderLabel, ReaderFullscreen, document_tool_row, reader_button, READER_MARGINS, READER_SPACING, reading_spin,
+)
 from features.reading.epub.reader.themes import THEMES
 from features.reading.epub.reader.desktop.text_view import BookText
 from commonUtils.ui.readers.read_aloud import reader_text
@@ -81,9 +83,8 @@ def _build_reader_menus(page, layout):
 
 
 def _build_reader_header(page, layout):
-    header = qt.QHBoxLayout()
+    header = document_tool_row(layout)
     page.workspace_controls = header
-    header.setSpacing(READER_SPACING)
     page.open_button = tool(page, page.menus.open_action, 'Open EPUB')
     page.open_button.hide()  # Retain the legacy handle; File > Open owns this action.
     page.previous = tool(page, page.previous_page_action, 'Previous page', 'previous')
@@ -92,13 +93,11 @@ def _build_reader_header(page, layout):
     page.title.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
     page.title.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Preferred)
     page.title.hide()
-    header.addStretch(1)
     header.addWidget(tool(page, page.sidebar_action, 'Show or hide contents and bookmarks', 'sidebar'))
     page.appearance_button = tool(page, page.appearance_action, 'Reading appearance', 'appearance')
     header.addWidget(page.appearance_button)
     page.fullscreen_button = tool(page, page.menus.fullscreen_action, 'Full screen', 'fullscreen')
     header.addWidget(page.fullscreen_button)
-    layout.addLayout(header)
     # Retain the previous handle for callers without keeping another visible row.
     page.metadata_button = tool(page, page.menus.metadata_action, 'Edit metadata')
     page.metadata_button.hide()

@@ -51,6 +51,11 @@ class NoteHistory:
             return self.sidebar.show_detail
         if self.document.page_loading.active:
             return self.document.cancel_open
+        if self.page_search.visible:
+            return self.page_search.hide
+        finder = getattr(self.embedded, 'finder', None)
+        if finder is not None and finder.box.parent is self.embedded.view:
+            return finder.toggle
         if self._search_return is not None:
             return self.return_to_search
         if self._document_return_side is not None:

@@ -33,10 +33,10 @@ Each list's **⋯** menu offers **Add card**, **Rename**, **Move left**, **Move 
 
 Archived cards go to an `## Archive` section after a `***` separator. The board menu's **Show archive** displays them as an extra list. Select an archived card to **Restore** it into a list.
 
-Choose **Edit board Markdown** in the board menu to edit the whole file, including text before the first list. That text also appears above the board. The `%% kanban:settings` block and the frontmatter are kept as written. Lists you do not change keep their exact text.
+Use the **Edit board Markdown** icon in the board toolbar to edit the whole file, including the text before the first list. That text also appears above the board. The `%% kanban:settings` block and the frontmatter are kept as written. Lists you do not change keep their exact text.
 
 ## Edits from other apps
 
-Every change saves the file immediately. The board also reloads the file when you return to it after a few seconds away. If another app changed only other lists, your change still applies to the newer file. If it changed a list your change touches, the change is not applied; the board reloads, and you can repeat it. Undo also stops at a change made elsewhere. **Refresh** in the board menu reloads the file at any time. Read-only libraries show the board without editing controls.
+Every change saves the file immediately. The board also reloads the file when you return to it after a few seconds away. If another app edits a list you are changing, the board reloads and you can repeat your change. Undo also stops at a change made elsewhere. The **Refresh board** icon reloads the file at any time. In a read-only library, the Markdown icon opens the source for viewing.
 
 Board settings in the `%% kanban:settings` block, such as list widths, remain in the file. Notes Library does not apply them.

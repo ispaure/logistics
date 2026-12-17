@@ -103,7 +103,8 @@ def begin_page_slide(content, direction, preferences):
                 window.drawViewHierarchyInRect(CGRect((-float(window_rect.origin.x), -float(window_rect.origin.y)),
                     (float(window.bounds.size.width), float(window.bounds.size.height))), afterScreenUpdates=True)
         image = renderer.imageWithActions(Block(draw, None, objc_id))
-        snapshot = ObjCClass('UIImageView').alloc().initWithImage(image)
+        from services.documents.raster.mobile.presentation import apple_picture
+        snapshot = apple_picture(image)
         snapshot.setOpaque_(False)  # Rubicon ignores `.opaque =`; read back on the simulator.
         snapshot.userInteractionEnabled = False
         snapshot.accessibilityElementsHidden = True

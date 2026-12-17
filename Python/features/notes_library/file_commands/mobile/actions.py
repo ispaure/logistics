@@ -11,48 +11,26 @@ from toga.style.pack import COLUMN
 from features.notes_library.files import operations as file_operations
 from ...core.path_changes import PathChange
 from ...better_canvas.members import split_board_path
+from ..commands import entry_mutations
 from .destination import LibraryDestination
 from services.documents.authoring.document_dialogs import DocumentDialog, DocumentTypeDialog
-
-
-_hold_class = None
 
 
 class FileActions:
     """Offer a row's file actions and run Move, Copy and Delete."""
 
+    def file_mutations(self, path, *, return_side=None):
+        if split_board_path(path)[1] is not None:
+            return [], []
+        return entry_mutations(self.library,
+            rename=lambda: self.manage_entry(move=True, path=path, return_side=return_side),
+            move=lambda: self.move_picker(path, return_side=return_side),
+            copy=lambda: self.copy_entry_form(path, return_side=return_side),
+            delete=lambda: self.delete_entry(path))
+
     def bind_file_hold(self, button, path, *, directory=False):
-        def show():
-            if self.valid():
-                self.host.loop.create_task(self.file_actions(path))
-        button.notes_file_actions = show
-        if hasattr(self, 'file_drag') and self.library.supports('rename'):
-            self.file_drag.bind(button, path, source=False, target=directory)
-        backend = type(button._impl).__module__
-        if backend.startswith('toga_iOS.'):
-            from rubicon.objc import ObjCClass, SEL, objc_method
-            global _hold_class
-            if _hold_class is None:
-                class NotesFileHold(ObjCClass('NSObject')):
-                    @objc_method
-                    def hold_(self, gesture) -> None:
-                        if int(gesture.state) == 1:
-                            self.invoke()
-                _hold_class = NotesFileHold
-            target = _hold_class.alloc().init()
-            target.invoke = show
-            gesture = ObjCClass('UILongPressGestureRecognizer').alloc().initWithTarget(target, action=SEL('hold:'))
-            button._impl.native.addGestureRecognizer(gesture)
-            button._notes_hold = (target, gesture)
-        elif backend.startswith('toga_android.'):
-            from android.view import View
-            from java import dynamic_proxy
-            class Hold(dynamic_proxy(View.OnLongClickListener)):
-                def onLongClick(self, native):
-                    show()
-                    return True
-            button._notes_hold = Hold()
-            button._impl.native.setOnLongClickListener(button._notes_hold)
+        if hasattr(self, 'file_drag') and split_board_path(path)[1] is None:
+            self.file_drag.bind(button, path, target=directory and self.library.supports('rename'))
 
     def release_file_hold(self, button):
         if hasattr(self, 'file_drag'):
@@ -61,63 +39,53 @@ class FileActions:
             if icon is not None:
                 self.file_drag.unbind(icon)
                 button._notes_drag_icon = None
-        binding = getattr(button, '_notes_hold', None)
-        backend = type(button._impl).__module__
-        if binding is not None and backend.startswith('toga_iOS.'):
-            target, gesture = binding
-            button._impl.native.removeGestureRecognizer(gesture)
-            target.invoke = lambda: None
-        elif binding is not None and backend.startswith('toga_android.'):
-            button._impl.native.setOnLongClickListener(None)
-        button._notes_hold = None
-        button.notes_file_actions = lambda: None
 
-    async def file_actions(self, path):
-        if not self.valid() or self.file_command_busy or self.sidebar.action_choice is not None:
-            return
+    async def row_file_commands(self, path, *, current=lambda: True):
+        if not self.valid() or not current() or self.file_command_busy or self.sidebar.action_choice is not None:
+            return []
         if split_board_path(path)[1] is not None:
-            return  # Notes and files stored in a board are managed on the board.
+            return []
         if not await self.validate_search_entry(path):
-            return
+            return []
         request = self.file_action_request = getattr(self, 'file_action_request', 0) + 1
         side, epoch, destination = self.sidebar.side, self.epoch, self.host.destination()
+
+        def ready():
+            return (self.valid() and current() and self.epoch == epoch and self.file_action_request == request
+                    and self.host.destination() == destination and not self.file_command_busy)
+
         try:
             playlist_note = await asyncio.to_thread(self.library.playlist_note, path)
         except (OSError, ValueError):
             playlist_note = None
-        if (not self.valid() or self.epoch != epoch or self.file_action_request != request
-                or self.host.destination() != destination or self.file_command_busy
-                or self.sidebar.action_choice is not None):
-            return
+        if not ready() or self.sidebar.action_choice is not None:
+            return []
         self.selected_path = path
-        choices = []
+        organise, removal = self.file_mutations(path, return_side=side)
+        commands = [(control.label, control.id, control.run) for control in (*organise, *removal)]
         if playlist_note is not None:
-            choices.append(('Add to playlist…', 'playlist'))
-        if self.library.supports('rename'):
-            choices.extend([('Rename…', 'rename'), ('Move…', 'move')])
-        if all(self.library.supports(action) for action in ('create', 'rename', 'delete')):
-            choices.append(('Copy…', 'copy'))
-        if self.library.supports('delete'):
-            choices.append(('Delete…', 'delete'))
-        if not choices:
+            commands.insert(0, ('Add to playlist…', 'playlist',
+                                lambda: self.playlist_panel.add_note(playlist_note)))
+
+        async def invoke(run):
+            if ready():
+                from inspect import isawaitable
+                result = run()
+                if isawaitable(result):
+                    await result
+
+        return [(label, key, lambda run=run: invoke(run)) for label, key, run in commands]
+
+    async def file_actions(self, path):
+        commands = await self.row_file_commands(path)
+        if not commands:
             return
-        dialog = DocumentTypeDialog(choices=choices)
+        dialog = DocumentTypeDialog(choices=[(label, key) for label, key, _ in commands])
         dialog.title, dialog.message = PurePosixPath(path).name, 'Choose a file action.'
         action = await self.sidebar.choose_action(dialog, self.view.window, apple_native=True)
-        if (not self.valid() or self.epoch != epoch or self.file_action_request != request
-                or self.host.destination() != destination):
-            return
-        if action == 'rename':
-            self.selected_path = path
-            self.manage_entry(move=True, return_side=side)
-        elif action == 'move':
-            await self.move_picker(path, return_side=side)
-        elif action == 'copy':
-            self.copy_entry_form(path, return_side=side)
-        elif action == 'delete':
-            await self.delete_entry(path)
-        elif action == 'playlist':
-            await self.playlist_panel.add_note(playlist_note)
+        run = next((run for _, key, run in commands if key == action), None)
+        if run is not None:
+            await run()
 
     def show_file_action(self, view, *, route, title, return_side=None):
         if not self.valid() or self.file_command_busy:
@@ -163,10 +131,6 @@ class FileActions:
         self.folder_chooser = None
         if chooser is not None:
             chooser.retire()
-
-    async def move_selected(self, widget=None, **kwargs):
-        if self.selected_path is not None:
-            await self.move_picker(self.selected_path)
 
     async def move_picker(self, source, *, return_side=None):
         if not self.valid() or self.file_command_busy or not self.library.supports('rename'):

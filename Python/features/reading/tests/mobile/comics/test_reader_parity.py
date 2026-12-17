@@ -812,7 +812,7 @@ class SpeechAndLibraryUITests(unittest.TestCase):
             writer.control.list.box.children[0].on_press()
             self.assertEqual(editor.changes(), {"Writer": "Bob"})
             self.assertEqual(writer.marker.text, "Edited")
-            self.assertEqual(editor.category_rows["Credits"][1].text, "Edited")
+            self.assertEqual(editor.category_rows["Credits"][1].text, "1 edited")
             editor.undo("Writer")
             self.assertEqual(editor.changes(), {})
             self.assertEqual(writer.marker.text, "Mixed")

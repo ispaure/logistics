@@ -19,10 +19,9 @@ from pathlib import Path
 from typing import Callable, List, Union
 from commonUtils.filesystem import files, directories
 from commonUtils.runtime.diagnostics import Severity, log
-from features.images.processing import image_files as imageUtils
+from commonUtils.formats import image_conversion
 import os
 from commonUtils.filesystem.storage import temporary_directory, temporary_workspace
-from PIL import Image
 from commonUtils.formats import zipType
 from ..metadata.comicinfo import ComicInfoXML
 from .compression_stats import CompressionStats, CompressionLog
@@ -76,7 +75,7 @@ def validate_compression_options(always_keep_compressed: bool,
     return True
 
 
-class CBZImageFile(imageUtils.ImageFile):
+class CBZImageFile(image_conversion.ImageFile):
     def __init__(self, path: Path):
         super().__init__(path)
 
@@ -170,13 +169,15 @@ class CBZFile(ComicBrowserMixin, CBZSanitizationMixin, zipType.ZIPFile):
 
     def _collect_compression_pages(self, source_dir: Path, preserve_originals: bool) -> tuple[list[CBZImageFile], set[Path]]:
         """Validate sanitized members and capture pages that must retain every frame."""
+        from PIL import Image
+
         pages: list[CBZImageFile] = []
         preserved_paths: set[Path] = set()
         directory = directories.Directory(source_dir)
         for member in directory.list_files(recursive=True):
             if member.file_name == 'ComicInfo.xml' and member.path.parent != source_dir:
                 raise ValueError(f'Nested ComicInfo.xml would be omitted: {member.path}')
-            if member.ext in imageUtils.image_file_cls_supported_ext_lst:
+            if member.ext in image_conversion.IMAGE_EXTENSIONS:
                 # Reject unreadable pages before ImageFile's interactive dimension error.
                 with Image.open(member.path) as image:
                     if preserve_originals and getattr(image, 'n_frames', 1) > 1:

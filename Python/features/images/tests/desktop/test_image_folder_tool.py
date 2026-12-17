@@ -20,7 +20,7 @@ from PIL import Image
 import piexif
 from commonUtils.integrations.wrappers import piexifWrapper
 from commonUtils.testing.stages import TestStage
-from features.images.processing import actions, image_files as processing
+from services import image_tools as actions, image_tools as processing
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -181,7 +181,7 @@ class ImageFolderToolTests(unittest.TestCase):
             self.assertEqual(converted.size, (32, 32))
 
     def test_blocked_folder_never_calls_encoder(self):
-        with patch('services.folders.safety.require_safe_folder', side_effect=ValueError('Protected')), \
+        with patch('services.image_tools.require_safe_folder', side_effect=ValueError('Protected')), \
                 patch.object(processing.ImageFile, 'compress') as encode:
             with self.assertRaisesRegex(ValueError, 'Protected'):
                 self.compress()
@@ -209,7 +209,7 @@ class ImageFolderToolTests(unittest.TestCase):
                 raise ValueError('Protected')
             return require_safe_folder(path, **kwargs)
 
-        with patch('services.folders.safety.require_safe_folder', side_effect=check_folder), \
+        with patch('services.image_tools.require_safe_folder', side_effect=check_folder), \
                 patch.object(processing.ImageFile, 'compress') as encode:
             with self.assertRaisesRegex(ValueError, 'Protected'):
                 self.compress([self.root, blocked])

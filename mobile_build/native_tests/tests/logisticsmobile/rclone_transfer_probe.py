@@ -89,6 +89,12 @@ class RcloneTransferProbe(LogisticsMobile):
                 ('progress-verify', dict(phase='Sync complete; verifying local copy', files=64, done=250000000, total=250000000))):
                 self.publish_mirror_progress(1, values)
                 await self.sample(self.transfer_view, name, report, evidence)
+                expected = 50 if name == 'progress' else None
+                assert self.transfer_percentage == self.transfer_view.model['percentage'] == expected
+            self.publish_mirror_progress(1, dict(phase='Sync complete; verifying local copy',
+                files=64, done=250000000, total=250000000, verified_bytes=1, verification_total=4))
+            await self.sample(self.transfer_view, 'progress-verify-measured', report, evidence)
+            assert self.transfer_percentage == self.transfer_view.model['percentage'] == 25
             if type(self._impl).__module__.startswith('toga_android.'):
                 await self.sample_android_contrast(report, evidence)
             # Leave the screen through its real action; updates must remain offscreen.
@@ -348,6 +354,7 @@ class RcloneTransferProbe(LogisticsMobile):
         from services.documents.collection_drive import collection_path
         from services.documents.phone_storage_paths import enabled, phone_path
         from mobile.files.local_sources import device_files_label
+        from .navigation_checks import wait_for_transitions
         from .web_checks import wait_for_transfer_surface
 
         async def until(condition, message):
@@ -417,8 +424,12 @@ class RcloneTransferProbe(LogisticsMobile):
             for source, suffix, outcome in (
                     ('note.txt', 'note.txt', 'complete'), ('folder', 'folder', 'complete'),
                     ('note.txt', 'cancelled.txt', 'cancelled'), ('note.txt', 'failed.txt', 'failed')):
+                # Back may restore the previous folder asynchronously on UIKit.
+                await wait_for_transitions(self)
+                await until(lambda: not (self.cloud_busy or self.routes.folders.restoring),
+                            'Previous folder is still restoring')
                 assert await self.open_picker_folder(dict(kind='remote', value=('Secret', 'fixtures'),
-                    source='Remote', remote='Secret', name='Secret'))
+                    source='Remote', remote='Secret', name='Secret')), (theme, suffix, self.cloud_status.value)
                 row = next(row for row in self.cloud_rows.values() if row['name'] == source)
                 await self.download_remote_item(row)
                 picker = self.editor_picker()
@@ -440,9 +451,9 @@ class RcloneTransferProbe(LogisticsMobile):
                     hold(kwargs['progress'], kwargs['cancelled'])
                     return copy_file(job, active, **kwargs)
 
-                def gated_folder(root, remote, path, destination, name, cancelled, progress, *arguments):
+                def gated_folder(root, remote, path, destination, name, cancelled, progress, *arguments, **options):
                     hold(progress, cancelled)
-                    return copy_folder(root, remote, path, destination, name, cancelled, progress, *arguments)
+                    return copy_folder(root, remote, path, destination, name, cancelled, progress, *arguments, **options)
 
                 with patch.object(remote_downloads, 'sync_copy', side_effect=gated_file), \
                         patch.object(folder_recovery, 'run_folder_download', side_effect=gated_folder), \

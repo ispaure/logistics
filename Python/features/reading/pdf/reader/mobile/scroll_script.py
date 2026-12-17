@@ -9,11 +9,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.web_assets import editor_chrome_css, view_controls_script
+
 SHELL = '''<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:;
     script-src 'nonce-pdf-view'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <style>
+/*VIEW_CONTROLS_STYLE*/
 :root { color-scheme: light dark; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 #scroll { position: absolute; inset: 0; overflow: auto; overflow-anchor: none;
@@ -52,6 +55,7 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
 <output id="zoomLevel" aria-label="Current zoom">100%</output><button id="zoomIn" aria-label="Zoom in">+</button>
 <button id="zoomFitPage" aria-label="Fit page">Fit</button></div>
 <script nonce="pdf-view">
+/*VIEW_CONTROLS_SCRIPT*/
 (() => {
     const ratios = PAGE_RATIOS;
     const systemPaper = matchMedia('(prefers-color-scheme: dark)');
@@ -65,6 +69,8 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
     systemPaper.addEventListener('change', applyPaper);
     const scroll = document.getElementById('scroll'), pages = document.getElementById('pages');
     const lens = document.getElementById('lens');
+    const viewControls = createIdleViewControls(document.getElementById('zoombar'));
+    let zoomControlsEnabled = false;
     const nodes = new Map(), gap = 10, actions = [];
     let magnifier = false, magnification = 190, held = false, moved = false, holdTimer, touchOrigin;
     let rows = [], width = 0, height = 0, zoom = 1, revision = 0;
@@ -221,7 +227,12 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
     function acceptedClick(event) {
         return !held && !moved && event.pointerType !== 'pen';
     }
-    scroll.addEventListener('click', event => { if (acceptedClick(event)) queueAction({tap: true}); });
+    scroll.addEventListener('click', event => {
+        if (acceptedClick(event)) {
+            if (zoomControlsEnabled) viewControls.show();
+            queueAction({tap: true});
+        }
+    });
     scroll.addEventListener('contextmenu', event => event.preventDefault());
 
     function fingers(event) {
@@ -306,7 +317,9 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
         if (!pinch || event.touches.length !== 2) return;
         event.preventDefault();
         const point = fingers(event), [page, offset] = pinch.anchor;
-        zoom = Math.min(6, Math.max(1, pinch.zoom * point.distance / pinch.distance));
+        const scale = Math.min(6, Math.max(1, pinch.zoom * point.distance / pinch.distance));
+        if (zoomControlsEnabled && scale !== zoom) viewControls.show();
+        zoom = scale;
         geometry();
         scroll.scrollTop = Math.round(rows[page].top + offset * rows[page].step - point.y);
         scroll.scrollLeft = pinch.x * width * zoom - point.x;
@@ -324,8 +337,9 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
     window.pdf = {
         seek, put, state,
         zoomControls(shown) {
-            const bar = document.getElementById('zoombar');
-            if (bar) bar.hidden = !shown;
+            zoomControlsEnabled = shown;
+            if (shown) viewControls.show();
+            else viewControls.hide();
             return true;
         },
         paper(appearance) {
@@ -348,4 +362,5 @@ body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
         }
     };
 })();
-</script></body></html>'''
+</script></body></html>'''.replace('/*VIEW_CONTROLS_STYLE*/', editor_chrome_css(), 1).replace(
+    '/*VIEW_CONTROLS_SCRIPT*/', view_controls_script(), 1)

@@ -278,6 +278,7 @@ class ProviderMarkdown:
         self.content.add(preview)
         self.search = MarkdownPageSearch(preview, self.content, valid=lambda: not self.closed and self.host.valid(self.host.reader()))
         search = self.search
+        search.box._panel_back = search.hide
         preview.on_webview_load = lambda widget=None, *args, **kwargs: search.loaded(widget, **kwargs)
         self.host.bind_font(preview, web=True)
         self.search.loading()

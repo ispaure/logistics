@@ -119,23 +119,39 @@ def document_location(window):
     return path, getattr(window, 'document_provider', None)
 
 
-def document_title(window, original=None):
+def document_title(window, original=None, *, include_modified=True):
     container_title = getattr(window, 'document_container_title', None)
     if container_title:
         return container_title
     original = window.windowTitle() if original is None else original
     path, provider = document_location(window)
     if not path:
-        return original
+        return original.removesuffix(' *') if not include_modified else original
     context = location_context(path, provider)
-    modified = ' *' if ' *' in original or window.isWindowModified() else ''
+    modified = ' *' if include_modified and document_modified(window, original) else ''
     suffix = (f' {context.suffix}' if context.name and context.storage != 'Remote'
               and not context.session_only else '')
     return f'{Path(path).name}{modified}{suffix}'
 
 
+def document_modified(window, title=None):
+    title = window.windowTitle() if title is None else title
+    return window.isWindowModified() or title.endswith(' *') or ' * — ' in title
+
+
+def tab_location(path, provider=None):
+    """Use a provider-relative identity for protected and remote resources."""
+    if provider is None or not (getattr(provider, 'private', False) or getattr(provider, 'remote_storage', False)):
+        return str(path)
+    relative = getattr(provider, 'relative', None)
+    try:
+        return str(relative(path)) if relative is not None else ''
+    except (OSError, TypeError, ValueError):
+        return ''
+
+
 class BrowserLocationRow(qt.QWidget):
-    """A browser's source/state, shown as its tab tooltip; no virtual paths or credentials.
+    """A browser's safe storage identity and state, shown as its tab tooltip.
 
     Desktop browsers never spend a line on storage. Inside a workspace tab the
     status is the tab's hover tooltip. Elsewhere (such as the Workspaces page) it
@@ -211,7 +227,8 @@ class BrowserLocationRow(qt.QWidget):
         self.setAccessibleName('Storage location: ' + context.status)
         self.setToolTip(context.status + (' · Read-only' if context.storage == 'Remote' else ''))
         self.session_mark.setVisible(context.session_only)
-        self.setProperty('workspace_tab_tooltip', self.toolTip())
+        identity = '' if context.locked else tab_location(self.browser.navigation.directory, self.provider)
+        self.setProperty('workspace_tab_tooltip', '\n'.join(filter(None, (identity, self.toolTip()))))
         self._sync_badge()
 
     def changeEvent(self, event):

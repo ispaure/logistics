@@ -3,6 +3,7 @@
   "app_id": "6822787800",
   "bundle_id": "io.github.ispaure.logisticsmobile",
   "external_group": "Friends",
+  "internal_group": "Logisticks Devs",
   "locale": "en-US",
   "what_to_test": "Received Files now appears in Workspaces, Browse All Files and the iOS Files app beside Local. Existing Inbox files are preserved during migration. Check sharing files into Logistics, duplicate filenames, opening received documents and returning to their folders. Try credential-package unlock, Session-Only and persistent storage choices, Forget Credentials, Local/LocalCrypt navigation, Notes libraries, EPUB/comic readers and appearance settings. Use disposable files and report device, OS, build, steps and results through TestFlight feedback.",
   "processing_timeout_seconds": 1800,

@@ -241,6 +241,8 @@ class MetadataEditor(qt.QDialog):
         if not self.busy:
             super().reject()
 
+    close_without_veto = True
+
     def request_close(self):
         from commonUtils.ui.document_host import CloseOutcome, close_document, document_is_open
         if self.busy:

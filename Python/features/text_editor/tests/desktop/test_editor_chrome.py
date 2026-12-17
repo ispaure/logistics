@@ -107,26 +107,30 @@ class SharedStylesheetTests(unittest.TestCase):
         sources = json.loads((PYTHON / 'services/mobile_sources.json').read_text())
         listed = json.dumps(sources)
         self.assertIn('web_assets/editor_chrome.css', listed)
+        self.assertIn('web_assets/view_controls.js', listed)
+        self.assertIn('web_assets/action_toolbar.js', listed)
 
 
 class NotesPageTests(unittest.TestCase):
-    def check_page(self, html, rows):
+    def check_page(self, html, rows, *, row_trim=None):
         self.assertIn(EDITOR_CHROME_MARKER, html)
         css = page_style(html).replace(editor_chrome_css(), '')
         for target, classes in rows.items():
-            self.assertEqual(trim_on(css, target), {}, target)
+            self.assertEqual(trim_on(css, target), (row_trim or {}).get(target, {}), target)
             for name in classes:
                 self.assertRegex(html, r'<[^>]*' + re.escape(target.lstrip('#')) + r'[^>]*class="[^"]*\b' + name + r'\b'
                                  if target.startswith('#') else r'<' + target + r'[^>]*class="[^"]*\b' + name + r'\b')
 
-    def test_canvas_toolbar_is_flat_and_view_controls_float_at_the_bottom_centre(self):
+    def test_canvas_desktop_footer_and_mobile_view_pill_share_editor_chrome(self):
         from features.notes_library.canvas.surface import canvas_html
 
         html = canvas_html()
-        self.check_page(html, {'#bar': ['ec-dock'], '#tools': ['ec-row'], '#viewbar': ['ec-float', 'ec-view']})
+        self.check_page(html, {'#bar': ['ec-dock'], '#tools': ['ec-row', 'ec-tools'], '#viewbar': ['ec-footer']},
+                        row_trim={'#bar': {'background': 'var(--alternate)'}})
+        self.assertIn('.board-mobile #bar{background:var(--alternate);', page_style(html))
         self.assertNotIn('#viewbar{position', page_style(html))
-        # The shared row class sets only the look, so the page keeps its tools on one line.
-        self.assertEqual(declared(page_style(html), '#tools', 'display'), 'flex')
+        self.assertIn("view.classList.add('ec-view', 'ec-float', 'ec-wrap')", html)
+        self.assertEqual(declared(page_style(html), '.ec-tools', 'justify-content'), 'safe center')
 
     def test_kanban_and_bases_headers_are_flat(self):
         from features.notes_library.subfeatures.obsidian_compat.bases.surface import surface_html as base_html
@@ -141,9 +145,8 @@ class NotesPageTests(unittest.TestCase):
         from features.notes_library.subfeatures.obsidian_compat.plugins.kanban.surface import surface_html as kanban_html
 
         kanban, bases = page_style(kanban_html('token')), page_style(base_html('token'))
-        # The menu's ID rule outranks the shared row rule, so the page drops its own outline.
-        for css in (kanban, bases):
-            self.assertIn('transparent', declared(css, 'summary', 'border'))
+        self.assertEqual(declared(kanban, 'button', 'border-color'), 'transparent')
+        self.assertIn('transparent', declared(bases, 'summary', 'border'))
         # The view picker reads as the base's title, like the board's name.
         self.assertEqual(declared(bases, 'select', 'border-color'), 'transparent')
         # Filter is a toggle: it shows the selection fill while the filter field is open.

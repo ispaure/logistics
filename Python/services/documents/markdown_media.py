@@ -18,6 +18,7 @@ from urllib.parse import unquote, urlsplit
 
 from commonUtils.formats.markdown.image_sources import folder_image_source
 from commonUtils.runtime.operations import check_cancelled
+from services.documents.raster.pipeline import web_raster
 
 
 def video_reference(target):
@@ -42,7 +43,7 @@ class MarkdownMedia:
         self.max_image_bytes = max_image_bytes
         self.rasters = OrderedDict()
         self.images = folder_image_source(self.image_provider, document, root=root, resolve=resolve,
-                                         max_total_bytes=max_image_bytes)
+                                         max_total_bytes=max_image_bytes, raster_transform=web_raster)
         self.videos, self.closed, self.lock = {}, False, RLock()
         self.resolve = resolve
 
@@ -70,7 +71,7 @@ class MarkdownMedia:
         """Each render gets a fresh raster budget; video leases stay document-owned."""
         from features.video.playback.formats import VIDEO_EXTENSIONS
         images = folder_image_source(self.image_provider, self.document, root=self.root, resolve=resolve or self.resolve,
-                                     max_total_bytes=self.max_image_bytes)
+                                     max_total_bytes=self.max_image_bytes, raster_transform=web_raster)
         def source(target):
             with self.lock:
                 if self.closed:

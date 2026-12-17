@@ -279,16 +279,17 @@ class ReaderNavigationTests(unittest.TestCase):
         content = NS(_impl=impl, children=[])
         renderer, picture, bezier = Mock(), Mock(), Mock()
         renderer.imageWithActions.side_effect = lambda block: (block(None), object())[1]
-        classes = {'UIGraphicsImageRenderer': Mock(), 'UIImageView': Mock(), 'UIBezierPath': bezier}
+        classes = {'UIGraphicsImageRenderer': Mock(), 'UIBezierPath': bezier}
         classes['UIGraphicsImageRenderer'].alloc.return_value.initWithSize.return_value = renderer
-        classes['UIImageView'].alloc.return_value.initWithImage.return_value = picture
         objc = NS(ObjCClass=classes.__getitem__, Block=lambda function, *args: function,
                   objc_id=object(), CGRect=lambda *args: args)
         reduced = Mock(return_value=False)
         with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                 patch('ctypes.CDLL', return_value=NS(UIAccessibilityIsReduceMotionEnabled=reduced)), \
-                patch('mobile.ui.appearance.surfaces.apple_color', return_value=Mock()):
+                patch('mobile.ui.appearance.surfaces.apple_color', return_value=Mock()), \
+                patch('services.documents.raster.mobile.presentation.apple_picture', return_value=picture) as new_picture:
             begin_page_slide(content, 1, {})
+        new_picture.assert_called_once()
         window.drawViewHierarchyInRect.assert_called_once()
         self.assertIs(impl._ios_page_slide.snapshot, picture)
 

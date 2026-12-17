@@ -23,6 +23,7 @@ const ink = {
     eraserSize: 16,         // screen pixels
     presets: [],            // saved pens [{id, brush: [tool, color, width]}], from the host
     pen: null,              // id of the saved pen in use
+    workingBrush: null,     // the unsaved slot retains its settings while a saved pen is in use
     inline: false,          // the drawing tools sit on the toolbar row (fitTools)
     lastMode: 'pen',        // the tool drawing comes back to: 'pen', 'erase' or 'select'
     penSeen: false,         // a pen drew here, so on phones and tablets fingers point
@@ -127,18 +128,55 @@ function strokeTriples(stroke) {
         result.push([stroke.points[i] / 4, stroke.points[i + 1] / 4, stroke.points[i + 2] / 4]);
     return result;
 }
-const inkPaths = new WeakMap();
-function paintStroke(c, stroke, dark, path = inkPaths.get(stroke)) {
-    if (!path) {
-        path = inkPath(strokeTriples(stroke), inkBrush(stroke.tool).family);
-        inkPaths.set(stroke, path);
+function inkGeometry(points, family) {
+    if (family === 'fineliner' && points.length > 1) {
+        const [x, y, width] = points[0];
+        if (points.every(point => point[2] === width) && points.some(point => point[0] !== x || point[1] !== y)) {
+            // Round the joins between sampled positions without moving the stroke's ends.
+            const path = new Path2D();
+            path.moveTo(x, y);
+            for (let i = 1; i < points.length - 1; i++) {
+                const [x, y] = points[i], [nextX, nextY] = points[i + 1];
+                path.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+            }
+            const [endX, endY] = points.at(-1);
+            path.lineTo(endX, endY);
+            return {path, width};
+        }
     }
-    const marker = ['highlighter', 'shader'].includes(inkBrush(stroke.tool).family);
+    return {path: inkPath(points, family)};
+}
+const savedInkGeometry = new WeakMap();
+function paintStroke(c, stroke, dark, geometry = savedInkGeometry.get(stroke)) {
+    const family = inkBrush(stroke.tool).family;
+    if (!geometry) {
+        geometry = inkGeometry(strokeTriples(stroke), family);
+        savedInkGeometry.set(stroke, geometry);
+    }
+    c.save();
+    const marker = family === 'highlighter' || family === 'shader';
     // Like a real highlighter, light boards darken what is underneath instead of covering it.
     c.globalCompositeOperation = marker && !dark ? 'multiply' : 'source-over';
-    c.fillStyle = inkRgba(stroke, dark);
-    c.fill(path);
-    c.globalCompositeOperation = 'source-over';
+    const color = inkRgba(stroke, dark);
+    if (geometry.width) {
+        const {a, b, c: skew, d} = c.getTransform();
+        const scale = Math.min(Math.hypot(a, b), Math.hypot(skew, d));
+        // Keep a subpixel hairline continuous while preserving its ink coverage.
+        const opacity = Math.min(1, geometry.width * scale);
+        if (!opacity) {
+            c.restore();
+            return;
+        }
+        c.strokeStyle = color;
+        c.lineWidth = geometry.width / opacity;
+        c.globalAlpha *= opacity;
+        c.lineCap = c.lineJoin = 'round';
+        c.stroke(geometry.path);
+    } else {
+        c.fillStyle = color;
+        c.fill(geometry.path);
+    }
+    c.restore();
 }
 // Paint a drawing card; called from the shared paint loop.
 function paintDrawing(c, n, active, palette, z) {
@@ -146,7 +184,7 @@ function paintDrawing(c, n, active, palette, z) {
     const erased = ink.erased?.get(n.id);
     if (erased) {
         for (const stroke of erased)
-            paintStroke(c, stroke, board.dark, inkPath(stroke.world, inkBrush(stroke.tool).family));
+            paintStroke(c, stroke, board.dark, inkGeometry(stroke.world, inkBrush(stroke.tool).family));
         return;
     }
     const [vw, vh] = n.viewBox || [n.width, n.height];
@@ -186,8 +224,7 @@ function paintInkDraft(c) {
     if (!d?.samples?.length)
         return;
     const points = d.samples.map((s, i) => [s[0], s[1], inkWidth(d.samples, i, d.tool, d.width)]);
-    const path = inkPath(points, inkBrush(d.tool).family);
-    paintStroke(c, d, board.dark, path);
+    paintStroke(c, d, board.dark, inkGeometry(points, inkBrush(d.tool).family));
 }
 
 // Card geometry <-> world-space strokes.
@@ -199,7 +236,7 @@ function worldStrokes(n) {
         world: strokeTriples(stroke).map(([x, y, w]) => [n.x + x * sx, n.y + y * sy, w * sw])
     }));
 }
-function drawingFromWorld(id, strokes) {
+function drawingFromWorld(id, strokes, existing = null) {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (const s of strokes)
         for (const [x, y, w] of s.world) {
@@ -208,16 +245,33 @@ function drawingFromWorld(id, strokes) {
             right = Math.max(right, x + w);
             bottom = Math.max(bottom, y + w);
         }
+    if (existing) {
+        // Reuse saved stroke objects, and their rendered paths, while adding nearby ink.
+        left = Math.min(left, existing.x + INK_PADDING);
+        top = Math.min(top, existing.y + INK_PADDING);
+        right = Math.max(right, existing.x + existing.width - INK_PADDING);
+        bottom = Math.max(bottom, existing.y + existing.height - INK_PADDING);
+    }
     const x = Math.floor(left - INK_PADDING), y = Math.floor(top - INK_PADDING);
     const width = Math.max(8, Math.ceil(right + INK_PADDING) - x), height = Math.max(8, Math.ceil(bottom + INK_PADDING) - y);
     const quarter = v => Math.round(v * 4);
-    return {
-        id, type: 'drawing', x, y, width, height, viewBox: [width, height],
-        strokes: strokes.map(s => ({
-            tool: s.tool, color: s.color, width: s.width,
-            points: s.world.flatMap(([px, py, w]) => [quarter(px - x), quarter(py - y), Math.max(1, quarter(w))])
-        }))
-    };
+    const dx = quarter((existing?.x ?? x) - x), dy = quarter((existing?.y ?? y) - y);
+    let earlier = existing?.strokes || [];
+    if (dx || dy) {
+        earlier = earlier.map(stroke => {
+            const points = stroke.points.slice();
+            for (let i = 0; i < points.length; i += 3) {
+                points[i] += dx;
+                points[i + 1] += dy;
+            }
+            return {...stroke, points};
+        });
+    }
+    const added = strokes.map(s => ({
+        tool: s.tool, color: s.color, width: s.width,
+        points: s.world.flatMap(([px, py, w]) => [quarter(px - x), quarter(py - y), Math.max(1, quarter(w))])
+    }));
+    return {id, type: 'drawing', x, y, width, height, viewBox: [width, height], strokes: [...earlier, ...added]};
 }
 function drawingAt(world, margin = 0) {
     const nodes = board.model.rows.nodes;
@@ -232,8 +286,6 @@ function drawingAt(world, margin = 0) {
 function commitStroke(d) {
     if (d.samples.length === 0)
         return;
-    if (d.samples.length === 1)
-        d.samples.push([d.samples[0][0] + .01, d.samples[0][1], d.samples[0][2], d.samples[0][3]]);
     const stroke = {
         tool: d.tool, color: d.color, width: d.width,
         world: d.samples.map((s, i) => [s[0], s[1], inkWidth(d.samples, i, d.tool, d.width)])
@@ -242,10 +294,14 @@ function commitStroke(d) {
     const last = board.model.nodes.get(ink.lastDrawing);
     const target = drawingAt(start) || (last?.type === 'drawing' && drawingAt(start, INK_JOIN) === last ? last : null);
     const id = target ? target.id : board.model.freshId();
-    const node = drawingFromWorld(id, [...(target ? worldStrokes(target) : []), stroke]);
+    const [vw, vh] = target?.viewBox || [target?.width, target?.height];
+    const canAppend = target && target.width === vw && target.height === vh &&
+        Number.isInteger(target.x) && Number.isInteger(target.y);
+    const node = drawingFromWorld(id, [...(target && !canAppend ? worldStrokes(target) : []), stroke],
+                                  canAppend ? target : null);
     if (target)
         Object.assign(node, {color: target.color}), node.color === undefined && delete node.color;
-    board.editRows([[id, node]]);
+    board.editRows([[id, node]], [], {inkStroke: true});
     ink.lastDrawing = id;
 }
 // The eraser either removes every stroke it touches ('whole') or cuts the
@@ -262,7 +318,7 @@ function eraseAt(world) {
         const kept = [];
         // Hit when the eraser touches any segment, not only a sampled point.
         const touches = stroke => stroke.world.some((p, i) => i ?
-            lineDistance(world, {x: stroke.world[i - 1][0], y: stroke.world[i - 1][1]}, {x: p[0], y: p[1]}) <= radius + p[2] / 2 :
+            CardGraph.segmentDistance(world, {x: stroke.world[i - 1][0], y: stroke.world[i - 1][1]}, {x: p[0], y: p[1]}) <= radius + p[2] / 2 :
             near(p));
         for (const stroke of strokes) {
             if (!touches(stroke)) {
@@ -331,7 +387,7 @@ function selectInk(lasso) {
     const tap = box.right - box.left < 3 * pad && box.bottom - box.top < 3 * pad, at = lasso[0];
     // A stroke is in the loop when most of it is.
     const touches = s => tap ?
-        s.world.some(([x, y, w], i) => lineDistance(at, {x: s.world[Math.max(0, i - 1)][0], y: s.world[Math.max(0, i - 1)][1]},
+        s.world.some(([x, y, w], i) => CardGraph.segmentDistance(at, {x: s.world[Math.max(0, i - 1)][0], y: s.world[Math.max(0, i - 1)][1]},
                                                     {x, y}) <= pad + w / 2) :
         s.world.filter(([x, y]) => insidePolygon(x, y, lasso)).length * 2 >= s.world.length;
     const picked = [], rows = [], split = [];
@@ -366,8 +422,8 @@ function selectInk(lasso) {
 
 // Pointer input: registered on the stage in the capture phase so drawing
 // takes priority over the canvas pan/select gestures while the Draw tool is on.
-function inkSample(ev) {
-    const r = canvas.getBoundingClientRect(), w = board.world({x: ev.clientX - r.left, y: ev.clientY - r.top});
+function inkSample(ev, r = canvas.getBoundingClientRect()) {
+    const w = board.world({x: ev.clientX - r.left, y: ev.clientY - r.top});
     const pen = ev.pointerType === 'pen';
     // Some styluses report no usable pressure (iPhone Duo); they draw at the fixed pressure.
     const pressure = pen && ev.pressure > 0 && !ink.constantPressure ? ev.pressure : fallbackPressure(ink.tool);
@@ -423,13 +479,18 @@ function palmBlocked(ev) {
     return ev.pointerType === 'touch' && ev.target === canvas &&
         (penContact || (penNear && fingersDraw()) || performance.now() < penBlockedUntil);
 }
+function cancelTouchDraft() {
+    if (!ink.draft?.touch)
+        return;
+    ink.draft = null;
+    ink.erased = null;
+    board.draw();
+}
 // A finger stroke or pan that started just before the pen arrived was the hand.
 function rejectPendingTouch() {
-    if (ink.draft && ink.draft.touch) {
-        ink.draft = null;
-        ink.erased = null;
-        board.draw();
-    }
+    cancelTouchDraft();
+    contacts.clear();
+    pinch = null;
     abandon();
 }
 function notePenDown() {
@@ -477,9 +538,11 @@ board.pencilAction = action => {
         setInkMode(ink.erasing ? (ink.previousMode === 'erase' ? 'pen' : ink.previousMode) : 'erase');
     else if (action === 'switchPrevious')
         setInkMode(ink.previousMode === inkMode() ? 'pen' : ink.previousMode);
-    // The palettes are the pen bar, now showing.
-    else if (ink.erasing || ink.selecting)
-        setInkMode('pen');
+    else {
+        if (ink.erasing || ink.selecting)
+            setInkMode('pen');
+        openInkPanel('pen');
+    }
 };
 board.setPencilOnly = value => {
     ink.pencilOnly = !!value;
@@ -498,6 +561,11 @@ for (const name of ['pointerdown', 'pointermove'])
 stage.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'pen' && ev.target === canvas && !ink.penPoints)
         notePenDown();
+    if (ev.pointerType === 'touch' && ev.target === canvas && (contacts.size || overlayTouch)) {
+        // Keep the first contact's last position for the board's pinch handler.
+        cancelTouchDraft();
+        return;
+    }
     if (!inkOwns(ev))
         return;
     if (ink.selecting) {
@@ -514,6 +582,8 @@ stage.addEventListener('pointerdown', ev => {
     } else
         ink.draft = {pointer: ev.pointerId, tool: ink.tool, color: ink.color, width: ink.width, samples: [inkSample(ev)],
                      touch: ev.pointerType === 'touch'};
+    if (ink.draft.touch)
+        contacts.set(ev.pointerId, point(ev));
     ev.preventDefault();
     ev.stopImmediatePropagation();
     try {
@@ -527,9 +597,12 @@ stage.addEventListener('pointermove', ev => {
     const d = ink.draft;
     if (!d || d.pointer !== ev.pointerId)
         return;
+    if (d.touch)
+        contacts.set(ev.pointerId, point(ev));
     ev.preventDefault();
     ev.stopImmediatePropagation();
     const events = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+    const bounds = canvas.getBoundingClientRect();
     for (const e of events.length ? events : [ev]) {
         if (d.select) {
             const w = inkWorld(e), last = d.lasso[d.lasso.length - 1];
@@ -537,15 +610,14 @@ stage.addEventListener('pointermove', ev => {
                 d.lasso.push(w);
         }
         else if (d.erase) {
-            const r = canvas.getBoundingClientRect();
-            eraseAt(board.world({x: e.clientX - r.left, y: e.clientY - r.top}));
+            eraseAt(board.world({x: e.clientX - bounds.left, y: e.clientY - bounds.top}));
         } else
-            d.samples.push(inkSample(e));
+            d.samples.push(inkSample(e, bounds));
     }
     board.draw();
 }, true);
 function endInk(ev) {
-    if (ev.pointerType === 'pen')
+    if (ev.pointerType === 'pen' && penContact && ev.target === canvas)
         notePenUp();
     const d = ink.draft;
     if (!d || d.pointer !== ev.pointerId)
@@ -553,19 +625,28 @@ function endInk(ev) {
     ev.preventDefault();
     ev.stopImmediatePropagation();
     ink.draft = null;
+    if (d.touch)
+        contacts.delete(ev.pointerId);
+    const cancelled = ev.type !== 'pointerup';
     if (d.select) {
-        if (ev.type !== 'pointercancel')
+        if (!cancelled)
             selectInk(d.lasso);
-    } else if (ev.type === 'pointercancel')
+    } else if (cancelled)
         ink.erased = null;
     else if (d.erase)
         commitErase();
-    else
+    else {
+        const last = d.samples.at(-1), end = inkWorld(ev);
+        if (last[0] !== end.x || last[1] !== end.y)
+            d.samples.push([end.x, end.y, last[2], last[3]]);
         commitStroke(d);
+    }
     board.draw();
 }
 stage.addEventListener('pointerup', endInk, true);
 stage.addEventListener('pointercancel', endInk, true);
+stage.addEventListener('lostpointercapture', endInk, true);
+window.addEventListener('blur', cancelTouchDraft);
 
 // Toolbar: Draw toggles the ink controls, which replace the selection actions.
 const INK_TOOLS = [[15, 'Ballpoint'], [17, 'Fineliner'], [16, 'Marker'], [14, 'Pencil'], [13, 'Mechanical pencil'],
@@ -600,22 +681,56 @@ function inkChoice(label, chosen, content, run, className = '') {
 // eraser's kind and size, as the notebook editor's writing tools show them.
 function openInkPanel(name) {
     const panel = name === 'pen' ? $('inkPanel') : name === 'erase' ? $('eraserPanel') : null;
-    for (const [id, button] of [['inkPanel', 'inkPen'], ['eraserPanel', 'inkErase']]) {
-        $(id).hidden = $(id) !== panel;
-        $(button).setAttribute('aria-expanded', String($(id) === panel));
-    }
+    $('inkPanel').hidden = panel !== $('inkPanel');
+    $('eraserPanel').hidden = panel !== $('eraserPanel');
+    $('inkErase').setAttribute('aria-expanded', String(panel === $('eraserPanel')));
+    syncPenOptions();
     panel?.querySelector('[aria-pressed=true]')?.focus({preventScroll: true});
+}
+function penButton() {
+    return ink.pen === null ? $('inkPen') : $('inkPresets').querySelector('[aria-pressed=true]');
+}
+function syncPenOptions() {
+    const opener = $('inkPanel').hidden ? null : penButton();
+    for (const button of [$('inkPen'), ...$('inkPresets').querySelectorAll('[data-pen]')])
+        button.setAttribute('aria-expanded', String(button === opener));
+    placeInkPanel();
+}
+function placeInkPanel() {
+    const panel = $('inkPanel');
+    if (panel.hidden)
+        return;
+    const anchor = penButton()?.getBoundingClientRect();
+    if (!anchor)
+        return;
+    const stage = $('stage').getBoundingClientRect(), tools = $('tools').getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const left = Math.max(tools.left + 8, Math.min(anchor.left, tools.right - width - 8));
+    const top = Math.max(8, anchor.bottom - stage.top + 8);
+    const notch = Math.max(14, Math.min(width - 14, anchor.left + anchor.width / 2 - left));
+    panel.style.setProperty('--ink-panel-left', left - stage.left + 'px');
+    panel.style.setProperty('--ink-panel-top', top + 'px');
+    panel.style.setProperty('--ink-panel-notch', notch + 'px');
 }
 function inkPanelOpen() {
     return !$('inkPanel').hidden || !$('eraserPanel').hidden;
 }
 function renderInkTools() {
+    const focused = document.activeElement;
+    const group = focused?.closest('.ink-panel [role=group]');
+    const focusLabel = group && focused.getAttribute('aria-label');
     const brush = inkBrush(ink.tool), colors = brush.colors;
     if (!colors.includes(ink.color))
         ink.color = colors[0];
     const current = inkSwatch(ink.tool, ink.color);
-    $('inkPen').querySelector('svg').innerHTML = inkNib(ink.tool);
-    $('inkPen').querySelector('.ink-dot').style.background = current;
+    if (ink.pen === null || !ink.workingBrush)
+        ink.workingBrush = [ink.tool, ink.color, ink.width];
+    const [workingTool, workingColor] = ink.workingBrush;
+    $('inkPen').querySelector('svg').innerHTML = inkNib(workingTool);
+    $('inkPen').querySelector('.ink-dot').style.background = inkSwatch(workingTool, workingColor);
+    $('inkPen').setAttribute('aria-label', 'Working brush: ' + penName(ink.workingBrush));
+    $('inkSample').style.stroke = current;
+    $('inkSample').style.strokeWidth = Math.min(7, Math.max(.9, brush.widths[penBrush()[2] - 1] * .4));
     $('inkBrushes').replaceChildren(...INK_TOOLS.map(([tool, label]) =>
         inkChoice(label, tool === ink.tool, inkIcon(inkNib(tool)) + '<span>' + label + '</span>', () => {
             ink.tool = tool;
@@ -658,17 +773,18 @@ function renderInkTools() {
         openInkPanel(null);
     renderPens();
     renderToolStates();
+    if (group && !group.closest('.ink-panel').hidden)
+        [...group.children].find(button => button.getAttribute('aria-label') === focusLabel)?.focus({preventScroll: true});
     canvas.style.cursor = !ink.active ? '' : ink.selecting ? 'default' : 'crosshair';
 }
 // Which drawing tool is lit: none while the board is in pointer mode.
 function renderToolStates() {
-    for (const [id, on] of [['inkPen', ink.active && !ink.erasing && !ink.selecting && ink.pen === null],
+    for (const [id, on] of [['inkPoint', !ink.active],
+                            ['inkPen', ink.active && !ink.erasing && !ink.selecting && ink.pen === null],
                             ['inkErase', ink.active && ink.erasing], ['inkSelect', ink.active && ink.selecting]]) {
         $(id).setAttribute('aria-pressed', String(on));
         $(id).classList.toggle('chosen', on);
     }
-    $('inkPen').title = ink.inline ? 'Pen (hold for brush, color and width)' : 'Pen: press again for brush, color and width';
-    $('inkErase').title = ink.inline ? 'Eraser (E, hold for its kind and size)' : 'Eraser (E): tap again for its kind and size';
 }
 function inkMode() {
     return ink.erasing ? 'erase' : ink.selecting ? 'select' : 'pen';
@@ -703,39 +819,62 @@ function setDrawing(active, anyInput = true) {
     renderInkTools();
     board.controls();
 }
-// On the toolbar row a tool turns drawing on with itself, and tapped again
-// returns the board to pointing. In the floating bar (narrow screens), Draw
-// does that and a second tap opens the tool's options.
-function chooseTool(mode, preset) {
-    const current = ink.active && inkMode() === mode && (preset === undefined || ink.pen === preset);
-    if (ink.inline && current)
-        return setDrawing(false);
+function chooseTool(mode) {
     if (!ink.active)
         setDrawing(true);
-    if (preset !== undefined)
-        ink.pen = preset;
     setInkMode(mode);
+}
+function selectPen(id) {
+    const brush = id === null ? ink.workingBrush : ink.presets.find(pen => pen.id === id)?.brush;
+    if (!brush)
+        return;
+    if (!ink.active)
+        setDrawing(true);
+    ink.pen = id;
+    [ink.tool, ink.color, ink.width] = brush;
+    setInkMode('pen');
+}
+function tapPen(id) {
+    if (ink.active && inkMode() === 'pen' && ink.pen === id)
+        return openInkPanel($('inkPanel').hidden ? 'pen' : null);
+    openInkPanel(null);
+    selectPen(id);
 }
 // Hold or right-click a tool for its options, in either place.
 function holdForOptions(button, open) {
-    let timer = 0;
+    let timer, start, held = false;
+    function cancel() {
+        clearTimeout(timer);
+        start = null;
+    }
+    function show() {
+        cancel();
+        if (!held) {
+            held = true;
+            open();
+        }
+    }
     button.addEventListener('contextmenu', ev => {
         ev.preventDefault();
-        open();
+        show();
     });
-    button.addEventListener('pointerdown', () => {
-        timer = setTimeout(() => {
-            button.dataset.held = '1';
-            open();
-        }, 550);
+    button.addEventListener('pointerdown', ev => {
+        if (ev.isPrimary === false)
+            return;
+        cancel();
+        held = false;
+        if (ev.button === 0) {
+            start = [ev.clientX, ev.clientY];
+            timer = setTimeout(show, 550);
+        }
+    });
+    button.addEventListener('pointermove', ev => {
+        if (start && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 10)
+            cancel();
     });
     for (const name of ['pointerup', 'pointerleave', 'pointercancel'])
-        button.addEventListener(name, () => clearTimeout(timer));
-}
-function heldOnce(button) {
-    const held = !!button.dataset.held;
-    delete button.dataset.held;
-    return held;
+        button.addEventListener(name, cancel);
+    return ev => held && ev.detail !== 0;
 }
 board.inkTheme = () => {
     if (ink.active)
@@ -752,6 +891,10 @@ function toggleDrawing() {
     setDrawing(!ink.active);
 }
 $('draw').onclick = toggleDrawing;
+$('inkPoint').onclick = () => {
+    if (ink.active)
+        setDrawing(false);
+};
 // Saved pens: up to INK_PRESETS. A Better Canvas board keeps them in its file and
 // saves them with the board; other boards share the device's pens. Choosing one
 // sets the brush, color and width; changing those while it is chosen updates
@@ -780,45 +923,46 @@ function penChanged() {
         savePens(ink.presets.map(p => p === pen ? {id: p.id, brush: penBrush()} : p));
 }
 function removePen(id) {
-    if (ink.pen === id)
+    if (ink.pen === id) {
+        openInkPanel(null);
         ink.pen = null;
+        [ink.tool, ink.color, ink.width] = ink.workingBrush;
+    }
     savePens(ink.presets.filter(p => p.id !== id));
+    renderInkTools();
 }
 function renderPens() {
     const box = $('inkPresets');
+    const focusedPen = document.activeElement?.dataset.pen;
+    let focus;
     box.replaceChildren();
     for (const pen of ink.presets) {
         const [tool, color, width] = pen.brush, chosen = ink.active && pen.id === ink.pen && !ink.erasing && !ink.selecting;
-        // The pen's nib, its color dot and a bar as thick as its width, like the notebook's saved brushes.
+        // As in notebooks, the nib, color and width identify the slot without an outline.
         const b = inkChoice('Pen: ' + penName(pen.brush), chosen,
             inkIcon(inkNib(tool)) + '<span class="ink-dot" style="background:' + inkSwatch(tool, color) +
-            '"></span><span class="bar" style="height:' + (inkBrush(tool).fixed_width ? 3 : width) + 'px"></span>', () => {
-                if (b.dataset.held)
-                    return void delete b.dataset.held;
-                // On the row a second press goes back to pointing (chooseTool); in the bar it edits the pen.
-                if (chosen && !ink.inline)
-                    return openInkPanel($('inkPanel').hidden ? 'pen' : null);
-                [ink.tool, ink.color, ink.width] = [tool, color, inkBrush(tool).fixed_width ? ink.width : width];
-                chooseTool('pen', pen.id);
-            }, 'filled');
-        b.title += ' (right-click or hold to remove)';
-        const menu = () => openCardMenu([{label: 'Remove pen', icon: 'remove', run: () => removePen(pen.id)}], b);
-        b.oncontextmenu = ev => {
-            ev.preventDefault();
-            menu();
+            '"></span>' + (inkBrush(tool).fixed_width ? '' : '<span class="bar" aria-hidden="true">' + '•'.repeat(width) + '</span>'), null);
+        b.dataset.pen = pen.id;
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.setAttribute('aria-controls', 'inkPanel');
+        b.title += ' (press again for options, hold to remove)';
+        const menu = () => {
+            openInkPanel(null);
+            openCardMenu([{label: 'Remove pen', icon: 'remove', run: () => removePen(pen.id)}], b);
         };
-        let timer = 0;
-        b.onpointerdown = () => {
-            timer = setTimeout(() => {
-                b.dataset.held = '1';
-                menu();
-            }, 550);
+        const wasHeld = holdForOptions(b, menu);
+        b.onclick = ev => {
+            if (!wasHeld(ev)) {
+                closeCardMenu();
+                tapPen(pen.id);
+            }
         };
-        b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(timer);
         box.append(b);
+        if (pen.id === focusedPen)
+            focus = b;
     }
     if (ink.presets.length < INK_PRESETS && board.model?.writable) {
-        const add = inkChoice('Save this pen', false, inkIcon(INK_ICONS?.glyphs.plus), () => {
+        const add = inkChoice('Save this pen', false, inkIcon(INK_ICONS?.glyphs.addPen), () => {
             const id = Math.random().toString(36).slice(2, 12);
             ink.pen = id;
             savePens([...ink.presets, {id, brush: penBrush()}]);
@@ -832,37 +976,31 @@ function renderPens() {
     // A saved pen more or less changes the drawing tools' width: place them again.
     if (!$('inkTools').hidden)
         fitTools();
+    syncPenOptions();
+    focus?.focus({preventScroll: true});
 }
-// In the floating bar a second press on the active brush opens its options. On the
-// row, where Draw is hidden, a second press goes back to pointing; hold for options.
-$('inkPen').onclick = () => {
-    if (heldOnce($('inkPen')))
-        return;
-    if (!ink.inline && ink.active && inkMode() === 'pen' && ink.pen === null)
-        return openInkPanel($('inkPanel').hidden ? 'pen' : null);
-    openInkPanel(null);
-    chooseTool('pen', null);
-};
-// Holding the pen opens its brush, color and width, keeping a chosen saved pen.
-holdForOptions($('inkPen'), () => {
-    if (!ink.active || inkMode() !== 'pen')
-        chooseTool('pen', ink.pen);
+const workingPenHeld = holdForOptions($('inkPen'), () => {
+    if (!ink.active || inkMode() !== 'pen' || ink.pen !== null)
+        selectPen(null);
     openInkPanel('pen');
 });
-$('inkErase').onclick = () => {
-    if (heldOnce($('inkErase')))
-        return;
-    if (ink.inline || !ink.erasing)
-        chooseTool('erase');
-    else
-        openInkPanel($('eraserPanel').hidden ? 'erase' : null);
+$('inkPen').onclick = ev => {
+    if (!workingPenHeld(ev))
+        tapPen(null);
 };
-// Options open over the tools; a tool chosen this way is chosen for drawing too.
-holdForOptions($('inkErase'), () => {
+const eraserHeld = holdForOptions($('inkErase'), () => {
     if (!ink.erasing)
         chooseTool('erase');
     openInkPanel('erase');
 });
+$('inkErase').onclick = ev => {
+    if (eraserHeld(ev))
+        return;
+    if (!ink.erasing)
+        chooseTool('erase');
+    else
+        openInkPanel($('eraserPanel').hidden ? 'erase' : null);
+};
 // A press anywhere else closes the options, as the notebook editor's panel does.
 document.addEventListener('pointerdown', ev => {
     if (inkPanelOpen() && !ev.target.closest?.('.ink-panel, #inkPen, #inkPresets, #inkErase'))
@@ -873,10 +1011,10 @@ for (const id of ['inkPanel', 'eraserPanel'])
         if (ev.key === 'Escape') {
             ev.stopPropagation();
             openInkPanel(null);
-            $(id === 'inkPanel' ? 'inkPen' : 'inkErase').focus({preventScroll: true});
+            (id === 'inkPanel' ? penButton() : $('inkErase'))?.focus({preventScroll: true});
         }
     });
-$('inkSelect').onclick = () => ink.inline ? chooseTool('select') : setInkMode(ink.selecting ? 'pen' : 'select');
+$('inkSelect').onclick = () => chooseTool(ink.selecting ? 'pen' : 'select');
 board.setPenPoints = value => {
     ink.penPoints = !!value;
 };

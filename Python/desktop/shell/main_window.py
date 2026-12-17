@@ -37,18 +37,30 @@ class _CloseGuard(pyside.QObject):
     def __init__(self, owner):
         super().__init__(owner.dlg)
         self.owner = owner
-        owner.dlg.installEventFilter(self)
+        self.quit_requested = False
+        self.app = pyside.QApplication.instance()
+        # Qt can otherwise visit detached native windows first during Quit.
+        self.app.installEventFilter(self)
 
     def eventFilter(self, watched, event):
-        if event.type() == pyside.QEvent.Type.Close:
+        if watched is self.app and event.type() == pyside.QEvent.Type.Quit and self.owner.dlg.isVisible():
+            from commonUtils.ui.document_host import current_document_host
+            if current_document_host() is self.owner.documents:
+                self.quit_requested = True
+                self.owner.dlg.close()
+                event.ignore()
+                return True
+        if watched is self.owner.dlg and event.type() == pyside.QEvent.Type.Close:
             if not self.owner.can_close():
                 if not self.owner._closing:
+                    self.quit_requested = False
                     self.owner.pending_update = None
                 event.ignore()
                 return True
-            if self.owner.pending_update is not None:
-                pyside.QTimer.singleShot(0, pyside.QApplication.instance().quit)
-        return super().eventFilter(watched, event)
+            if self.quit_requested or self.owner.pending_update is not None:
+                self.quit_requested = False
+                pyside.QTimer.singleShot(0, self.app, self.app.quit)
+        return False
 
 
 class _ToastStatusGuard(pyside.QObject):
@@ -353,7 +365,7 @@ class MainWindow(pyside.Window):
         # A failed constructor has no interactive save/close decision to make.
         guard = getattr(self, '_close_guard', None)
         if guard is not None:
-            self.dlg.removeEventFilter(guard)
+            guard.app.removeEventFilter(guard)
         pages = [page for _, _, page in self._core_pages] + list(self._feature_pages.values())
         if self.updates is not None:
             pages.append(self.updates)
@@ -644,12 +656,24 @@ class MainWindow(pyside.Window):
 
     def _cancel_close(self, pages):
         self._closing = self.documents.closing = self.actions.closing = False
-        for page in pages:
+        for page in (self.documents, self.actions, *pages):
+            workspace = getattr(page, 'workspace', None)
+            if hasattr(workspace, 'cancel_close'):
+                workspace.cancel_close()
             if getattr(page, 'retain_when_disabled', False):
                 page.closing = False
         return False
 
     def can_close(self):
+        if getattr(self, '_checking_close', False):
+            return False
+        self._checking_close = True
+        try:
+            return self._prepare_shutdown()
+        finally:
+            self._checking_close = False
+
+    def _prepare_shutdown(self):
         pages = [page for _, _, page in self._core_pages] + list(self._feature_pages.values())
         # Resolve unsaved settings before asking browser workers/controllers to stop.
         if not all(getattr(page, 'can_close', lambda: True)() for page in pages):
@@ -657,6 +681,28 @@ class MainWindow(pyside.Window):
         self._closing = True
         self.documents.closing = True
         self.actions.closing = True
+        from commonUtils.ui.document_host import CloseOutcome
+        from commonUtils.ui.workspaces.workspace import Workspace
+        workspaces = list(dict.fromkeys(page.workspace for page in (self.documents, self.actions, *pages)
+                                        if isinstance(getattr(page, 'workspace', None), Workspace)))
+        native_decisions = [dock for workspace in workspaces for dock in workspace.native_close_decisions()]
+        if len(native_decisions) > 1:
+            native_decisions[0].workspace.explain_native_close()
+            return self._cancel_close(pages)
+        for workspace in workspaces:
+            decision = workspace.preflight_close(retry_window=self.dlg)
+            if decision is CloseOutcome.VETOED:
+                return self._cancel_close(pages)
+            if decision is CloseOutcome.PENDING:
+                return False
+        for dock in native_decisions:
+            decision = dock.commit_close(remove=False)
+            if decision is CloseOutcome.VETOED:
+                return self._cancel_close(pages)
+            if decision is CloseOutcome.PENDING:
+                return False
+        if not all(workspace.finish_close_decisions() for workspace in workspaces):
+            return self._cancel_close(pages)
         from commonUtils.ui.tasks.process_progress import prepare_close_all
         from commonUtils.ui.resources.picker import resource_tasks_pending
         ready = not resource_tasks_pending(self.dlg)
@@ -665,7 +711,7 @@ class MainWindow(pyside.Window):
         ready = self.actions.prepare_close() and ready
         if self.bulk_rename is not None:
             ready = self.bulk_rename.prepare_close() and ready
-        if self.documents.close_veto:
+        if self.documents.close_veto or self.actions.close_veto:
             return self._cancel_close(pages)
         for page in pages:
             if getattr(page, 'retain_when_disabled', False):

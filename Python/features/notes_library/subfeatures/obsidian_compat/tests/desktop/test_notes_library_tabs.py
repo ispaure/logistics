@@ -50,6 +50,36 @@ class NotesLibraryTabTests(QtTestCase):
         self.wait_until(lambda: not child.progress.busy and child.index >= 0)
         return child
 
+    def test_library_file_drop_opens_at_the_previewed_boundary(self):
+        from types import SimpleNamespace
+        from ui_toolkit.qt.documents.file_drops import add_library_paths, library_token
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'C.md').write_text('# C')
+            owner = self.opened(root)
+            first, second = self.note(owner, 'A.md'), self.note(owner, 'B.md')
+            group = owner.document_tabs.active_group
+            bar = group.tabBar()
+            point = bar.tabRect(1).topLeft() + qt.QPoint(4, 8)
+            mime = add_library_paths(qt.QMimeData(), library_token(owner), [('C.md', False)])
+            accepted = []
+            event = SimpleNamespace(source=lambda: owner.tree, mimeData=lambda: mime,
+                                    position=lambda: qt.QPointF(point),
+                                    possibleActions=lambda: qt.Qt.DropAction.CopyAction,
+                                    setDropAction=accepted.append, accept=lambda: None,
+                                    ignore=lambda: self.fail('File drop should be accepted'))
+            bar.dragEnterEvent(event)
+            self.assertEqual(bar.insertion.slot, 1)
+            self.assertEqual(group.count(), 2)
+            bar.dropEvent(event)
+            self.assertFalse(bar.insertion.isVisible())
+            inserted = group.widget(1)
+            self.wait_until(lambda: not inserted.progress.busy and inserted.index >= 0)
+            self.assertEqual(group.tabText(1), 'C.md')
+            self.assertEqual([group.widget(0), group.widget(2)], [first, second])
+            self.assertEqual(accepted, [qt.Qt.DropAction.CopyAction] * 2)
+            owner.close()
+
     def test_document_pane_has_no_duplicate_library_navigator(self):
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
@@ -149,10 +179,11 @@ class NotesLibraryTabTests(QtTestCase):
             first = self.note(owner, 'A.md')
             second = self.note(owner, 'B.md')
             self.assertFalse(second.links_button.isHidden())
-            toolbar = second.viewer.navigation_toolbar
-            self.assertEqual(toolbar.itemAt(toolbar.count() - 1).widget(), second.links_button)
+            navigation = second.document_controls
+            self.assertEqual(navigation.indexOf(second.links_button), navigation.count() - 1)
+            self.assertEqual(navigation.indexOf(second.document_actions_button), navigation.count() - 2)
             self.assertTrue(owner.controls_bar.isHidden())
-            self.assertTrue(second.controls_bar.isHidden())
+            self.assertFalse(second.controls_bar.isHidden())
             second.links_button.click()
             self.wait_until(lambda: not second.connections_progress.busy)
             self.assertTrue(second.links_tree.isVisible())
@@ -177,27 +208,36 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertLessEqual(owner.operation_footer.height(), 1)
             owner.close()
 
-    def test_links_panel_hides_for_other_formats_and_returns_with_markdown(self):
+    def test_links_panel_keeps_its_place_for_boards_and_other_files(self):
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)
-            (root / 'plain.txt').write_text('Plain text')
+            import json
+            from features.notes_library.better_canvas.package import BoardArchive, new_board
+            board = json.dumps(dict(nodes=[dict(id='a', type='file', file='A.md',
+                                                x=0, y=0, width=100, height=100)], edges=[]))
+            (root / 'Board.canvas').write_text(board)
+            package = BoardArchive.from_bytes(new_board())
+            (root / 'Board.bettercanvas').write_bytes(package.with_board(board.encode()).to_bytes())
             (root / 'unknown.binary').write_bytes(b'\x00binary')
             child = self.note(owner, 'A.md')
             child.links_button.click()
             self.wait_until(lambda: not child.connections_progress.busy)
-            for path in ('plain.txt', 'unknown.binary'):
+            for path in ('Board.canvas', 'Board.bettercanvas', 'unknown.binary'):
                 owner.open_note(path)
-                self.wait_until(lambda: not child.progress.busy)
-                self.assertTrue(child.links_panel.isHidden())
+                self.wait_until(lambda: not child.progress.busy and not child.connections_progress.busy)
+                self.assertTrue(child.links_panel.isVisible())
                 self.assertTrue(child.links_button.isChecked())
-                self.assertEqual(child.links_tree.topLevelItemCount(), 0)
+                self.assertEqual(child.document_controls.indexOf(child.links_button), child.document_controls.count() - 1)
+                outgoing = child.links_tree.topLevelItem(0)
+                if path.endswith(('canvas', 'bettercanvas')):
+                    self.assertEqual(outgoing.child(0).text(0), 'A.md')
                 self.assertTrue(child.controls_bar.isVisible())
                 owner.open_note('A.md')
                 self.wait_until(lambda: not child.progress.busy and not child.connections_progress.busy)
                 self.assertTrue(child.links_tree.isVisible())
                 self.assertTrue(child.links_button.isVisible())
-                self.assertTrue(child.controls_bar.isHidden())
+                self.assertTrue(child.controls_bar.isVisible())
                 self.assertEqual(child.links_tree.topLevelItem(0).text(0), '2 words · 3 characters')
             owner.close()
 
@@ -323,8 +363,7 @@ class NotesLibraryTabTests(QtTestCase):
                             self.assertEqual(child.file_preview.index, 0)
                             # The page field goes to a typed page.
                             pager = child.file_preview.pager
-                            # The page field sits in the PDF's own row under the breadcrumbs (line 3).
-                            self.assertIs(pager.parentWidget(), child.file_preview.reader)
+                            self.assertIs(pager.parentWidget(), child.file_preview.footer)
                             self.assertTrue(pager.isVisibleTo(child))
                             self.assertEqual((pager.number.text(), pager.total.text()), ('1', 'of 2'))
                             pager.number.setText('2')
@@ -362,6 +401,7 @@ class NotesLibraryTabTests(QtTestCase):
             owner.close()
 
     def test_history_shortcuts_follow_document_controls_across_markdown_and_text(self):
+        import sys
         from PySide6.QtTest import QTest
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -377,11 +417,19 @@ class NotesLibraryTabTests(QtTestCase):
             owner.activateWindow()
 
             def press(widget, key, expected):
+                if self.app.platformName() == 'cocoa':
+                    from tests.support.cocoa_menus import CocoaMenus
+                    CocoaMenus().foreground()
+                    owner.raise_()
+                    owner.activateWindow()
+                self.app.setActiveWindow(owner)
                 widget.setFocus()
-                self.app.processEvents()
-                self.assertIs(self.app.focusWidget(), widget)
-                QTest.keyClick(widget, key, qt.Qt.KeyboardModifier.AltModifier)
-                QTest.keyRelease(widget, qt.Qt.Key.Key_Alt)
+                self.wait_until(lambda: self.app.focusWidget() is widget)
+                if sys.platform == 'darwin':
+                    bracket = qt.Qt.Key.Key_BracketLeft if key == qt.Qt.Key.Key_Left else qt.Qt.Key.Key_BracketRight
+                    QTest.keyClick(widget, bracket, qt.Qt.KeyboardModifier.ControlModifier)
+                else:
+                    QTest.keyClick(widget, key, qt.Qt.KeyboardModifier.AltModifier)
                 self.wait_until(lambda: not child.progress.busy)
                 self.assertEqual(child.history[child.index], expected)
                 self.assertEqual(first.history, ['A.md'])
@@ -438,13 +486,93 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertFalse(owner.save_current_document())
             owner.close()
 
+    def test_moving_dirty_source_retains_selection_scroll_and_navigation(self):
+        self.enterContext(patch('features.notes_library.document.desktop.autosave.autosaves', return_value=False))
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            owner = self.opened(root)
+            (root / 'C.md').write_text('a line of markdown\n' * 300)
+            first = self.note(owner, 'A.md')
+            self.note(owner, 'B.md')
+            owner.open_note('A.md', new_tab=True)
+            owner.open_note('C.md')
+            self.wait_until(lambda: first.index == 1 and not first.progress.busy)
+            first.viewer.set_editing(True)
+            first.viewer.set_edit_mode('source')
+            editor = first.viewer.editor
+            cursor = editor.textCursor()
+            cursor.setPosition(1700)
+            editor.setTextCursor(cursor)
+            editor.insertPlainText('draft ')
+            cursor = editor.textCursor()
+            cursor.setPosition(1690, qt.QTextCursor.MoveMode.KeepAnchor)
+            editor.setTextCursor(cursor)
+            editor.verticalScrollBar().setValue(75)
+            editor.setFocus()
+            scroll = editor.verticalScrollBar().value()
+            self.assertGreater(scroll, 0)
+            tabs = owner.document_tabs
+            group = tabs.active_group
+            self.assertTrue(tabs.move(first, group, 'right'))
+            self.app.processEvents()
+            self.assertIs(tabs.current, first)
+            self.assertIs(first.viewer.editor, editor)
+            self.assertEqual((editor.textCursor().anchor(), editor.textCursor().position()), (1706, 1690))
+            self.assertEqual(editor.verticalScrollBar().value(), scroll)
+            self.assertEqual(first.history, ['A.md', 'C.md'])
+            self.assertEqual(owner.history, first.history)
+            self.assertIn('draft ', editor.toPlainText())
+            self.assertTrue(first.property('workspace_tab_dirty'))
+            with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Cancel):
+                self.assertFalse(tabs.close_tab(first))
+            self.assertEqual(tabs.groups, [group, tabs.documents[first]['group']])
+            self.assertIs(tabs.current, first)
+
+    def test_pending_read_moves_with_its_pane_and_refuses_close_until_idle(self):
+        from features.notes_library.core.library import NotesLibrary
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            owner = self.opened(root)
+            first = self.note(owner, 'A.md')
+            started, release = Event(), Event()
+            original = NotesLibrary.load_note
+
+            def read(library, path, **kwargs):
+                if path == 'B.md':
+                    started.set()
+                    if not release.wait(8):
+                        raise TimeoutError('Test read was never released')
+                return original(library, path, **kwargs)
+
+            tabs = owner.document_tabs
+            with patch.object(NotesLibrary, 'load_note', read):
+                second = owner.open_note('B.md', new_tab=True)
+                try:
+                    self.wait_until(started.is_set)
+                    self.assertTrue(tabs.move(second, tabs.active_group, 'right'))
+                    group = tabs.documents[second]['group']
+                    self.assertIs(group.currentWidget(), second)
+                    self.assertFalse(second.operation_footer.isHidden())
+                    self.assertTrue(first.operation_footer.isHidden())
+                    self.assertFalse(tabs.close_tab(second))
+                    self.assertIs(group.currentWidget(), second)
+                    self.assertFalse(tabs.move(second, tabs.groups[0]))
+                    self.assertTrue(isValid(second))
+                finally:
+                    release.set()
+                    self.wait_until(lambda: not second.progress.busy)
+            self.wait_until(lambda: second not in tabs.documents)
+            self.assertEqual(len(tabs.groups), 1)
+            self.assertIs(tabs.current, first)
+
     def test_navigation_and_loading_footer_follow_active_document(self):
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
             first = self.note(owner, 'A.md')
             second = self.note(owner, 'B.md')
             self.assertTrue(owner.navigation.isHidden())
-            self.assertEqual(second.viewer.navigation_toolbar.indexOf(second.navigation), 0)
+            self.assertEqual(second.document_controls.indexOf(second.navigation), 0)
+            self.assertGreaterEqual(second.viewer.toolbar.indexOf(second.save_button), 0)
             self.assertFalse(second.back.isHidden())
             self.assertFalse(first.back.isEnabled())
             self.assertFalse(second.back.isEnabled())
@@ -988,8 +1116,13 @@ class NotesLibraryTabTests(QtTestCase):
             owner.show()
             self.wait_until(lambda: not owner.progress.busy)
             first = self.note(owner, 'note.md')
-            self.note(owner, 'B.md')
-            self.assertTrue(owner.document_tabs.close_tab(first))
+            second = self.note(owner, 'B.md')
+            tabs = owner.document_tabs
+            self.assertTrue(tabs.move(second, tabs.active_group, 'right'))
+            self.assertIs(second.provider, provider)
+            self.assertIs(first.provider, provider)
+            self.assertTrue(tabs.close_tab(first))
+            self.assertIs(tabs.current, second)
             self.assertFalse(provider.closed)
             owner.close()
             self.wait_until(lambda: provider.closed)

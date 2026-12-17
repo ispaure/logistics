@@ -213,6 +213,32 @@ class ReaderTests(ReaderFixture, QtTestCase):
             reader.close()
             self.app.processEvents()
 
+    def test_same_comic_path_in_two_provider_sessions_keeps_distinct_readers(self):
+        from types import SimpleNamespace
+        from commonUtils.ui import pyside as qt
+        from features.reading.comics.reader.desktop import opening
+        self.app = qt.QApplication.instance() or qt.QApplication([])
+        first, second = ComicPages(self.path), ComicPages(self.path)
+        for pages in (first, second):
+            pages.document.source = SimpleNamespace(version=lambda path: self.path.stat())
+
+        class Reader(qt.QMainWindow):
+            closing = False
+            def __init__(self, pages):
+                super().__init__()
+                self.pages = pages
+            def shutdown(self):
+                pass
+
+        with patch.object(opening, 'ComicReaderWindow', Reader), patch.object(opening, '_windows', []):
+            one = opening.open_reader(first)
+            two = opening.open_reader(second)
+            self.assertIsNot(one, two)
+            self.assertIs(opening.open_reader(first), one)
+            one.deleteLater()
+            two.deleteLater()
+            self.app.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
+
     def test_native_windows_reused_and_changed_archives_show_errors(self):
         from commonUtils.ui import pyside as qt
         from features.reading.comics.reader.desktop import opening as reader

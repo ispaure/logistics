@@ -137,6 +137,27 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.assertIs(self.view._reader_top_band_state,state)
         self.mount.assert_called_once()
 
+    def test_notes_title_is_compact_with_no_extra_space_below_system_status(self):
+        self.view._notes_title_controls = tuple(self.buttons[:3])
+        self.view._native_reader_buttons = lambda: []
+        for button in self.view._notes_title_controls:
+            button.style.height = 44
+        self.buttons[0].style.margin_left = 8
+        self.buttons[2].style.margin_right = 8
+        self.assertTrue(band.project(self.app, self.view, 'documents', self.controller))
+        state = self.view._reader_top_band_state
+        row = state['header'].children[0]
+        self.assertEqual(row_buttons(row), self.buttons[:3])
+        self.assertEqual(row.style.height, 44)
+        self.assertEqual(state['header']._impl._surface_roles[0], 'alternate')
+        self.assertEqual(state['geometry']['row_top'] + state['geometry']['row_height'] / 2, 48)
+        self.assertEqual(state['header'].style.height, 82)
+        self.assertEqual(self.buttons[0].style.margin_left, 0)
+        self.assertEqual(self.buttons[2].style.margin_right, 0)
+        band.restore(self.view)
+        self.assertEqual(self.buttons[0].style.margin_left, 8)
+        self.assertEqual(self.buttons[2].style.margin_right, 8)
+
     def test_epub_controls_have_equal_targets_and_keep_both_trailing_actions(self):
         from mobile.documents.navigation_bar_items import menu_button
 

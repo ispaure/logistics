@@ -44,6 +44,11 @@ def _base_card(library, path, **kwargs):
     return base_card(library, path, **kwargs)
 
 
+def _base_references(text, path, references):
+    from .bases.expression import rewrite_references
+    return rewrite_references(text, path, references)
+
+
 def _is_kanban(text):
     from .plugins.kanban.board import is_kanban
     return is_kanban(text)
@@ -59,7 +64,7 @@ def _kanban_preview(text, *, cards=12):
     from .plugins.kanban.board import Board
     model = Board(text).model()
     return {"lanes": [{"title": lane["title"], "total": len(lane["cards"]),
-                       "cards": [{"text": card["text"][:200], "checked": card["checked"]}
+                       "cards": [{"text": card["text"][:200], "checked": card["checked"], "task": card["task"]}
                                  for card in lane["cards"][:cards]]}
                       for lane in model["lanes"]]}
 
@@ -101,7 +106,8 @@ def _page_policy(html):
 
 BASE = extensions.DocumentType(
     'base', 'Base', _new_base, suffix='.base', description='Table views of notes and their properties.',
-    desktop_editor=_base_desktop_editor, mobile_editor=_base_mobile_editor, canvas_card=_base_card)
+    desktop_editor=_base_desktop_editor, mobile_editor=_base_mobile_editor, canvas_card=_base_card,
+    rewrite_references=_base_references)
 KANBAN = extensions.DocumentType(
     'kanban', 'Kanban', _new_kanban, detect=_is_kanban, description='Lists of cards kept in a Markdown note.',
     desktop_editor=_kanban_desktop_editor, mobile_editor=_kanban_mobile_editor,

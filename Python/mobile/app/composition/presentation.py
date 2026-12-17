@@ -81,7 +81,7 @@ def rclone_host_ui(app):
 def mobile_presentation(app):
     from services.mobile_presentation import MobilePresentation
     from mobile.ui.control_icons import icon_button
-    from mobile.ui.control_icons import apply_icon
+    from mobile.ui.control_icons import apply_icon, button_icons
     from mobile.ui.appearance.controls import action_button
     from mobile.ui.action_menu import ActionMenu, NativeMenu
     from mobile.ui.appearance.surfaces import surface
@@ -109,9 +109,31 @@ def mobile_presentation(app):
         if container is not None and compact_apple_reader(container, notebook=view):
             container.content.interface.refresh()
 
+    def document_control_insets(view):
+        if not app.routes.apple or app.native_host.adapter is None:
+            return None
+        from math import ceil
+        from ...platform.ios.toolbar import vertical_edge
+        from ...reading.reader_edges import rail_control_insets, remaining_clearance
+        from commonUtils.ui.native.keyboard import native_value
+
+        native = view._impl.native
+        window = native_value(native.window)
+        if window is None:
+            return None
+        controller = app.native_host.adapter.content_controller(app.native_host.state.destination)
+        rail_left, rail_right = rail_control_insets(window, vertical_edge(controller))
+        frame = native.convertRect(native.bounds, toView=window)
+        width = window.bounds.size.width
+        bottom = window.bounds.size.height - window.safeAreaInsets.bottom
+        return (ceil(max(0, rail_left - frame.origin.x)),
+                ceil(max(0, frame.origin.x + frame.size.width - (width - rail_right))),
+                ceil(remaining_clearance(frame.origin.y + frame.size.height, bottom)))
+
     return MobilePresentation(
         icon_button=icon_button,
         apply_icon=apply_icon,
+        leading_icons=button_icons,
         action_button=action_button,
         ActionMenu=ActionMenu,
         NativeMenu=NativeMenu,
@@ -137,6 +159,7 @@ def mobile_presentation(app):
         notebook_toolbar_clearance=NOTEBOOK_TOOLBAR_CLEARANCE,
         native_notebook_toolbar=False,
         refresh_notebook_layout=refresh_notebook_layout,
+        document_control_insets=document_control_insets,
         clear_notebook_rail=clear_notebook_rail,
         register_layout=lambda *args, **kwargs: participants(app).register(*args, **kwargs),
         filename_input=FilenameInput,

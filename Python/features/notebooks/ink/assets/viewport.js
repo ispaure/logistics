@@ -32,9 +32,7 @@ function templateControls() {
     <button type="button" id="changeTemplate">Change Template…</button>
     <label>Paper view <select id="paperView" aria-label="Paper view"><option value="pro">Paper Pro</option><option value="move">Paper Pro Move</option></select></label>
     <p id="templateExportHint" class="hint" hidden>Save embeds supported layouts as PDF backgrounds for reMarkable. Handwriting stays editable.</p>`;
-  const dialog = document.createElement('dialog');
-  dialog.id = 'templatePicker';
-  dialog.setAttribute('aria-labelledby', 'templatePickerTitle');
+  const dialog = createEditorDialog('templatePicker', {labelledBy: 'templatePickerTitle'});
   dialog.innerHTML = `<form>
     <h2 id="templatePickerTitle">Change Template</h2>
     <div class="template-settings">
@@ -55,7 +53,6 @@ function templateControls() {
     <div class="template-actions"><button type="button" id="cancelTemplate">Cancel</button>
       <button type="submit" id="applyTemplate">Apply</button></div>
     </form>`;
-  document.body.append(dialog);
   $('changeTemplate').onclick = openTemplatePicker;
   $('cancelTemplate').onclick = () => dialog.close();
   $('updateTemplate').onclick = () => {
@@ -181,13 +178,10 @@ function paperBounds() {
 function confirmLayerDeletion(key, name) {
   let dialog = $('deleteLayerDialog');
   if (!dialog) {
-    dialog = document.createElement('dialog');
-    dialog.id = 'deleteLayerDialog';
-    dialog.setAttribute('aria-labelledby', 'deleteLayerTitle');
+    dialog = createEditorDialog('deleteLayerDialog', {labelledBy: 'deleteLayerTitle'});
     dialog.innerHTML = '<form method="dialog"><h2 id="deleteLayerTitle">Delete layer?</h2>' +
       '<p id="deleteLayerMessage"></p><div class="template-actions">' +
       '<button value="cancel" autofocus>Cancel</button><button value="delete" class="layer-remove">Delete layer</button></div></form>';
-    document.body.append(dialog);
   }
   if (dialog.open) return;
   $('deleteLayerMessage').textContent = `Delete “${name}” and its contents? You can undo this change.`;

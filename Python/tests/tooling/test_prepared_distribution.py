@@ -89,12 +89,13 @@ class PreparedDistributionTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_testflight_keeps_verified_group_receipt_and_streams_progress(self):
-        for group in ('Friends', 'unexpected'):
-            with self.subTest(group=group), TemporaryDirectory() as directory:
+        destination = dict(app_id='app-1', external_group='Friends', internal_group='Developers')
+        for group, internal_assigned in (('Friends', True), ('unexpected', True), ('Friends', False)):
+            with self.subTest(group=group, internal_assigned=internal_assigned), TemporaryDirectory() as directory:
                 root=Path(directory);report=root/'prepared.json';receipt=root/'receipt.json'
                 build=dict(version='0.1.16',build_number='7')
                 data=dict(provider='TestFlight',workspace=str(root),release=dict(build=build),
-                          destination=dict(app_id='app-1',external_group='Friends'))
+                          destination=destination)
                 report.write_text(json.dumps(data))
                 approval=[dict(original_path=str(report.resolve()),sha256=hashlib.sha256(report.read_bytes()).hexdigest())]
                 env=dict(BUILD_MANAGER_APPROVED_PLAN='reviewed-plan',BUILD_MANAGER_APPROVED_ARTIFACTS=json.dumps(approval))
@@ -102,11 +103,15 @@ class PreparedDistributionTests(unittest.TestCase):
                     self.assertTrue(kwargs['check'])
                     self.assertNotIn('capture_output',kwargs)
                     (root/'upload-result.json').write_text(json.dumps(dict(status='uploaded',build=build)))
+                    confirmed = [group, 'Developers'] if internal_assigned else [group]
                     (root/'external-distribution.json').write_text(json.dumps(dict(
                         app_id='app-1',group_name=group,group_id='group-1',build_id='build-7',
-                        version='0.1.16',build_number='7',status='assigned',external_state='WAITING_FOR_BETA_REVIEW')))
-                with patch.dict(os.environ,env),patch('logistics_build.distribute_prepared.subprocess.run',side_effect=upload) as run:
-                    if group=='Friends':
+                        version='0.1.16',build_number='7',status='assigned',external_state='WAITING_FOR_BETA_REVIEW',
+                        confirmed_groups=confirmed)))
+                with patch.dict(os.environ, env), \
+                        patch('mobile_build.deployment.testflight_external.settings', return_value=destination), \
+                        patch('logistics_build.distribute_prepared.subprocess.run', side_effect=upload) as run:
+                    if group == 'Friends' and internal_assigned:
                         result=distribute(report,receipt)
                         self.assertEqual(result['remote']['external_distribution']['build_id'],'build-7')
                         self.assertEqual(result['remote']['external_distribution']['external_state'],'WAITING_FOR_BETA_REVIEW')
@@ -120,11 +125,16 @@ class PreparedDistributionTests(unittest.TestCase):
     def test_interrupted_attempt_is_not_blindly_repeated(self):
         with TemporaryDirectory() as directory:
             root=Path(directory);report=root/'prepared.json';receipt=root/'receipt.json'
-            data=dict(provider='TestFlight',workspace=str(root),release=dict(source=dict(dirty=True),build=dict(build_number='7')),destination={'group':'synthetic'})
+            destination = dict(app_id='app-1', external_group='Friends')
+            data = dict(provider='TestFlight', workspace=str(root), destination=destination,
+                        release=dict(source=dict(dirty=True), build=dict(build_number='7')))
             report.write_text(json.dumps(data))
             approval=[dict(original_path=str(report.resolve()),sha256=hashlib.sha256(report.read_bytes()).hexdigest())]
             env=dict(BUILD_MANAGER_APPROVED_PLAN='synthetic-plan',BUILD_MANAGER_APPROVED_ARTIFACTS=json.dumps(approval))
-            with patch.dict(os.environ,env),patch('logistics_build.distribute_prepared.subprocess.run',side_effect=ConnectionError('synthetic lost supervision')) as run:
+            with patch.dict(os.environ, env), \
+                    patch('mobile_build.deployment.testflight_external.settings', return_value=destination), \
+                    patch('logistics_build.distribute_prepared.subprocess.run',
+                          side_effect=ConnectionError('synthetic lost supervision')) as run:
                 with self.assertRaises(ConnectionError):distribute(report,receipt)
                 with self.assertRaisesRegex(ValueError,'Reconcile'):distribute(report,receipt)
                 self.assertEqual(run.call_count,1)

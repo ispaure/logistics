@@ -23,6 +23,7 @@ contributes nothing, and the feature keeps working without it.
 
 from configparser import ConfigParser, Error
 import importlib
+from importlib.resources import files
 import json
 import logging
 from pathlib import Path
@@ -64,10 +65,25 @@ def names(feature_path):
                   and (path / '__init__.py').is_file())
 
 
+def _packaged_names(folder):
+    if not folder.is_dir():
+        return []
+    # Chaquopy keeps package code in the APK as bytecode. Its resource
+    # reader can enumerate those packages without importing them.
+    return sorted(path.name for path in folder.iterdir()
+                  if not path.name.startswith(('_', '.')) and path.is_dir()
+                  and any(path.joinpath(init).is_file() for init in ('__init__.py', '__init__.pyc')))
+
+
 def discover(parent, features_path=None):
     """The ids of the sub-features present for ``parent``, in folder order."""
-    root = Path(features_path) if features_path is not None else FEATURES_PATH
-    return [sub_feature_id(parent, name) for name in names(root / parent)]
+    if features_path is not None:
+        parts = names(Path(features_path) / parent)
+    else:
+        root = files(FEATURES_PACKAGE)
+        parts = (names(FEATURES_PATH / parent) if isinstance(root, Path)
+                 else _packaged_names(root.joinpath(parent, FOLDER)))
+    return [sub_feature_id(parent, name) for name in parts]
 
 
 def packaged_default_disabled(path=None):

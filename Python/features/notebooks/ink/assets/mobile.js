@@ -98,11 +98,11 @@ renderEraserChoices();
   dock.setAttribute('aria-label', 'Drawing and page tools');
   header.insertBefore(dock, more);
   let tools = document.createElement('div');
-  tools.className = 'mobile-tools';
+  tools.className = 'mobile-tools ec-tools ec-wrap';
   dock.append(tools);
   function toolGroup(label, ...controls) {
     const group = document.createElement('div');
-    group.className = 'mobile-tool-group';
+    group.className = 'mobile-tool-group ec-group';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', label);
     group.append(...controls);
@@ -120,18 +120,14 @@ renderEraserChoices();
   presetButtons.setAttribute('role', 'group');
   presetButtons.setAttribute('aria-label', 'Brush presets');
   const presetLimit = state.brush_preset_limit ?? 2;
-  const presetMenu = document.createElement('dialog');
-  presetMenu.id = 'brushPresetMenu';
-  presetMenu.setAttribute('aria-label', 'Brush preset actions');
+  const presetMenu = createEditorDialog('brushPresetMenu', {label: 'Brush preset actions'});
   const removePreset = document.createElement('button');
   removePreset.type = 'button';
   removePreset.textContent = 'Delete preset';
   presetMenu.append(removePreset);
-  document.body.append(presetMenu);
   let presetMenuOpener = null;
-  const addPreset = makeButton('plus', 'Add current brush preset', pinBrush);
+  const addPreset = makeButton('addPen', 'Add current brush preset', pinBrush);
   addPreset.id = 'addBrushPreset';
-  addPreset.title = 'Add current brush preset';
   // Images only adds pictures, so it never shows as the tool in use; cutouts
   // belong to the lasso. The shared capture toggle stays as a hidden target.
   const imagesButton = makeButton('image', 'Add image', null, 'Images');
@@ -189,6 +185,7 @@ renderEraserChoices();
   document.body.append(backdrop);
   let sheet = document.createElement('section');
   sheet.id = 'mobileSheet';
+  sheet.classList.add('ec-panel');
   sheet.hidden = true;
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-modal', 'true');
@@ -486,10 +483,8 @@ renderEraserChoices();
   // Small popups under the Lasso and Images buttons. A tap anywhere outside
   // closes them (dismissToolPanels) and is otherwise left untouched.
   function toolMenu(id, title, opener) {
-    const dialog = document.createElement('dialog');
-    dialog.id = id;
-    dialog.className = 'tool-menu';
-    dialog.setAttribute('aria-label', title);
+    const dialog = createEditorDialog(id, {label: title});
+    dialog.classList.add('tool-menu');
     dialog.innerHTML = '<div class="tool-menu-body"><h2></h2><div class="eraser-types" role="group"></div></div>';
     dialog.querySelector('h2').textContent = title;
     dialog.querySelector('[role=group]').setAttribute('aria-label', title);
@@ -504,7 +499,6 @@ renderEraserChoices();
     const close = dialog.close.bind(dialog);
     dialog.close = () => { close(); retire(); };
     dialog.addEventListener('close', retire);
-    document.body.append(dialog);
     toolMenus.push(dialog);
     return dialog;
   }

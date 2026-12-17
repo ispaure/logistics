@@ -141,8 +141,9 @@ class SearchFolder(ScopedFileActions):
         self.close_selection.style.update(display='none', visibility='hidden')
         header.add(*self.controls, self.close_selection)
         self.build_file_selection()
-        self.page = toga.Box(children=[header, self.file_select_bar, self.browser.widget],
+        self.page = toga.Box(children=[header, self.browser.widget],
                             style=Pack(direction=COLUMN, flex=1, margin=12))
+        self.file_selection_parent = self.page
         fill_bottom(self.page, self.browser.native_list, self.browser._tile_scroll)
         self.page._search_folder = self.browser
         self.page._private_search_folder = bool(provider.private)

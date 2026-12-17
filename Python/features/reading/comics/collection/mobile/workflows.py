@@ -122,15 +122,14 @@ class ComicBatchController:
             reload=lambda: [values(document) for document in plan.documents],
             cancel=lambda *args, **kw: cancel.set(),
             back=back,
-            back_label="Back to folder",
-            destination=f"Written to {len(plan.documents)} comics in this folder.",
+            destination="Changes will be saved to the comics in this folder.",
         )
         self.local_comic_batch, self.local_comic_batch_view = plan, view
         self.show_view(
             view,
             destination="files",
             route="comic-folder-batch",
-            title="Edit folder comics",
+            title=view.metadata_editor.title,
         )
 
     def retire_private_comic_batch(self, *, view=None, stale_only=False):
@@ -254,17 +253,16 @@ class ComicBatchController:
                 key="private-folder",
                 save=save,
                 back=back,
-                back_label="Back to folder",
                 reload=lambda: [values(document) for document in plan.documents],
                 cancel=lambda *args, **kw: plan.cancel.set(),
-                destination=f"Written to {len(plan.documents)} comics, encrypted in this folder.",
+                destination="Changes will be saved to the encrypted comics in this folder.",
             )
             plan.view = view
             self.show_view(
                 view,
                 destination="files",
                 route="private-comic-batch",
-                title="Edit private folder comics",
+                title=view.metadata_editor.title,
             )
         except OperationCancelled:
             self.retire_private_comic_batch()

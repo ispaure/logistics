@@ -288,9 +288,9 @@ class FileBrowsing:
         self.file_source_tabs = toga.Box(style=Pack(direction=ROW, height=48))
         self.files_view = toga.Box(children=[
             self.file_browser.location_bar,
-            self.file_select_bar,
             self.file_browser.scroll_container()],
             style=Pack(direction=COLUMN, margin=12, flex=1))
+        self.file_selection_parent = self.files_view
         self.files_view._refresh_file_listing = lambda: self.browse_files(preserve_listing=True)
         from ...ui.scroll_edges import fill_bottom
         fill_bottom(self.files_view, self.file_browser.native_list, self.file_browser._tile_scroll)

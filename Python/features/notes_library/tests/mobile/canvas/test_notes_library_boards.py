@@ -44,6 +44,43 @@ class BoardTreeTests(unittest.TestCase):
         path.write_bytes(board_bytes())
         return path
 
+    def test_drop_from_another_window_links_a_library_file_and_imports_outside_files(self):
+        from features.notes_library.file_commands.mobile.drag import LibraryDrag
+        from features.notes_library.mobile.sessions import open_library_session
+        from services.documents.dropped_files import PastedFile
+        self.board()
+
+        async def exercise():
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
+            self.assertTrue(await owner.open_note('Vault/Trip.bettercanvas'))
+            sender = SimpleNamespace(library=owner.library, valid=lambda: True, root=owner.root,
+                                     file_command_busy=False, path=None, embedded=None)
+            source = LibraryDrag(sender)
+            self.assertTrue(source.start('Vault/Projects/Plan.MD'))
+            receiver = owner.file_drag.document_drop
+            editor = owner.embedded
+            with patch.object(editor, 'call', new=AsyncMock()) as call:
+                self.assertTrue(receiver.drop(55, 65, token=source.token))
+                source.end()
+                self.assertTrue(await receiver.task)
+                call.assert_awaited_once_with('dropFiles', ['Projects/Plan.MD'], 55, 65)
+                call.reset_mock()
+
+                async def photos(_document):
+                    return (PastedFile('Photo.png', b'photo bytes'),)
+
+                self.assertTrue(receiver.start(photos, 90, 100))
+                self.assertTrue(await receiver.task)
+                action, cards, x, y = call.call_args.args
+                self.assertEqual((action, x, y), ('dropFiles', 90, 100))
+                self.assertEqual(cards[0]['source'], 'board')
+                self.assertEqual(editor.snapshot.member(cards[0]['file']), b'photo bytes')
+                self.assertFalse(list(self.vault.rglob('Photo.png')))
+            source.dispose()
+            owner.close()
+
+        self.run_async(exercise())
+
     def test_board_expands_in_files_and_its_notes_open_the_board(self):
         from features.notes_library.mobile.sessions import open_library_session
         from features.notes_library.panels.mobile import tree_projection

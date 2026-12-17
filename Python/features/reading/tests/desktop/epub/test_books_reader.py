@@ -550,7 +550,7 @@ class ReaderTests(QtTestCase):
         from features.reading.epub.file_type import EPUBFile
         definition = register()
         self.assertEqual(definition.id, 'reading')
-        self.assertEqual(definition.requires, ('images',))
+        self.assertNotIn('images', definition.requires)
         self.assertEqual(definition.pages, [])
         registry = FileTypeRegistry()
         registry.register(EPUBFile, extensions='epub')

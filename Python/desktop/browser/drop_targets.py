@@ -321,8 +321,7 @@ class BrowserDropTargets(qt.QObject):
             rect = widget.tabRect(index) if bar and dock is not None else widget.rect()
             def open_target():
                 if dock in workspace.docks:
-                    dock.raise_()
-                    workspace._activate(dock)
+                    workspace.activate_tab(dock)
             return _DropTarget(moves, directory, rect, dock, open_target)
         moves, view = self.view_target(widget)
         if moves is None:

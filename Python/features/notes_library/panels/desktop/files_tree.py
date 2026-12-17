@@ -57,6 +57,21 @@ class NotesTree(FolderPageTree):
             add_library_paths(mime, library_token(self.owner), entries)
         return mime
 
+    def startDrag(self, supported_actions):
+        items = [item for item in self.selectedItems() if item.flags() & qt.Qt.ItemFlag.ItemIsDragEnabled]
+        if not items:
+            return
+        # InternalMove's default drag offers only move. The tab strip opens the
+        # same file using copy semantics, which leaves the Files tree untouched.
+        drag = qt.QDrag(self)
+        drag.setMimeData(self.mimeData(items))
+        rect = self.visualItemRect(items[0]).intersected(self.viewport().rect())
+        if not rect.isEmpty():
+            drag.setPixmap(self.viewport().grab(rect))
+            drag.setHotSpot(self.viewport().mapFromGlobal(qt.QCursor.pos()) - rect.topLeft())
+        drag.exec(qt.Qt.DropAction.MoveAction | qt.Qt.DropAction.CopyAction, qt.Qt.DropAction.MoveAction)
+        drag.deleteLater()
+
     def dropEvent(self, event):
         event.ignore()
         if event.source() is not self:
@@ -204,14 +219,14 @@ class FilesTree:
         elif self.folder_pages.get(path):
             self.open_note(self.folder_pages[path])
 
-    def add_reveal_action(self, menu, path):
+    def reveal_action(self, path):
         """Local libraries can show an entry in the system file manager."""
         from commonUtils.ui import desktop_actions
         from services.documents.storage import ordinary_local_path
+        from services.editor_controls import Control
         target = ordinary_local_path(self.provider, path)
-        if target is None:
-            return
-        menu.addAction(desktop_actions.reveal_label(), lambda: self.reveal_entry(target))
+        if target is not None:
+            return Control('reveal', desktop_actions.reveal_label(), run=lambda: self.reveal_entry(target))
 
     def reveal_entry(self, target):
         from subprocess import SubprocessError

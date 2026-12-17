@@ -11,6 +11,7 @@ from toga.style import Pack
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.inline_html import set_inline_html
+from commonUtils.ui.native.text_size import native_backend
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from commonUtils.runtime.operations import drain_worker
@@ -23,6 +24,7 @@ class StructuredPageView:
     """A local web surface over one structured document; subclasses swap the session and page."""
 
     owns_document_swipes = True
+    extends_side_rail = False
 
     def call(self, method, payload=None):
         return script(method, payload, namespace=self.namespace)
@@ -65,6 +67,9 @@ class StructuredPageView:
         self.view = browser.access.webview(
             max_bytes=self.max_bytes, on_navigation_starting=self.navigate, style=Pack(flex=1)
         )
+        self.side_insets = (0, 0)
+        if self.extends_side_rail and native_backend(self.view).startswith('toga_iOS.'):
+            self.view._side_rail_insets = self.set_side_insets
         set_inline_html(self.view, self.content_url, self.surface(token))
         self.startup = browser.host.loop.create_task(self.load(token))
 
@@ -82,11 +87,27 @@ class StructuredPageView:
                             if not drawn:
                                 raise ValueError(self.unavailable)
                             self.ready = self.valid()
+                            if self.ready and any(self.side_insets):
+                                await self.apply_side_insets()
                         return
                     await asyncio.sleep(.05)
         except (OSError, RuntimeError, TimeoutError, ValueError) as error:
             if self.valid():
                 self.library.notice.text = str(error) or self.unavailable
+
+    def set_side_insets(self, left, right):
+        if self.side_insets != (left, right):
+            self.side_insets = (left, right)
+            if self.ready and self.valid():
+                self.library.host.loop.create_task(self.apply_side_insets())
+
+    async def apply_side_insets(self):
+        if self.valid():
+            try:
+                await self.view.evaluate_javascript(self.call('setSideInsets', self.side_insets))
+            except (RuntimeError, ValueError):
+                if self.valid():
+                    raise
 
     def changed(self, dirty):
         self.dirty = dirty
@@ -176,6 +197,9 @@ class StructuredPageView:
             return
         self.closed = True
         self.startup.cancel()
+        if getattr(self.view, '_side_rail_insets', None) is not None:
+            self.view._side_rail_insets = None
+            self.library.host.presentation.clear_notebook_rail(self.view)
         self.view.on_navigation_starting = lambda widget, url, **kwargs: False
         self.view.on_webview_load = None
         retire_webview(self.view)

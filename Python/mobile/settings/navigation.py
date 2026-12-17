@@ -14,8 +14,9 @@ from collections.abc import Mapping
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from commonUtils.ui.native.multi_pane import MultiPaneGeometry, PersistentSidebar
-from ..ui.fold_layout import panes
+from commonUtils.ui.native.keyboard import native_value
+from commonUtils.ui.native.multi_pane import MultiPaneGeometry, PersistentSidebar, layout_now
+from ..ui.fold_layout import is_iphone_duo, panes
 from .categories import BY_TITLE
 from .titles import show_body_title
 from .forms import settings_presentation, fit_section, disclosure, group_rows
@@ -60,6 +61,7 @@ class SettingsNavigation(toga.Box):
         self.wide = None
         self._reflowing = False
         self._sidebar_position = 0
+        self._sidebar_top = None
         self._detail_position = None
         self.options = SettingsPages({title: lambda title=title: toga.ScrollContainer(horizontal=False,
             content=self.sections[title], style=Pack(flex=1)) for title in sections})
@@ -232,6 +234,38 @@ class SettingsNavigation(toga.Box):
     def _geometry(self):
         return self.sidebar_host.geometry
 
+    def remember_sidebar_top(self):
+        """Measure the category pane while the overview's in-content heading is visible."""
+        if self.sidebar.parent is self.panes:
+            self._sidebar_top = self._duo_sidebar_top(self.sidebar)
+
+    def _duo_sidebar_top(self, widget):
+        if not self.wide or self._geometry.stacked or not is_iphone_duo():
+            return None
+        native = getattr(widget._impl, 'native', None)
+        if native is None:
+            return None
+        window = native_value(native.window)
+        if window is None or native.bounds.size.height <= 0:
+            return None
+        size = window.bounds.size
+        if size.width >= size.height:
+            return None
+        origin = native.convertRect(native.bounds, toView=window).origin
+        return (size.width, size.height), float(origin.y)
+
+    def fit_sidebar_top(self, panel):
+        """Keep the portrait Duo categories aligned without moving the detail page."""
+        offset = 0
+        if self._sidebar_top is not None and panel is not self.panes and self.sidebar.parent is panel:
+            position = self._duo_sidebar_top(panel)
+            if position is not None and position[0] == self._sidebar_top[0]:
+                offset = max(0, round(self._sidebar_top[1] - position[1]))
+        if self.sidebar.style.margin_top == offset:
+            return False
+        self.sidebar.style.margin_top = offset
+        return True
+
     def mount_sidebar(self, panel, geometry=None):
         """Put the one category sidebar in ``panel``: the top page's, or the
         root panes. Back moves it before UIKit slides the revealed page in."""
@@ -240,6 +274,8 @@ class SettingsNavigation(toga.Box):
         if self.sidebar.parent is not panel and not self._sidebar_position:
             self._sidebar_position = self.sidebar.vertical_position
         self.sidebar_host.mount(panel, geometry)
+        if self.sidebar.parent is panel:
+            self.fit_sidebar_top(panel)
         self._restore_sidebar_position(panel)
 
     def prepare_return(self, panel, *, outgoing_size=None):
@@ -249,6 +285,8 @@ class SettingsNavigation(toga.Box):
             self._sidebar_position = self.sidebar.vertical_position
         if not self.sidebar_host.prepare_return(panel, outgoing_size=outgoing_size):
             return False
+        if self.fit_sidebar_top(panel):
+            layout_now(panel)
         self._restore_sidebar_position(panel)
         return True
 

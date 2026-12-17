@@ -9,13 +9,6 @@ board.smooth = createSmoothZoom({
 });
 // Connection dots sit in the middle of each side of the card under the mouse
 // (or the selected card on touch screens); drag from one to another card.
-const SIDES = ['top', 'right', 'bottom', 'left'];
-function sidePoint(n, side) {
-    return side === 'top'    ? {x: n.x + n.width / 2, y: n.y} :
-           side === 'right'  ? {x: n.x + n.width, y: n.y + n.height / 2} :
-           side === 'bottom' ? {x: n.x + n.width / 2, y: n.y + n.height} :
-                               {x: n.x, y: n.y + n.height / 2};
-}
 function connectable(n) {
     return !!n && n.type !== 'drawing' && board.model.writable && !ink.active;
 }
@@ -29,12 +22,11 @@ function dotCards() {
 }
 function dotAt(world, cards = dotCards()) {
     const reach = 11 / board.camera.z;
-    for (const n of cards)
-        for (const side of SIDES) {
-            const s = sidePoint(n, side);
-            if (Math.hypot(world.x - s.x, world.y - s.y) < reach)
-                return {id: n.id, side};
-        }
+    for (const n of cards) {
+        const port = CardGraph.nearestPort(n, world, reach);
+        if (port)
+            return {id: n.id, side: port.side};
+    }
     return null;
 }
 // Where a connection being dragged would land: a side dot of the card under
@@ -45,14 +37,9 @@ function linkTarget(world, from) {
         const n = board.geometry(board.model.rows.nodes[i]);
         if (n.id === from || !connectable(n))
             continue;
-        let best = null;
-        for (const side of SIDES) {
-            const s = sidePoint(n, side), d = Math.hypot(world.x - s.x, world.y - s.y);
-            if (d < 24 / z && (!best || d < best.d))
-                best = {id: n.id, side, d};
-        }
-        if (best)
-            return best;
+        const port = CardGraph.nearestPort(n, world, 24 / z);
+        if (port)
+            return {id: n.id, side: port.side};
         if (includesPoint(n, world, 4 / z) && n.type !== 'group' && n.type !== 'column')
             return {id: n.id, side: null};
     }
@@ -104,7 +91,7 @@ function edgeAt(world, tolerance) {
         const box = edgeLabelBox(edge, ends);
         if (box && world.x >= box.x && world.x <= box.x + box.width && world.y >= box.y && world.y <= box.y + box.height)
             return edge;
-        if (ends.some((p, i) => i > 0 && lineDistance(world, ends[i - 1], p) < tolerance))
+        if (CardGraph.hitRoute(ends, world, tolerance))
             return edge;
     }
     return null;
@@ -153,6 +140,10 @@ function point(ev) {
     const r = canvas.getBoundingClientRect();
     return {x: ev.clientX - r.left, y: ev.clientY - r.top};
 }
+window.boardNativeZoom = (factor, x, y) => {
+    if (board.model && document.elementFromPoint(x, y) === canvas)
+        board.smooth.now(board.camera.z * factor, point({clientX: x, clientY: y}));
+};
 function between() {
     const [a, b] = [...contacts.values()];
     return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))};
@@ -222,11 +213,6 @@ document.addEventListener('click', ev => {
 canvas.addEventListener('pointerdown', ev => {
     if (!board.model || (ev.pointerType === 'mouse' && ![0, 1].includes(ev.button)))
         return;
-    if (ev.pointerType === 'touch' && overlayTouch && overlayTouch.pointerId !== ev.pointerId) {
-        const resting = overlayTouch;
-        overlayTouch = null;
-        handOver(resting);
-    }
     noteInput(ev);
     ev.preventDefault();
     canvas.focus({preventScroll: true});
@@ -237,6 +223,12 @@ canvas.addEventListener('pointerdown', ev => {
     }
     const p = point(ev);
     contacts.set(ev.pointerId, p);
+    if (ev.pointerType === 'touch' && overlayTouch && overlayTouch.pointerId !== ev.pointerId) {
+        const resting = overlayTouch;
+        overlayTouch = null;
+        handOver(resting);
+        return;
+    }
     if (contacts.size >= 2) {
         abandon();
         const mid = between();
@@ -386,6 +378,8 @@ function finish(ev) {
                  board.selected.has(d.target.id) && tapCard(d.target.id, board.world(p))) {
             // A checkbox or other in-card control handled the tap.
         } else if (!d.moved && !d.held && ev.button === 0 && !space) {
+            if (board.mobile && d.target.id === null)
+                board.viewControls?.show();
             const wasConnecting = board.connection !== null;
             board.pick(d.target.id, d.target.edge, d.extend);
             const now = performance.now();

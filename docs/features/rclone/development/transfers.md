@@ -171,7 +171,11 @@ with the same action guards. The progress page uses these native controls from
 its first presentation, independently of the tab progress ring. Coalesce
 ordinary progress, retain terminal snapshots and show verification separately
 from completion. Unknown totals stay indeterminate. Browsing retains jobs.
-Stop binds confirmation to the active epoch.
+Stop binds confirmation to the active epoch. Copy, verification and stopping
+each have their own progress display. The detail screen and shortcut use the
+same phase counters. A missing total or a count greater than the total leaves
+the percentage blank. Resumable desktop downloads report verification as
+they hash the staged bytes before publication.
 
 ## Native owners
 

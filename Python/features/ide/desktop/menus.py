@@ -80,11 +80,17 @@ def save_all(view):
 
 
 def install_project_menu(view, page):
-    def destination():
+    def in_owner(command):
         dock = page.dock_for(view)
-        return dock.workspace if dock else page.workspace
-    add(view, 'File', 'Open Project…', lambda: page.register_project(destination()))
+        if dock is not None:
+            return command(dock.workspace)
+    add(view, 'File', 'Open Project…', lambda: in_owner(page.register_project))
     add(view, 'File', 'Close Project', lambda: page.close_project(view), 'Ctrl+Shift+W')
     add(view, 'Project', 'Project Settings…', lambda: page.settings(view))
-    add(view, 'Project', 'Reopen Project…', lambda: page.reopen(destination()))
+    restore = view.menus['Project'].addAction('Restore Detached Project Windows on Startup')
+    restore.setCheckable(True)
+    restore.setChecked(page.store.restore_detached)
+    restore.triggered.connect(page.set_restore_detached)
+    page.detached_restore_changed.connect(restore.setChecked)
+    add(view, 'Project', 'Reopen Project…', lambda: in_owner(page.reopen))
     add(view, 'Project', 'Remove Registration…', lambda: page.remove_registration(view))

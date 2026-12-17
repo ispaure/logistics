@@ -70,7 +70,7 @@ async def exercise_ui_review(app):
     variants = [webp,
         base64.b64decode('UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAMAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA='),
         base64.b64decode('UklGRl4AAABXRUJQVlA4WAoAAAAQAAAAAQAAAgAAQUxQSAcAAAAAgICAgICAAFZQOCAwAAAA0AEAnQEqAgADAAFAJiWgAnS6AfgAA7AA/vLrf/zYFc1z7/f/0uD9Lg/S4P/SkAAA')]
-    from features.images.viewer.validation import image_dimensions
+    from services.documents.raster.validation import image_dimensions
     from services.documents.readers import PrivateReader
     from commonUtils.runtime.resources.documents import LocalDocuments
     from zipfile import ZipFile
@@ -115,12 +115,18 @@ async def exercise_ui_review(app):
         from .timings import measure
         await measure(app, 'screenshot-settle', asyncio.sleep(.4))
         if get_os() is OS.IOS:
-            controller = getattr(app, '_reader_toolbar_controller', None)
-            if controller is not None:
+            destination = app.native_host.state.destination
+            body = app.routes.body(destination)
+            view = body.children[0] if body.children else None
+            if getattr(view, '_native_reader_buttons', None) is not None:
                 from .fixtures import ios_toolbar_items
+                controller = app.native_host.adapter.content_controller(destination)
                 items = ios_toolbar_items(controller)
-                assert all(item.customView is None and item.title and item.accessibilityLabel
-                           for item in items), name
+                for item in items:
+                    # An icon-only completion item, such as the Save checkmark,
+                    # must retain a spoken label and a native image.
+                    assert (item.customView is None and item.accessibilityLabel
+                            and (item.title or item.image is not None)), (name, item.accessibilityLabel)
                 if items or controller.navigationItem.additionalOverflowItems is not None:
                     toolbar_checks.append(name)
         path = app.storage_root / ('ui-review-' + name + '.png')

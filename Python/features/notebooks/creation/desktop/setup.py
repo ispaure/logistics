@@ -64,8 +64,8 @@ class NotebookSetup(qt.QDialog):
         self.description.setText(description(name))
         artwork = catalog_artwork(name, paper_format)
         if isinstance(artwork, TemplatePDF):
-            image = qt.QPixmap()
-            image.loadFromData(artwork.preview)
+            from commonUtils.ui.pyside.raster import raster_pixmap
+            image = raster_pixmap(artwork.preview)
             self.preview.setPixmap(image.scaled(self.preview.size(), qt.Qt.AspectRatioMode.KeepAspectRatio,
                                                 qt.Qt.TransformationMode.SmoothTransformation))
         else:

@@ -210,13 +210,17 @@ and [independent back stacks](https://developer.android.com/guide/navigation/bac
 | Inline browser Find | Clear query, close search, then retrace folder history or return to the entry parent |
 | Folder revealed from an open document | Reopen the document from the revealed folder when search is closed |
 | Dedicated file Search screen | Close search and restore the same browser before retracing folder history |
-| Notes or Help | Dismiss compact browser, then follow note/page history and owning route |
+| Notes Library | Dismiss the open drawer, then Find in the page or editor, before following note history or returning to the source browser |
+| Help | Dismiss compact browser, then follow page history and owning route |
 | Reader or editor | Dismiss search, chapter list or tools first; main surface requests guarded Close |
 | Settings or Chat | Pop detail/category or dismiss compact conversation drawer; root returns Home |
 | Transfer review, active details, floating speech | Cancel review; close details or hide speech controls while work/playback continues |
 
 Failed async navigation retains browser history. Checkpoint refusal consumes
 Back without popping. Explicit toolbar Back/Cancel keep their route actions.
+Managed and provider Markdown previews attach their dismiss action to the
+mounted Find panel. After the keyboard closes, Back dismisses Find and keeps
+the current preview and its document session open.
 Uninstall retires pending Back once; the feature still owns its worker drain.
 Retired pop, reflow and eligibility callbacks exit without touching native UI.
 

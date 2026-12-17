@@ -4,11 +4,11 @@ Enable **Image Tools** in **Settings → Features**.
 
 ## View images
 
-Open a static PNG, JPEG or WebP from File Browser, LocalCrypt or a remote browser. **Previous image** and **Next image** follow natural filename order in the folder. Zoom with Ctrl+wheel, a trackpad pinch or Ctrl + and − (⌘ on macOS); zooming eases in and keeps the point under the pointer still. **Fit image** or Ctrl+0 fits it again. Images opened in Notes Library zoom the same way. Files are read-only, up to 8 MiB, 8192 pixels per axis and 16 megapixels. Decrypted and remote bytes stay in memory.
+Open a PNG, JPEG, static WebP, BMP, TIFF, TGA or GIF from File Browser, LocalCrypt or a remote browser. The image viewer shows the first frame of a GIF or the first page of a TIFF. **Previous image** and **Next image** follow natural filename order in the folder. Zoom with Ctrl+wheel, a trackpad pinch or Ctrl + and − (⌘ on macOS); zooming eases in and keeps the point under the pointer still. **Fit image** or Ctrl+0 fits it again. Images opened in Notes Library zoom the same way. Files are read-only, up to 8 MiB, 8192 pixels per axis and 16 megapixels. Decrypted and remote bytes stay in memory.
 
 ## Compress images
 
-Right-click a folder in **File Browser** and choose **Compress Images to WebP…** under **Images**. Review recursion, quality, resize and retention before starting. Cancel stops after the current image. The desktop tool reads JPEG, PNG, WebP, BMP, TIFF and GIF.
+With **Image Tools** enabled and Pillow’s WebP codec available, right-click a folder in **File Browser** and choose **Compress Images to WebP…** under **Images**. Review recursion, quality, resize and retention before starting. Cancel stops after the current image. The desktop tool reads JPEG, PNG, WebP, BMP, TIFF and GIF.
 
 ## Set JPG comments
 

@@ -382,6 +382,7 @@ function pageEraserRadius() { return eraserRadius * (state.eraser_scale ?? 1) }
 let onEraserKindChanged = () => {};
 const eraserDialog = document.createElement('dialog');
 eraserDialog.id = 'eraserDialog';
+eraserDialog.className = 'ec-dialog ec-controls';
 eraserDialog.setAttribute('aria-labelledby', 'eraserTitle');
 eraserDialog.innerHTML = '<div class="eraser-settings"><h2 id="eraserTitle">Eraser</h2><div class="eraser-types" role="group" aria-label="Eraser type"><button id="eraserPartial" type="button" aria-label="Erase parts of strokes" aria-pressed="true"></button><button id="eraserWhole" type="button" aria-label="Erase whole strokes" aria-pressed="false"></button></div><label id="eraserSizeControl">Size <select id="eraserSize" aria-label="Eraser size"><option value="8">Small</option><option value="16" selected>Medium</option><option value="32">Large</option></select></label><button id="closeEraser" type="button">Done</button></div>';
 document.body.append(eraserDialog);

@@ -236,15 +236,26 @@ class EditorSession(qt.QObject):
                 return path
         return None
 
-    def restore(self, window, path, requested=None):
+    def restore(self, window, path, requested=None, *, origin=None):
         from commonUtils.ui.document_host import document_creation_scope
         self.restoring = True
         def work():
             payload = SessionStore(path).read()
             return payload, [load_document_record(record) for record in payload["documents"]]
-        def done(result):
-            with document_creation_scope(window):
-                restore_documents(result)
+        scope = document_creation_scope(origin or window)
+
+        def complete(callback, result):
+            with scope as available:
+                if available is False or window._close_pending:
+                    self.restoring = False
+                    if self.claim is not None:
+                        self.claim[1].unlock()
+                        self.claim = None
+                    if origin is not None:
+                        window.close()
+                    return
+                callback(result)
+
         def restore_documents(result):
             from features.text_editor.documents.desktop.document import Document
             from features.text_editor.desktop.window import EditorWindow
@@ -312,9 +323,6 @@ class EditorSession(qt.QObject):
             self.checkpoint()
             if requested is not None:
                 self.service.open(requested)
-        def failed(error):
-            with document_creation_scope(window):
-                restore_failed(error)
         def restore_failed(error):
             self.restoring = False
             if self.claim is not None:
@@ -325,7 +333,8 @@ class EditorSession(qt.QObject):
                 window.new_document()
             if requested is not None:
                 self.service.open(requested)
-        window._run(work, done, failed, message="Restoring editor session…")
+        window._run(work, lambda result: complete(restore_documents, result),
+                    lambda error: complete(restore_failed, error), message="Restoring editor session…")
 
     def last_window_closed(self, suspended):
         self.timer.stop()
@@ -371,4 +380,4 @@ class EditorSession(qt.QObject):
         owner = EditorWindow(service=self.service, create_blank=False,
                              history_path=self.service.history_path, preferences_path=self.service.preferences_path)
         self.claim = Path(path), lock
-        self.restore(owner, Path(path))
+        self.restore(owner, Path(path), origin=window)

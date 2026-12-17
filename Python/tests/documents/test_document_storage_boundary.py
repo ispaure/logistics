@@ -54,6 +54,30 @@ class DocumentBoundaryTests(unittest.TestCase):
         writer.assert_not_called()
         source.replace_stream.assert_not_called()
 
+    def test_local_comic_metadata_preserves_members_and_refuses_a_stale_reader(self):
+        from contextlib import closing
+        from zipfile import ZipFile
+        from commonUtils.runtime.streams.progress import ReadingProvider
+        from services.documents.provider_documents import ProviderDocuments
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'Issue.cbz'
+            with ZipFile(path, 'w') as archive:
+                archive.comment = b'Original archive comment'
+                archive.writestr('01.png', b'Page content')
+            copies = ProviderDocuments(LocalFiles(directory))
+            reader = copies.open(path.name, read_provider=ReadingProvider(copies.provider))
+            with closing(reader.source):
+                saved = copies.save_metadata(reader, {'Title': 'Issue one'})
+                with closing(saved.source):
+                    self.assertEqual(saved.comic.info.get_field('Title'), 'Issue one')
+                with self.assertRaisesRegex(ValueError, 'document changed'):
+                    copies.save_metadata(reader, {'Title': 'Stale edit'})
+            with ZipFile(path) as archive:
+                self.assertEqual(archive.comment, b'Original archive comment')
+                self.assertEqual(archive.read('01.png'), b'Page content')
+                self.assertIn(b'<Title>Issue one</Title>', archive.read('ComicInfo.xml'))
+
     def test_notes_folder_mutations_preserve_exclusivity_cancellation_and_remote_policy(self):
         from services.documents.storage import create_document_folder, move_document_resource
         with TemporaryDirectory() as directory:

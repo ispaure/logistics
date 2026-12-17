@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import PurePosixPath
 
-IMAGE_EXTENSIONS = frozenset({'.png', '.jpg', '.jpeg', '.webp'})
+from .pipeline import IMAGE_EXTENSIONS
 
 
 class ImageReader:

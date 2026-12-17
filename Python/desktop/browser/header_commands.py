@@ -69,12 +69,12 @@ class BrowserMenus(qt.QObject):
         open_guide(Path(__file__).resolve().parents[3] / 'docs/user/files-and-documents.md',
                       parent=self.view.window(), detached=True, allow_new_tabs=False)
 
-    def workspace(self):
+    def dock(self):
+        from commonUtils.ui.workspaces.workspace import WorkspaceDock
         parent = self.view.parentWidget()
         while parent is not None:
-            workspace = getattr(parent, 'workspace', None)
-            if workspace is not None and hasattr(workspace, 'add_view'):
-                return workspace
+            if isinstance(parent, WorkspaceDock):
+                return parent if parent in parent.workspace.docks else None
             parent = parent.parentWidget()
 
     def open_folder(self):
@@ -83,14 +83,14 @@ class BrowserMenus(qt.QObject):
             self.view._open_location(folder)
 
     def new_tab(self):
-        workspace = self.workspace()
-        if workspace is not None:
-            workspace.add_view(self.browser.navigation.directory)
+        dock = self.dock()
+        if dock is not None and dock.workspace.allow_new_tabs:
+            return dock.workspace.add_view(self.browser.navigation.directory)
 
     def close_tab(self):
-        workspace = self.workspace()
-        if workspace is not None:
-            workspace.close_active()
+        dock = self.dock()
+        if dock is not None:
+            return dock.close()
 
     def selection_menu(self):
         self.selection.clear()
@@ -123,6 +123,7 @@ class BrowserMenus(qt.QObject):
             or isinstance(qt.QApplication.clipboard().mimeData(), PrivateMoveMime)))
         self.rename.setEnabled(len(selected) == 1 and idle)
         self.trash.setEnabled(bool(selected) and idle)
-        workspace = self.workspace()
+        dock = self.dock()
+        workspace = dock.workspace if dock is not None else None
         self.menus['File'].actions()[1].setEnabled(workspace is not None and workspace.allow_new_tabs)
-        self.menus['File'].actions()[2].setEnabled(workspace is not None and workspace.close_action.isEnabled())
+        self.menus['File'].actions()[2].setEnabled(dock is not None and workspace.close_action.isEnabled() and workspace.can_close_tab(dock))

@@ -67,6 +67,15 @@ def _apple_subviews(view):
     return list(children() if callable(children) else children)
 
 
+def set_apple_button_menu(button, menu):
+    button._impl.native.menu = menu
+    # The system rail holds a copy of the button menu. Its previous actions
+    # stop dispatching when the button's menu owner is replaced.
+    projected = getattr(button, '_ios_action_item', None)
+    if projected is not None:
+        projected.menu = menu
+
+
 class NativeMenu(SharedNativeMenu):
     """Keep platform menu behavior with Logistics' Android popup surfaces."""
     def __init__(self, button, actions, *, context, **kwargs):
@@ -81,7 +90,7 @@ class NativeMenu(SharedNativeMenu):
                     action.image = apple_command_image(title)
                 if title.startswith('Delete'):
                     action.attributes = 2  # UIMenuElementAttributesDestructive
-            button._impl.native.menu = apple_sectioned_menu(self.popup_groups(), children)
+            set_apple_button_menu(button, apple_sectioned_menu(self.popup_groups(), children))
 
     def popup_groups(self):
         return file_command_groups(self.actions)
@@ -91,37 +100,56 @@ class NativeMenu(SharedNativeMenu):
             return
         if not type(self.button._impl).__module__.startswith('toga_android.'):
             return super().show(widget, **kwargs)
-        from android.widget import PopupMenu
-        from java import dynamic_proxy
         context = self.context()
-        if context is None:
-            return
-        self.popup = PopupMenu(context, self.button._impl.native)
-        menu = self
-        class Listener(dynamic_proxy(PopupMenu.OnMenuItemClickListener)):
-            def onMenuItemClick(self, item):
-                if not menu.disposed:
-                    menu.invoke(menu.actions[item.getItemId()][1])
-                return True
-        self.listener = Listener()
-        native = self.popup.getMenu()
-        force_icons = getattr(self.popup, 'setForceShowIcon', None)
-        if force_icons:
-            force_icons(True)
-        index = 0
-        groups = self.popup_groups()
-        for group_id, group in enumerate(groups):
-            for title, _ in group:
-                item = native.add(group_id, index, index, android_command_label(title))
-                icon = command_icon(title)
-                if icon and force_icons:
-                    item.setIcon(menu_drawable(icon, context))
-                index += 1
-        from android.os import Build
-        if len(groups) > 1 and Build.VERSION.SDK_INT >= 28:
-            native.setGroupDividerEnabled(True)
-        self.popup.setOnMenuItemClickListener(self.listener)
-        self.popup.show()
+        if context is not None:
+            self.popup, self.listener = android_popup(self.button._impl.native, context, self.actions,
+                                                       self.invoke, groups=self.popup_groups())
+
+    @staticmethod
+    def row_items(actions, invoke, blocks):
+        return ios_menu_sections(actions, invoke, blocks)
+
+    @staticmethod
+    def show_row_popup(anchor, actions, invoke):
+        return android_popup(anchor, android_menu_context(anchor.getContext()), actions, invoke)
+
+    @staticmethod
+    def deferred(button, load, **kwargs):
+        return WorkspaceMenu(button, load, **kwargs)
+
+
+def android_popup(anchor, context, actions, invoke, *, groups=None):
+    from android.os import Build
+    from android.widget import PopupMenu
+    from java import dynamic_proxy
+
+    popup = PopupMenu(context, anchor)
+    class Listener(dynamic_proxy(PopupMenu.OnMenuItemClickListener)):
+        def onMenuItemClick(self, item):
+            invoke(ordered[item.getItemId()][1])
+            return True
+
+    listener = Listener()
+    native = popup.getMenu()
+    force_icons = getattr(popup, 'setForceShowIcon', None)
+    if force_icons:
+        force_icons(True)
+    if groups is None:
+        groups = file_command_groups(actions)
+    ordered = [action for group in groups for action in group]
+    index = 0
+    for group_id, group in enumerate(groups):
+        for title, _ in group:
+            item = native.add(group_id, index, index, android_command_label(title))
+            icon = command_icon(title)
+            if icon and force_icons:
+                item.setIcon(menu_drawable(icon, context))
+            index += 1
+    if len(groups) > 1 and Build.VERSION.SDK_INT >= 28:
+        native.setGroupDividerEnabled(True)
+    popup.setOnMenuItemClickListener(listener)
+    popup.show()
+    return popup, listener
 
 
 def android_command_label(title, *, icon_context=None):
@@ -192,19 +220,47 @@ class WorkspaceMenu(NativeMenu):
         super().__init__(button, (), **kwargs)
         if type(button._impl).__module__.startswith('toga_iOS.'):
             from rubicon.objc import ObjCClass, Block, ObjCBlock, objc_id, ns_from_py
+            def complete(completion, actions):
+                children = []
+                if not self.disposed:
+                    self.blocks[:] = [provider]
+                    children = ios_menu_sections(actions, self.invoke, self.blocks)
+                ObjCBlock(completion, None, objc_id)(ns_from_py(children))
+
             def provide(completion):
-                self.blocks[:] = [provider]
                 actions = () if self.disposed else self.load_actions()
-                ObjCBlock(completion, None, objc_id)(ns_from_py(ios_menu_sections(actions, self.invoke, self.blocks)))
+                if inspect.isawaitable(actions):
+                    import toga
+                    from rubicon.objc import ObjCInstance
+                    retained = ObjCInstance(completion).copy()
+                    async def finish():
+                        try:
+                            loaded = await actions
+                        except Exception:
+                            complete(retained, ())
+                            raise
+                        complete(retained, loaded)
+                    toga.App.app.loop.create_task(finish())
+                else:
+                    complete(completion, actions)
             provider = Block(provide, None, objc_id)
             self.blocks.append(provider)
             deferred = ObjCClass('UIDeferredMenuElement').elementWithUncachedProvider(provider)
-            button._impl.native.menu = ObjCClass('UIMenu').menuWithTitle('', children=[deferred])
+            set_apple_button_menu(button, ObjCClass('UIMenu').menuWithTitle('', children=[deferred]))
 
     def show(self, widget=None, **kwargs):
-        if not self.disposed:
-            self.actions = tuple(self.load_actions())
-        return super().show(widget, **kwargs)
+        if self.disposed:
+            return
+        actions = self.load_actions()
+        if inspect.isawaitable(actions):
+            async def finish():
+                self.actions = tuple(await actions)
+                if self.actions and not self.disposed:
+                    super(WorkspaceMenu, self).show(widget, **kwargs)
+            return finish()
+        self.actions = tuple(actions)
+        if self.actions:
+            return super().show(widget, **kwargs)
 
 
 class BrowserActions:
@@ -239,7 +295,7 @@ class BrowserActions:
                 return await result
             browser._spawn(complete())
 
-    def show(self):
+    def show(self, anchor=None):
         browser = self.browser()
         backend = browser.native_list.factory.DetailedList.__module__
         if not backend.startswith(('toga_android.', 'toga_iOS.')):
@@ -252,6 +308,9 @@ class BrowserActions:
             from java import dynamic_proxy
             self.android = True
             context = android_menu_context(browser._app._impl.native)
+            if anchor is not None and anchor.isAttachedToWindow() and anchor.isShown():
+                self.native, self.listener = android_popup(anchor, context, self.actions, self.invoke)
+                return
             title = TextView(context)
             title.setText(self.filename)
             title.setSingleLine(False)
@@ -334,10 +393,10 @@ class BrowserActions:
         self.blocks.clear()
 
 
-def show_browser_actions(browser, actions):
+def show_browser_actions(browser, actions, anchor=None):
     browser.dismiss_item_menu()
     menu = browser._item_menu = BrowserActions(browser, actions)
-    menu.show()
+    menu.show(anchor)
     return menu
 
 

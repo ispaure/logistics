@@ -40,7 +40,7 @@ class NotesHeaderProbe(NotesDrawersProbe):
         header = owner.view._document_title_header._impl.native
         row = header.convertRect(header.bounds, toView=window)
         assert row.origin.y <= 44, ('Unexpected gap above the Duo header', row.origin.y)
-        for button in (owner.menu, owner.links_button, owner.edit, owner.reader_actions_button):
+        for button in (owner.menu, owner.links_button, owner.edit, owner.document_actions_button):
             native = button._impl.native
             rect = native.convertRect(native.bounds, toView=window)
             clearance = (rect.origin.x if edge == 1 else
@@ -127,7 +127,7 @@ class NotesHeaderProbe(NotesDrawersProbe):
                 header = owner.view._document_title_header
                 title = owner.view._document_title_view
                 assert int(title.font.fontDescriptor.symbolicTraits) & 2, 'Notes title is not bold'
-                assert owner.reader_actions_button._impl._surface_roles[0] == 'transparent'
+                assert owner.document_actions_button._impl._surface_roles[0] == 'transparent'
                 assert owner.menu._impl._surface_roles[0] == ('notes_selection' if owner.sidebar.expanded else 'transparent')
                 title_frame = title.convertRect(title.bounds, toView=window)
                 article_frame = owner.web._impl.native.convertRect(owner.web._impl.native.bounds, toView=window)
@@ -147,10 +147,16 @@ class NotesHeaderProbe(NotesDrawersProbe):
                 if vertical_edge(controller):
                     assert close_item is not None
                     assert ios_toolbar_items(controller, leading=True) == [close_item]
+                    assert owner.document_actions_button._ios_action_item in ios_toolbar_items(controller)
+                    assert owner.document_actions_button._impl.native.menu is not None
+                    assert owner.document_actions_button.parent is None
                 else:
                     assert close_item is None
                     assert header.children[0] is owner.close_button
                     assert not ios_toolbar_items(controller, leading=True)
+                    assert owner.secondary.children[-1] is owner.document_actions_button
+                assert list(owner.document_row.children) == [owner.edit, owner.contents_button,
+                                                             owner.find_button, owner.speech.button]
                 if drive_touches and orientation == 'landscape-left':
                     self.assert_duo_header_clearance(owner, controller, window)
                 evidence = output / 'viewer-layout'
@@ -211,11 +217,11 @@ class NotesHeaderProbe(NotesDrawersProbe):
                     assert await owner.open_note('3D Character Art/3D Character Art.md')
                 owner.sidebar.show_sidebar()
                 await asyncio.sleep(.3)
-                assert list(owner.panel_tabs) == ['Files', 'Search', 'Calendar']
+                assert list(owner.panel_tabs) == ['Files', 'Search', 'Calendar', 'Playlist']
                 assert owner.search.parent is owner.search_content
                 assert owner.rows_scroll.parent is owner.files_content
                 assert owner.files_content.children == [owner.panel_actions, owner.rows_scroll]
-                assert sum(hasattr(child, 'on_press') for child in owner.panel_actions.children) == 3
+                assert sum(hasattr(child, 'on_press') for child in owner.panel_actions.children) == 4
                 if not owner.sidebar.expanded:
                     overlay = owner.sidebar.overlay
                     assert overlay.edge_panel
@@ -223,7 +229,8 @@ class NotesHeaderProbe(NotesDrawersProbe):
                     safe = window.safeAreaInsets
                     assert abs(float(bounds.origin.y) - float(safe.top)) < 2
                     assert abs(float(bounds.origin.y + bounds.size.height)
-                               - float(window.bounds.size.height - safe.bottom)) < 2
+                               - float(window.bounds.size.height)) < 2
+                    assert owner.rows.native_list._impl.native.contentInset.bottom >= safe.bottom
                 await capture_window(self, evidence / ('sidebar-files-' + orientation + '.png'))
                 owner.select_panel_tab('Search')
                 owner.search.value = 'Home'

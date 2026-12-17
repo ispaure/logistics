@@ -63,8 +63,9 @@ class IDELayoutTests(QtTestCase):
             bar = next(b for b in page.workspace.findChildren(qt.QTabBar)
                        if b.parent() is page.workspace and b.count() == number)
             widths = [bar.tabRect(i).width() for i in range(number)]
-            self.assertLessEqual(max(widths) - min(widths), 1)
-            self.assertGreater(sum(widths), bar.width() * .8)
+            self.assertTrue(all(76 <= width <= 280 for width in widths))
+            self.assertTrue(bar.workspace_plus.isVisible())
+            self.assertLess(bar.tabRect(number - 1).right(), bar.workspace_plus.x())
         window = page.workspace.detach_dock(dock)
         self.settle()
         self.assertEqual(dock.tab_header.height(), 0)
@@ -83,6 +84,64 @@ class IDELayoutTests(QtTestCase):
         self.assertIs(page.dock_for(elsewhere).workspace, window.workspace)
         self.assertEqual(len(page.views), 4)
         self.assertTrue(page.can_close())
+        self.assertTrue(page.prepare_close())
+
+    def test_detached_keyboard_commands_target_file_project_and_origin_window(self):
+        from PySide6.QtTest import QTest
+        page = self.page()
+        attached = self.project(page, 1)
+        project = self.project(page, 2)
+        first, second = self.root / 'first.py', self.root / 'second.py'
+        first.write_text('first')
+        second.write_text('second')
+        project.open_path(first)
+        self.wait(project)
+        project.open_path(second)
+        self.wait(project)
+        dock = page.dock_for(project)
+        window = page.workspace.detach_dock(dock)
+        window.show()
+        window.activateWindow()
+        self.app.setActiveWindow(window)
+        self.settle()
+        editor = project.current
+        editor.setFocus()
+        self.settle()
+        self.assertIs(self.app.focusWidget(), editor)
+
+        with patch.object(window.workspace, 'new_view') as launch:
+            binding = window.workspace.new_action.shortcut()[0]
+            QTest.keyClick(editor, binding.key(), binding.keyboardModifiers())
+            launch.assert_called_once_with(window.workspace)
+
+        binding = qt.QKeySequence(qt.QKeySequence.StandardKey.Close)[0]
+        QTest.keyClick(editor, binding.key(), binding.keyboardModifiers())
+        self.settle()
+        self.assertEqual(project.current.path, first)
+        self.assertIs(dock.workspace, window.workspace)
+
+        editor = project.current
+        editor.setFocus()
+        self.settle()
+        binding = qt.QKeySequence('Ctrl+Shift+W')[0]
+        QTest.keyClick(editor, binding.key(), binding.keyboardModifiers())
+        self.wait_until(lambda: page.dock_for(project) is None)
+        self.assertIs(page.workspace.active_view, attached)
+
+    def test_project_menu_resolves_dock_each_time_it_runs(self):
+        page = self.page()
+        project = self.project(page, 1)
+        dock = page.dock_for(project)
+        action = next(action for action in project.menus['File'].actions() if action.text() == 'Open Project…')
+        with patch.object(page, 'register_project') as register:
+            for _ in range(2):
+                window = page.workspace.detach_dock(dock)
+                action.trigger()
+                register.assert_called_with(window.workspace)
+                self.assertTrue(window.dock_to_main())
+                action.trigger()
+                register.assert_called_with(page.workspace)
+        self.assertIs(page.workspace.active_view, project)
         self.assertTrue(page.prepare_close())
 
     def test_registered_file_reopens_deepest_project_and_reuses_unsaved_view(self):
@@ -126,15 +185,73 @@ class IDELayoutTests(QtTestCase):
         self.assertFalse(view.splitter.childrenCollapsible())
         self.assertFalse(view.findChildren(qt.QToolBar))
         self.assertEqual([a.text() for a in view.menuBar().actions()], ['File', 'Edit', 'View', 'Navigate', 'Project'])
-        view.current.insertPlainText('edited')
-        with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Cancel):
+        # Opening a buffer schedules a debounced disk reread. This fixture is
+        # exercising the save prompt rather than the deliberate worker veto.
+        self.wait_until(lambda: not (view.disk_pending or view.disk_timer.isActive() or view.worker or view.queue),
+                        message='The initial editor disk check did not finish')
+        editor = view.current
+        from shiboken6 import isValid
+        self.addCleanup(lambda: editor.document().setModified(False) if isValid(editor) else None)
+        editor.insertPlainText('edited')
+        with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Cancel) as prompt:
             self.assertFalse(page.close_project(view))
+            prompt.assert_called_once()
         self.assertIn(view, page.views)
-        with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Discard):
+        self.assertTrue(editor.document().isModified())
+        with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Discard) as prompt:
             self.assertTrue(page.close_project(view))
+            prompt.assert_called_once()
         self.settle()
         self.assertEqual(page.views, [])
+        self.assertEqual(path.read_text(), 'text\n')
         self.assertTrue(page.workspace.empty_new_button.isVisible())
+
+    def test_disk_check_vetoes_close_until_idle_then_preserves_the_save_decision(self):
+        from threading import Event
+        from shiboken6 import isValid
+        from features.ide.desktop import disk_changes
+
+        page = self.page()
+        view = self.project(page, 1)
+        path = self.root / 'a.py'
+        path.write_text('original\n')
+        view.open_path(path)
+        self.wait_until(lambda: not (view.disk_pending or view.disk_timer.isActive() or view.worker or view.queue),
+                        message='The initial editor disk check did not finish')
+        editor = view.current
+        self.addCleanup(lambda: editor.document().setModified(False) if isValid(editor) else None)
+        entered, release = Event(), Event()
+        read = disk_changes._read_disk_change
+
+        def gated_read(snapshot):
+            entered.set()
+            if not release.wait(8):
+                raise TimeoutError('The disk check was not released')
+            return read(snapshot)
+
+        idle = []
+        view.idle.connect(lambda: idle.append(view.worker is None and not view.queue))
+        with patch.object(disk_changes, '_read_disk_change', gated_read):
+            view.external_change(str(editor.path))
+            view.disk_timer.stop()
+            view.check_external_changes()
+            try:
+                self.wait_until(entered.is_set)
+                editor.insertPlainText('draft')
+                with patch.object(qt.QMessageBox, 'question') as prompt:
+                    self.assertFalse(page.close_project(view))
+                    prompt.assert_not_called()
+                self.assertIn(view, page.views)
+                self.assertTrue(editor.document().isModified())
+            finally:
+                release.set()
+            self.wait_until(lambda: any(idle), message='The disk worker did not publish idle')
+
+        with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Discard) as prompt:
+            self.assertTrue(page.close_project(view))
+            prompt.assert_called_once()
+        self.assertEqual(page.views, [])
+        self.assertEqual(path.read_text(), 'original\n')
 
     def test_group_boundaries_tab_insertion_and_close_preserve_buffers(self):
         view = ProjectWorkspace(Project('test', str(self.root), autosave='off'))
@@ -201,7 +318,7 @@ class IDELayoutTests(QtTestCase):
 
     def test_repeated_side_drops_at_three_groups_match_splitter_order(self):
         view = ProjectWorkspace(Project('placement', str(self.root), autosave='off'))
-        view.resize(1050, 600)
+        view.resize(1600, 600)
         view.show()
         for name in ('a.py','b.py','c.py','d.py'):
             path = self.root / name
@@ -219,9 +336,10 @@ class IDELayoutTests(QtTestCase):
                 if source is anchor:
                     continue
                 for side in ('left','right'):
+                    previous = expected.copy()
                     expected.remove(source)
                     expected.insert(expected.index(anchor)+(side=='right'),source)
-                    self.assertTrue(view.drop_editor(moving,anchor,side))
+                    self.assertEqual(view.drop_editor(moving,anchor,side), previous != expected)
                     self.settle()
                     self.assertEqual(view.groups,expected)
                     self.assertEqual(view.editors.count(),3)
@@ -247,6 +365,50 @@ class IDELayoutTests(QtTestCase):
         self.assertFalse(bar.dragging)
         b.document().setModified(False)
         view.prepare_close()
+
+    def test_duplicate_move_retains_destination_caret_scroll_and_dirty_buffer(self):
+        view = ProjectWorkspace(Project('Shared views', str(self.root), autosave='off'))
+        view.resize(1500, 520)
+        view.show()
+        path = self.root / 'source.py'
+        path.write_text('a line of text\n' * 300)
+        view.open_path(path)
+        self.wait(view)
+        original = view.current
+        original.insertPlainText('modified ')
+        view.split_right()
+        retained = view.current
+        try:
+            self.assertIsNot(retained, original)
+            buffer = original.buffer
+            self.assertIs(retained.buffer, buffer)
+            view.place_view(original, position=150, scroll=10)
+            view.place_view(retained, position=1300, scroll=80)
+            expected = retained.textCursor().position(), retained.verticalScrollBar().value()
+            self.assertEqual(expected, (1300, 80))
+            third = view.add_group()
+            self.assertTrue(view.drop_editor(original, third))
+            self.settle()
+            self.assertIs(third.currentWidget(), original)
+            self.assertIs(retained.buffer, original.buffer)
+            self.assertEqual((original.textCursor().position(), original.verticalScrollBar().value()), (150, 10))
+            self.assertEqual((retained.textCursor().position(), retained.verticalScrollBar().value()), expected)
+            with patch.object(view, 'confirm_document', side_effect=AssertionError('Duplicate close prompted')):
+                self.assertTrue(view.drop_editor(original, view.group_for(retained)))
+            self.settle()
+            self.assertIs(view.current, retained)
+            self.assertEqual((retained.textCursor().position(), retained.verticalScrollBar().value()), expected)
+            self.assertEqual(buffer.views, [retained])
+            self.assertIs(view.documents[path], retained)
+            self.assertTrue(retained.document().isModified())
+            bar = view.active_group.tabBar()
+            self.assertEqual(bar.tabToolTip(0), str(path))
+            self.assertIn('unsaved', bar.tabButton(0, qt.QTabBar.ButtonPosition.RightSide).accessibleName())
+            self.assertFalse(bar.tabIcon(0).isNull())
+        finally:
+            retained.document().setModified(False)
+            view.prepare_close()
+            view.close()
 
     def test_restore_sizes_written_with_old_hidden_preview_panes(self):
         project = Project('old layout', str(self.root), autosave='off')

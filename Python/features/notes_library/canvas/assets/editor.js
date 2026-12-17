@@ -43,6 +43,7 @@ const board = window.board = {
         ink.presets = Array.isArray(options.pens) ? options.pens.slice(0, INK_PRESETS) : [];
         this.pensChanged = false;
         this.folder = options.folder || '';
+        this.backgroundImageTypes = options.backgroundImageTypes || 'image/*';
         this.notes = new Map(Object.entries(options.notes || {}));
         this.trail = options.trail || [];
         // Fingers never draw when Settings › Apple Pencil asks for Pencil-only drawing (iPad, iPhone Duo).
@@ -55,35 +56,76 @@ const board = window.board = {
         this.stillHost = !!options.still;
         this.still = this.stillHost || REDUCED_MOTION.matches;
         document.documentElement.classList.toggle('still', this.still);
+        document.body.classList.toggle('board-mobile', mobile);
+        this.setControlInsets(...(options.controlInsets || [0, 0, 0]));
         $('boardLoading').hidden = true;
         if (mobile) {
             // Mobile editors finish with a checkmark; desktop keeps the save icon.
             $('save').querySelector('svg').innerHTML = '<path d="M4 10.5l4 4 8-9"/>';
+            const view = $('viewbar');
+            view.classList.remove('ec-footer');
+            view.classList.add('ec-view', 'ec-float', 'ec-wrap');
+            $('jump').textContent = 'Jump';
+            $('fit').textContent = 'Fit';
+            $('jump').after($('fit'));
+            $('stage').append(view);
+            this.viewControls ??= createIdleViewControls(view);
         }
         showTrail(this.trail);
         this.changedNotes = new Map();
         this.theme();
-        // Like the notebook editor: undo and redo lead on desktop and follow the tools on phones.
+        // Keep history beside the drawing tools when the mobile toolbar wraps.
+        const editing = $('mobileEditingTools');
         if (mobile) {
-            const history = $('history');
-            history.prepend(history.querySelector('.divider'));
-            $('draw').after(history);
+            editing.append($('draw'), $('history'), $('save'));
+        } else if ($('draw').parentElement === editing) {
+            $('tools').prepend($('history'));
+            $('tools').querySelector(':scope > .spacer').before($('draw'));
+            editing.before($('save'));
         }
+        editing.hidden = !mobile || !writable;
         $('add').hidden = !writable;
         document.querySelectorAll('.editTool').forEach(el => el.hidden = !writable);
         // After the edit tools, which Save is one of. The host decides with the shared
         // save rule (hidden where the library saves the board itself); Ctrl+S still saves.
         $('save').hidden = !(options.showSave ?? writable);
         document.querySelectorAll('.boardTool').forEach(el => el.hidden = !writable || !this.container);
+        if (mobile)
+            $('addUpload').hidden = !writable;
         if (writable && this.container)
             renderInkTools();
         fitTools();
         this.fit();
         this.controls();
         canvas.focus({preventScroll: true});
+        if (mobile)
+            this.viewControls.show();
         return true;
     },
     dark: false,
+    clipLeft: 0,
+    paintLeft: 0,
+    setControlInsets(left, right, bottom, opaque = false, clipLeft = 0, paintLeft = 0) {
+        const usableWidthChanged = this.toolInsets?.[0] !== left + clipLeft || this.toolInsets?.[1] !== right;
+        this.toolInsets = [left + clipLeft, right];
+        this.clipLeft = clipLeft;
+        this.paintLeft = paintLeft;
+        const style = document.documentElement.style;
+        style.setProperty('--edge-left', (left + clipLeft) + 'px');
+        style.setProperty('--rail-left', left + 'px');
+        style.setProperty('--canvas-clip-left', clipLeft + 'px');
+        style.setProperty('--edge-right', right + 'px');
+        style.setProperty('--edge-bottom', bottom + 'px');
+        document.documentElement.classList.toggle('board-opaque-rail', opaque);
+        // Fit the buttons with the new insets before WebKit paints a wrapped row.
+        if (usableWidthChanged && this.mobile)
+            fitMobileCardActions();
+        placeInkPanel();
+        placeCardBar();
+        placeCardMenu();
+        this.draw();
+        return true;
+    },
     paper: {notebook: 'system', pdf: 'system'},
     setPaper(paper) {
         this.paper = {...this.paper, ...(paper || {})};
@@ -135,26 +177,27 @@ const board = window.board = {
             return null;
         a = this.geometry(a);
         b = this.geometry(b);
-        if (a.id === b.id)
-            return loopRoute(a, e.fromSide, e.toSide);
-        return [anchor(a, b, e.fromSide), anchor(b, a, e.toSide)];
+        return CardGraph.route(a, b, {fromSide: e.fromSide, toSide: e.toSide, self: a.id === b.id});
     },
     world(p) {
         const c = this.camera;
         return {x: (p.x - c.x) / c.z, y: (p.y - c.y) / c.z};
     },
-    center() {
-        return this.world({x: canvas.clientWidth / 2, y: canvas.clientHeight / 2});
+    viewportCenter() {
+        return {x: (this.clipLeft + canvas.clientWidth) / 2, y: canvas.clientHeight / 2};
     },
-    zoom(z, p = {
-        x: canvas.clientWidth / 2,
-        y: canvas.clientHeight / 2
-    }) {
+    center() {
+        return this.world(this.viewportCenter());
+    },
+    zoom(z, p = this.viewportCenter()) {
         // A fit, pinch or reset replaces any eased zoom still running.
         if (this.smooth && !this.smooth.applying)
             this.smooth.stop();
         const w = this.world(p);
-        this.camera.z = Math.max(1e-14, Math.min(12, z));
+        const scale = Math.max(1e-14, Math.min(12, z));
+        if (this.mobile && scale !== this.camera.z)
+            this.viewControls?.show();
+        this.camera.z = scale;
         this.camera.x = p.x - w.x * this.camera.z;
         this.camera.y = p.y - w.y * this.camera.z;
         $('zoom').textContent = Math.round(100 * this.camera.z) + '%';
@@ -167,9 +210,9 @@ const board = window.board = {
             ids ? [...ids].map(id => this.model.nodes.get(id)).filter(Boolean) : this.model.rows.nodes);
         b = b || {left: -180, top: -100, width: 360, height: 200};
         this.zoom(Math.min(
-            ids ? 2 : 1.25, Math.max(32, canvas.clientWidth - 70) / Math.max(1, b.width),
+            ids ? 2 : 1.25, Math.max(32, canvas.clientWidth - this.clipLeft - 70) / Math.max(1, b.width),
             Math.max(32, canvas.clientHeight - 70) / Math.max(1, b.height)));
-        this.camera.x = canvas.clientWidth / 2 - (b.left + b.width / 2) * this.camera.z;
+        this.camera.x = this.viewportCenter().x - (b.left + b.width / 2) * this.camera.z;
         this.camera.y = canvas.clientHeight / 2 - (b.top + b.height / 2) * this.camera.z;
         this.draw();
     },
@@ -204,9 +247,10 @@ const board = window.board = {
             return {text: this.notes.get(n.file) ?? 'This note is missing from the board.'};
         if (--this.previewBudget < 0)
             return PREVIEW_QUEUED;
-        const embedded = isEmbedded(n);
-        const name = n.type === 'group' ? n.background : n.file;
-        const subpath = n.type === 'group' ? '' : (n.subpath || '');
+        const background = n.type === 'group';
+        const embedded = background ? n.backgroundSource === 'board' && this.container : isEmbedded(n);
+        const name = background ? n.background : n.file;
+        const subpath = background ? '' : (n.subpath || '');
         // Notebooks and PDFs show their current page, drawn about as large as
         // the card appears, so zooming in sharpens it.
         const paged = isPaged(n), page = paged ? cardPage(n) : 0;
@@ -214,8 +258,9 @@ const board = window.board = {
         const edge = paged ? Math.min(this.mobile ? 1600 : 2400,
             pageEdge(Math.max(n.width, n.height) * this.camera.z * (window.devicePixelRatio || 1))) : 0;
         const dark = this.darkPaper(name);
-        const base = JSON.stringify([embedded, name, subpath, dark, page]);
-        const key = JSON.stringify([embedded, name, subpath, dark, page, edge]);
+        const previewTarget = background ? 'background' : subpath;
+        const base = JSON.stringify([embedded, name, previewTarget, dark, page]);
+        const key = JSON.stringify([embedded, name, previewTarget, dark, page, edge]);
         if (this.pictures.has(key))
             return this.pictures.get(key);
         // A request the host never answered (cancelled when the board
@@ -228,7 +273,7 @@ const board = window.board = {
             this.outstanding.set(key, now);
             const request = embedded ? {op: 'embeddedPreview', name, key, dark} :
                 {op: 'preview', name, subpath, key, dark};
-            this.send(paged ? {...request, page, edge} : request);
+            this.send(background ? {...request, background: true} : paged ? {...request, page, edge} : request);
         }
         // Until then, the same page at another size, or the loading placeholder.
         return this.lastPictures.get(base) || PREVIEW_LOADING;
@@ -287,8 +332,7 @@ const board = window.board = {
         this.showStatus();
     },
     showStatus() {
-        // A transient message wins; otherwise the bar reports unsaved edits.
-        $('notice').textContent = this.message || (this.model && this.dirty() ? 'Unsaved changes' : '');
+        $('notice').textContent = this.message || (!this.mobile && this.model && this.dirty() ? 'Unsaved changes' : '');
     },
     snapshot() {
         if (this.draft?.modified && !this.applyDraft())
@@ -322,11 +366,18 @@ const board = window.board = {
         this.changedNotes.clear();
         this.changed();
     },
-    changed() {
-        this.selected = new Set([...this.selected].filter(id => this.model.nodes.has(id)));
-        if (!this.model.edges.has(this.edge))
-            this.edge = null;
-        this.controls();
+    changed({inkStroke = false} = {}) {
+        if (inkStroke) {
+            // Adding ink keeps the selection and tool layout intact. Avoid
+            // rebuilding and measuring the toolbar on every pencil lift.
+            this.historyControls();
+            this.syncState();
+        } else {
+            this.selected = new Set([...this.selected].filter(id => this.model.nodes.has(id)));
+            if (!this.model.edges.has(this.edge))
+                this.edge = null;
+            this.controls();
+        }
         this.draw();
         this.showStatus();
     },
@@ -372,12 +423,12 @@ const board = window.board = {
         commands[name]?.();
         this.syncState();
     },
-    editRows(nodes = [], edges = [], {page = false} = {}) {
+    editRows(nodes = [], edges = [], {page = false, inkStroke = false} = {}) {
         const clean = this.model.version === this.model.saved;
         if (this.model.commit({nodes: new Map(nodes), edges: new Map(edges)})) {
             // A page turn on a clean board, or after other page turns, stays quiet.
             this.pageOnly = page && (clean || !!this.pageOnly);
-            this.changed();
+            this.changed({inkStroke});
         }
     },
     history(redo) {
@@ -485,11 +536,14 @@ const board = window.board = {
         this.editRows([], [[edge, row]]);
         this.pick(edge, true);
     },
+    historyControls() {
+        $('undo').disabled = !this.model.past.length;
+        $('redo').disabled = !this.model.future.length;
+    },
     controls() {
         if (!this.model)
             return;
-        $('undo').disabled = !this.model.past.length;
-        $('redo').disabled = !this.model.future.length;
+        this.historyControls();
         fitTools();
         renderCardBar();
         this.syncState();
@@ -539,7 +593,7 @@ const board = window.board = {
         const draft = this.draft;
         if (!draft)
             return true;
-        if (!$('form').reportValidity())
+        if (vaultPicker || nativeVaultPicker || draft.pendingFile || !draft.inputs.every(([, control]) => control.reportValidity()))
             return false;
         const value = {...draft.original};
         for (const [key, control, initial] of draft.inputs) {
@@ -555,6 +609,8 @@ const board = window.board = {
             else if (!v && draft.optional.has(key) && draft.original[key])
                 delete value[key];
         }
+        if (!draft.edge && value.type === 'file' && (value.file !== draft.original.file || value.source !== draft.original.source))
+            delete value.page;
         this.draft = null;
         dialog.close();
         this.editRows(draft.edge ? [] : [[value.id, value]], draft.edge ? [[value.id, value]] : []);
@@ -573,6 +629,8 @@ function button(label, action) {
 function menu(title) {
     if (dialog.open)
         dialog.close();
+    dialog.classList.remove('jump-picker');
+    vaultPicker = null;
     board.draft = null;
     $('fields').replaceChildren();
     $('buttons').replaceChildren();
@@ -586,19 +644,8 @@ function menu(title) {
 function placeDialog() {
     if (!board.mobile)
         return;
-    const viewport = window.visualViewport;
-    const height = viewport?.height ?? innerHeight;
-    dialog.style.setProperty('--dialog-height', Math.max(0, height - 16) + 'px');
-    dialog.style.setProperty('--dialog-center', ((viewport?.offsetTop ?? 0) - scrollY + height / 2) + 'px');
-    const focused = document.activeElement, fields = $('fields');
-    if (dialog.open && fields.contains(focused)) {
-        const frame = fields.getBoundingClientRect();
-        const field = focused.getBoundingClientRect();
-        if (field.top < frame.top)
-            fields.scrollTop += field.top - frame.top;
-        else if (field.bottom > frame.bottom)
-            fields.scrollTop += Math.min(field.bottom - frame.bottom, field.top - frame.top);
-    }
+    const height = fitEditorDialog(dialog, $('fields'));
+    dialog.classList.toggle('compact-dialog', height < 200);
 }
 window.addEventListener('resize', placeDialog);
 window.visualViewport?.addEventListener('resize', placeDialog);
@@ -641,6 +688,59 @@ function editFields(title, original, edge, {settings = false} = {}) {
         box.append(input);
         $('fields').append(box);
         inputs.push([key, input, input.value]);
+        return input;
+    };
+    const attachmentField = (key, label, sourceKey, imagesOnly) => {
+        const input = field(key, label, null, !imagesOnly);
+        input.readOnly = true;
+        const source = document.createElement('input');
+        source.type = 'hidden';
+        source.value = original[sourceKey] || '';
+        inputs.push([sourceKey, source, source.value]);
+        optional.add(sourceKey);
+        const controls = document.createElement('div');
+        controls.className = 'attachment-buttons';
+        input.parentElement.after(controls);
+        const status = document.createElement('small');
+        status.setAttribute('role', 'status');
+        controls.after(status);
+        const update = (path, embedded) => {
+            input.value = path;
+            source.value = embedded ? 'board' : '';
+            if (path && embedded && !imagesOnly) {
+                const subpath = inputs.find(([name]) => name === 'subpath');
+                if (subpath) subpath[1].value = '';
+            }
+            input.oninput();
+        };
+        const choose = button(imagesOnly ? 'Choose image…' : 'Choose file…', () => {
+            if (!board.draft.pendingFile)
+                openVaultPicker({choose: path => update(path, false), imagesOnly, opener: choose,
+                    initial: source.value ? '' : input.value});
+        });
+        controls.append(choose, button(imagesOnly ? 'Import image…' : 'Import file…', () => {
+            if (board.draft.pendingFile)
+                return;
+            const target = imagesOnly ? 'background' : 'file';
+            if (board.mobile) {
+                const serial = beginAttachmentImport(status, update, 'Choose a file to import…');
+                board.send({op: 'pickAttachment', serial, target});
+                return;
+            }
+            const upload = $('settingUpload');
+            upload.accept = imagesOnly ? board.backgroundImageTypes : '';
+            upload.onchange = () => {
+                const [file] = upload.files;
+                upload.value = '';
+                if (file)
+                    importSettingFile(file, target, status, update);
+            };
+            upload.click();
+        }));
+        if (imagesOnly)
+            controls.append(button('Remove image', () => {
+                if (!board.draft.pendingFile) update('', false);
+            }));
     };
     if (edge) {
         field('label', 'Label');
@@ -651,9 +751,10 @@ function editFields(title, original, edge, {settings = false} = {}) {
         field('style', 'Line', ['', 'dashed', 'dotted'], false, {'': 'Solid', dashed: 'Dashed', dotted: 'Dotted'});
     } else if (original.type === 'text' && !settings)
         field('text', 'Text');
-    else if (original.type === 'file' && !isEmbedded(original)) {
-        field('file', 'Library file', null, true);
-        field('subpath', 'Open at heading (optional)');
+    else if (original.type === 'file') {
+        attachmentField('file', 'File', 'source', false);
+        if (!isEmbedded(original))
+            field('subpath', 'Open at heading (optional)');
     } else if (original.type === 'link')
         field('url', 'Web address', null, true);
     else if (original.type === 'heading')
@@ -668,7 +769,7 @@ function editFields(title, original, edge, {settings = false} = {}) {
         field('label', original.type === 'column' ? 'Column name' : 'Name');
     else if (original.type === 'group') {
         field('label', 'Group name');
-        field('background', 'Background image (optional)');
+        attachmentField('background', 'Background image (optional)', 'backgroundSource', true);
         field('backgroundStyle', 'Background fit', ['', 'cover', 'ratio', 'repeat'], false, {'': 'Automatic', cover: 'Fill', ratio: 'Fit', repeat: 'Tile'});
     }
     colorField(original, inputs, optional);
@@ -756,9 +857,19 @@ function title(n) {
 }
 function jump(connect = false, choose = null) {
     menu(connect || choose ? 'Choose a card' : 'Jump to card');
+    dialog.classList.add('jump-picker');
     const field = document.createElement('input');
     field.placeholder = 'Find a card or group';
     field.setAttribute('aria-label', field.placeholder);
+    if (board.mobile) {
+        field.enterKeyHint = 'done';
+        field.onkeydown = ev => {
+            if (ev.key === 'Enter' && !ev.isComposing) {
+                ev.preventDefault();
+                field.blur();
+            }
+        };
+    }
     const list = document.createElement('div');
     list.className = 'items';
     $('fields').append(field, list);
@@ -788,23 +899,73 @@ function jump(connect = false, choose = null) {
     fill();
     field.focus();
 }
-let folder = '', listing = 0, chooseAt = null;
-function browse(path) {
-    folder = path;
-    const serial = ++listing;
-    menu(path || 'Choose a vault file');
+let vaultPicker = null, nativeVaultPicker = null, listing = 0, chooseAt = null;
+function openVaultPicker({choose, imagesOnly = false, opener = null, initial = ''}) {
+    if (board.mobile) {
+        if (!nativeVaultPicker) {
+            const serial = ++listing;
+            nativeVaultPicker = {serial, choose, opener, draft: board.draft};
+            board.send({op: 'pickVaultFile', serial, imagesOnly, initial});
+        }
+        return;
+    }
+    const title = imagesOnly ? 'Choose a background image' : 'Choose a vault file';
+    let back;
+    if (opener) {
+        const fields = [...$('fields').childNodes], buttons = [...$('buttons').childNodes];
+        const previous = $('panelTitle').textContent, scroll = $('fields').scrollTop;
+        back = () => {
+            vaultPicker = null;
+            $('panelTitle').textContent = previous;
+            $('fields').replaceChildren(...fields);
+            $('buttons').replaceChildren(...buttons);
+            $('fields').scrollTop = scroll;
+            opener.focus({preventScroll: true});
+        };
+        $('buttons').replaceChildren(button('Cancel', back));
+    } else {
+        menu(title);
+        back = () => dialog.close();
+    }
+    const confirm = button(imagesOnly ? 'Use image' : 'Use file', () => {
+        const path = vaultPicker?.selected;
+        if (path) { back(); choose(path); }
+    });
+    confirm.disabled = true;
+    $('buttons').append(confirm);
+    vaultPicker = {title, imagesOnly, back, confirm, selected: null};
+    browse('');
+}
+board.vaultFilePicked = (serial, path) => {
+    const picker = nativeVaultPicker;
+    if (!picker || picker.serial !== serial)
+        return;
+    nativeVaultPicker = null;
+    if (board.draft !== picker.draft)
+        return;
     if (path)
-        $('fields').append(
-            button('Parent folder', () => browse(path.split('/').slice(0, -1).join('/'))));
+        picker.choose(path);
+    picker.opener?.focus({preventScroll: true});
+};
+function browse(path) {
+    const serial = ++listing;
+    vaultPicker.selected = null;
+    vaultPicker.confirm.disabled = true;
+    $('panelTitle').textContent = path ? vaultPicker.title + ' · ' + path : vaultPicker.title;
+    const fields = $('fields');
+    fields.replaceChildren();
+    if (path)
+        fields.append(button('Parent folder', () => browse(path.split('/').slice(0, -1).join('/'))));
     const list = document.createElement('div');
     list.id = 'filesList';
     list.className = 'items';
-    $('fields').append(list);
-    board.send({op: 'list', path, serial});
+    list.textContent = 'Loading files…';
+    fields.append(list);
+    board.send({op: 'list', path, serial, imagesOnly: vaultPicker.imagesOnly});
 }
 board.files = (serial, rows) => {
-    const list = $('filesList');
-    if (!list || serial !== listing)
+    const list = $('filesList'), picker = vaultPicker;
+    if (!picker || !list || serial !== listing)
         return;
     const filter = document.createElement('input');
     filter.placeholder = 'Filter files';
@@ -813,16 +974,29 @@ board.files = (serial, rows) => {
     const fill = () => {
         list.replaceChildren();
         const matches = rows.filter(r => r.name.toLowerCase().includes(filter.value.toLowerCase()));
-        for (const r of matches.slice(0, 250))
-            list.append(button((r.directory ? '▸ ' : '') + r.name, () => {
-                if (r.directory)
-                    return browse(r.path);
-                dialog.close();
-                board.addNode('file', {file: r.path}, chooseAt);
-            }));
-        if (matches.length > 250) {
+        if (!matches.slice(0, 250).some(row => row.path === picker.selected)) {
+            picker.selected = null;
+            picker.confirm.disabled = true;
+        }
+        for (const r of matches.slice(0, 250)) {
+            const row = button((r.directory ? '▸ ' : '') + r.name, () => {
+                if (r.directory) {
+                    browse(r.path);
+                } else {
+                    list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+                    picker.selected = r.path;
+                    picker.confirm.disabled = false;
+                    row.setAttribute('aria-pressed', 'true');
+                }
+            });
+            if (!r.directory)
+                row.setAttribute('aria-pressed', String(r.path === picker.selected));
+            list.append(row);
+        }
+        if (matches.length > 250 || !matches.length) {
             const info = document.createElement('small');
-            info.textContent = 'Filter to see more files.';
+            info.textContent = matches.length ? 'Filter to see more files.' :
+                picker.imagesOnly ? 'No images here.' : 'No files here.';
             list.append(info);
         }
     };
@@ -893,6 +1067,43 @@ board.promoted = (id, path) => {
 };
 const MAX_UPLOAD = 64 * 1024 * 1024;
 let uploads = 0;
+function readUpload(file, loaded, failed) {
+    if (file.size > MAX_UPLOAD) {
+        failed(file.name + ' is larger than 64 MiB.');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => loaded(String(reader.result).split(',', 2)[1] || '');
+    reader.onerror = () => failed(file.name + ' could not be read.');
+    reader.readAsDataURL(file);
+}
+function beginAttachmentImport(status, update, message) {
+    const draft = board.draft;
+    const serial = ++uploads;
+    status.textContent = message;
+    draft.pendingFile = {serial, finish(path, embedded, error) {
+        draft.pendingFile = null;
+        status.textContent = error || '';
+        if (path)
+            update(path, embedded);
+    }};
+    return serial;
+}
+function importSettingFile(file, target, status, update) {
+    const draft = board.draft;
+    if (!draft || draft.pendingFile)
+        return;
+    const serial = beginAttachmentImport(status, update, 'Importing ' + file.name + '…');
+    readUpload(file, data => {
+        if (board.draft === draft)
+            board.send({op: 'embed', name: file.name, data, serial, target});
+    }, error => board.pickedAttachment(serial, '', false, error));
+}
+board.pickedAttachment = (serial, path, embedded, error) => {
+    const pending = board.draft?.pendingFile;
+    if (pending?.serial === serial)
+        pending.finish(path, embedded, error);
+};
 function embedFiles(files, point = board.center()) {
     // Better Canvas boards store the files in themselves; a plain canvas has
     // the host save them in the library's attachment folder ('linked').
@@ -900,19 +1111,10 @@ function embedFiles(files, point = board.center()) {
         return;
     let offset = 0;
     for (const file of files) {
-        if (file.size > MAX_UPLOAD) {
-            board.tell(file.name + ' is larger than 64 MiB.');
-            continue;
-        }
         const at = {x: point.x + offset, y: point.y + offset};
         offset += 30;
-        const reader = new FileReader();
-        reader.onload = () => {
-            const data = String(reader.result).split(',', 2)[1] || '';
-            board.send({op: 'embed', name: file.name || 'Pasted file', data, point: at, serial: ++uploads});
-        };
-        reader.onerror = () => board.tell(file.name + ' could not be read.');
-        reader.readAsDataURL(file);
+        readUpload(file, data => board.send({op: 'embed', name: file.name || 'Pasted file',
+            data, point: at, serial: ++uploads}), error => board.tell(error));
     }
 }
 board.embedded = (member, name, point) => {
@@ -929,8 +1131,10 @@ board.dropFiles = (files, x, y) => {
         return [];
     const r = canvas.getBoundingClientRect();
     const point = board.world({x: x - r.left, y: y - r.top});
-    const rows = files.map((file, index) =>
-        board.newNode('file', {file: String(file)}, {x: point.x + index * 30, y: point.y + index * 30}));
+    const rows = files.map((file, index) => {
+        const link = typeof file === 'string' ? {file} : {file: file.file, source: 'board'};
+        return board.newNode('file', link, {x: point.x + index * 30, y: point.y + index * 30});
+    });
     board.editRows(rows.map(n => [n.id, n]));
     board.pick(rows[rows.length - 1].id);
     return rows.map(n => ({id: n.id, x: n.x, y: n.y, width: n.width, height: n.height}));
@@ -979,8 +1183,7 @@ function addCard(type, point = board.center()) {
     if (dialog.open)
         dialog.close();
     if (type === 'file') {
-        chooseAt = point;
-        return browse('');
+        return openVaultPicker({choose: file => board.addNode('file', {file}, point)});
     }
     if (type === 'note') {
         const file = newNoteName();
@@ -989,6 +1192,8 @@ function addCard(type, point = board.center()) {
         return board.addNode('file', {file, source: 'board'}, point);
     }
     if (type === 'upload') {
+        if (board.mobile)
+            return board.send({op: 'pickAttachment', serial: ++uploads, point});
         chooseAt = point;
         return $('uploadInput').click();
     }
@@ -1012,12 +1217,20 @@ function add(point = board.center()) {
 }
 $('form').onsubmit = ev => {
     ev.preventDefault();
-    board.applyDraft();
+    if (!vaultPicker)
+        board.applyDraft();
 };
+dialog.addEventListener('cancel', ev => {
+    if (vaultPicker && board.draft) {
+        ev.preventDefault();
+        vaultPicker.back();
+    }
+});
 dialog.addEventListener('close', () => {
     if (dialog.open)
         return;
     board.draft = null;
+    vaultPicker = null;
     if (board.model)
         board.changed();
     canvas.focus({preventScroll: true});
@@ -1044,28 +1257,55 @@ $('zoom').onclick = () => board.zoom(1);
 $('undo').onclick = () => board.history(false);
 $('redo').onclick = () => board.history(true);
 window.addEventListener('resize', () => board.draw());
-// Keep the toolbar on one line: least-used add buttons go into the Add (+) menu first.
+// On desktop, extra card types move into Add (+) when the toolbar row fills.
 const ADD_PRIORITY = ['addNote', 'addText', 'addUpload', 'addTodo', 'addFile', 'addLink', 'addHeading',
                       'addTable', 'addBoard', 'addColumn', 'addGroup', 'addSwatch'];
-// On a board you can draw on, the pen, saved pens, eraser and lasso sit on the row
-// in place of Draw whenever they fit with the add buttons folded into Add (+).
-// Otherwise Draw shows them in a bar floating below the row. Checked on every resize.
+const cardGroups = [...$('add').querySelectorAll('.tool-group')].reverse().map(group => {
+    const trigger = group.querySelector('.addCategory');
+    const items = [...group.querySelectorAll('button[id]:not(#addMore)')];
+    const primary = items.find(button => ['addText', 'addFile'].includes(button.id));
+    trigger.onclick = () => openCardMenu(items.filter(button => button.classList.contains('ec-action-overflowed'))
+        .map(button => ({label: button.getAttribute('aria-label'), glyph: button.querySelector('svg'), run: () => button.click()})), trigger);
+    return {items, trigger, primary};
+});
+// With little vertical space, leave room for the drawing and history controls
+// beside the card categories. The dock can still wrap if the safe width runs out.
+const shortBoardViewport = matchMedia('(max-height: 430px)');
+const landscapeBoardViewport = matchMedia('(orientation: landscape)');
+function fitMobileCardActions() {
+    const tools = $('tools');
+    const style = getComputedStyle(tools);
+    const width = tools.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+    const mobile = board.mobile && !$('add').hidden;
+    const oneRow = mobile && board.container && (shortBoardViewport.matches || landscapeBoardViewport.matches);
+    const editingWidth = oneRow ? $('mobileEditingTools').offsetWidth : 0;
+    const gap = parseFloat(style.columnGap);
+    const cardWidth = editingWidth ? width - editingWidth - gap : width;
+    fitActionGroups(cardGroups, mobile ? cardWidth : Infinity, gap, {
+        groupAll: oneRow && shortBoardViewport.matches,
+    });
+}
+shortBoardViewport.addEventListener('change', fitMobileCardActions);
+landscapeBoardViewport.addEventListener('change', fitMobileCardActions);
+// Mobile groups cards and drawing in the dock. Desktop fits one row, with a floating
+// drawing bar if the tools do not fit beside the remaining card commands.
 function fitTools() {
-    const tools = $('tools'), inkTools = $('inkTools');
+    const tools = $('tools'), inkTools = $('inkTools'), draw = $('draw');
+    const row = draw.parentElement;
     const drawable = !!(board.model?.writable && board.container) && !$('draw').hidden;
     if (drawable) {
         tools.classList.add('inline-ink');
         inkTools.hidden = false;
-        if (inkTools.parentElement !== tools)
-            $('draw').after(inkTools);
+        if (inkTools.parentElement !== row)
+            draw.after(inkTools);
     }
     collapseAddTools();
-    if (inkTools.parentElement === tools && (!drawable || tools.scrollWidth > tools.clientWidth)) {
+    if (inkTools.parentElement !== $('context') && (!drawable || (!board.mobile && toolsOverflow()))) {
         tools.classList.remove('inline-ink');
         $('context').append(inkTools);
         collapseAddTools();
     }
-    const inline = inkTools.parentElement === tools;
+    const inline = inkTools.parentElement === row;
     if (!inline)
         inkTools.hidden = !ink.active;
     $('context').hidden = inkTools.hidden || inline;
@@ -1074,24 +1314,37 @@ function fitTools() {
         ink.inline = inline;
         renderToolStates();
     }
+    fitMobileCardActions();
+}
+function toolsOverflow() {
+    const tools = $('tools');
+    return tools.scrollWidth > tools.clientWidth;
 }
 function collapseAddTools() {
-    const tools = $('tools'), more = $('addMore'), group = $('add');
+    const more = $('addMore'), group = $('add');
     more.hidden = true;
     group.classList.remove('compact');
     for (const id of ADD_PRIORITY)
         $(id).classList.remove('overflowed');
-    if (group.hidden || tools.scrollWidth <= tools.clientWidth)
+    if (board.mobile || group.hidden || !toolsOverflow())
         return;
     more.hidden = false;
     group.classList.add('compact');
     for (const id of [...ADD_PRIORITY].reverse()) {
-        if (tools.scrollWidth <= tools.clientWidth)
+        if (!toolsOverflow())
             break;
         $(id).classList.add('overflowed');
     }
 }
-new ResizeObserver(fitTools).observe($('tools'));
+let toolWidth;
+new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width !== toolWidth) {
+        toolWidth = entry.contentRect.width;
+        fitTools();
+        placeInkPanel();
+        placeCardMenu();
+    }
+}).observe($('tools'));
 $('addMore').onclick = () => add();
 // Toolbar buttons show only their icon; the label stays as the accessible name.
 for (const b of document.querySelectorAll('#tools button, #inkPen, #inkSelect, #inkErase')) {
@@ -1116,6 +1369,7 @@ function placeContext() {
         bar.style.top = trail.offsetTop + trail.offsetHeight + 6 + 'px';
     const below = bar.hidden ? 0 : bar.offsetTop + bar.offsetHeight;
     $('stage').style.setProperty('--context-space', below + 'px');
+    placeInkPanel();
     // Notices go under the trail, and under the options where those would cover them.
     const top = trail.hidden ? 8 : trail.offsetTop + trail.offsetHeight + 6;
     notice.style.top = top + 'px';
@@ -1124,7 +1378,7 @@ function placeContext() {
 }
 new ResizeObserver(placeContext).observe($('context'));
 new ResizeObserver(placeContext).observe($('trail'));
-new ResizeObserver(placeContext).observe($('stage'));
+new ResizeObserver(() => { placeContext(); board.draw(); }).observe($('stage'));
 new ResizeObserver(placeContext).observe($('notice'));
 
 // A page picture on paper; dark paper turns white black and black text white.

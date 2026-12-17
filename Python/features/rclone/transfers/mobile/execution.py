@@ -15,7 +15,7 @@ from time import monotonic
 from threading import Event, Lock
 from typing import Protocol
 from commonUtils.runtime.operations import drain_worker
-from features.rclone.transfers.presentation import removal_counts
+from features.rclone.transfers.presentation import removal_counts, transfer_percentage, transfer_status
 from .models import TransferOutcome
 
 
@@ -69,11 +69,12 @@ async def wait_for_transfer(worker, cancel, client):
     try:
         return await asyncio.shield(worker)
     except asyncio.CancelledError:
-        cancel.set()
-        try:
-            client.cancel()
-        except (OSError, ValueError):
-            pass
+        if not cancel.is_set():
+            cancel.set()
+            try:
+                client.cancel()
+            except (OSError, ValueError):
+                pass
         await drain_worker(worker)
         raise
 
@@ -171,8 +172,7 @@ class TransferExecution:
                 view.progress(epoch, final_progress)
             outcome = TransferOutcome.from_result(operation, result)
             complete = outcome.status != 'conflict'
-            prefix = '100% · ' if complete else ''
-            message = prefix + completion_message(operation, outcome)
+            message = completion_message(operation, outcome)
             state.message = message
             if outcome.files is not None:
                 state.metrics['files'] = outcome.files
@@ -220,8 +220,7 @@ def transfer_progress(values):
     # Rclone discovers work while syncing. Prefer bytes; zero-byte files
     # can still supply a useful file-based total. Completion is verified
     # separately, so keep live progress below 100%.
-    numerator, denominator = (done, total) if total > 0 else (files, total_files)
-    percentage = min(99, max(0, 100 * numerator / denominator)) if denominator > 0 else None
+    percentage = transfer_percentage(transfer_status(values))
     phase = {'Discovering / checking files': 'Finding and comparing files…',
              'Checking / finishing sync': 'Finishing and checking the destination…',
              'Sync complete; verifying local copy': 'Verifying the local copy…',

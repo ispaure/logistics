@@ -23,10 +23,27 @@ HELPERS = r'''window.imageQA = {
     }
     control.click();
   },
+  drawingTool(name, id) {
+    if (document.body.classList.contains('native-drawing-tools')) {
+      window.notebookNativeTools({name, anchor:[12,0,44,44]});
+    } else {
+      this.click($(id));
+    }
+  },
   captureMode(enabled) {
     if ((mode === 'capture') === enabled) return;
-    if (!enabled && document.body.classList.contains('notebook-mobile')) this.click($('brushToggle'));
-    else this.click($('capture'));
+    if (!document.body.classList.contains('notebook-mobile')) {
+      this.click($('capture'));
+    } else if (enabled) {
+      const menu = $('lassoMenu');
+      this.drawingTool('select', 'select');
+      if (mode !== 'capture') {
+        if (!menu.open) this.drawingTool('select', 'select');
+        this.click(menu.querySelector('[data-choice="capture"]'));
+      }
+    } else {
+      this.drawingTool('pen', 'brushToggle');
+    }
     if ((mode === 'capture') !== enabled) throw Error('Ordinary Capture action did not change mode');
   },
   overlapBrush() {
@@ -34,11 +51,11 @@ HELPERS = r'''window.imageQA = {
     if (document.body.classList.contains('notebook-mobile')) {
       const splitTools = !$('laptopTools').hidden;
       const brushPanel = $(splitTools ? 'laptopTools' : 'mobileSheet');
-      if (!splitTools) this.click($('brushToggle'));
+      if (!splitTools) this.drawingTool('pen', 'brushToggle');
       this.click(brushPanel.querySelector('[data-tool="17"]'));
       this.click(brushPanel.querySelector('[data-color="0"]'));
       this.click(brushPanel.querySelector('[data-width="3"]'));
-      if (!splitTools) this.click($('brushToggle'));
+      if (!splitTools) this.drawingTool('pen', 'brushToggle');
     } else {
       for (const [id, value] of [['tool', '17'], ['color', '0'], ['width', '3']]) {
         $(id).value = value;

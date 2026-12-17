@@ -134,13 +134,12 @@ def check_canvas_header(view, js, wait, output):
         if layout == 'stacked':
             assert js("""(()=>{
                 const dock=document.querySelector('.mobile-dock'), bounds=dock.getBoundingClientRect();
-                // The Duo's narrow screen keeps one pinned preset so its seven
-                // tools fit one row without scrolling.
                 const buttons=[...dock.querySelectorAll('button')].filter(b=>b.getClientRects().length);
-                return buttons.length===7 && buttons.every(b=>{
+                const rows=new Set(buttons.map(b=>b.getBoundingClientRect().top));
+                return buttons.length>=7 && rows.size===2 && buttons.every(b=>{
                     const r=b.getBoundingClientRect();
                     return r.width>=44 && r.height>=44 && r.left>=bounds.left && r.right<=bounds.right &&
-                        r.top===buttons[0].getBoundingClientRect().top;
+                        r.top>=bounds.top && r.bottom<=bounds.bottom;
                 });
             })()"""), report
         reachable = js("""[...document.querySelectorAll('.mobile-tools button')].filter(b=>b.getClientRects().length).every(b=>{

@@ -169,7 +169,8 @@ class WorkspaceMoveProbe(DocumentWorkspaceProbe):
             assert native.getCheckedItemCount() == 2
         from .video_probe import until
         assert app.file_selection_count.text == '2 selected'
-        assert app.file_move_button.leading_icons == (('move_file', ''),)
+        assert app.file_move_button.control_icon == 'move_file'
+        assert app.file_move_button.accessible_name == 'Move selected items'
         assert app.file_archive_button.accessible_name == 'Archive selected items'
         picker = app.editor_picker()
         if android:

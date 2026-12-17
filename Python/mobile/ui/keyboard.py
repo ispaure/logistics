@@ -32,7 +32,8 @@ def install_editor_accessory_policy():
     class LogisticsEditorWebView(webviews.TogaWebView):
         @objc_method
         def inputAccessoryView(self) -> objc_id:
-            if getattr(self.interface, '_document_editor', False):
+            if (getattr(self.interface, '_hide_form_accessory', False)
+                    or getattr(self.interface, '_document_editor', False)):
                 return None
             result = send_super(__class__, self, 'inputAccessoryView', restype=objc_id)
             return ObjCInstance(result) if result else None

@@ -90,11 +90,9 @@ class ImportedComicBatch:
             key="imported",
             save=save,
             back=self.show_library,
-            back_label="Back to library",
             cancel=lambda *args, **kw: cancel.set(),
             reload=lambda: [values(document) for document in documents],
             choices=choices,
-            destination=f"Saved to the imported copies of {len(documents)} comics. "
-            "The files they came from are unchanged.",
+            destination="Changes will be saved to the imported copies.",
         )
-        self.show_view(view, reader_route="metadata-batch", title="Edit comic metadata")
+        self.show_view(view, reader_route="metadata-batch", title=view.metadata_editor.title)

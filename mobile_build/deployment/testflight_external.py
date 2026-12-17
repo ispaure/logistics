@@ -1,4 +1,4 @@
-"""Distribute a specific uploaded iOS build to the configured external group."""
+"""Distribute a specific uploaded iOS build to the configured TestFlight groups."""
 
 # AUTHORSHIP INFORMATION
 
@@ -83,15 +83,22 @@ class Client(AppStoreConnectClient):
         super().__init__(auth, token_factory=token)
 
 
-def target(client, config):
+def targets(client, config):
     app = client.request('GET', '/v1/apps/' + config['app_id'])['data']
     if app['attributes']['bundleId'] != BUNDLE:
         raise ValueError('Configured App Store Connect app has a different bundle ID.')
-    matches = [g for g in client.list('/v1/apps/' + app['id'] + '/betaGroups', limit=200)
-               if g['attributes']['name'] == config['external_group'] and g['attributes']['isInternalGroup'] is False]
-    if len(matches) != 1:
-        raise ValueError('Expected exactly one existing external TestFlight group named ' + config['external_group'] + '.')
-    return matches[0]
+    groups = client.list('/v1/apps/' + app['id'] + '/betaGroups', limit=200)
+    recipients = []
+    for name, internal in ((config['external_group'], False), (config.get('internal_group', '').strip(), True)):
+        if not name:
+            continue
+        matches = [group for group in groups if group['attributes']['name'] == name
+                   and group['attributes']['isInternalGroup'] is internal]
+        if len(matches) != 1:
+            kind = 'internal' if internal else 'external'
+            raise ValueError(f'Expected exactly one existing {kind} TestFlight group named {name}.')
+        recipients.append(matches[0])
+    return recipients
 
 
 def prepare():
@@ -99,7 +106,7 @@ def prepare():
     if not config['enabled']:
         return None
     client = Client(credentials())
-    return client, config, target(client, config)
+    return client, config, targets(client, config)
 
 
 def wait_for_build(client, config, number, version, *, sleep=time.sleep, clock=time.monotonic):
@@ -150,13 +157,13 @@ def distribute(workspace, prepared=None):
     prepared = prepared or prepare()
     if prepared is None:
         return
-    client, config, group = prepared
+    client, config, groups = prepared
     record = json.loads((workspace / 'release.json').read_text())
     if record['identity']['bundle_id'] != BUNDLE:
         raise ValueError('Release metadata belongs to another app.')
     build = record['build']
-    report = dict(app_id=config['app_id'], group_name=config['external_group'], group_id=group['id'],
-                  version=build['version'], build_number=build['build_number'], status='pending')
+    report = dict(app_id=config['app_id'], group_name=config['external_group'], group_id=groups[0]['id'],
+                  confirmed_groups=[], version=build['version'], build_number=build['build_number'], status='pending')
     def save():
         (workspace / 'external-distribution.json').write_text(json.dumps(report, indent=2) + '\n')
     try:
@@ -185,13 +192,17 @@ def distribute(workspace, prepared=None):
         state = detail['attributes']['externalBuildState']
         report['external_state'] = state
         # Relationship POST is additive; never remove the group's earlier builds.
-        linked = client.list('/v1/betaGroups/' + group['id'] + '/relationships/builds', limit=200)
-        if not any(item['id'] == build_id for item in linked):
-            client.request('POST', '/v1/betaGroups/' + group['id'] + '/relationships/builds',
-                           body={'data': [{'type': 'builds', 'id': build_id}]})
-        linked = client.list('/v1/betaGroups/' + group['id'] + '/relationships/builds', limit=200)
-        if not any(item['id'] == build_id for item in linked):
-            raise RuntimeError('Apple has not confirmed the build in the external group. Retry distribute.')
+        for group in groups:
+            path = '/v1/betaGroups/' + group['id'] + '/relationships/builds'
+            name = group['attributes']['name']
+            linked = client.list(path, limit=200)
+            if not any(item['id'] == build_id for item in linked):
+                client.request('POST', path, body={'data': [{'type': 'builds', 'id': build_id}]})
+                linked = client.list(path, limit=200)
+                if not any(item['id'] == build_id for item in linked):
+                    raise RuntimeError(f'Apple has not confirmed the build in {name}. Retry distribute.')
+            report['confirmed_groups'].append(name)
+            save()
         report['group_assignment_confirmed'] = True
         report['review_submitted'] = False
         save()  # Keep a confirmed relationship even if a later review write fails.
@@ -210,7 +221,7 @@ def distribute(workspace, prepared=None):
                 report['review_error'] = str(error)
         report['status'] = 'assigned'
         save()
-        print('Assigned ' + build['version'] + ' (' + build['build_number'] + ') to ' + group['attributes']['name'] +
+        print('Assigned ' + build['version'] + ' (' + build['build_number'] + ') to ' + ' and '.join(report['confirmed_groups']) +
               '; automatic tester notification enabled. Apple beta review may still be pending.')
         if report.get('review_status') == 'blocked_by_existing_review':
             print('Beta review submission is deferred while another build is in review. '
@@ -243,8 +254,9 @@ def main():
         print('Saved local API key reference. Run check to verify app and external group access.')
     else:
         prepared = prepare()
-        print('External distribution is disabled.' if prepared is None else
-              'Verified API access to Logistics and external group ' + prepared[1]['external_group'] + '.')
+        print('TestFlight distribution is disabled.' if prepared is None else
+              'Verified API access to Logistics and tester groups ' +
+              ' and '.join(group['attributes']['name'] for group in prepared[2]) + '.')
 
 
 if __name__ == '__main__':

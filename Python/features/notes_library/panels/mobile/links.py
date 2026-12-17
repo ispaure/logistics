@@ -8,7 +8,6 @@ import toga
 from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_busy import busy_spinner
-from features.notes_library.core.documents import MARKDOWN
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.appearance import accessible_name
 from .panels import FILENAME_SIZE
@@ -92,9 +91,6 @@ class LinksPanel:
         self.backlink_rows.clear()
         if self.path is None:
             self.link_rows.add(toga.Label('Open a note to see its connections.'))
-            return
-        if PurePosixPath(self.path).suffix.lower() not in MARKDOWN:
-            self.link_rows.add(toga.Label('Connections are available for Markdown documents.'))
             return
         self.links_generation += 1
         generation, path = self.links_generation, self.path

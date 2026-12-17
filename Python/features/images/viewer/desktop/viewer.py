@@ -13,7 +13,7 @@ from services.documents.keymap import qt_keys
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from features.images.viewer.document import adjacent_image
+from services.documents.raster.document import adjacent_image
 
 
 class ImageWindow(qt.QMainWindow):
@@ -30,15 +30,15 @@ class ImageWindow(qt.QMainWindow):
         body = qt.QWidget()
         layout = qt.QVBoxLayout(body)
         self.setCentralWidget(body)
-        row = qt.QHBoxLayout()
+        from commonUtils.ui.readers.reader_chrome import document_tool_row
+        row = document_tool_row(layout)
         self.previous = qt.QPushButton('‹ Previous image')
         self.following = qt.QPushButton('Next image ›')
         self.fit = qt.QPushButton('Fit image')
         for button in (self.previous, self.following, self.fit):
             row.addWidget(button)
-        layout.addLayout(row)
         # The same image surface as the Notes Library, with smooth zoom.
-        from .image_view import ImageView
+        from ui_toolkit.qt.documents.image_view import ImageView
         self.scroll = ImageView(body)
         self.canvas = self.scroll.canvas
         layout.addWidget(self.scroll, 1)
@@ -51,10 +51,10 @@ class ImageWindow(qt.QMainWindow):
         self.pixmap = qt.QPixmap()
         from ui_toolkit.qt.menus.commands import Command, CommandMenus
         window = [
-            Command("close", "Close", self.close, "File", qt_keys('features.images.viewer', 'close'), group="close"),
-            Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('features.images.viewer', 'previous-image'),
+            Command("close", "Close", self.close, "File", qt_keys('services.documents.raster', 'close'), group="close"),
+            Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('services.documents.raster', 'previous-image'),
                     self.previous.isEnabled, group="images"),
-            Command("next-image", "Next Image", self.following.click, "View", qt_keys('features.images.viewer', 'next-image'),
+            Command("next-image", "Next Image", self.following.click, "View", qt_keys('services.documents.raster', 'next-image'),
                     self.following.isEnabled, group="images"),
         ]
         self.command_menus = CommandMenus(self, lambda: [window, self.scroll.commands()])
@@ -72,7 +72,7 @@ class ImageWindow(qt.QMainWindow):
         def read(report, cancelled):
             from services.documents.storage import document_operation
             from commonUtils.runtime.streams import read_up_to
-            from features.images.viewer.validation import MAX_IMAGE, image_dimensions
+            from services.documents.raster.validation import MAX_IMAGE, image_dimensions
             with document_operation(provider, cancelled):
                 rows = provider.list(key.rpartition('/')[0], cancelled=cancelled)
                 target = adjacent_image(rows, key, direction) if direction else key
@@ -97,12 +97,8 @@ class ImageWindow(qt.QMainWindow):
             key, data, rows = result
             pixmap = qt.QPixmap()
             if data is not None:
-                buffer = qt.QBuffer()
-                buffer.setData(data)
-                buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
-                decoder = qt.QImageReader(buffer)
-                from features.images.viewer.desktop.decoding import read_oriented
-                pixmap = qt.QPixmap.fromImage(read_oriented(decoder, data))
+                from services.documents.raster.qt import decode_qt
+                pixmap = qt.QPixmap.fromImage(decode_qt(data))
             if data is not None and pixmap.isNull():
                 qt.QMessageBox.warning(self, 'Image viewer', 'Cannot decode this image.')
                 self.previous.setEnabled(True)
@@ -127,6 +123,8 @@ class ImageWindow(qt.QMainWindow):
         self.operation.request_cancel()
         self.pixmap = qt.QPixmap()
         self.scroll.clear()
+
+    close_without_veto = True
 
     def prepare_close(self):
         self.closing = True
@@ -158,6 +156,6 @@ def open_image(path, parent=None):
 
 def launch(parent):
     from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-    from features.images.viewer.document import IMAGE_EXTENSIONS
+    from services.documents.raster.document import IMAGE_EXTENSIONS
     choice = choose_editor_resource(parent, 'open', extensions=tuple(sorted(IMAGE_EXTENSIONS)))
     return open_image_choice(choice, parent) if choice is not None else None

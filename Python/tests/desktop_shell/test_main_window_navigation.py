@@ -433,6 +433,72 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         self.assertTrue(created[0].stop_requested)
         self.assertFalse(created[0].worker_running)
 
+    def test_application_quit_checks_main_owner_before_detached_documents(self):
+        from commonUtils.ui.document_host import document_is_open, show_document
+        from commonUtils.ui.markdown import open_markdown
+        main = self.window()
+        main.dlg.show()
+        first = qt.QMainWindow()
+        show_document(first, detached=True)
+        draft = open_markdown(None, allow_edit=True)
+        observed = []
+        veto = Mock(return_value=False)
+
+        def retry():
+            observed.append((main.dlg.isVisible(), document_is_open(first), document_is_open(draft)))
+            veto.return_value = True
+            self.app.quit()
+
+        watchdog = qt.QTimer()
+        watchdog.setSingleShot(True)
+        watchdog.timeout.connect(lambda: self.app.exit(8))
+        watchdog.start(3000)
+        with patch.object(draft.viewer, 'can_close', veto):
+            qt.QTimer.singleShot(0, self.app.quit)
+            qt.QTimer.singleShot(100, retry)
+            result = self.app.exec()
+        watchdog.stop()
+        self.assertEqual(result, 0)
+        self.assertEqual(observed, [(True, True, True)])
+        self.assertEqual(veto.call_count, 2)
+        self.assertFalse(main.dlg.isVisible())
+
+    def test_main_close_pending_document_rechecks_an_edited_draft_before_disposal(self):
+        from commonUtils.ui.document_host import CloseOutcome, document_is_open, show_document
+        from commonUtils.ui.markdown import open_markdown
+
+        class WaitingDocument(qt.QMainWindow):
+            idle = qt.Signal()
+            ready = False
+
+            def preflight_close(self):
+                return CloseOutcome.ACCEPTED if self.ready else CloseOutcome.PENDING
+
+        main = self.window()
+        main.dlg.show()
+        draft = open_markdown(None, allow_edit=True)
+        waiting = WaitingDocument()
+        show_document(waiting, detached=True)
+        with patch.object(draft.viewer, 'can_close', return_value=True) as clean:
+            self.assertFalse(main.dlg.close())
+            clean.assert_called_once()
+        self.assertTrue(main._closing)
+        self.assertTrue(document_is_open(draft))
+        self.assertTrue(document_is_open(waiting))
+        draft.viewer.editor.setPlainText('Edit during pending close')
+        draft.viewer.editor.document().setModified(True)
+        waiting.ready = True
+        with patch.object(draft.viewer, 'can_close', return_value=False) as veto:
+            waiting.idle.emit()
+            self.wait_until(lambda: not main._closing)
+            veto.assert_called_once()
+        self.assertTrue(main.dlg.isVisible())
+        self.assertTrue(document_is_open(waiting))
+        self.assertEqual(draft.viewer.editor.toPlainText(), 'Edit during pending close')
+        with patch.object(draft.viewer, 'can_close', return_value=True):
+            self.assertTrue(main.dlg.close())
+        self.assertFalse(main.dlg.isVisible())
+
     def test_successful_startup_keeps_close_veto_before_worker_cancellation(self):
         window = self.window()
         page = window._core_pages[0][2]

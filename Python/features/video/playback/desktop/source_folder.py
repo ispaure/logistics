@@ -61,6 +61,8 @@ class VideoSourceFolder(qt.QMainWindow):
             self.source.close()
             self.retired = True
 
+    close_without_veto = True
+
     def closeEvent(self, event):
         self.retire_private_content()
         if self.retired:

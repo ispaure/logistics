@@ -24,6 +24,25 @@ from tests.desktop_shell._main_window_fixture import MainWindowFixture
 
 
 class DocumentHostingTests(MainWindowFixture, QtTestCase):
+    def test_markdown_guide_opens_outside_the_documents_workspace(self):
+        from pathlib import Path
+        from desktop.shell.help_guides import open_guide
+
+        window = self.window()
+        window.dlg.show()
+        with self.temporary_directory() as temporary:
+            root = Path(temporary).resolve()
+            path = root / 'user.md'
+            path.write_text('# User guide\n\n## First chapter\n')
+            guide = open_guide(path, directory=root, parent=window.dlg)
+            try:
+                self.assertTrue(guide.isWindow())
+                self.assertTrue(guide.isVisible())
+                self.assertIsNotNone(guide.viewer.wiki)
+                self.assertNotIn(guide, window.documents.records)
+            finally:
+                guide.close()
+
     def test_document_launcher_then_plus_menu_preserves_native_tab_menus(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

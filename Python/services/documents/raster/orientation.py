@@ -14,32 +14,16 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 
-def _tiff_orientation(data):
-    if data.startswith(b'Exif\0\0'):
-        data = data[6:]
-    if len(data) < 8 or data[:2] not in (b'II', b'MM'):
-        return 1
-    order = 'little' if data[:2] == b'II' else 'big'
-    def number(offset, size):
-        if offset < 0 or offset + size > len(data):
-            raise ValueError('Truncated EXIF')
-        return int.from_bytes(data[offset:offset + size], order)
-    try:
-        if number(2, 2) != 42:
-            return 1
-        offset = number(4, 4)
-        count = number(offset, 2)
-        for index in range(min(count, 4096)):
-            entry = offset + 2 + index * 12
-            if number(entry, 2) == 274 and number(entry + 2, 2) == 3 and number(entry + 4, 4) == 1:
-                value = number(entry + 8, 2)
-                return value if 1 <= value <= 8 else 1
-    except ValueError:
-        pass
-    return 1
+from commonUtils.formats.image_headers import tiff_values
 
+
+def _tiff_orientation(data):
+    orientation, = tiff_values(data, (274,))
+    return orientation if 1 <= orientation <= 8 else 1
 
 def image_orientation(data):
+    if data.startswith((b'II*\0', b'MM\0*')):
+        return _tiff_orientation(data)
     if data.startswith(b'\xff\xd8'):
         offset = 2
         while offset + 4 <= len(data) and data[offset] == 255:

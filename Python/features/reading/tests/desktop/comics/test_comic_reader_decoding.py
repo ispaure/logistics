@@ -27,6 +27,7 @@ import zipfile
 from PIL import Image, ImageCms, features
 from commonUtils.ui import pyside as qt
 from features.reading.comics.reader.pages import ComicPages
+from services.documents.raster import qt as raster_decoding
 from features.reading.comics.reader.desktop import page_canvas as reader_pages
 
 
@@ -109,9 +110,15 @@ class ReaderDecodingTests(QtTestCase):
         self.assertEqual((image.width(), image.height()), (8, 4))
         self.assertEqual(self.path.read_bytes(), before)
 
-    def test_qt_success_does_not_invoke_fallback(self):
+    def test_portable_success_does_not_call_qt_decoder(self):
         pages = self.pages(self.encoded(Image.new('RGB', (12, 20), 'blue')))
-        with patch.object(reader_pages, '_pillow_image', side_effect=AssertionError('Unexpected fallback')):
+        with patch.object(qt, 'QImageReader', side_effect=AssertionError('Unexpected Qt fallback')):
+            image = reader_pages.read_image(pages, 0)
+        self.assertFalse(image.isNull())
+
+    def test_qt_can_open_a_valid_page_when_the_portable_codec_fails(self):
+        pages = self.pages(self.encoded(Image.new('RGB', (12, 20), 'blue')))
+        with patch.object(raster_decoding, '_pillow_qimage', side_effect=OSError('Unsupported by Pillow')):
             image = reader_pages.read_image(pages, 0)
         self.assertFalse(image.isNull())
 
@@ -137,7 +144,7 @@ class ReaderDecodingTests(QtTestCase):
 
     def test_missing_pillow_decoder_is_reported_alongside_qt_failure(self):
         pages = self.pages(b'not an image', '01.webp')
-        with patch.object(reader_pages.Image, 'open', side_effect=OSError('WebP decoder is unavailable')):
+        with patch.object(Image, 'open', side_effect=OSError('WebP decoder is unavailable')):
             with self.assertRaises(ValueError) as caught:
                 self.fallback(pages)
         self.assertIn('Pillow: WebP decoder is unavailable', str(caught.exception))

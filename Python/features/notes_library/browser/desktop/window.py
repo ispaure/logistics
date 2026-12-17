@@ -238,7 +238,8 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
                     relocate(self.provider, before, after, deleted=deleted)
                 except (OSError, ValueError, PermissionError):
                     mutation.reference_errors.append('Some saved references could not be updated.')
-                    self.viewer.status.setText('Files changed; ' + mutation.reference_errors[0])
+            if mutation.reference_errors:
+                self.viewer.status.setText(' '.join(dict.fromkeys(mutation.reference_errors)))
             if mutation.refresh_errors:
                 self.viewer.status.setText('Files updated; some folders could not refresh. ' + mutation.refresh_errors[0])
             current = self.history[self.index] if self.index >= 0 else None
@@ -263,7 +264,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
             if created:
                 self.edit_created = destination
                 self.open_note(destination)
-            elif current is not None and change.remap(current) != current:
+            elif current is not None and (change.remap(current) != current or current in change.rewritten):
                 if self.storage.path is not None:
                     self.storage.path = (self.provider.root / change.remap(current)).resolve()
                 self.open_note(change.remap(current), remember=False)
@@ -349,13 +350,24 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         if not self.progress.busy and not self.aux.busy and not self.connections_progress.busy:
             self.close()
 
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        if self.closing or self.locked:
+            return CloseOutcome.ACCEPTED
+        if self.document_saving:
+            return CloseOutcome.PENDING
+        if self.can_leave_document(defer_discard=True):
+            return CloseOutcome.ACCEPTED
+        return CloseOutcome.PENDING if self.document_saving else CloseOutcome.VETOED
+
     def prepare_close(self):
+        from commonUtils.ui.document_host import close_is_approved
         if not self.closing and not self.locked and (
                 self.document_saving):
             self.pending_close = True
             self._after_document_save = None
             return False
-        if not self.closing and not self.locked and not self.can_leave_document():
+        if not close_is_approved(self) and not self.closing and not self.locked and not self.can_leave_document():
             self.pending_close = self.document_saving
             if self.pending_close:
                 self._after_document_save = None

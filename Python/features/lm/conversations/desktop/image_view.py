@@ -17,8 +17,8 @@ class ScreenshotView(qt.QLabel):
     def __init__(self, record, parent=None, *, preview=False):
         super().__init__(parent)
         self.record = record
-        self.original = qt.QPixmap()
-        self.original.loadFromData(image_bytes(record), 'PNG')
+        from commonUtils.ui.pyside.raster import raster_pixmap
+        self.original = raster_pixmap(image_bytes(record))
         self.preview = preview
         self.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
         self.setAccessibleName('Attached screenshot')

@@ -7,30 +7,50 @@ canvas{display:block;touch-action:none;outline-offset:-3px}
    shows only once the keyboard moves focus (editor.js sets keyboard-nav). */
 canvas:focus{outline:none}.keyboard-nav canvas:focus{outline:2px solid var(--selection)}
 #bar{flex:none;padding-left:var(--edge-left,0px);padding-right:var(--edge-right,0px)}
-#tools{display:flex;align-items:center;justify-content:center;gap:2px;padding:1px 6px;overflow:hidden}
-/* Icons only; the label is the hover tip. When the row is too narrow the least-used add
-   buttons move into the Add (+) menu, so the toolbar stays one line. */
+#tools{gap:2px;padding:1px 6px;overflow:hidden}
+/* Icons only; labels remain available to assistive technology. */
 #tools button>span{display:none}#tools button{padding:5px;min-width:32px;justify-content:center}
 /* The row sits on the paper, so its buttons hover with the palette hover rather than the paper. */
 @media(hover:hover){#tools button:hover:not(:disabled){background:var(--hover)}}#tools button:focus-visible{background:var(--hover)}
 #tools .group{display:flex;align-items:center;gap:2px;flex:none}#tools .group[hidden]{display:none}#tools .overflowed,#add.compact .divider{display:none}
-/* The toolbar row is flat and the view controls float at the bottom centre (shared editor chrome). */
+#tools .tool-group{gap:2px}
+.board-mobile #bar{background:var(--alternate);--rail-fade-inner:transparent}
+.board-mobile #tools{flex-wrap:wrap;overflow:visible}
+.board-mobile #tools button{min-width:44px;min-height:44px}
+.board-mobile #tools .tool-group{display:contents}
+.board-mobile #tools :is(#add,#mobileEditingTools){max-width:100%;flex-wrap:wrap;justify-content:center}
+.board-mobile #tools :is(.spacer,.divider){display:none}
+.board-mobile #tools:has(>#save:not([hidden]))>:first-child,.board-mobile #tools>#save{margin-left:0}
+/* The stage and floating mobile controls share the rail's reserved width. */
 #stage{position:relative}
+.board-mobile #stage::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none}
+.board-mobile #bar,.board-mobile #stage::after{
+    background-image:linear-gradient(to right,var(--paper),var(--rail-fade-inner,transparent)),
+                     linear-gradient(to left,var(--paper),var(--rail-fade-inner,transparent));
+    background-position:var(--canvas-clip-left,0px) top,right;background-size:var(--rail-left,0px) 100%,var(--edge-right,0px) 100%;background-repeat:no-repeat}
+.board-opaque-rail{--rail-fade-inner:var(--paper)}
 #zoom{min-width:52px;justify-content:center}
 #viewbar button{flex:none}
+#viewbar .ec-group{gap:2px}
+#viewbar.ec-footer{color:var(--muted,var(--ink))}
+#viewbar.ec-view .ec-group button{padding-inline:5px}
 /* Tools sit centred; a shown Save keeps the trailing edge and the tools centre in what is left. */
 #tools .spacer{flex:0 0 8px}#tools:has(>#save:not([hidden]))>:first-child{margin-left:auto}#tools>#save{margin-left:auto}
-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button svg{width:var(--ec-tool-icon-size);height:var(--ec-tool-icon-size);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tools button,#viewbar button{display:inline-flex;align-items:center;gap:5px;flex:none}
 button,input,select,textarea{font:inherit;color:var(--ink)}
 button{border:0;border-radius:5px;background:transparent;padding:5px 9px;min-height:32px;white-space:nowrap;cursor:pointer}
 button:disabled{opacity:.34;cursor:default}button:hover:not(:disabled),button:focus-visible{background:var(--paper)}button.primary{background:var(--notes_selection,var(--hover));color:var(--ink);font-weight:600}
 .divider{width:1px;height:17px;background:var(--line);margin:0 3px;flex-shrink:0}
 [hidden]{display:none!important}#notice{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;color:var(--muted,var(--ink));font-size:12px;max-width:min(60%,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-dialog{width:min(430px,calc(100% - 20px));max-height:85%;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--surface);color:var(--ink)}
-dialog::backdrop{background:#15252555}h2{font-size:17px;margin:0 0 12px}#fields{display:grid;gap:8px}#buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
-#panel[open]{position:fixed;inset:var(--dialog-center,50%) 0 auto;margin:0 auto;transform:translateY(-50%);display:flex;flex-direction:column;overflow:hidden;max-height:var(--dialog-height,85%)}
+#panel{width:min(430px,calc(100% - 20px));max-height:85%}h2{font-size:17px;margin:0 0 12px}#fields{display:grid;gap:8px}#buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#panel[open]{position:fixed;inset:var(--dialog-center,50%) var(--edge-right,0px) auto var(--edge-left,0px);margin:0 auto;transform:translateY(-50%);display:flex;flex-direction:column;overflow:hidden;max-width:calc(100% - var(--edge-left,0px) - var(--edge-right,0px) - 20px);max-height:var(--dialog-height,85%)}
 #form{display:flex;flex-direction:column;min-height:0}#form h2,#buttons{flex:none}#fields{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px;scroll-padding:2px}
+#panel.compact-dialog.jump-picker{padding:8px 12px}
+#panel.compact-dialog.jump-picker #form{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:4px 8px;align-items:center}
+#panel.compact-dialog.jump-picker h2,#panel.compact-dialog.jump-picker #buttons{grid-row:1;margin:0}
+#panel.compact-dialog.jump-picker #buttons{grid-column:2}
+#panel.compact-dialog.jump-picker #fields{grid-area:2/1/3/-1;align-self:stretch}
 label{display:grid;gap:4px;font-size:13px}input,textarea,select{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:7px;min-width:0;width:100%}
 textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;display:grid}.items button,#fields>button{text-align:left;border-bottom:1px solid var(--grid);white-space:normal;overflow-wrap:anywhere}
 @media(max-width:620px),(pointer:coarse){button{min-height:42px;min-width:40px;padding:5px 8px}dialog{padding:14px}}
@@ -38,10 +58,14 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 /* Drawing options float just under the toolbar, as the notebook editor's do, so the board never shifts.
    The parent-board trail and notices move below them while they show. */
 #context{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:8px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:3px 6px;max-width:calc(100% - 16px);width:max-content;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px #0002}
+body #context,body #trail,body .ink-panel{max-width:calc(100% - var(--edge-left,0px) - var(--edge-right,0px) - 16px)}
 #inkTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
 #inkTools .ink-mode>span:not(.ink-dot){display:none}
-/* Inline in the tool row (fitTools): one line, keeping the pen colour dot and saved-pen bars. */
+/* Keep the pen colour dots and saved-pen width marks in both placements. */
 #tools.inline-ink #draw{display:none}#tools #inkTools{flex:none;flex-wrap:nowrap}#tools #inkPresets{flex-wrap:nowrap}#tools #inkTools button>span:is(.ink-dot,.bar){display:block}#tools #inkTools button{display:inline-flex;align-items:center;flex:none}#inkPen,#inkPresets button{position:relative}
+.board-mobile #tools :is(#inkTools,#inkPresets){max-width:100%;flex-wrap:wrap;gap:2px}
+#inkPoint .pointer-finger,.board-mobile #inkPoint .pointer-arrow{display:none}
+.board-mobile #inkPoint .pointer-finger{display:inline}
 #inkPen svg,#inkPresets svg{width:20px;height:22px}
 .ink-dot{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line)}
 .swatch{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;aspect-ratio:1;padding:0!important;border-radius:50%;border:1px solid var(--line)}
@@ -53,6 +77,9 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 #trail{position:absolute;left:calc(8px + var(--edge-left,0px));top:6px;z-index:2;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:13px;max-width:calc(100% - 16px);overflow-x:auto;white-space:nowrap}
 #trail button{padding:2px 4px;min-height:0;min-width:0}#trail [aria-current]{font-weight:600;padding:0 4px}
 
+.attachment-buttons{display:flex;flex-wrap:wrap;gap:4px}
+.attachment-buttons button{border:1px solid var(--line)}
+#filesList button[aria-pressed=true]{background:var(--hover);color:var(--selection)}
 .colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.colors span{margin-right:4px}
 .colors .swatch{width:26px;height:26px;min-width:26px;min-height:26px}.colors .swatch.none{background:linear-gradient(135deg,transparent 45%,var(--line) 45% 55%,transparent 55%)}
 .colors input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}.colors input.chosen{outline:2px solid var(--selection);outline-offset:1px}
@@ -61,8 +88,11 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 #cardbar{position:absolute;z-index:3;display:flex;align-items:center;gap:1px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 2px 8px #0003;white-space:nowrap}
 #cardbar button{display:inline-flex;align-items:center;gap:5px;min-height:30px;min-width:30px;padding:4px 6px;justify-content:center}
 #cardbar button.main span{font-weight:600}
-#cardmenu{position:absolute;z-index:4;display:grid;min-width:180px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 4px 14px #0004}
-#cardmenu button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}
+#cardmenu{position:absolute;z-index:4;display:grid;max-height:calc(100% - 8px);overflow:auto;padding:4px;--ec-panel-radius:8px}
+#cardbar,#cardmenu{max-width:calc(100% - var(--edge-left,0px) - var(--edge-right,0px) - 8px)}
+#cardbar{overflow-x:auto}
+#cardmenu{min-width:min(180px,calc(100% - var(--edge-left,0px) - var(--edge-right,0px) - 8px))}
+#cardmenu button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;white-space:normal}
 @media(pointer:coarse){#cardbar button{min-height:40px;min-width:40px}}
 /* In-place editors sit over their card; phones and tablets get Done at the top right. */
 #doneEditing{position:absolute;right:calc(8px + var(--edge-right,0px));top:8px;z-index:4;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 2px 8px #0003;font-weight:600}
@@ -79,13 +109,15 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 .live-input [data-heading="1"]{font-size:2em}.live-input [data-heading="2"]{font-size:1.55em}.live-input [data-heading="3"]{font-size:1.25em}.live-input [data-heading="4"]{font-size:1.1em}
 .live-input .live-bold{font-weight:700}.live-input .live-italic{font-style:italic}
 .live-input .live-code,.live-input .live-pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+.live-input .live-yaml{white-space:pre;overflow-x:auto;overflow-wrap:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
 .live-input .live-code{background:var(--paper);border-radius:3px}.live-input .live-pre{background:var(--paper)}
 .live-input .live-marker{color:var(--muted,GrayText);font-weight:400;font-style:normal}.live-input .live-marker:not(.on){font-size:0}
 .live-input .live-bullet:not(.on){position:relative;color:transparent}.live-input .live-bullet:not(.on)::before{content:'•';position:absolute;left:0;color:var(--ink)}
 .inplace.kanban{display:flex;flex-direction:column;overflow:hidden}
-.khead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 10px;border-bottom:1px solid var(--line)}
+.khead{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 2px 10px;border-bottom:1px solid var(--line)}
+.khead strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.khead button{min-height:0;padding:2px 6px}
 .klanes{flex:1;min-height:0;display:flex;gap:8px;padding:8px;overflow:auto;align-items:flex-start}
-.klane{flex:0 0 220px;display:flex;flex-direction:column;gap:6px;max-height:100%;padding:6px;border-radius:6px;background:var(--paper)}
+.klane{flex:0 0 min(100%,var(--kanban-lane-width));display:flex;flex-direction:column;gap:6px;max-height:100%;padding:6px;border-radius:6px;background:var(--paper)}
 .klane.over{outline:2px dashed var(--selection)}
 .klane h3{display:flex;justify-content:space-between;margin:0 2px;font-size:13px}.klane h3 span{color:var(--muted,var(--ink));font-weight:400}
 .kcards{display:grid;gap:5px;overflow:auto}
@@ -93,25 +125,37 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 .kcard span{flex:1;overflow-wrap:anywhere;cursor:text}.kcard.checked span{opacity:.6;text-decoration:line-through}
 .kcard input{width:auto;margin:2px 0 0}.kremove{min-height:0!important;min-width:0!important;padding:0 4px!important;opacity:.5}.kcard:hover .kremove{opacity:1}
 .kadd{justify-content:flex-start;color:var(--muted,var(--ink))}.kedit{min-height:60px;font-size:13px}
-#inkPresets button{min-width:34px;padding:3px 10px 3px 4px;border:1px dashed var(--line)}
-#inkPresets button.filled{border-style:solid}#inkPresets button:not(.filled){padding:3px 7px}
-#inkPresets .bar{position:absolute;right:3px;bottom:6px;width:6px;border-radius:2px;background:currentColor}
+#inkPresets button{min-width:34px;padding:3px 7px}
+#inkPresets button[data-pen]{padding:3px 10px 3px 4px}
+#tools #inkTools button[aria-pressed=true],#context #inkTools button[aria-pressed=true]{background:var(--hover);box-shadow:inset 0 0 0 2px var(--accent,var(--selection))}
+#inkPresets .bar{position:absolute;right:3px;bottom:2px;font-size:9px;letter-spacing:1px}
 /* Pen and Eraser options open under the bar, laid out as the notebook editor's writing tools:
    brush cards with their nibs, color tiles, and width or size samples. No dropdowns. */
-.ink-panel{position:absolute;z-index:3;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:calc(4px + var(--context-space,0px));transform:translateX(-50%);width:min(560px,calc(100% - 16px));max-height:calc(100% - var(--context-space,0px) - 16px);overflow:auto;overscroll-behavior:contain;padding:8px 10px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 18px #0003}
+.ink-panel{position:absolute;z-index:3;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:calc(4px + var(--context-space,0px));transform:translateX(-50%);width:min(560px,calc(100% - 16px));max-height:calc(100% - var(--context-space,0px) - 16px);overflow:auto;overscroll-behavior:contain;padding:8px 10px 10px;--ec-panel-radius:18px}
 .ink-panel h3{margin:8px 2px 4px;font-size:12px;font-weight:600;color:var(--muted,var(--ink))}.ink-panel h3:first-child{margin-top:0}
 .ink-panel button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--paper);white-space:normal}
 .ink-panel button span{font-size:11px;line-height:12px;text-align:center}
 .ink-panel button.chosen{background:var(--notes_selection,var(--hover));border-color:var(--selection);box-shadow:inset 0 0 0 1px var(--selection)}
 .ink-panel button.chosen::after{content:'\2713';position:absolute;right:4px;top:2px;font-size:11px;font-weight:700;line-height:1}
+#inkPanel{left:var(--ink-panel-left,8px);top:var(--ink-panel-top,8px);transform:none;width:min(650px,calc(100% - 16px));max-height:calc(100% - var(--ink-panel-top,8px) - var(--edge-bottom,0px) - 8px);display:flex;flex-direction:column;overflow:visible;border-radius:18px;padding:0}
+#inkPanel::before{content:'';position:absolute;top:-5px;left:calc(var(--ink-panel-notch,24px) - 5px);width:9px;height:9px;background:var(--surface);border-top:1px solid var(--line);border-left:1px solid var(--line);transform:rotate(45deg);pointer-events:none}
+.ink-panel-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px;border-radius:inherit}
 /* Phones: five brushes, then four, each row filling the width; wider screens: one row. */
 .ink-brushes{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}.ink-brushes button{grid-column:span 4;min-height:50px}.ink-brushes button:nth-child(n+6){grid-column:span 5}
 @media(min-width:640px){.ink-brushes{grid-template-columns:repeat(9,minmax(0,1fr))}.ink-brushes button:nth-child(n){grid-column:span 1}}.ink-brushes svg{width:22px;height:24px}
+#inkBrushes{gap:3px 0;padding:3px 1px;border:1px solid var(--line);border-radius:12px;background:var(--hover)}
+#inkBrushes button{margin:0 2px;min-height:52px;padding:3px 1px}
+#inkBrushes button span{font-size:10px;line-height:11px;overflow-wrap:anywhere}
+#inkBrushes svg{width:24px;height:25px}
+#inkPanel button.chosen{background:var(--hover);border-color:var(--accent,var(--selection));box-shadow:inset 0 0 0 1px var(--accent,var(--selection))}
 .ink-swatches{display:flex;gap:4px}
 #inkColors .swatch{flex:1 1 0;max-width:44px;width:auto;height:40px;min-width:0;min-height:0;max-height:none;aspect-ratio:auto;border-radius:8px;padding:0!important;outline:none}
 #inkColors .swatch .disc{width:min(24px,80%);aspect-ratio:1;border-radius:50%;border:1px solid var(--line)}
 #inkColors .swatch.chosen::after{right:2px;bottom:1px;top:auto;width:15px;height:15px;line-height:15px;border-radius:50%;background:var(--surface)}
-.ink-widths{display:flex;gap:4px}.ink-widths button{flex:1 1 0;min-height:40px}.ink-widths svg{width:48px;height:16px;stroke:currentColor;stroke-linecap:round}.ink-widths circle{fill:currentColor;stroke:none}
+.ink-widths{display:flex;gap:4px}.ink-widths button{flex:1 1 0;min-height:40px}.ink-widths svg{width:min(48px,100%);height:16px;stroke:currentColor;stroke-linecap:round}.ink-widths circle{fill:currentColor;stroke:none}
+.ink-width-row{display:flex;gap:4px;align-items:center}.ink-width-row .ink-widths{flex:3;min-width:0}
+.ink-sample{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:44px;border-radius:8px;background:var(--hover)}
+.ink-sample svg{width:min(64px,100%);height:30px}
 .ink-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.ink-choices button{flex-direction:row;gap:8px;min-height:40px;padding:6px 8px}.ink-choices svg{width:22px;height:22px}.ink-choices button span{font-size:12px}
 /* A turning ring in the theme's colors while the board starts and while a video buffers.
    Still on e-ink (html.still) and with reduced motion. */

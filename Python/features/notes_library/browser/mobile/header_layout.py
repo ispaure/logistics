@@ -1,10 +1,10 @@
 """Mount and fit the retained Notes Library title, actions and breadcrumbs.
 
 The rows follow docs/development/architecture/editor-controls.md: line 1 is the
-title row (panes, file name, Close); line 2 (``secondary``) is history, the
-breadcrumbs, Edit/View and the ⋯ document actions; line 3 (``document_row``)
+title row (panes, file name, Close); line 2 (``secondary``) is history and the
+breadcrumbs; line 3 (``document_row``)
 holds the controls of that document type, such as a PDF's page field or the
-Neural view's Nodes and Settings. Every row is flat: no fill or trim of its own.
+Neural view's Nodes and Settings. These rows share the Files pane's tint.
 """
 
 # AUTHORSHIP INFORMATION
@@ -20,6 +20,7 @@ from pathlib import PurePosixPath
 
 from toga.style.pack import NONE, PACK
 
+from commonUtils.ui.native.presentation import document_tool_row, set_document_tools
 from features.notes_library.core.documents import MARKDOWN
 from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 
@@ -37,13 +38,12 @@ def refresh_library_chrome(browser):
     compact_header = getattr(browser.view, '_notes_compact_title', False)
     if compact_header or backend.startswith('toga_android.'):
         left = right = 4
-    if (browser.secondary.style.margin_left, browser.secondary.style.margin_right) != (left, right):
-        browser.secondary.style.margin_left, browser.secondary.style.margin_right = left, right
     neural_view = getattr(browser, 'neural_view_showing', False)
-    show = (browser.path is not None or neural_view) and not browser.sidebar.sidebar_open
+    show = browser.path is not None or neural_view
     browser.secondary.style.display = PACK if show else NONE
     _mount_article_chrome(browser, show)
     _refresh_actions(browser)
+    _inset_breadcrumb_row(browser, left, right)
     _mount_document_row(browser, show, left, right)
     _fit_breadcrumb_row(browser, article_width - left - right)
 
@@ -52,33 +52,35 @@ def document_row(browser):
     """Line 3: the document type's own controls, under the breadcrumbs."""
     row = getattr(browser, 'document_row', None)
     if row is None:
-        import toga
-        from toga.style import Pack
-        row = browser.document_row = toga.Box(style=Pack(direction='row', gap=4, margin_left=8, margin_right=8))
+        browser.document_tools_bar, row = document_tool_row()
+        browser.host.presentation.surface(browser.document_tools_bar, radius=0, background='alternate', outlined=False)
+        browser.document_row = row
+        browser.view._notes_header_rows = (browser.secondary, browser.document_tools_bar)
     return row
 
 
 def _mount_document_row(browser, show, left, right):
     row = document_row(browser)
+    bar = browser.document_tools_bar
     if (row.style.margin_left, row.style.margin_right) != (left, right):
         row.style.margin_left, row.style.margin_right = left, right
     wanted = show and bool(row.children) and browser.secondary.parent is not None
     if wanted:
         parent = browser.secondary.parent
         index = list(parent.children).index(browser.secondary) + 1
-        if row.parent is not parent or list(parent.children).index(row) != index:
-            if row.parent is not None:
-                row.parent.remove(row)
-            parent.insert(index, row)
-    elif row.parent is not None:
-        row.parent.remove(row)
+        if bar.parent is not parent or list(parent.children).index(bar) != index:
+            if bar.parent is not None:
+                bar.parent.remove(bar)
+            parent.insert(index, bar)
+    elif bar.parent is not None:
+        bar.parent.remove(bar)
 
 
 def _mount_article_chrome(browser, show):
     header = getattr(browser.view, '_document_title_header', None)
     # The Files tabs and document title share the same top edge. Keep
     # the header in the article even when the persistent pane is hidden.
-    parent = browser.article if browser.host.apple or browser.sidebar.expanded else browser.view
+    parent = browser.article if browser.host.apple or browser.sidebar.wide else browser.view
     browser.view._document_title_parent = parent
     if not browser.host.apple and browser.toolbar.children and browser.toolbar.parent is not parent:
         if browser.toolbar.parent is not None:
@@ -118,60 +120,74 @@ def _page_controls(browser):
 def edit_applies(browser):
     """Whether Edit/View shows: a writable library with Markdown (or no file) in front."""
     neural_view = getattr(browser, 'neural_view_showing', False)
-    editable = not neural_view and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
+    editable = not neural_view and (not browser.path or markdown_controls(browser))
     return editable and browser.library.writable
+
+
+def markdown_controls(browser):
+    path = getattr(browser, 'path', None)
+    kind = getattr(getattr(browser, 'embedded', None), 'kind', None)
+    return bool(path and not getattr(browser, 'neural_view_showing', False)
+                and kind in (None, 'markdown') and PurePosixPath(path).suffix.lower() in MARKDOWN)
 
 
 def _refresh_actions(browser):
     _page_controls(browser)
     neural_view = getattr(browser, 'neural_view_showing', False)
     rail = getattr(browser, '_rail', False)
-    # On the Duo's side rail (``native_note_buttons``) Edit/View and ⋯ live in the
-    # native bar; otherwise ⋯ ends the breadcrumb row with Edit/View before it.
-    actions = browser.reader_actions_button
-    if neural_view and actions.parent is browser.secondary:
-        browser.secondary.remove(actions)
-    if rail:
-        for button in (browser.edit, actions):
-            if button.parent is browser.secondary:
-                browser.secondary.remove(button)
-    else:
-        if not neural_view and actions.parent is not browser.secondary:
-            if actions.parent is not None:
-                actions.parent.remove(actions)
-            browser.secondary.add(actions)
-        if edit_applies(browser) and browser.edit.parent is not browser.secondary:
-            if browser.edit.parent is not None:
-                browser.edit.parent.remove(browser.edit)
-            children = list(browser.secondary.children)
-            browser.secondary.insert(children.index(actions) if actions in children else len(children),
-                                     browser.edit)
-        elif not edit_applies(browser) and browser.edit.parent is browser.secondary:
-            browser.secondary.remove(browser.edit)
-    if getattr(browser, '_rail_chrome', False) != rail:
-        browser._rail_chrome = rail
+    markdown = markdown_controls(browser)
+    row = document_row(browser)
+    actions = browser.document_actions_button
+    action_row = browser.secondary if not rail and not neural_view else None
+    if actions.parent is not action_row:
+        if actions.parent is not None:
+            actions.parent.remove(actions)
+        if action_row is not None:
+            action_row.add(actions)
+    wanted = []
+    if markdown:
+        if edit_applies(browser):
+            wanted.append(browser.edit)
+        wanted.extend((browser.contents_button, browser.find_button))
+        if not browser.editing:
+            wanted.append(browser.speech.button)
+    set_document_tools(row, wanted, apply_icon=browser.host.presentation.apply_icon)
+    rail_chrome = (rail, markdown)
+    if getattr(browser, '_rail_chrome', None) != rail_chrome:
+        browser._rail_chrome = rail_chrome
         browser.host.sync_document_bar(browser.view)
     if getattr(browser, '_edit_chrome', None) != browser.editing:
         browser._edit_chrome = browser.editing
         browser.host.presentation.apply_icon(browser.edit, 'view' if browser.editing else 'edit',
                                           'View document' if browser.editing else 'Edit document',
                                           preserve_layout=True)
+        browser.host.presentation.apply_icon(browser.find_button, 'find',
+            'Find and replace' if browser.editing else 'Find in this page', preserve_layout=True)
     active = (browser.sidebar.expanded or browser.sidebar.side == 'files',
               browser.sidebar.side == 'links', browser.editing)
     if getattr(browser, '_quiet_toolbar_state', None) != active:
         browser._quiet_toolbar_state = active
         for button, selected in zip((browser.menu, browser.links_button, browser.edit,
-                                    browser.back_button, browser.forward_button, browser.reader_actions_button),
-                                   (*active, False, False, False)):
+                                    browser.back_button, browser.forward_button, browser.document_actions_button,
+                                    browser.contents_button, browser.find_button, browser.speech.button),
+                                   (*active, False, False, False, False, False, False)):
             browser.host.presentation.surface(button, radius=8,
                 background='notes_selection' if selected else 'transparent',
                 foreground='accent' if selected else 'text',
                 outlined=False, eink_selected=selected)
 
 
+def _inset_breadcrumb_row(browser, left, right):
+    browser.back_button.style.margin_left = left
+    actions = browser.document_actions_button
+    in_row = actions.parent is browser.secondary
+    actions.style.margin_right = right if in_row else 0
+    browser.breadcrumb_scroll.style.margin_right = 0 if in_row else right
+
+
 def _fit_breadcrumb_row(browser, available):
     controls = [button for button in (browser.back_button, browser.forward_button, browser.edit,
-                                      browser.reader_actions_button)
+                                      browser.document_actions_button)
                 if button.parent is browser.secondary]
     gap = browser.secondary.style.gap
     # Preserve a useful breadcrumb viewport without adding another toolbar row.

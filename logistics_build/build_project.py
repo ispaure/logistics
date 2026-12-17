@@ -272,6 +272,8 @@ class LogisticsProject:
             destination = values.get('github.repository', 'declared GitHub repository')
         elif base_operation == 'Prepare TestFlight':
             destination = {'app': values.get('testflight.app_id'), 'group': values.get('testflight.external_group')}
+            if internal := values.get('testflight.internal_group', '').strip():
+                destination['internal_group'] = internal
         elif base_operation == 'Prepare Firebase':
             destination = {'app': values.get('firebase.app_id'), 'group': values.get('firebase.group')}
         elif base_operation == 'Prepare Google Play':
@@ -830,8 +832,8 @@ def main():
                               checked_at=datetime.now(timezone.utc).isoformat())))
         # Providers are verified separately, so a missing authentication method
         # cannot be mislabeled as verified signing or a successful upload.
-        from mobile_build.deployment.testflight_external import Client, credentials, settings, target
-        target(Client(credentials()), settings())
+        from mobile_build.deployment.testflight_external import Client, credentials, settings, targets
+        targets(Client(credentials()), settings())
         from mobile_build.deployment.firebase_deploy import preflight
         firebase = firebase_cli()
         cli = str(firebase) if firebase.is_file() else shutil.which('firebase')

@@ -23,7 +23,9 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
     from commonUtils.ui import pyside as qt
     from commonUtils.ui.tasks.operations import ProgressOperation
     from commonUtils.ui.tasks.process_progress import ProcessProgressWindow, present_process_window
-    from commonUtils.ui.tasks.process_runner import ProcessResult
+    from commonUtils.ui.tasks.process_runner import ProcessResult, ProcessUpdate
+    from commonUtils.ui.tasks.process_transfer_progress import TransferProgressPresentation
+    from services.operation_status import OperationStatus
     from features.rclone.transfers.progress import RcloneProgressParser
     from features.rclone.transfers.remote_download import download_remote_item
 
@@ -31,10 +33,31 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
     from .playback import TransferFileControls
     files = TransferFiles(provider.check)
 
+    class DownloadPresentation(TransferProgressPresentation):
+        def progress(self, update):
+            if update.state == 'verifying':
+                self.window.bar.setFormat('Verifying: %p%' if update.total else 'Verifying…')
+                self.window.bar.setToolTip('Checking the saved bytes before publication.')
+            else:
+                super().progress(update)
+
+        def status(self, state, attempt):
+            if state == 'stopping':
+                self.window.cancel_button.setEnabled(False)
+                self.window.bar.setRange(0, 0)
+                self.window.bar.setFormat('Stopping…')
+            else:
+                super().status(state, attempt)
+
+        def completed(self, state):
+            super().completed(state)
+            self.window.cancel_button.setEnabled(True)
+
     class DownloadRunner(qt.QObject):
         output = qt.Signal(str)
         status = qt.Signal(str, int, str)
         progress = qt.Signal(object)
+        reported = qt.Signal(object)
         completed = qt.Signal(object)
 
         def __init__(self, release):
@@ -45,6 +68,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             self.restart_offered = False
             self.checkpoint = None
             self.parser = RcloneProgressParser()
+            self.reported.connect(self.publish)
             self.worker = ProgressOperation(self)
             self.worker.thread.finished.connect(self.finish, qt.Qt.ConnectionType.QueuedConnection)
 
@@ -58,7 +82,8 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             from features.rclone.transfers.download_recovery import RestartRequired
             try:
                 return download_remote_item(provider, path, destination,
-                    cancelled=self.cancelled.is_set, progress=self.report, listing=files, resume_key=resume_key, from_zero=from_zero, approved=approved)
+                    cancelled=self.cancelled.is_set, progress=self.report, verify_progress=self.verifying,
+                    listing=files, resume_key=resume_key, from_zero=from_zero, approved=approved)
             except RestartRequired as error:
                 self.restart_offered = True
                 self.checkpoint = error.checkpoint
@@ -70,15 +95,26 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
                 self.release()
 
         def report(self, stats):
-            update = self.parser.parse_record({'stats': stats})
-            self.progress.emit(update)
             if not self.cancelled.is_set():
-                self.status.emit(update.state, 1, update.message)
+                self.reported.emit(self.parser.parse_record({'stats': stats}))
+
+        def verifying(self, done, total):
+            status = OperationStatus('verify', done, total)
+            if not self.cancelled.is_set():
+                self.reported.emit(ProcessUpdate(done, total if status.measured else 0,
+                                                 'Verifying the destination…', 'verifying', 1))
+
+        @qt.Slot(object)
+        def publish(self, update):
+            if not self.busy or self.cancelled.is_set():
+                return
+            self.progress.emit(update)
+            self.status.emit(update.state, 1, update.message)
 
         def cancel(self):
-            if self.busy:
+            if self.busy and not self.cancelled.is_set():
                 self.cancelled.set()
-                self.status.emit('running', 1, 'Cancelling safely…')
+                self.status.emit('stopping', 1, 'Cancelling safely…')
 
         @qt.Slot()
         def finish(self):
@@ -105,7 +141,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
         window = ProcessProgressWindow('Pull · Download locally', runner=DownloadRunner(release),
             context={'operation': 'Pull', 'source': provider.storage_label, 'destination': str(destination),
                      'notify_transfer': True},
-            presentation=transfer_presentation(dry_run=False))
+            presentation=DownloadPresentation)
         window.destroyed.connect(provider.acquire())
         window.transfer_files = TransferFileControls(window, files)
         def offer_restart(result):

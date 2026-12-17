@@ -655,6 +655,8 @@ class BookWindow(qt.QMainWindow):
         self.reader.idle.connect(self.idle)
         self._close_pending = False
 
+    close_without_veto = True
+
     def _finish_close(self):
         if self._close_pending:
             from commonUtils.ui.document_host import close_document

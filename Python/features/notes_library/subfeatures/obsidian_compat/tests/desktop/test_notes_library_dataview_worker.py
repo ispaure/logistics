@@ -237,6 +237,20 @@ class DataViewWorkerTests(QtTestCase):
         self.assertNotIn('pages', requests)
         self.assertEqual(requests.count('query'), 1)
 
+    def test_concatenated_wikilinks_keep_their_links_and_surrounding_text(self):
+        source = r'''```dataviewjs
+dv.list(["\u2003" + dv.fileLink("Shelf/Prompt Tools.md"),
+  "<b> [[Prompt Tools#How to use|Tools]] and [[Other|More]]",
+  "[[Missing]] [[javascript:alert(1)]]"]);
+```
+'''
+        with self.temporary_directory() as directory:
+            files = {'Shelf/Home.md': source, 'Shelf/Prompt Tools.md': '# How to use', 'Shelf/Other.md': '# Other'}
+            rendered = self.render(self.library(directory, files), 'Shelf/Home.md', source)
+        self.assertIn('- \u2003[Prompt Tools](<Prompt%20Tools.md>)', rendered)
+        self.assertIn(r'\<b\> [Tools](<Prompt%20Tools.md#How%20to%20use>) and [More](<Other.md>)', rendered)
+        self.assertIn(r'\[\[Missing\]\] \[\[javascript:alert\(1\)\]\]', rendered)
+
     def test_data_array_members(self):
         with self.temporary_directory() as directory:
             files = {'Shelf/Apple.md': 'a', 'Shelf/Banana.md': 'bb', 'Shelf/Bowl/Blueberry.md': 'ccc',

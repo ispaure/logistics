@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from features.images.viewer.document import adjacent_image
+from services.documents.raster.document import adjacent_image
 
 
 def install(owner, view, *, icon_button, capture_replacement_slide, finish_replacement_slide):

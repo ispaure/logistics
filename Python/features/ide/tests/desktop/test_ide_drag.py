@@ -73,7 +73,7 @@ class IDEDragTests(QtTestCase):
             self.mouse(sink, qt.QEvent.Type.MouseMove, end)
             candidate = bar.target(end)
             self.assertTrue(bar.dragging)
-            self.assertEqual(bar.preview.isVisible(), candidate is not None)
+            self.assertEqual(bar.preview.isVisible() or target.tabBar().insertion.isVisible(), candidate is not None)
             if allowed:
                 self.assertIsNotNone(candidate)
                 self.assertIs(candidate[0], target)
@@ -117,7 +117,8 @@ class IDEDragTests(QtTestCase):
                         with self.subTest(width=width, receiver=receiver, moving=moving.path.name, side=side):
                             source = self.view.group_for(moving)
                             target = self.view.group_for(anchor)
-                            self.gesture(moving, target, side, receiver)
+                            expected = [source, target] if side == 'left' else [target, source]
+                            self.gesture(moving, target, side, receiver, allowed=self.view.groups != expected)
                             self.assert_order([source, target] if side == 'left' else [target, source])
                             self.assertEqual(len(self.view.groups), 2)
                             self.assertIs(self.left.document(), document)
@@ -159,11 +160,17 @@ class IDEDragTests(QtTestCase):
                         source, target = self.view.group_for(moving), self.view.group_for(anchor)
                         bar = source.tabBar()
                         end = target.mapToGlobal(qt.QPoint(8 if side == 'left' else target.width()-9, 150))
+                        expected = [source, target] if side == 'left' else [target, source]
+                        changes_order = self.view.groups != expected
                         QTest.mousePress(bar, qt.Qt.MouseButton.LeftButton, pos=bar.tabRect(0).center())
                         try:
                             QTest.mouseMove(bar, bar.mapFromGlobal(end))
-                            self.wait_until(bar.preview.isVisible, message='Drag preview did not appear')
-                            self.assertEqual(bar.target(end)[1], side)
+                            if changes_order:
+                                self.wait_until(bar.preview.isVisible, message='Drag preview did not appear')
+                                self.assertEqual(bar.target(end)[1], side)
+                            else:
+                                self.assertIsNone(bar.target(end))
+                                self.assertFalse(bar.preview.isVisible())
                         finally:
                             QTest.mouseRelease(bar, qt.Qt.MouseButton.LeftButton, pos=bar.mapFromGlobal(end))
                         self.settle()

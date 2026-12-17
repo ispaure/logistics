@@ -115,7 +115,7 @@ def clear_material_tint(blur):
             subview.alpha = 0
 
 
-def layout_notebook_rail(web, container, left, right, *, material_weight=1):
+def layout_notebook_rail(web, container, left, right, *, material_weight=1, cover_header=True):
     from rubicon.objc import ObjCClass, ObjCInstance, CGRect, CGPoint
     from ..privacy.screen_privacy import native_value
     native = web._impl.native
@@ -143,7 +143,8 @@ def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     x = area.origin.x if left else area.origin.x + area.size.width - width
     # Match the host edge above the canvas too. Starting at the WKWebView's
     # top would cut a horizontal line across the material beside the toolbar.
-    blur.frame = CGRect((x, area.origin.y), (width, area.size.height))
+    vertical = area if cover_header else native.convertRect(native.bounds, toView=parent)
+    blur.frame = CGRect((x, vertical.origin.y), (width, vertical.size.height))
     mask_view.frame = mask.frame = blur.bounds
     colors = ObjCClass('UIColor')
     mask.colors = [ObjCInstance(colors.blackColor.colorWithAlphaComponent(alpha * material_weight).CGColor)
@@ -155,31 +156,112 @@ def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     blur.maskView = mask_view
 
 
-def embedded_edge_canvas(view, depth=0):
-    """The edge-to-edge canvas (Neural view, Canvas or Better Canvas) a library shows
-    in its article pane, if any."""
+def embedded_edge_surface(view, depth=0, *, include_side_only=True):
+    """Find the Notes surface that owns its system edge insets."""
+    if include_side_only and getattr(view, '_side_rail_insets', None) is not None:
+        return view
     if (getattr(view, '_neural_view_canvas', False) and getattr(view, '_neural_view_embedded', False)) or getattr(
             view, '_edge_canvas_embedded', False):
         return view if view.children else None
     if depth > 12:
         return None
     for child in getattr(view, 'children', ()):
-        found = embedded_edge_canvas(child, depth + 1)
+        found = embedded_edge_surface(child, depth + 1, include_side_only=include_side_only)
         if found is not None:
             return found
     return None
 
 
-def edge_canvas_edges(view, container, edge, window):
-    """Extend an embedded Neural view or board to the display edges beside the rail and below.
+def rail_control_insets(native, edge):
+    """Side-rail extent, including the compact floating rail on the Duo cover."""
+    if edge not in (1, 2):
+        return 0, 0
+    from ..platform.ios.reader_chrome import occlusion_geometry
+
+    width = float(native.bounds.size.width)
+    regions = occlusion_geometry(native)
+    if edge == 1:
+        return max(80, *(x + w for x, _, w, _ in regions if x < width / 4), 0), 0
+    return 0, max(80, *(width - x for x, _, _, _ in regions if x >= width * .75), 0)
+
+
+def notes_header_rail_frame(rows, *, edge, width, inset):
+    """Only rows beside the rail can continue into the reserved strip."""
+    if inset <= 0 or edge not in (1, 2):
+        return None
+    spans = [(x, y, w, h) for x, y, w, h in rows if w > 0 and h > 0 and
+             (x <= inset + 1 if edge == 1 else x + w >= width - inset - 1)]
+    if not spans:
+        return None
+    top = min(y for _, y, _, _ in spans)
+    bottom = max(y + h for _, y, _, h in spans)
+    return (0 if edge == 1 else width - inset, top, inset, bottom - top)
+
+
+def sync_notes_header_rail(container, edge):
+    """Continue the Notes header tint behind UIKit's rail with a passive background."""
+    background = getattr(container, '_notes_header_rail_background', None)
+    frame = None
+    if edge in (1, 2) and container.content is not None:
+        from ..documents.document_title_bar import side_title_header, side_title_reader
+        reader = side_title_reader(container.content.interface)
+        rows = getattr(reader, '_notes_header_rows', ())
+        if rows:
+            root = container.native
+            frames = []
+            for row in (side_title_header(reader), *rows):
+                if row is not None and row.parent is not None:
+                    native = row._impl.native
+                    rect = native.convertRect(native.bounds, toView=root)
+                    frames.append((rect.origin.x, rect.origin.y, rect.size.width, rect.size.height))
+            inset = container.left_inset if edge == 1 else container.right_inset
+            frame = notes_header_rail_frame(frames, edge=edge, width=root.bounds.size.width, inset=inset)
+    if frame is None:
+        if background is not None:
+            background.removeFromSuperview()
+            container._notes_header_rail_background = None
+            container._notes_header_rail_fade = None
+        return
+    from rubicon.objc import CGPoint, CGRect, ObjCClass, ObjCInstance
+    if background is None:
+        from ..ui.appearance.surfaces import apple_color
+        view_class = ObjCClass('UIView')
+        background = view_class.alloc().init()
+        background.backgroundColor = apple_color('alternate')
+        background.userInteractionEnabled = False
+        background.accessibilityElementsHidden = True
+        fade = view_class.alloc().init()
+        fade.backgroundColor = apple_color('window')
+        mask = ObjCClass('CAGradientLayer').layer()
+        colors = ObjCClass('UIColor')
+        mask.colors = [ObjCInstance(colors.blackColor.CGColor), ObjCInstance(colors.clearColor.CGColor)]
+        fade.layer.mask = mask
+        background.addSubview(fade)
+        container.native.insertSubview(background, atIndex=0)
+        container._notes_header_rail_background = background
+        container._notes_header_rail_fade = fade, mask
+    x, y, width, height = frame
+    background.frame = CGRect((x, y), (width, height))
+    # UIKit resolves the two view colors when appearance changes. The layer
+    # only masks their blend and never stores a resolved theme color.
+    fade, mask = container._notes_header_rail_fade
+    fade.frame = background.bounds
+    mask.frame = fade.bounds
+    mask.startPoint = CGPoint(0 if edge == 1 else 1, .5)
+    mask.endPoint = CGPoint(1 if edge == 1 else 0, .5)
+
+
+def layout_embedded_edges(view, container, edge, window):
+    """Extend an opted-in Notes document surface beside the rail.
 
     Only the side touching the rail extends; a visible Files pane keeps its
-    place. The rail area gets the same progressive native blur as notebooks,
-    and the page keeps its controls clear of the rail and Home indicator.
+    place. Boards fade to the page palette. Neural view and opted-in structured
+    pages use a progressive native blur. Each surface receives control insets.
     """
     from math import ceil
     from ..platform.ios.content_background import reduce_transparency
-    web = view.children[0]
+    side_insets = getattr(view, '_side_rail_insets', None)
+    web = view if side_insets is not None else view.children[0]
     native = container.native
     frame = web._impl.native.convertRect(web._impl.native.bounds, toView=native)
     width = float(native.bounds.size.width)
@@ -187,25 +269,33 @@ def edge_canvas_edges(view, container, edge, window):
     x = float(frame.origin.x) - web.style.margin_left
     right_edge = x + float(frame.size.width) + web.style.margin_left + web.style.margin_right
     opaque = reduce_transparency()
+    board = getattr(view, '_edge_canvas_embedded', False)
     left = ceil(max(0, x)) if edge == 1 and x <= float(container.left_inset) + 1 else 0
     right = ceil(max(0, width - right_edge)) if edge == 2 and width - right_edge <= float(container.right_inset) + 1 else 0
-    if opaque:
+    if opaque and not board:
         left = right = 0
-    if left or right:
-        # Leave more of the canvas paper and card colors visible under the
-        # system material. A fully opaque mask can make that strip look gray.
-        layout_notebook_rail(web, container, left, right, material_weight=.72)
-    else:
-        clear_notebook_rail(web)
     changed = (web.style.margin_left, web.style.margin_right) != (-left, -right)
     if changed:
         web.style.margin_left, web.style.margin_right = -left, -right
+    if (left or right) and not board:
+        # Leave more of the canvas paper and card colors visible under the
+        # system material. A fully opaque mask can make that strip look gray.
+        layout_notebook_rail(web, container, left, right, material_weight=.72, cover_header=side_insets is None)
+    else:
+        clear_notebook_rail(web)
+    # The WebView can already fill the container under the floating rail, so
+    # even zero extension can need clearance for the interactive controls.
+    rail_left, rail_right = rail_control_insets(native, edge)
+    controls_left = ceil(max(left, rail_left - (x - left))) if edge == 1 else 0
+    controls_right = ceil(max(right, right_edge + right - (width - rail_right))) if edge == 2 else 0
+    if side_insets is not None:
+        side_insets(controls_left, controls_right)
+        return changed
     canvas = web._impl.native
     canvas_frame = canvas.convertRect(canvas.bounds, toView=window)
     safe_bottom = float(window.bounds.size.height - window.safeAreaInsets.bottom)
     bottom = remaining_clearance(float(canvas_frame.origin.y + canvas_frame.size.height), safe_bottom)
-    # Native material covers the rail, so the page draws no blur of its own.
-    insets = (left, right, 0, ceil(bottom), 0, 0, opaque)
+    insets = (controls_left, controls_right, 0, ceil(bottom), 0, 0, opaque)
     if insets != getattr(view, '_edge_canvas_insets', None):
         view._edge_canvas_insets = insets
         apply = getattr(view, '_edge_insets', None)
@@ -230,14 +320,8 @@ def extend_neural_view_canvas(container):
     left, right, top, bottom = (ceil(max(0, margin)) for margin in (
         container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
     native = container.native
-    if edge in (1, 2):
-        from ..platform.ios.reader_chrome import occlusion_geometry
-        width = float(native.bounds.size.width)
-        regions = occlusion_geometry(native)
-        if edge == 1:
-            left = ceil(max(left, 80, *(x + w for x, _, w, _ in regions if x < width / 4)))
-        else:
-            right = ceil(max(right, 80, *(width - x for x, _, _, _ in regions if x >= width * .75)))
+    rail_left, rail_right = rail_control_insets(native, edge)
+    left, right = ceil(max(left, rail_left)), ceil(max(right, rail_right))
     window = native_value(native, 'window')
     if window is not None:
         frame = native.convertRect(native.bounds, toView=window)
@@ -292,18 +376,10 @@ def compact_apple_reader(container, *, notebook=None):
         # Notes has interactive rows across the full content width. UIKit can
         # extend that width beneath the floating rail during a layout pass.
         if getattr(reader, '_notes_title_controls', ()) and edge in (1, 2):
-            from ..platform.ios.reader_chrome import occlusion_geometry
-            width = float(container.native.bounds.size.width)
-            regions = occlusion_geometry(container.native)
-            if edge == 1:
-                inset = max(80, *(x + w for x, _, w, _ in regions if x < width / 4), 0)
-                if container.left_inset < inset:
-                    container.left_inset = inset
-                    changed = True
-            else:
-                inset = max(80, *(width - x for x, _, _, _ in regions if x >= width * .75), 0)
-                if container.right_inset < inset:
-                    container.right_inset = inset
+            left, right = rail_control_insets(container.native, edge)
+            for attribute, inset in (('left_inset', left), ('right_inset', right)):
+                if getattr(container, attribute) < inset:
+                    setattr(container, attribute, inset)
                     changed = True
         # Calculate top clearance after excluding the rail so its status
         # cluster does not push down the Files tabs and document together.
@@ -318,11 +394,11 @@ def compact_apple_reader(container, *, notebook=None):
     if notebook:
         extension = home
         changed = notebook_canvas_edges(view, container, edge, window) or changed
-    canvas = embedded_edge_canvas(root)
-    if canvas is not None:
-        # Like a notebook, the canvas draws beneath the Home indicator and rail.
-        extension = home
-        changed = edge_canvas_edges(canvas, container, edge, window) or changed
+    embedded = embedded_edge_surface(root)
+    if embedded is not None:
+        if getattr(embedded, '_side_rail_insets', None) is None:
+            extension = home
+        changed = layout_embedded_edges(embedded, container, edge, window) or changed
     from ..documents.area import edge_document
     if edge_document(view):
         # Every document area at the bottom of its route reaches the display

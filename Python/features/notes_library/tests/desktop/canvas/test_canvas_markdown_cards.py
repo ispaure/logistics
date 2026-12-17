@@ -121,6 +121,31 @@ class MarkdownCardTests(QtTestCase):
         self.assertEqual(self.edit("h"), "")
         self.assertEqual(self.js("inPlace.box.firstElementChild.tagName"), "TEXTAREA")
 
+    def test_typing_reuses_untouched_lines_and_updates_the_caret_offsets(self):
+        self.edit("t")
+        self.caret(3)
+        self.js("window.priorLines = [...inPlace.input.element.children];"
+                "document.execCommand('insertText', false, 'new'); 1")
+        self.assertEqual(self.value(), TEXT[:3] + "new" + TEXT[3:])
+        self.assertIs(self.js("priorLines.every((line, i) => line === inPlace.input.element.children[i])"), True)
+        self.assertEqual(self.caret(TEXT.index("bold") + 3), ["**", "**"])
+        self.js("document.execCommand('insertText', false, 'strong '); 1")
+        self.assertEqual(self.js("document.querySelector('.live-bold').textContent"), "strong bold")
+
+    def test_long_frontmatter_values_scroll_on_one_line_without_styling_yaml(self):
+        note = "---\nvalue: " + "'**a** " * 120 + "'\nother: true\n...\n# Body"
+        self.js(f"board.notes.set('notes/a.md', {json.dumps(note)}); 1")
+        self.edit("n")
+        self.assertIs(self.js("""(() => {
+            const [open, value, other] = inPlace.input.element.children;
+            return value.scrollWidth > value.clientWidth && value.offsetHeight < 2 * other.offsetHeight
+                && open.classList.contains('live-yaml') && !value.querySelector('.live-bold');
+        })()"""), True)
+        self.assertEqual(self.value(), note)
+        self.caret(note.index('value:') + len('value:'))
+        self.js("document.execCommand('insertText', false, ' extra'); 1")
+        self.assertEqual(self.value(), note.replace('value:', 'value: extra'))
+
     def test_menu_commands_and_typing_share_one_undo_history(self):
         self.edit("t")
         self.caret(len(TEXT))

@@ -76,7 +76,7 @@ def _copy(arguments, environment, check, progress, *, smb=False, observe=None):
 
 def download_remote_item(provider, path, destination, *, cancelled, progress=lambda _stats: None,
                          resume_key=None, from_zero=False, approved=None, recoverable=True,
-                         expected_revision=None, listing=None):
+                         expected_revision=None, listing=None, verify_progress=None):
     """Use the browser's credential generation throughout the staged transfer."""
     relative = provider.relative(path)
     smb = getattr(provider, 'smb', False)
@@ -134,7 +134,8 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
                 size = queue.load(queued)['source']['size'] if queued else entry['size']
                 playback = listing.member(relative, size, provider)
             return recover(queue, selection, destination, lambda: DesktopRanges(provider, relative),
-                           check=check, progress=report, key=queued, playback=playback)
+                           check=check, progress=report, key=queued, playback=playback,
+                           verify_progress=verify_progress)
         if destination.exists() or destination.is_symlink():
             raise FileExistsError('An item with that name already exists. Choose another name.')
         directory = entry['directory']

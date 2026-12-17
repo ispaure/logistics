@@ -230,6 +230,8 @@ def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, pre
             for button in widget.children:
                 if hasattr(button, 'tree_path'):
                     owner.release_file_hold(button)
+                if getattr(button, '_notes_row_menu', None) is not None:
+                    button._notes_row_menu.dispose()
             yield
     owner._row_cache = new_rows
     if changed:
@@ -309,8 +311,8 @@ def _make_widget_row(owner, row):
         entry_icon = host.entry_icon(row.directory, landing_page=row.page is not None)
         entry_icon.style.width = entry_icon.style.height = ENTRY_ICON_SIZE
         entry_icon.style.margin_left = entry_icon.style.margin_right = 2
-    if hasattr(owner, 'file_drag') and owner.library.supports('rename') and not row.member:
-        owner.file_drag.bind(entry_icon, row.path, target=row.directory)
+    if hasattr(owner, 'file_drag') and not row.member:
+        owner.file_drag.bind(entry_icon, row.path, target=row.directory and owner.library.supports('rename'))
         button._notes_drag_icon = entry_icon
 
     widget = toga.Box(children=[toga.Box(style=Pack(width=row.depth * 12)), entry_icon, button],
@@ -345,6 +347,14 @@ def _file_actions_button(owner, path):
     button.style.width = 48
     compact_file_row_padding(button)
     presentation.surface(button, radius=0, background='transparent', foreground='muted', outlined=False)
+    if type(button._impl).__module__.startswith(('toga_iOS.', 'toga_android.')):
+        async def load():
+            commands = await owner.row_file_commands(path, current=lambda: button.window is not None)
+            return [(label, run) for label, _, run in commands]
+
+        button._notes_row_menu = presentation.NativeMenu.deferred(button, load,
+            invoke=lambda run: owner.host.loop.create_task(run()),
+            context=lambda: owner.view.app._impl.native, fallback=show_actions)
     return button
 
 

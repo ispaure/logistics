@@ -71,6 +71,11 @@ class DesktopBaseTests(QtTestCase):
                 eventually("document.querySelectorAll('th')[1].getAttribute('aria-sort')==='ascending'")
                 js("document.querySelectorAll('thead button')[1].click()")
                 eventually("document.querySelector('tbody button').textContent==='Quartz'")
+                js("document.querySelector('#sort').focus(); document.querySelector('#sort').click()")
+                self.assertEqual(js("document.activeElement.id"), "title")
+                self.assertEqual(js("document.querySelector('#fields select').value"), "DESC")
+                js("document.querySelector('#cancel').click()")
+                self.assertEqual(js("document.activeElement.id"), "sort")
                 if output := os.environ.get("LOGISTICS_BASES_SCREENSHOT"):
                     corner = json.loads(
                         js(

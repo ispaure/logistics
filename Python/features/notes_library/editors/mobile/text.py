@@ -13,7 +13,6 @@ import asyncio
 from threading import Event
 import toga
 from toga.style import Pack
-from services.documents import status_text
 from toga.style.pack import COLUMN
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
@@ -27,6 +26,10 @@ from .tools import LibraryTools
 
 class LibraryText(LibraryTools):
     kind = 'text'
+
+    def document_actions(self):
+        from services.editor_controls import Control
+        return [Control('find-replace', 'Find / replace…', run=self.show_find)]
 
     def __init__(self, library, path, snapshot, resource, prepared=None):
         self.library, self.path, self.snapshot, self.resource = library, path, snapshot, resource
@@ -87,7 +90,8 @@ class LibraryText(LibraryTools):
             self.finder.document_changed()
         if self.library.session is not None:
             self.library.session.dirty = self.dirty
-        self.library.notice.text = status_text.UNSAVED if self.dirty else ''
+        if not self.dirty:
+            self.library.notice.text = ''
 
     def source_input(self):
         from commonUtils.ui.native.code_input import CodeInput

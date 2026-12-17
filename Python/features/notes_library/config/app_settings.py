@@ -5,8 +5,8 @@ unchanged.
 
 * ``SEARCH_OPENING``: mobile preference for where a search result opens
   (``ask``, ``notes`` or ``viewer``; checked by the mobile preference schema).
-* ``PEN_POINTS``: mobile preference; whether a pen on a board draws (False) or
-  points (True).
+* ``PEN_POINTS``: mobile preference; whether a pen on a board draws (``false``)
+  or points (``true``).
 * ``BOARD_PENS``: mobile preference holding the saved board pens as JSON.
 * ``board_pens_path``: the desktop file holding the saved board pens, beside the
   app preferences.

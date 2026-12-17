@@ -20,7 +20,7 @@ from commonUtils.search.names import natural_name_key
 
 IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
                '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp',
-               '.tif': 'image/tiff', '.tiff': 'image/tiff'}
+               '.tif': 'image/tiff', '.tiff': 'image/tiff', '.tga': 'image/x-tga'}
 MAX_PAGE_BYTES = 128 * 1024 * 1024
 
 
@@ -95,24 +95,18 @@ class ComicPages:
             raise RuntimeError('The comic changed while reading this page')
         mime = IMAGE_TYPES[Path(name).suffix.lower()]
         if mime == 'image/tiff':
-            Image, ImageOps = _image_modules()
-            with Image.open(BytesIO(data)) as image:
-                image = ImageOps.exif_transpose(image).convert('RGB')
-                result = BytesIO()
+            _image_modules()  # Preserve the portable caller's optional-dependency error.
+            from services.documents.raster.pipeline import decode_raster
+            with decode_raster(data, backend='pillow') as frame, frame.convert('RGB') as image, BytesIO() as result:
                 image.save(result, format='PNG')
                 return result.getvalue(), 'image/png'
         return data, mime
 
     def cover(self, size=(360, 500)):
-        Image, ImageOps = _image_modules()
+        _image_modules()
+        from services.documents.raster.pipeline import decode_raster
         data, _ = self.read_page(0)
-        with Image.open(BytesIO(data)) as image:
-            image.draft('RGB', size)
-            image = ImageOps.exif_transpose(image)
-            image.thumbnail(size)
-            result = BytesIO()
-            image.convert('RGBA').save(result, format='PNG')
-            return result.getvalue()
+        return decode_raster(data, backend='png', target=size)
 
 
 def load_preview(path, size=(960, 1320)):

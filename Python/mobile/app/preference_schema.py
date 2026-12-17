@@ -21,6 +21,8 @@ from ..privacy.clipboard import KEY as CLIPBOARD_KEY
 from ..reading.magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
 from features.reading.epub.reader.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_SIZES, validate as validate_reading
 from features.images.mobile.burst_camera import DEFAULTS as CAMERA_DEFAULTS, validate_preferences as validate_camera
+from features.notes_library.better_canvas.pens import read_pens
+from features.notes_library.config.app_settings import BOARD_PENS, PEN_POINTS
 from features.notebooks.ink.mobile.brush_presets import PREFERENCE as NOTEBOOK_BRUSH_PRESETS, read_presets
 
 _BOOLEAN_VALUES = frozenset({'true', 'false'})
@@ -36,11 +38,14 @@ _SIMPLE_PREFERENCES = {
     'notebook_paper_preview': ('true', _BOOLEAN_VALUES, 'Invalid notebook preview preference.'),
     'notebook_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid notebook paper appearance.'),
     'pdf_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid PDF paper appearance.'),
+    'platform_image_decoder': ('false', _BOOLEAN_VALUES, 'Invalid platform image decoder preference.'),
+    'uikit_image_view': ('false', _BOOLEAN_VALUES, 'Invalid UIKit image view preference.'),
     'native_video_airplay': ('false', _BOOLEAN_VALUES, 'Invalid native video AirPlay preference.'),
     'seasonal_snow': ('true', _BOOLEAN_VALUES, 'Invalid seasonal snow preference.'),
     'android_eink': ('false', _BOOLEAN_VALUES, 'Invalid Android E Ink preference.'),
     'markdown_justify': ('false', _BOOLEAN_VALUES, 'Invalid Markdown justification preference.'),
     'notes_search_open': ('ask', {'ask', 'notes', 'viewer'}, 'Invalid Notes Library search opening preference.'),
+    PEN_POINTS: ('false', _BOOLEAN_VALUES, 'Invalid board pen pointer preference.'),
     'document_restart': ('resume', {'home', 'resume', 'keep_open'}, 'Invalid document restart preference.'),
     'workspace_local_group': ('Others', {'Rclone', 'Others'}, 'Invalid local workspace tab.'),
     'workspace_folder_view': ('hierarchy', {'hierarchy', 'list'}, 'Invalid workspace folder view.'),
@@ -55,6 +60,7 @@ _SIMPLE_PREFERENCES = {
 
 DEFAULTS = {
     **{key: default for key, (default, _, _) in _SIMPLE_PREFERENCES.items()},
+    BOARD_PENS: '[]',
     NOTEBOOK_BRUSH_PRESETS: '[]',
     'notes_library_migrated': 'true',
     'font_size': '16',
@@ -98,6 +104,7 @@ def validate(values):
         if values[key] not in allowed:
             raise ValueError(message)
     read_presets(values[NOTEBOOK_BRUSH_PRESETS])
+    read_pens(values[BOARD_PENS])
     if any(values[key] not in FONT_SIZES for key in ('font_size', 'markdown_font_size', 'text_font_size', 'epub_font_size')):
         raise ValueError('Choose a supported font size.')
     if values['document_card_overview'] != 'false':

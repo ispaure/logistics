@@ -18,8 +18,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 input[type=checkbox]{accent-color:var(--accent)}
 #viewport{background:var(--window);scrollbar-color:var(--border) transparent;scrollbar-gutter:stable;touch-action:none}
 .separator{background:var(--border)}
-.popup-panel,#brushDialog,#eraserDialog,#pagesDialog,#mobileSheet{background:var(--surface);color:var(--text);border-color:var(--border);border-radius:var(--panel-radius);box-shadow:0 6px 24px #0003}
-#mobileSheet[data-panel]{border-radius:var(--panel-radius)}
+#mobileSheet[data-panel]{--ec-panel-radius:var(--panel-radius);border-radius:var(--ec-panel-radius)}
 #eraserDialog{border-radius:var(--control-radius)}
 .hint,#toolHint,#templateNotice,#status,#overviewStatus,.popup-panel label{color:var(--muted)}
 #warning:not(:empty),#mobileNotice{background:var(--surface);color:var(--destructive);border:1px solid var(--border);border-radius:var(--control-radius)}
@@ -82,8 +81,7 @@ body.tools-hidden .zoom-controls{display:none}
 .layer-drop-before{box-shadow:0 -2px var(--accent)}
 .layer-drop-after{box-shadow:0 2px var(--accent)}
 button.layer-remove{color:var(--destructive,#a03626)}
-#deleteLayerDialog{width:min(360px,calc(var(--notebook-safe-width,100vw) - 24px));border:1px solid var(--edge);border-radius:12px;background:var(--paper);color:var(--text);padding:16px;transform:translateX(var(--notebook-tools-shift,0px))}
-#deleteLayerDialog::backdrop{background:#20291d60}
+#deleteLayerDialog{width:min(360px,calc(var(--notebook-safe-width,100vw) - 24px));padding:16px;transform:translateX(var(--notebook-tools-shift,0px))}
 #deleteLayerDialog h2{font-size:18px;margin:0}
 .layer-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .notebook-mobile .layer-row button{min-height:44px}

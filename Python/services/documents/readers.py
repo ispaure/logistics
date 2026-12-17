@@ -102,7 +102,7 @@ class PrivateReader:
             return 'text', self.text
         if self.kind == '.pdf':
             return 'image', self.pdf.page(index)
-        from features.images.viewer.validation import image_dimensions, MAX_IMAGE
+        from services.documents.raster.validation import image_dimensions, MAX_IMAGE
         with self.source.open_archive(self.path) if self.streaming else ZipFile(BytesIO(self.data)) as archive:
             member = archive.getinfo(self.pages[index])
             if member.file_size > MAX_IMAGE:

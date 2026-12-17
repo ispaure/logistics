@@ -42,6 +42,7 @@ class NotesHost:
     confirm: Callable = None
     choose_type: Callable = None
     add_attachment: Callable = None
+    pick_attachment: Callable = None
     # Asks for the app-wide PDF paper appearance (Follow system, Light or Dark).
     choose_pdf_paper: Callable = None
     toolbar_insets: Callable = lambda toolbar: (8, 8)

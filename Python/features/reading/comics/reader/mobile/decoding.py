@@ -9,4 +9,4 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.images.viewer.mobile.decoding import decode_page, sample_size, _apple_thumbnail
+from services.documents.raster.mobile.decoding import decode_page, sample_size, _apple_thumbnail

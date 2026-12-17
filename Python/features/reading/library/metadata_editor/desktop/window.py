@@ -105,6 +105,8 @@ class MetadataWindow(qt.QDialog):
             self.close()
         self._run(lambda cancelled: save_metadata(self.book, changes, cancelled=cancelled), saved)
 
+    close_without_veto = True
+
     def prepare_close(self):
         if self.worker:
             self._close_pending = True

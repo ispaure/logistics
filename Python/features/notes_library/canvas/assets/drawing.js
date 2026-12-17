@@ -15,56 +15,6 @@ function bounds(nodes) {
     }
     return Number.isFinite(left) ? {left, top, width: right - left, height: bottom - top} : null;
 }
-function anchor(n, other, side) {
-    const x = n.x + n.width / 2, y = n.y + n.height / 2;
-    if (!side) {
-        const dx = other.x + other.width / 2 - x, dy = other.y + other.height / 2 - y;
-        side = Math.abs(dx) / Math.max(n.width, 1) >= Math.abs(dy) / Math.max(n.height, 1) ?
-            (dx >= 0 ? 'right' : 'left') :
-            (dy >= 0 ? 'bottom' : 'top');
-    }
-    return {
-        x: side === 'left'   ? n.x :
-            side === 'right' ? n.x + n.width :
-                               x,
-        y: side === 'top'     ? n.y :
-            side === 'bottom' ? n.y + n.height :
-                                y
-    };
-}
-function loopRoute(n, sourceSide = 'right', targetSide = 'top') {
-    const sides = ['top', 'right', 'bottom', 'left'];
-    const normals = [{x: 0, y: -1}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}];
-    let i = sides.indexOf(sourceSide);
-    if (i < 0)
-        i = 1;
-    let j = sides.indexOf(targetSide);
-    if (j < 0)
-        j = 0;
-    const a = anchor(n, n, sides[i]), b = anchor(n, n, sides[j]);
-    const pad = 28;
-    const outside = (p, v) => ({x: p.x + pad * v.x, y: p.y + pad * v.y});
-    const out = outside(a, normals[i]), enter = outside(b, normals[j]);
-    if (i === j) {
-        const axis = normals[i].x ? 'y' : 'x';
-        const delta = Math.min(8, (axis === 'x' ? n.width : n.height) / 4);
-        a[axis] -= delta;
-        out[axis] -= delta;
-        b[axis] += delta;
-        enter[axis] += delta;
-        return [a, out, enter, b];
-    }
-    const left = n.x - pad, right = n.x + n.width + pad;
-    const top = n.y - pad, bottom = n.y + n.height + pad;
-    const corners = [{x: right, y: top}, {x: right, y: bottom}, {x: left, y: bottom}, {x: left, y: top}];
-    const route = [a, out];
-    const step = (j - i + 4) % 4 === 3 ? -1 : 1;
-    while (i !== j) {
-        route.push(corners[step === 1 ? i : (i + 3) % 4]);
-        i = (i + step + 4) % 4;
-    }
-    return [...route, enter, b];
-}
 // A line's label sits on a plain box at the middle of its route.
 const LABEL_FONT = '13px system-ui';
 const labelMeasure = document.createElement('canvas').getContext('2d');
@@ -84,7 +34,6 @@ function includesPoint(n, p, margin = 0) {
 }
 // Cards are rounded, lifted a little off the board by a soft shadow, and
 // opaque, so the dotted grid never shows through them.
-const CARD_RADIUS = 10;
 // Text cards can take other shapes, saved as styleAttributes.shape, a field
 // some canvas editors share. Canvas readers without it draw rectangles.
 const CARD_SHAPES = [['', 'Rounded rectangle'], ['pill', 'Pill'], ['diamond', 'Diamond'],
@@ -98,19 +47,13 @@ function shapeSizes(w, h) {
     return {skew: Math.min(w * .2, h * .6), bar: Math.min(12, w * .1), wave: Math.min(h * .08, 10),
             lip: Math.min(h * .12, 14)};
 }
-function rounded(c, x, y, w, h, r) {
-    if (c.roundRect)
-        c.roundRect(x, y, w, h, Math.max(0, r));
-    else
-        c.rect(x, y, w, h);
-}
 function cardShape(c, n, inset = 0) {
     const x = n.x + inset, y = n.y + inset, w = Math.max(1, n.width - 2 * inset), h = Math.max(1, n.height - 2 * inset);
     const {skew, wave, lip} = shapeSizes(w, h);
     c.beginPath();
     switch (shapeOf(n)) {
     case 'pill':
-        rounded(c, x, y, w, h, Math.min(w, h) / 2);
+        CardGraph.rounded(c, x, y, w, h, Math.min(w, h) / 2);
         break;
     case 'diamond':
         c.moveTo(x + w / 2, y);
@@ -146,7 +89,7 @@ function cardShape(c, n, inset = 0) {
         c.rect(x, y, w, h);
         break;
     default:
-        rounded(c, x, y, w, h, Math.min(CARD_RADIUS, n.width / 2, n.height / 2) - inset);
+        CardGraph.rounded(c, x, y, w, h, Math.min(CardGraph.radius, n.width / 2, n.height / 2) - inset);
     }
 }
 // Room a shape takes from a text card's text, so the words stay inside it.
@@ -165,22 +108,12 @@ function shapePadding(n) {
     return pad(0, 0);
 }
 function fillCard(c, n, fill, z, lifted = true) {
-    c.save();
-    if (lifted && z > .3 && !board.mobile && !board.busyPaint) {
-        c.shadowColor = board.dark ? 'rgba(0,0,0,.45)' : 'rgba(20,30,50,.14)';
-        c.shadowBlur = 10;
-        c.shadowOffsetY = 2;
-    }
-    c.fillStyle = fill;
-    cardShape(c, n);
-    c.fill();
-    c.restore();
+    const shadow = lifted && z > .3 && !board.mobile && !board.busyPaint ?
+        {color: board.dark ? 'rgba(0,0,0,.45)' : 'rgba(20,30,50,.14)', blur: 10, offsetY: 2} : null;
+    CardGraph.fillCard(c, n, {fill, trace: cardShape, shadow});
 }
 function outlineCard(c, n, color, width) {
-    c.strokeStyle = color;
-    c.lineWidth = width;
-    cardShape(c, n);
-    c.stroke();
+    CardGraph.strokeCard(c, n, {color, width, trace: cardShape});
     // The inner bars of a predefined process, and the near rim of a database.
     const shape = shapeOf(n), {bar, lip} = shapeSizes(n.width, n.height);
     if (shape === 'predefined-process') {
@@ -256,11 +189,6 @@ function ellipsize(c, text, width) {
     while (text.length > 1 && c.measureText(text + '…').width > width)
         text = text.slice(0, -1);
     return text + '…';
-}
-function lineDistance(p, a, b) {
-    const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
-    const t = len ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len)) : 0;
-    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 // Wrapped lines are worked out once per text, width and size, then reused on
 // every frame: measuring words is the costliest part of painting cards, which
@@ -354,8 +282,8 @@ function paintLinks(c, p, z) {
             cards.push(board.geometry(target));
     }
     for (const n of cards)
-        for (const side of SIDES) {
-            const s = sidePoint(n, side);
+        for (const side of CardGraph.sides) {
+            const s = CardGraph.port(n, side);
             const lit = link?.target?.id === n.id && link.target.side === side;
             c.beginPath();
             c.arc(s.x, s.y, (lit ? 6.5 : 5) / z, 0, Math.PI * 2);
@@ -369,18 +297,11 @@ function paintLinks(c, p, z) {
         const from = board.model.nodes.get(link.from);
         if (!from)
             return;
-        const start = sidePoint(board.geometry(from), link.side);
-        const end = link.target?.side ? sidePoint(board.geometry(board.model.nodes.get(link.target.id)), link.target.side) :
+        const start = CardGraph.port(board.geometry(from), link.side);
+        const end = link.target?.side ? CardGraph.port(board.geometry(board.model.nodes.get(link.target.id)), link.target.side) :
             link.to;
-        c.strokeStyle = p.selection;
-        c.lineWidth = 2 / z;
-        c.setLineDash([6 / z, 4 / z]);
-        c.beginPath();
-        c.moveTo(start.x, start.y);
-        c.lineTo(end.x, end.y);
-        c.stroke();
-        c.setLineDash([]);
-        arrow(c, start, end, 9 / z, p.selection);
+        CardGraph.drawConnection(c, [start, end], {color: p.selection, width: 2 / z,
+            dash: [6 / z, 4 / z], endArrow: true, arrowSize: 9 / z});
     }
 }
 // "3 / 12" in the lower corner of a paged card.
@@ -438,16 +359,6 @@ function paintLoading(c, n, p, z, top, moving, dark) {
     c.stroke();
     c.restore();
 }
-function arrow(ctx, start, end, size, color) {
-    const ang = Math.atan2(end.y - start.y, end.x - start.x);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(end.x, end.y);
-    ctx.lineTo(end.x - size * Math.cos(ang - .45), end.y - size * Math.sin(ang - .45));
-    ctx.lineTo(end.x - size * Math.cos(ang + .45), end.y - size * Math.sin(ang + .45));
-    ctx.closePath();
-    ctx.fill();
-}
 function paint(board) {
     const {surface, model, camera, selected, palette: p} = board;
     // A detached surface (a saved thumbnail) keeps its own pixel size.
@@ -461,8 +372,9 @@ function paint(board) {
         surface.height = Math.round(h * ratio);
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const paintLeft = detached ? 0 : Math.min(w, board.paintLeft);
     c.fillStyle = p.paper;
-    c.fillRect(0, 0, w, h);
+    c.fillRect(paintLeft, 0, w - paintLeft, h);
     if (!model || !w || !h)
         return;
     const z = camera.z;
@@ -472,14 +384,19 @@ function paint(board) {
     while (gap > 72)
         gap /= 2;
     c.fillStyle = p.grid;
-    for (let x = camera.x % gap; x < w; x += gap)
+    for (let x = paintLeft + (camera.x - paintLeft) % gap; x < w; x += gap)
         for (let y = camera.y % gap; y < h; y += gap)
             c.fillRect(x, y, 1.5, 1.5);
-    const left = -camera.x / z, top = -camera.y / z, right = left + w / z, bottom = top + h / z;
+    const left = (paintLeft - camera.x) / z, top = -camera.y / z, right = (w - camera.x) / z, bottom = top + h / z;
+    c.save();
+    c.beginPath();
+    c.rect(paintLeft, 0, w - paintLeft, h);
+    c.clip();
     c.translate(camera.x, camera.y);
     c.scale(z, z);
     const visible = n => n.x + n.width >= left && n.y + n.height >= top && n.x <= right && n.y <= bottom;
-    const detailed = z > .24;
+    const showContents = z >= .10;
+    const interactiveDetail = z > .24;
     // With many cards in view, skip their shadows to keep panning smooth.
     let inView = 0;
     for (const n of model.rows.nodes)
@@ -523,7 +440,7 @@ function paint(board) {
         outlineCard(c, n, active ? p.selection : border, (active ? 2.6 : 1) / z);
         const previewable = n.type === 'file' || (group && n.background);
         let preview;
-        if (previewable && detailed)
+        if (previewable && showContents)
             preview = board.preview(n);
         c.save();
         cardShape(c, n, 1);
@@ -551,7 +468,7 @@ function paint(board) {
             paintLoading(c, n, p, z, group ? 0 : 31, moving, board.dark);
             board.loadingInView ||= moving;
         }
-        if (detailed || active) {
+        if (showContents || active) {
             const title = group   ? (n.label || 'Group') :
                 isBoardCard(n)    ? boardTitle(n, preview) :
                 n.type === 'file' ? (isEmbeddedNote(n) ? '' : fileTitle(n)) :
@@ -577,7 +494,7 @@ function paint(board) {
             c.fillStyle = p.ink;
             const body = n.type === 'text' ? n.text : n.type === 'link' ? n.url : preview?.text || '';
             if (preview?.kanban)
-                paintKanban(c, n, preview.kanban, p, n.y + 32);
+                paintKanban(c, n, preview.kanban, p, n.y + KANBAN_HEADER);
             else if (body) {
                 const pad = shapePadding(n);
                 // A selected text or note card scrolls with the wheel (board.scrolls).
@@ -591,7 +508,7 @@ function paint(board) {
                 pageBadge(c, n, {page: cardPage(n), pages: board.pageCounts.get(n.file)}, p, z);
         }
         c.restore();
-        if (model.writable && (detailed || active))
+        if (model.writable && (interactiveDetail || active))
             paintGrip(c, n, p, z, active);
     };
     // Groups and cards retain their source order. Lines overlay the scene to remain navigable inside
@@ -612,22 +529,10 @@ function paint(board) {
             Math.min(a.y, b.y) > bottom))
             continue;
         const active = board.edge === e.id, color = active ? p.selection : itemColor(e.color, p.muted);
-        c.strokeStyle = color;
-        c.lineWidth = (active ? 3 : 1.6) / z;
-        c.setLineDash(lineDash(e.style, z));
-        c.lineCap = e.style === 'dotted' ? 'round' : 'butt';
-        c.beginPath();
-        c.moveTo(a.x, a.y);
-        for (let i = 1; i < ends.length; i++)
-            c.lineTo(ends[i].x, ends[i].y);
-        c.stroke();
-        c.setLineDash([]);
-        c.lineCap = 'butt';
-        if (e.fromEnd === 'arrow')
-            arrow(c, ends[1], a, 9 / z, color);
-        if (e.toEnd !== 'none')
-            arrow(c, ends.at(-2), b, 9 / z, color);
-        const box = (detailed || active) && edgeLabelBox(e, ends);
+        CardGraph.drawConnection(c, ends, {color, width: (active ? 3 : 1.6) / z, dash: lineDash(e.style, z),
+            cap: e.style === 'dotted' ? 'round' : 'butt', startArrow: e.fromEnd === 'arrow',
+            endArrow: e.toEnd !== 'none', arrowSize: 9 / z});
+        const box = (interactiveDetail || active) && edgeLabelBox(e, ends);
         if (box) {
             c.font = LABEL_FONT;
             c.fillStyle = p.surface;
@@ -648,4 +553,5 @@ function paint(board) {
         c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
         c.setLineDash([]);
     }
+    c.restore();
 }

@@ -42,7 +42,7 @@ class SQLiteHostTests(QtTestCase):
         view = view or self.window.workspace.active_view
         browser = view.file_browser
         menu = browser.context_menu_for(browser.model.index(str(self.path)))
-        self.addCleanup(menu.deleteLater)
+        self.addCleanup(lambda: menu.deleteLater() if isValid(menu) else None)
         next(action for action in menu.actions() if action.text() == 'Inspect SQLite').trigger()
         editor = browser.sqlite_browser.windows[-1]
         from shiboken6 import isValid
@@ -94,6 +94,37 @@ class SQLiteHostTests(QtTestCase):
         self.assertFalse(view.closing)
         extension.prepare_close.assert_not_called()
         self.assertTrue(editor.dirty)
+
+    def test_whole_browser_window_veto_preserves_earlier_sqlite_discard_and_last_main_tab(self):
+        from shiboken6 import isValid
+        main = self.window.workspace
+        original = main.active_dock
+        main.add_view(self.root)
+        window = main.detach_active()
+        workspace = window.workspace
+        first = workspace.active_dock
+        second_view = workspace.add_view(self.root)
+        selected = workspace.active_dock
+        editors = [self.editor(first.widget()), self.editor(second_view)]
+        for editor in editors:
+            editor.enable_editing()
+            self.wait_until(lambda: not editor.busy)
+            self.assertTrue(editor.stage_update(0, {'name': 'draft'}))
+        buttons = qt.QMessageBox.StandardButton
+        with patch.object(qt.QMessageBox, 'question', side_effect=[buttons.Discard, buttons.Cancel]) as ask:
+            self.assertFalse(window.close())
+            self.assertEqual(ask.call_count, 2)
+        self.assertTrue(all(editor.dirty and editor.isVisible() for editor in editors))
+        self.assertEqual(workspace.docks, [first, selected])
+        self.assertIs(workspace.active_dock, selected)
+        with patch.object(qt.QMessageBox, 'question', return_value=buttons.Discard) as ask:
+            selected.close()
+            self.wait_until(lambda: not isValid(selected))
+            workspace.close_active()
+            self.wait_until(lambda: not isValid(window))
+            self.assertEqual(ask.call_count, 2)
+        self.assertEqual(main.docks, [original])
+        self.assertFalse(original.close())
 
     def test_host_private_and_managed_database_policy(self):
         self.crypt.return_value = (None, True)

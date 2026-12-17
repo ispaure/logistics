@@ -176,17 +176,9 @@ class BookText(qt.QTextBrowser):
         try:
             path, _ = resolve_href('', url.path(qt.QUrl.ComponentFormattingOption.FullyEncoded).lstrip('/'))
             data = self.book.read(path)
-            buffer = qt.QBuffer()
-            buffer.setData(qt.QByteArray(data))
-            buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
-            reader = qt.QImageReader(buffer)
-            size = reader.size()
-            if not size.isValid() or size.width() * size.height() > 40_000_000:
-                return None
-            image = reader.read()
-            bounds = qt.QSize(max(100, self.viewport().width() - 48), max(100, self.viewport().height() - 48))
-            if image.width() > bounds.width() or image.height() > bounds.height():
-                image = image.scaled(bounds, qt.Qt.AspectRatioMode.KeepAspectRatio, qt.Qt.TransformationMode.SmoothTransformation)
-            return image
+            from services.documents.raster.qt import decode_qt
+            target = (max(100, self.viewport().width() - 48), max(100, self.viewport().height() - 48))
+            image = decode_qt(data, target=target, pixel_limit=40_000_000)
+            return None if image.isNull() else image
         except (OSError, BookError):
             return None

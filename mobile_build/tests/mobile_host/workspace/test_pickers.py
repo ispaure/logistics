@@ -100,12 +100,17 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(started[0].category, Intent.CATEGORY_OPENABLE)
 
     async def test_ios_and_desktop_selection_use_their_matching_providers(self):
+        from commonUtils.ui.native.documents import pick_document as pick_native_document
+
         app = SimpleNamespace(main_window=SimpleNamespace(dialog=AsyncMock(return_value=Path('/selected.txt'))))
         selected = (IOSDocuments(), object())
         with patch('commonUtils.ui.native.documents.get_os', return_value=OS.IOS), \
                 patch('commonUtils.ui.native.documents.pick_ios', new=AsyncMock(return_value=selected)) as picker:
             self.assertIs(await pick_document(app), selected)
-            picker.assert_awaited_once_with(app)
+            picker.assert_awaited_once_with(app, images_only=False)
+            picker.reset_mock()
+            self.assertIs(await pick_native_document(app, images_only=True), selected)
+            picker.assert_awaited_once_with(app, images_only=True)
         with patch('commonUtils.ui.native.documents.get_os', return_value=OS.MAC):
             provider, reference = await pick_document(app)
         self.assertIsInstance(provider, LocalDocuments)

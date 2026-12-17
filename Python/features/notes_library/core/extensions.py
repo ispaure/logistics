@@ -39,6 +39,8 @@ class DocumentType:
     canvas_session: Callable | None = None
     # A small drawing of a note of this type on its canvas card: (text) -> dict.
     canvas_preview: Callable | None = None
+    # Rewrite static references in a standalone document: (text, path, references) -> text.
+    rewrite_references: Callable | None = None
 
     @property
     def extension(self):

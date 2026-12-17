@@ -456,7 +456,7 @@ class TransferSurfaceTests(unittest.IsolatedAsyncioTestCase):
                         for index in range(10)]
         active_files[-1]['size'] = 0
         state = TransferState(busy=True, operation='pull', percentage=25, metrics=dict(
-            phase='Transferring', bytes_per_second=2_500_000, file_delete_attempts=2,
+            phase='Transferring', done=25, total=100, bytes_per_second=2_500_000, file_delete_attempts=2,
             active=10, active_files=active_files))
         surface.update(dict(progress_model(state), history=[
             dict(time=1, operation='push', source='Local', destination='Remote:', bytes=0)]))

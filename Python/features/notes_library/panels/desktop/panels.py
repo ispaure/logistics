@@ -496,34 +496,36 @@ class LibraryPanels(LibraryConnections):
     def add_entry_actions(self, menu, path, directory, *, creates=False, new_tab=True):
         """A file or folder's actions, shared by the Files tree and a document's ⋯ menu."""
         from commonUtils.ui.menus import menu_group
+        from ui_toolkit.qt.menus.commands import commands_from, fill_command_menu
+        with menu_group(menu):
+            if directory and creates:
+                self.add_create_actions(menu)
+        for section in self.entry_action_groups(path, directory, new_tab=new_tab):
+            with menu_group(menu):
+                fill_command_menu(menu, commands_from(section))
+
+    def entry_action_groups(self, path, directory, *, new_tab=True):
+        from services.editor_controls import Control
+        from ...file_commands.commands import entry_mutations
+        opening = []
         try:
             playlist_note = self.library.playlist_note(path)
         except (OSError, ValueError):
             playlist_note = None
-        with menu_group(menu):
-            if directory and creates:
-                self.add_create_actions(menu)
-            if not directory and new_tab and getattr(self, 'document_tabs', None) is not None:
-                menu.addAction('Open in New Tab', lambda: self.open_note(path, new_tab=True))
-            if playlist_note is not None:
-                def add():
-                    if self.playlist_panel.catalog is None:
-                        self.playlist_panel.connect_library()
-                    self.playlist_panel.add_note(playlist_note)
-                menu.addAction('Add to Playlist…', add)
-        with menu_group(menu):
-            if self.library.supports('rename'):
-                menu.addAction('Rename…', lambda: self.rename_path(path))
-                menu.addAction('Move To…', lambda: self.move_path(path))
-            if all(self.library.supports(action) for action in ('create', 'rename', 'delete')):
-                menu.addAction('Copy To…', lambda: self.copy_entry(path))
-        with menu_group(menu):
-            reveal = getattr(self, 'add_reveal_action', None)
-            if reveal is not None:
-                reveal(menu, path)
-        with menu_group(menu):
-            if self.library.supports('delete'):
-                menu.addAction('Delete…', lambda: self.delete_entry(path))
+        if not directory and new_tab and getattr(self, 'document_tabs', None) is not None:
+            opening.append(Control('open-new-tab', 'Open in New Tab', run=lambda: self.open_note(path, new_tab=True)))
+        if playlist_note is not None:
+            def add():
+                if self.playlist_panel.catalog is None:
+                    self.playlist_panel.connect_library()
+                self.playlist_panel.add_note(playlist_note)
+            opening.append(Control('playlist', 'Add to Playlist…', run=add))
+        organise, removal = entry_mutations(self.library,
+            rename=lambda: self.rename_path(path), move=lambda: self.move_path(path),
+            copy=lambda: self.copy_entry(path), delete=lambda: self.delete_entry(path))
+        reveal = getattr(self, 'reveal_action', None)
+        showing = reveal(path) if reveal is not None else None
+        return opening, organise, [showing] if showing is not None else [], removal
 
     def rename_path(self, path):
         name, accepted = qt.QInputDialog.getText(self, 'Rename',

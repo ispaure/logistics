@@ -147,6 +147,42 @@ def compile_expression(source):
     return node
 
 
+def rewrite_references(text, path, references):
+    """Update literal file and folder references in Base formulas and filters."""
+    from features.notes_library.links.relocation import replace_spans, rewrite_yaml
+
+    def expression(value):
+        try:
+            compile_expression(value)
+        except ExpressionError:
+            return value
+        tokens = list(TOKEN.finditer(value))
+        replacements = []
+        for index, token in enumerate(tokens):
+            if token[2] is None:
+                continue
+            literal = compile_expression(token[2])[1]
+            target = link_path(literal)
+            if target is not None:
+                updated = literal.replace('[[' + target, '[[' + references.vault_link(target, path), 1)
+            else:
+                previous = [match[0].strip() for match in tokens[max(0, index - 2):index]]
+                next_token = tokens[index + 1][0].strip() if index + 1 < len(tokens) else ''
+                if previous == ['inFolder', '('] and next_token == ')':
+                    folder = literal.strip('/')
+                    moved = references.literal_path(folder, folder=True)
+                    updated = literal if moved == folder else moved
+                elif previous in (['link', '('], ['hasLink', '(']) and next_token in {')', ','}:
+                    updated = references.vault_link(literal, path)
+                else:
+                    continue
+            if updated != literal:
+                replacements.append((*token.span(2), json.dumps(updated, ensure_ascii=False)))
+        return replace_spans(value, replacements)
+
+    return rewrite_yaml(text, expression)
+
+
 @dataclass(frozen=True)
 class Link:
     path: str

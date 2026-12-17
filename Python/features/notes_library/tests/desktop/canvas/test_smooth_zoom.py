@@ -64,8 +64,12 @@ class CurveTests(unittest.TestCase):
             self.assertEqual(page.count("function createSmoothZoom"), 1)
             # Safari/iPad trackpad pinches arrive as gesture events, not Ctrl+wheel.
             self.assertRegex(page, r"\.gestures\(canvas, ")
-        # The graph answers Ctrl/Cmd with +, - and 0 like the other editors.
-        self.assertIn('(e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"]', template())
+        # The graph uses the packaged bindings for the shared zoom commands.
+        graph = template()
+        bindings = json.loads(graph.split('const keymap = ', 1)[1].split(';', 1)[0])
+        for command, key in (('zoom-in', 'plus'), ('zoom-in', '='), ('zoom-out', '-'), ('fit', '0')):
+            self.assertIn(['mod', key], bindings[command])
+        self.assertIn("['zoom-in', 'zoom-out', 'fit'].find(matches)", graph)
 
 
 class ScriptTests(QtTestCase):

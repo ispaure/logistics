@@ -154,6 +154,45 @@ class EmbeddedContentTests(TestCase):
             with self.subTest(op=request["op"]), self.assertRaises(ValueError):
                 query(None, "Map.canvas", request, visible=None, cancelled=lambda: False, snapshot=plain)
 
+    def test_background_import_keeps_the_image_for_both_canvas_formats(self):
+        from base64 import b64encode
+        from io import BytesIO
+        import tempfile
+        from commonUtils.runtime.resources.documents import LocalDocuments
+        from PIL import Image
+        from features.notes_library.canvas.runtime import import_attachment, query
+
+        with BytesIO() as output, Image.new('RGB', (20, 15), 'blue') as picture:
+            picture.save(output, format='PNG')
+            data = output.getvalue()
+        request = dict(op='embed', target='background', name='Sky.png', data=b64encode(data).decode(), serial=8)
+        access = dict(visible=lambda *args, **kwargs: True, cancelled=lambda: False)
+        with tempfile.TemporaryDirectory() as directory:
+            picked_file = Path(directory, 'Sky.png')
+            picked_file.write_bytes(data)
+            library = NotesLibrary(LocalFiles(Path(directory)), '')
+            try:
+                for path, snapshot in [('Trip.bettercanvas', self.snapshot),
+                                       ('Trip.canvas', canvas_snapshot(board().encode(), 'Trip.canvas'))]:
+                    if path.endswith('.canvas'):
+                        result = import_attachment(library, path, snapshot, dict(target='background', serial=8),
+                                                   access['cancelled'], selected=(LocalDocuments(), picked_file))
+                    else:
+                        result = query(library, path, request, snapshot=snapshot, **access)
+                    action, (serial, member, embedded, error) = result
+                    self.assertEqual((action, serial, error), ('pickedAttachment', 8, ''))
+                    group = dict(id='g', type='group', x=0, y=0, width=400, height=280, background=member)
+                    if embedded:
+                        group['backgroundSource'] = 'board'
+                        snapshot = canvas_snapshot(snapshot.encode(board(group)), path)
+                    op = 'embeddedPreview' if embedded else 'preview'
+                    action, (_, preview) = query(library, path, dict(op=op, name=member, key='group', background=True),
+                                                 snapshot=snapshot, **access)
+                    self.assertEqual(action, 'receivePreview')
+                    self.assertTrue(preview['image'].startswith('data:image/png;base64,'))
+            finally:
+                library.close()
+
     def test_promote_copies_into_the_library(self):
         import tempfile
         from base64 import b64encode

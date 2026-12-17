@@ -69,10 +69,13 @@ class SavedFilesController:
                          connection_note('Tap a copy to delete it on its own.')]
         if failures:
             children.append(connection_note(f'{len(failures)} item(s) could not be measured; they were kept.'))
-        self.show_view(ConnectionSettingsPage(self.app, 'Cached documents',
-                                              'Cached copies of imported books, comics and text documents. Deleting '
-                                              'a copy never changes its original.', children),
-                       destination='settings', route='saved-files', title='Cached documents')
+        view = ConnectionSettingsPage(self.app, 'Cached documents',
+            'Cached copies of imported books, comics and text documents. Deleting a copy never changes its original.',
+            children)
+        if self.app.routes.apple:
+            from .titles import show_body_title
+            show_body_title(view, False)
+        self.show_view(view, destination='settings', route='saved-files', title='Cached documents')
 
     async def delete_saved_file(self, key):
         await self._delete_saved_files(key)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Marc-Andre Voyer (marcandre.voyer@gmail.com)
 // SPDX-License-Identifier: MIT
 
+#import "RasterView.m"
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 
@@ -18,7 +19,7 @@
 
 #if __has_include(<UIKit/UIHingeInteraction.h>)
 @interface LogisticsPortraitCoverController : UIViewController
-@property (nonatomic, strong) UIImageView *coverImage;
+@property (nonatomic, strong) UIView<CommonUtilsRasterPicture> *coverImage;
 @property (nonatomic) BOOL lockPortrait;
 @end
 
@@ -224,7 +225,8 @@
 #if __has_include(<UIKit/UIHingeInteraction.h>)
     if (!self.captureToken || ![self.captureToken isEqual:token] || !self.cover) return nil;
     UIWindow *window = [[UIWindow alloc] initWithWindowScene:scene];
-    UIImageView *image = [[UIImageView alloc] initWithImage:self.cover];
+    UIView<CommonUtilsRasterPicture> *image = CommonUtilsMakeRasterPicture();
+    image.image = self.cover;
     image.contentMode = UIViewContentModeScaleAspectFit;
     image.backgroundColor = UIColor.blackColor;
     image.accessibilityLabel = @"Current reading cover";

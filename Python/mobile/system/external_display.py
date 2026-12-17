@@ -319,7 +319,8 @@ class ExternalComicDisplay:
         from ..privacy.screen_privacy import native_value
         window = ObjCClass('UIWindow').alloc().initWithFrame(scene.coordinateSpace.bounds)
         controller = ObjCClass('UIViewController').alloc().init()
-        picture = ObjCClass('UIImageView').alloc().init()
+        from services.documents.raster.mobile.presentation import apple_picture
+        picture = apple_picture()
         picture.backgroundColor = native_value(ObjCClass('UIColor'), 'blackColor')
         picture.contentMode = 1  # scaleAspectFit, including letterboxing
         picture.clipsToBounds = True

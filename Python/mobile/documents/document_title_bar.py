@@ -16,6 +16,7 @@ from services.mobile_prompts import message as prompt_message
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from ..ui.appearance.surfaces import surface, template_icon
 from commonUtils.ui.native.appearance import accessible_name
 from ..ui.bundled_icons import icon
@@ -23,13 +24,14 @@ from ..files.browser_location import BrowserStatusLabel
 
 
 def storage_identity(copies=None, reader=None):
-    from services.documents.storage import document_sources, DocumentPolicy, document_writable
-    sources = tuple(document_sources(copies))
+    from services.documents.storage import document_sources, document_writable
+    # A downloaded-copy catalog can serve many files. The open reader's
+    # source identifies the actual provider for this document.
+    content = getattr(reader, 'source', None)
     resource = getattr(copies, 'resource', None)
-    if resource is not None:
-        sources += (resource,)
+    sources = tuple(document_sources(copies, resource, content))
     remote = any(getattr(source, 'remote_storage', False) for source in sources)
-    private = copies is not None and not DocumentPolicy.for_provider(copies).persistent
+    private = any(getattr(source, 'private', False) for source in sources)
     encrypted = any(getattr(source, 'encrypted', False) for source in sources) or (private and not remote)
     label = next((getattr(source, 'storage_label') for source in sources
                   if getattr(source, 'storage_label', None)), 'Cloud' if remote else 'On-device')
@@ -40,7 +42,7 @@ def storage_identity(copies=None, reader=None):
             parts.append('Encrypted Copy')
     if any(getattr(source, 'session_only', False) for source in sources) or private and not remote:
         parts.append('🕵️ Session-Only')
-    if not document_writable(copies, reader):
+    if not document_writable(copies, resource, content, reader):
         parts.append('(Read-Only)')
     return ' · '.join(parts), remote, encrypted
 
@@ -115,16 +117,19 @@ def empty_bar_title():
     return placeholder
 
 
-def place_title_in_header(header, title, subtitle):
+def place_title_in_header(header, title, subtitle, *, center_label=False):
+    from commonUtils.ui.native.keyboard import native_value
     from ..files.folder_title import storage_title_height
     # UIKit may have compressed this view in a previous navigation bar.
     # Reserve its designed height before attaching or reusing it in the reader.
     content = getattr(header, '_title_content', header)
-    height = max(48, storage_title_height(subtitle), content.style.height or 0) if content is not header else storage_title_height(subtitle)
+    height = storage_title_height(subtitle)
+    if content is not header:
+        height = max(height, content.style.height or 0)
     if header.style.height != height:
         header.style.height = height
     host = content._impl.native
-    if title.superview == host:
+    if native_value(title.superview) == host:
         return
     previous = getattr(header, '_mounted_title', None)
     if previous is not None and previous != title:
@@ -132,8 +137,18 @@ def place_title_in_header(header, title, subtitle):
         # Retire the previous title even when its current superview has moved.
         previous.removeFromSuperview()
     host.addSubview(title)
-    title.frame = host.bounds
-    title.autoresizingMask = 2 | 16  # Flexible width and height.
+    if center_label and not subtitle:
+        # Move a fitting filename with the middle of the pane. Resizing a
+        # full-width label can redraw its glyphs at the destination width first.
+        title.translatesAutoresizingMaskIntoConstraints = False
+        title.centerXAnchor.constraintEqualToAnchor(host.centerXAnchor).active = True
+        title.centerYAnchor.constraintEqualToAnchor(host.centerYAnchor).active = True
+        title.heightAnchor.constraintEqualToAnchor(host.heightAnchor).active = True
+        title.widthAnchor.constraintLessThanOrEqualToAnchor(host.widthAnchor).active = True
+    else:
+        title.translatesAutoresizingMaskIntoConstraints = True
+        title.frame = host.bounds
+        title.autoresizingMask = 2 | 16  # Flexible width and height.
     header._mounted_title = title
 
 
@@ -232,8 +247,9 @@ def _apple_title_placement(view, controller, band, *, notebook):
     wide_notebook = (can_place_drawing_tools and not getattr(view, '_reader_fullscreen', False)
                      and tools.wide_landscape(controller))
     frame = getattr(view, '_reading_frame_owner', None)
+    route_title = getattr(view, '_ios_toolbar_document_title', False)
     content_title = (controls or compact_tools or wide_notebook or stacked_notebook
-                     or (not notebook and edge and (frame is not None or hasattr(view, '_document_path'))))
+                     or (not notebook and edge and (frame is not None or route_title or hasattr(view, '_document_path'))))
     owner = 'top-band' if band is not None else 'content' if content_title else 'native'
     return _AppleTitlePlacement(owner, edge, controls, notes_controls[0] if notes_controls else None,
                                 tools, compact_tools, stacked_notebook, wide_notebook)
@@ -322,18 +338,22 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
     header = getattr(view, '_document_title_header', None)
     controls = placement.controls
     close = placement.notes_close
+    title_height = max(COMPACT_BUTTON_HEIGHT if close is not None else 48, storage_title_height(subtitle))
     if header is None:
         top = 0 if close is not None or placement.stacked_notebook else 6
         # The Notes Library's navigation row follows its title row directly: both
         # are full touch-height rows, so a gap between them only wastes space.
         bottom = 0 if getattr(view, '_epub_reader', False) or close is not None else 6
         header = view._document_title_header = toga.Box(style=Pack(margin_top=top, margin_bottom=bottom))
+        if close is not None:
+            surface(header, radius=0, background='alternate', outlined=False)
         header._empty_bar_title = empty_bar_title()
         if controls:
             header.style.direction = ROW
             header.style.align_items = 'center'
-            header.style.margin_left = header.style.margin_right = 8
-            header._title_content = toga.Box(style=Pack(flex=1, height=max(48, storage_title_height(subtitle)),
+            if close is None:
+                header.style.margin_left = header.style.margin_right = 8
+            header._title_content = toga.Box(style=Pack(flex=1, height=title_height,
                                                         margin_left=8, margin_right=8))
             for button in controls:
                 if button.parent is not None:
@@ -341,9 +361,11 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
             header.add(*controls[:-1], header._title_content, controls[-1])
     if close is not None:
         inset = 4 if view._notes_compact_title else 8
-        if header.style.margin_left != inset:
-            header.style.margin_left = header.style.margin_right = inset
-            header._title_content.style.margin_left = header._title_content.style.margin_right = inset
+        header._title_content.style.margin_left = header._title_content.style.margin_right = inset
+        _, files, links = view._notes_title_controls
+        close.style.margin_left = 0 if placement.edge else inset
+        files.style.margin_left = inset if placement.edge else 0
+        links.style.margin_right = inset
         if placement.edge and close.parent is header:
             header.remove(close)
         elif not placement.edge and close.parent is not header:
@@ -351,7 +373,7 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
                 close.parent.remove(close)
             header.insert(0, close)
     if controls:
-        header._title_content.style.height = max(48, storage_title_height(subtitle))
+        header._title_content.style.height = title_height
     if controller.navigationItem.titleView != header._empty_bar_title:
         release_bar_title(view, controller.navigationItem)
         controller.navigationItem.titleView = header._empty_bar_title
@@ -369,7 +391,7 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
         header.style.margin_left = header.style.margin_right = LANDSCAPE_INSET
     elif not controls:
         header.style.margin_left = header.style.margin_right = 0
-    place_title_in_header(header, view._document_title_view, subtitle)
+    place_title_in_header(header, view._document_title_view, subtitle, center_label=close is not None)
 
 
 def _mount_native_title(view, navigation_item, frame, was_mounted):

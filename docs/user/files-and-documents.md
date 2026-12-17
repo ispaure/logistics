@@ -127,12 +127,44 @@ window. Double-click the divider to return to the automatic width.
 Drag a tab to a pane edge to split the view, onto another pane to combine
 them, or out of the workspace to open a separate window. Double-click the
 detached tab header or choose **Documents → Bring back** to return the tab.
-Closing a window checks for unsaved edits.
+Closing a detached window asks its editors about unsaved changes before removing
+tabs. Cancel keeps the tabs and their selection in that window. A save you
+already confirmed stays on disk. A tab finishing background work may disappear
+while its window waits for the work to stop.
 
 ### Tab headers and detached creation
 
-Use **+** in a detached window to open another tab there. A window with only
-one tab may hide its header. The last main File Browser tab stays in place.
+Use **+** to open a tab in the current window. The main workspace shows its
+header with one tab. A detached window with one tab may use its title bar and
+put **+** and **Dock to Main Window** beside the workspace controls. Scroll
+arrows appear when the tab names need more room. IDE files and Notes Library
+documents use a more compact inner strip. A dot beside a close icon marks
+unsaved changes. A **New / Open Document** chooser follows its tab
+when you move it. A background private open finishes in the chooser’s current
+window. Closing the chooser before it finishes discards that request.
+Right-click a tab for actions on that tab and its group. **Close Others**
+keeps the clicked tab. **Move to Group** joins another column when the tab
+can move there. **Split Left** and **Split Right** open another column within
+the workspace. Primary tabs can also detach or dock back to the main window.
+Path actions are available for eligible local items.
+
+Use Command+T on macOS or Ctrl+T on Windows and Linux to open the primary
+launcher in the current window. Command+W or Ctrl+W closes the innermost
+tab. Add Shift to close the containing project, library or detached workspace
+where supported. Physical Control+Tab and Control+Shift+Tab cycle within the
+focused tab group. Press Escape to cancel a drag. On macOS, Command+[ and
+Command+] navigate a Notes tab's history and Option+Arrow remains available for
+text navigation.
+
+When a File Browser window becomes too narrow for its split panes, the open
+folders share one tab strip. Switch tabs as usual. Widen the window to restore
+the split. Tabs opened in the meantime rejoin the group you opened them from.
+The **Browser view options** menu replaces the inline view and size controls
+when space is tight. The selection preview returns when there is room beside
+the file list.
+
+The main File Browser keeps one attached tab. Closing the final tab in a
+detached browser also closes that window.
 
 ## Saving in editors
 
@@ -223,8 +255,9 @@ If the server is unreachable, check its address, port and network connection.
 If it declines sign-in, check the account, domain and guest setting. If a
 share is missing, return to the server root and refresh the listing.
 
-On desktop, hover a document or browser tab to see where it is stored, such as
-**Cloud · Unlocked · Books · 🕵️ Session-Only**. A browser outside a tab, such as
+On desktop, hover a document or browser tab to see its path and storage status,
+such as **Cloud · Unlocked · Books · 🕵️ Session-Only**. Protected and remote
+resources show their path within the provider. A browser outside a tab, such as
 on the Workspaces page, shows a small storage icon at the start of its path bar
 instead, with 🕵️ for session-only access; hover it for the full status. Tab
 titles still end with the source in brackets, such as `cover.cbz [Local: Comics]`.

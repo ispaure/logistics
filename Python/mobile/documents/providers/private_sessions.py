@@ -606,7 +606,7 @@ class PrivateSessions:
         source_gate = gate_for(key) if gate_for is not None else getattr(copies, 'privacy_gate', None)
         protected = (capabilities.private or capabilities.credential_bound or bool(password)
                      or privacy_gate is not None or source_gate is not None)
-        from features.images.viewer.document import IMAGE_EXTENSIONS
+        from services.documents.raster.document import IMAGE_EXTENSIONS
         suffix = Path(key).suffix.lower()
         shared_read = not protected and (not capabilities.writable or suffix in {'.pdf', *IMAGE_EXTENSIONS})
         try:

@@ -78,12 +78,24 @@ class LoadingPlaceholderTests(QtTestCase):
                       True)
         self.assertTrue(self.js("boardThumbnail().startsWith('data:image/png')"))
 
+    def test_previews_stay_visible_down_to_ten_percent(self):
+        self.assertEqual(self.js("""(() => {
+            const zooms = [];
+            board.preview = () => { zooms.push(board.camera.z); };
+            for (const z of [.099, .10]) {
+                board.camera.z = z;
+                paint(board);
+            }
+            return JSON.stringify(zooms);
+        })()"""), "[0.1,0.1]")
+
 
 class ResizeGripTests(LoadingPlaceholderTests):
     """Grips fade in on the hovered card with a mouse, and on the selected card with touch."""
 
     test_cards_animate_until_their_picture_decodes = None
     test_page_turns_show_the_placeholder_and_still_mode_stops_motion = None
+    test_previews_stay_visible_down_to_ten_percent = None
 
     def grip(self, card_id, active=False):
         return self.js(f"gripAlpha('{card_id}', {str(active).lower()})")
@@ -139,6 +151,7 @@ class EmptyBoardTapTests(LoadingPlaceholderTests):
 
     test_cards_animate_until_their_picture_decodes = None
     test_page_turns_show_the_placeholder_and_still_mode_stops_motion = None
+    test_previews_stay_visible_down_to_ten_percent = None
 
     def test_double_clicking_empty_board_opens_no_add_menu(self):
         self.js("board.touchInput = false; board.selected = new Set(); 1")
@@ -203,6 +216,52 @@ class PenInputTests(LoadingPlaceholderTests):
         # Used as a pointer, the pen pans like a finger and never turns drawing on.
         self.js("board.setPenPoints(true); stroke('pen', 7, 80, 340, 220, 350)")
         self.assertEqual(self.js("[ink.active, strokes()].join()"), "false,3")
+
+    def test_two_fingers_navigate_with_a_brush_selected(self):
+        self.board()
+        result = self.js("""(() => {
+            toggleDrawing();
+            const r = board.surface.getBoundingClientRect();
+            const send = (type, id, x, y, buttons = 1) => board.surface.dispatchEvent(new PointerEvent(type, {
+                pointerType: 'touch', pointerId: id, isPrimary: id === 1, clientX: r.left + x,
+                clientY: r.top + y, buttons, button: 0, bubbles: true, cancelable: true
+            }));
+            send('pointerdown', 1, 100, 100);
+            send('pointermove', 1, 120, 100);
+            const draft = !!ink.draft;
+            send('pointerdown', 2, 220, 100);
+            send('pointermove', 1, 110, 130);
+            send('pointermove', 2, 270, 130);
+            const navigated = board.camera.z > 1 && board.camera.y !== 0;
+            send('pointerup', 1, 110, 130, 0);
+            send('pointermove', 2, 300, 150);
+            send('pointercancel', 2, 300, 150, 0);
+            const clean = !ink.draft && !strokes() && !contacts.size;
+            stroke('touch', 3, 300, 245, 340, 260);
+            return [draft, navigated, clean, ink.active, strokes()].join();
+        })()""")
+        self.assertEqual(result, "true,true,true,true,1")
+
+    def test_fast_pen_recontacts_keep_each_stroke_and_its_lift_endpoint(self):
+        self.board()
+        result = self.js("""(() => {
+            const r = board.surface.getBoundingClientRect();
+            const send = (type, x, y, buttons) => board.surface.dispatchEvent(new PointerEvent(type, {
+                pointerType: 'pen', pointerId: 1, clientX: r.left + x, clientY: r.top + y,
+                pressure: .6, buttons, button: 0, bubbles: true, cancelable: true
+            }));
+            send('pointerdown', 110, 100, 1);
+            send('pointermove', 130, 110, 1);
+            send('pointerup', 150, 120, 0);
+            const first = board.model.nodes.get(ink.lastDrawing).strokes[0];
+            for (let i = 0; i < 10; i++) {
+                send('pointerdown', 130 + i * 8, 110, 1);
+                send('pointerup', 135 + i * 8, 120, 0);
+            }
+            const drawing = board.model.nodes.get(ink.lastDrawing);
+            return [strokes(), drawing.strokes[0] === first, ...worldStrokes(drawing)[0].world.at(-1).slice(0, 2)].join();
+        })()""")
+        self.assertEqual(result, "11,true,150,120")
 
     def test_a_resting_hand_never_draws_or_pans_while_the_pen_writes(self):
         self.board()

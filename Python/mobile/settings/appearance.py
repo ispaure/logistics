@@ -12,7 +12,7 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
-from .forms import page, subsection, switch_row
+from .forms import page, save_boolean_switch, section_heading, subsection, switch_row
 
 
 def appearance(app):
@@ -26,8 +26,14 @@ def appearance(app):
         'Show falling snow from December 15 to January 2. Hidden in high-contrast / E Ink mode.',
         key='seasonal_snow'))
     app.snow_choice.on_change = app.change_seasonal_snow
-    if type(app._impl).__module__.startswith('toga_android.'):
+    backend = type(app._impl).__module__
+    if backend.startswith('toga_android.'):
         android_contrast(app, box)
+    if backend.startswith(('toga_iOS.', 'toga_android.')):
+        box.add(section_heading('Image compatibility'))
+        box.add(image_switch(app, 'platform_image_decoder', 'Use platform image decoder'))
+        if backend.startswith('toga_iOS.'):
+            box.add(image_switch(app, 'uikit_image_view', 'Use UIKit image view'))
     document_text(app, box)
     return box
 
@@ -49,3 +55,14 @@ def android_contrast(app, box):
         'Black text on white with simpler, clearer controls. Overrides dark mode and reader colors.',
         key='android_eink'))
     app.android_eink_choice.on_change = app.change_android_eink
+
+
+def image_switch(app, key, title):
+    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
+
+    def changed(widget, *args, **kwargs):
+        if save_boolean_switch(app.preferences, widget, key, changed, app.settings_status):
+            app.settings_status.text = 'Restart Logistics to apply this image setting.'
+
+    switch.on_change = changed
+    return switch_row(app, title, switch, 'Applies after you restart Logistics.', key=key)

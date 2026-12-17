@@ -21,7 +21,7 @@ async def notes_editor(app, library, path):
 
         def state(self):
             state = super().state()
-            state.update(native_close=True, native_actions=False, notes_library=True,
+            state.update(native_close=True, native_actions=True, notes_library=True,
                          has_source=True, can_delete=library.library.supports('delete') and not member)
             return state
 
@@ -111,17 +111,17 @@ async def notes_editor(app, library, path):
                 import json
                 await self.panel.web.evaluate_javascript('window.notebookNativeAction?.(' + json.dumps(name) + ')')
 
-        async def notebook_actions(self, widget=None, **kwargs):
-            await self.notebook_action('document')
-
-        def notebook_commands(self):
-            return [(label, lambda name=name: self.notebook_action(name)) for label, name in (
-                ('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
-                ('View and input', 'view'), ('Notebook actions', 'document'))]
-
-        def native_buttons(self):
-            controls = getattr(self.panel.view, '_native_reader_buttons', None)
-            return controls() if controls is not None else []
+        def document_actions(self):
+            from services.editor_controls import Control
+            return [Control(name, label, group=group, run=lambda name=name: self.notebook_action(name))
+                    for name, label, group in (
+                        ('pages', 'Pages Overview', ''),
+                        ('layers', 'Page template and layers', ''),
+                        ('view', 'View and input', ''),
+                        ('hide-tools', 'Hide tools', ''),
+                        ('save-as', 'Save a copy…', 'saving'),
+                        ('export', 'Export .rmdoc', 'saving'),
+                    )]
 
         def dispose(self):
             self.panel.dispose()

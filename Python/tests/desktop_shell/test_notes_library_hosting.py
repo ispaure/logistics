@@ -241,6 +241,15 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
             page.workspace.detach_active()
             self.app.processEvents()
             self.assertTrue(page.records[owner]['detached'])
+            detached = page.records[owner].dock.workspace
+            menu = detached.request_new_view()
+            try:
+                with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource',
+                           return_value=None) as choose:
+                    menu.actions()[0].trigger()
+                    choose.assert_called_once_with(detached.window(), 'folder')
+            finally:
+                menu.close()
             self.assertIs(open_notes(lambda: LocalFiles(root), 'Notes'), owner)
             self.assertTrue(page.records[owner]['detached'])
             row = dict(source=dict(type='local', path=str(root / 'note.md')),

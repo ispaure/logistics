@@ -27,7 +27,7 @@ class WorkspaceActionsPage(DocumentsPage):
 
     def __init__(self, activate, parent=None):
         super().__init__(activate, parent)
-        self.workspace._drop_target.widget().setText('Workspace actions appear here when you start a sync.')
+        self.workspace.set_empty_content('Workspace actions appear here when you start a sync.')
         self.workspace.active_changed.connect(lambda pane: self.acknowledge_current())
         self.window().installEventFilter(self)
 

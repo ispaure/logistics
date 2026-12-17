@@ -205,6 +205,11 @@ class FileLoadingTests(TestCase):
         self.assertEqual(EventLog.performed_actions(dialog.call_args.args[0], 'create InfoDialog')[0]['title'], 'Could not open document')
         self.assertIn('Unavailable file', EventLog.performed_actions(dialog.call_args.args[0], 'create InfoDialog')[0]['message'])
 
+    def test_failure_after_leaving_loading_does_not_present_a_stale_error(self):
+        with patch.object(self.app.main_window, 'dialog', new_callable=AsyncMock) as dialog:
+            self.delayed_open(back=True, fail=True)
+        dialog.assert_not_awaited()
+
     def test_back_during_loading_keeps_origin_after_completion(self):
         self.delayed_open(back=True)
 

@@ -507,6 +507,8 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         self.content.close()
         self.lifecycle.close()
 
+    close_without_veto = True
+
     def closeEvent(self, event):
         if self.initialized and not self.retired:
             if not self.closing:

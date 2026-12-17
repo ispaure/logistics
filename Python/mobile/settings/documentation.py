@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from commonUtils.ui.native.markdown import MarkdownWikiView
 from commonUtils.ui.native.text_size import native_backend
 from commonUtils.formats.markdown.image_sources import local_image_source
+from services.documents.raster.pipeline import web_raster
 from ..ui.markdown_preview import markdown_preview
 from features.reading.speech.mobile.markdown import MarkdownSpeech
 from ..files.browser.presentation import entry_icon, middle_filename
@@ -86,7 +87,7 @@ class DocumentationReader(MarkdownWikiView):
         # Root companions share the wiki catalog, but their images are relative
         # to the companion's own folder.
         kwargs.setdefault('image_source_factory', lambda path, root:
-            local_image_source(path, root if path.is_relative_to(root) else path.parent))
+            local_image_source(path, root if path.is_relative_to(root) else path.parent, raster_transform=web_raster))
         super().__init__(*args, **kwargs)
         # The guide page is a document like any other: it reaches the display edge.
         from ..documents.area import document_area

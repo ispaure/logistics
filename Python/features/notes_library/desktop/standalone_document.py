@@ -15,6 +15,8 @@ _open_windows = set()
 
 
 class StandaloneDocumentWindow(qt.QMainWindow):
+    idle = qt.Signal()
+
     def __init__(self, choice, library, prepared, parent=None):
         super().__init__(parent)
         self.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -24,6 +26,8 @@ class StandaloneDocumentWindow(qt.QMainWindow):
         self.setWindowTitle(PurePosixPath(prepared.path).name)
         self.editor = self._create_editor(prepared.kind)
         self.setCentralWidget(self.editor)
+        if hasattr(self.editor, 'idle'):
+            self.editor.idle.connect(self.idle)
         writable = library.writable
         if prepared.kind == "canvas":
             self.editor.load(prepared.resource, prepared.snapshot, writable=writable, source=prepared.rendered)
@@ -71,8 +75,23 @@ class StandaloneDocumentWindow(qt.QMainWindow):
         from desktop.documents.catalog import open_resource
         open_resource(self.library.provider, path, self)
 
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        if self.closing or self.editor.can_leave():
+            return CloseOutcome.ACCEPTED
+        return CloseOutcome.PENDING if self.editor.busy else CloseOutcome.VETOED
+
+    def request_close(self):
+        from commonUtils.ui.document_host import CloseOutcome, close_document
+        if self.closing and getattr(self.editor, 'settling', False):
+            return CloseOutcome.PENDING
+        if close_document(self):
+            return CloseOutcome.ACCEPTED
+        return CloseOutcome.PENDING if self.closing else CloseOutcome.VETOED
+
     def closeEvent(self, event):
-        if not self.closing and not self.editor.can_leave():
+        from commonUtils.ui.document_host import close_is_approved
+        if not close_is_approved(self) and not self.closing and not self.editor.can_leave():
             event.ignore()
             return
         self.closing = True

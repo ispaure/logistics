@@ -36,6 +36,28 @@ class NotesDrawerTests(unittest.TestCase):
     setUp = fixtures.set_up_vault
     run_async = fixtures.run_async
 
+    def test_wide_files_button_animates_split_changes(self):
+        async def exercise():
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
+            owner.reflow(1000)
+
+            def apply(view, pane, change, **options):
+                self.assertIs(view, owner.sidebar.view)
+                self.assertIs(pane, owner.tree)
+                change()
+
+            with patch('features.notes_library.mobile.drawers.motion.change_split', side_effect=apply) as animate:
+                owner.sidebar.toggle()
+                self.assertFalse(owner.sidebar.expanded)
+                self.assertEqual(list(owner.sidebar.view.children), [owner.article])
+                owner.sidebar.show_sidebar()
+                self.assertTrue(owner.sidebar.expanded)
+                self.assertEqual(list(owner.sidebar.view.children), [owner.tree, owner.article])
+                owner.sidebar.show_sidebar()
+                self.assertEqual([call.kwargs['opening'] for call in animate.call_args_list], [False, True])
+            owner.dispose()
+        self.run_async(exercise())
+
     def test_native_ios_row_choice_cancels_with_the_drawer(self):
         from features.notes_library.mobile.drawers.drawers import NotesDrawers
 
@@ -107,11 +129,16 @@ class NotesDrawerTests(unittest.TestCase):
             self.assertFalse(owner.sidebar.open_swipe(1))
             self.assertFalse(owner.sidebar.open_swipe(-1))
             self.assertIsNone(owner.sidebar.side)
+            parent = owner.secondary.parent
+            self.assertIsNotNone(parent)
+            position = list(parent.children).index(owner.secondary)
             owner.sidebar.toggle()
             self.assertEqual(owner.sidebar.side, 'files')
+            self.assertIs(parent.children[position], owner.secondary)
             owner.sidebar.show_detail()
             owner.sidebar.show_links()
             self.assertEqual(owner.sidebar.side, 'links')
+            self.assertIs(parent.children[position], owner.secondary)
             owner.sidebar.show_detail()
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             self.assertFalse(owner.sidebar.open_swipe(1))
@@ -119,6 +146,7 @@ class NotesDrawerTests(unittest.TestCase):
             self.assertIsNone(owner.sidebar.side)
             owner.follow_link(owner.web, owner.base + '?drawer=files')
             self.assertEqual(owner.sidebar.side, 'files')
+            self.assertIs(owner.document_tools_bar.parent, owner.secondary.parent)
             owner.dispose()
         self.run_async(exercise())
 

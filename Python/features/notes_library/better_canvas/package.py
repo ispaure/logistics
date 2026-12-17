@@ -162,13 +162,24 @@ class BoardArchive:
 
 
 def embedded_members(board):
-    """Package members that file cards in a board.json text refer to."""
+    """Package members referenced by file cards and group backgrounds."""
     try:
         nodes = json.loads(board).get("nodes", [])
     except (ValueError, AttributeError):
         return set()
-    return {node.get("file") for node in nodes if isinstance(node, dict)
-            and node.get("type") == "file" and node.get("source") == EMBEDDED_SOURCE}
+    members = set()
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if node.get("type") == "file" and node.get("source") == EMBEDDED_SOURCE:
+            member = node.get("file")
+        elif node.get("type") == "group" and node.get("backgroundSource") == EMBEDDED_SOURCE:
+            member = node.get("background")
+        else:
+            continue
+        if isinstance(member, str):
+            members.add(member)
+    return members
 
 
 def _safe_filename(name):

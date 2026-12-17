@@ -47,6 +47,7 @@ class NotesDrawers:
         self.action_choice = None
         self._dismissed_action = None
         self.action_overlay = None
+        self.choice_panel = None
         self.side = None
         self.wide = False
         self.wide_files_open = True
@@ -58,6 +59,8 @@ class NotesDrawers:
         self.on_close = lambda: None
         self.on_change = lambda: None
         self.on_files_shown = lambda: None
+        self.canvas_document = lambda: None
+        self.breadcrumb_scroll = None
         for panel in (files, links):
             panel.hide = self.show_detail
             panel.overlay = None
@@ -92,15 +95,17 @@ class NotesDrawers:
         if ((vertical_fold or previous_gap)
                 and (self.expanded or (self.wide and self.wide_files_open))
                 and (files_width, gap) != (self.policy.sidebar_width, previous_gap)):
-            motion.resize_panes(self.view, apply)
+            motion.resize_panes(self.view, apply, eink=self.host.eink())
         else:
             apply()
         if self.overlay is not None:
             self.overlay.reposition()
         if self.action_overlay is not None:
+            if self.choice_panel is not None:
+                self.action_overlay.width_limit = self.picker_width()
             self.action_overlay.reposition()
 
-    def layout_files(self):
+    def layout_files(self, *, retain_files=False):
         expanded = self.wide and self.wide_files_open
         if expanded == self.expanded:
             return
@@ -112,8 +117,9 @@ class NotesDrawers:
         if expanded:
             self.sidebar.style.width = self.policy.sidebar_width
             self.sidebar.style.flex = 0
-            self.view.insert(0, self.sidebar)
-        else:
+            if self.sidebar.parent is not self.view:
+                self.view.insert(0, self.sidebar)
+        elif not retain_files:
             self.view.remove(self.sidebar)
             self.sidebar.style.flex = 1
 
@@ -137,9 +143,7 @@ class NotesDrawers:
 
     def toggle(self, widget=None, **kwargs):
         if self.expanded:
-            self.wide_files_open = False
-            self.layout_files()
-            self.on_change()
+            self.set_wide_files(False)
         elif self.side == 'files':
             self.show_detail()
         else:
@@ -154,14 +158,33 @@ class NotesDrawers:
     def show_links(self):
         self.show('links')
 
+    def set_wide_files(self, opening):
+        if self.expanded == opening:
+            return
+
+        def apply(*, retain_files=False):
+            self.wide_files_open = opening
+            self.layout_files(retain_files=retain_files)
+            self.on_change()
+
+        def finish():
+            if not self.expanded and self.sidebar.parent is self.view:
+                self.view.remove(self.sidebar)
+                self.sidebar.style.margin_left = 0
+                self.sidebar.style.flex = 1
+
+        canvas = self.canvas_document()
+        motion.change_split(self.view, self.sidebar, apply, opening=opening, width=self.policy.sidebar_width,
+                            gap=self.policy.gap, eink=self.host.eink(), breadcrumbs=self.breadcrumb_scroll,
+                            layout_canvas=getattr(canvas, 'layout_canvas_viewport', None),
+                            finish_canvas=getattr(canvas, 'finish_canvas_split', None), finish=finish)
+
     def show(self, side):
         if self.host.opening_blocked():
             return
         if side == 'files' and self.wide:
             self.show_detail()
-            self.wide_files_open = True
-            self.layout_files()
-            self.on_change()
+            self.set_wide_files(True)
             return
         if self.side == side:
             return
@@ -213,6 +236,43 @@ class NotesDrawers:
                 return await self._render_action(prompt, drawer)
 
         return await prompt_choose(window, dialog, render=render)
+
+    def picker_width(self):
+        return self.policy.sidebar_width if self.wide else 480
+
+    def presents_choice(self, panel):
+        return self.choice_panel is panel and self.action_overlay is not None
+
+    async def choose_panel(self, panel, result, load, *, title):
+        """Present the file browser along the same edge as the Files drawer."""
+        if self.host.opening_blocked() or self.action_choice is not None:
+            return None
+        underlying = self.overlay
+        outside = underlying.outside_tap if underlying is not None else None
+        if outside is not None:
+            outside.enabled = False
+        self.action_choice, self.choice_panel = result, panel
+        panel.hide = self.cancel_action
+        overlay = loading = None
+        try:
+            overlay = self.action_overlay = self.host.overlay(panel, self.view, leading=True, full_height=True,
+                label=title, dim=True, edge_panel=True, android_radius=8,
+                width_limit=self.picker_width(), opposite_gutter=0)
+            overlay.chapter_owner = self.view
+            loading = self.host.loop.create_task(load())
+            ready, _ = await asyncio.wait((loading, result), return_when=asyncio.FIRST_COMPLETED)
+            if loading in ready:
+                loading.result()
+            return await result
+        finally:
+            if loading is not None and not loading.done():
+                loading.cancel()
+            if overlay is not None:
+                overlay.close()
+            if outside is not None and self.overlay is underlying:
+                outside.enabled = True
+            panel.hide = lambda: None
+            self.action_choice = self.action_overlay = self.choice_panel = None
 
     async def _render_action(self, dialog, drawer):
         result = self.action_choice = self.host.loop.create_future()

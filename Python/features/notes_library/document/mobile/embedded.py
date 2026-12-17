@@ -70,6 +70,8 @@ class EmbeddedEditors:
         self.article.add(editor.view)
         self.browser.edit.enabled = False
         self.browser.publish_document(path, pages, remember=remember)
+        if (attached := getattr(editor, 'attached', None)) is not None:
+            attached()
 
     async def open_editor(self, widget=None, **kwargs):
         if not self.browser.valid() or document_kind(self.path or '') != 'markdown' or not self.browser.library.writable:
@@ -131,6 +133,7 @@ class EmbeddedEditors:
         self.article.add(editor.view)
         self.browser.refresh_reader_actions()
         self.browser.refresh_chrome()
+        self.browser.file_drag.document_drop.attach()
         self.browser.host.render()
 
     async def open_text(self, path, *, remember=True, epoch=None):

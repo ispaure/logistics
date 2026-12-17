@@ -14,6 +14,9 @@ from math import ceil, sqrt
 # Android's hardware canvas refuses bitmaps above 100 MB (ARGB_8888: 4 bytes per
 # pixel). Viewing has no image size limit; only Android's decoded copy is sampled.
 ANDROID_DRAW_PIXELS = 100 * 1024 * 1024 // 4
+# Large Android frames use the sampled bitmap decoder and skip the RGBA copy
+# through the Java heap. Individual decoded images still use the draw ceiling.
+ANDROID_BRIDGE_PIXELS = 12 * 1024 * 1024
 
 
 def viewer_target(size, backend):
@@ -39,6 +42,26 @@ def sample_size(source, target):
 
 
 def decode_page(data, size, target, backend):
+    from ..pipeline import decode_raster
+    return decode_raster(data, backend=backend, size=size, target=target)
+
+
+def mobile_image(data, size, target, backend):
+    import toga
+    from .. import pipeline as raster
+
+    if backend.startswith(('toga_iOS.', 'toga_android.')):
+        from .portable import needs_platform_color, portable_native_image
+        android = backend.startswith('toga_android.')
+        can_copy_pixels = not android or size[0] * size[1] <= ANDROID_BRIDGE_PIXELS
+        if can_copy_pixels and not raster.USE_PLATFORM_IMAGE_DECODER and not needs_platform_color(data):
+            try:
+                bitmap = portable_native_image(data, target, android=android)
+            except (AttributeError, OSError, TypeError, ValueError):
+                pass  # Older hosts and platform-specific codecs use the existing platform path.
+            else:
+                return toga.Image(src=bitmap)
+
     import toga
     if backend.startswith('toga_android.'):
         from android.graphics import BitmapFactory
@@ -47,7 +70,7 @@ def decode_page(data, size, target, backend):
         bitmap = BitmapFactory.decodeByteArray(data, 0, len(data), options)
         if bitmap is None:
             raise ValueError('Cannot decode comic page.')
-        from features.images.viewer.orientation import image_orientation
+        from services.documents.raster.orientation import image_orientation
         orientation = image_orientation(data)
         if orientation != 1:
             from android.graphics import Bitmap, Matrix
@@ -67,11 +90,8 @@ def decode_page(data, size, target, backend):
     if backend.startswith('toga_iOS.'):
         return _apple_thumbnail(data, min(max(size), max(target)))
     if backend.startswith('toga_dummy.'):
-        from io import BytesIO
-        from PIL import Image, ImageOps
         from toga.platform import get_factory
-        with Image.open(BytesIO(data)) as source:
-            return toga.Image(src=get_factory().Image.RAW_TYPE(ImageOps.exif_transpose(source).copy()))
+        return toga.Image(src=get_factory().Image.RAW_TYPE(raster.pillow_frame(data, target=target)))
     return toga.Image(src=data)
 
 

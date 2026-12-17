@@ -15,8 +15,8 @@ TEST_STAGE = TestStage.REGRESSION
 from io import BytesIO
 import unittest
 from PIL import Image
-from features.images.viewer.orientation import image_orientation
-from features.images.viewer.validation import image_dimensions
+from services.documents.raster.orientation import image_orientation
+from services.documents.raster.validation import image_dimensions
 
 
 class ViewerOrientationTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class ViewerOrientationTests(unittest.TestCase):
     def test_desktop_decoded_corners_for_every_rotation_and_mirror(self):
         import json
         from commonUtils.ui import pyside as qt
-        from features.images.viewer.desktop.decoding import read_oriented, image_thumbnail
+        from services.documents.raster.qt import read_oriented, image_thumbnail
         from logistics_build.build_retention import scratch
         from features.video.tests.desktop.video_fixtures import orientation_fixtures
         with scratch() as root:
@@ -70,6 +70,28 @@ class ViewerOrientationTests(unittest.TestCase):
                         actual = preview.pixelColor(*point).getRgb()[:3]
                         self.assertLess(max(abs(a - b) for a, b in zip(actual, expected)), 25)
 
+    def test_shared_viewer_decodes_formats_and_respects_the_platform_switch(self):
+        from unittest.mock import patch
+        from services.documents.raster import pipeline as raster
+        from services.documents.raster.qt import decode_qt
+
+        fixtures = ('PNG', 'JPEG', 'WEBP', 'BMP', 'TIFF', 'TGA', 'GIF')
+        for name in fixtures:
+            with self.subTest(format=name), BytesIO() as stream:
+                options = {'lossless': True} if name == 'WEBP' else {}
+                Image.new('RGB', (24, 12), (64, 128, 192)).save(stream, format=name, **options)
+                data = stream.getvalue()
+                self.assertEqual(image_dimensions(data), (24, 12))
+                drawn = decode_qt(data, target=(12, 12))
+                self.assertEqual((drawn.width(), drawn.height()), (12, 6))
+                self.assertLessEqual(max(abs(a - b) for a, b in zip(drawn.pixelColor(3, 3).getRgb(), (64, 128, 192))), 4)
+                self.assertTrue(decode_qt(data, pixel_limit=128).isNull())
+        with BytesIO() as stream:
+            Image.new('RGB', (24, 12), 'blue').save(stream, format='PNG')
+            with patch.object(raster, 'USE_PLATFORM_IMAGE_DECODER', True), patch.object(raster, 'pillow_frame') as portable:
+                self.assertFalse(decode_qt(stream.getvalue()).isNull())
+                portable.assert_not_called()
+
     def test_browser_thumbnail_reads_through_bounded_document_resource(self):
         from pathlib import Path
         from unittest.mock import patch
@@ -77,11 +99,11 @@ class ViewerOrientationTests(unittest.TestCase):
         image = ImageFile.__new__(ImageFile)
         image.path = Path('fixture.png')
         with patch('services.documents.storage.read_local_bytes', return_value=b'image') as read, \
-                patch('features.images.viewer.desktop.decoding.image_thumbnail', return_value=b'preview') as decode:
+                patch('services.documents.raster.qt.image_thumbnail', return_value=b'preview') as decode:
             self.assertEqual(image.browser_thumbnail((40, 50)), b'preview')
             read.assert_called_once_with(image.path, max_bytes=16 * 1024 * 1024)
             decode.assert_called_once_with(b'image', (40, 50))
         with patch('services.documents.storage.read_local_bytes', side_effect=ValueError('too large')), \
-                patch('features.images.viewer.desktop.decoding.image_thumbnail') as decode:
+                patch('services.documents.raster.qt.image_thumbnail') as decode:
             self.assertEqual(image.browser_thumbnail((40, 50)), b'')
             decode.assert_not_called()

@@ -2,6 +2,8 @@
 
 Enable **Reading** in Settings.
 
+Comic compression commands require **Image Tools** and Pillow with WebP support.
+
 ## Open a library
 
 Select a configured folder in **Workspaces → Open Comics Library**. Put this in the collection root's `remoteConfig.ini`.

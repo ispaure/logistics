@@ -132,6 +132,8 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
    pop ends. On a push, `routes.py:settle_settings_push` shows the page's bar
    and applies its native layout (`layout_now`) before returning, so UIKit's
    first frame of the new page is already beside the sidebar at full width.
+   On an unfolded Duo in portrait, the sidebar retains its measured overview
+   top beside the pushed page. The detail page uses its own native inset.
 2. Put defaults/validation in `mobile/app/preference_schema.py`, persistence/migrations in
    `mobile/app/preferences.py`, and register new mobile files in the owning source manifest.
    Give every control with a default the shared ↶: `switch_row(..., key=...)` for a
@@ -170,6 +172,16 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
 | Desktop icons | commonUtils `ui/appearance/icons.py:painted_icon`/`set_painted_icon` renders every painted glyph; `ui/readers/reader_chrome.py:ReaderIcon` is the base painter. Feature glyph sets subclass it: video `features/video/desktop/icons.py`, LM Chat `features/lm/desktop/icons.py`, Git `features/git/desktop/chrome.py`. |
 | Web views before their first frame | A new web view is white until its page draws, which flashed while a notebook, board, base or Neural view opened in dark mode. On desktop, `ui_toolkit/qt/web_pages.py:match_theme(page, view)` gives the page the window colour before it loads and repaints it when the app's palette changes; call it wherever a `QWebEngineView` gets a page. On mobile, `services/documents/mobile_views.py:document_webview` calls `mobile/ui/appearance/surfaces.py:paint_webview_background`: iOS makes the WKWebView non-opaque over the dynamic window colour, and Android sets the palette's window colour (white with E Ink) and repaints it in `refresh_appearance`. |
 | Embedded rendering | `services/appearance_palette.py:css_variables` and `mobile/ui/palette.py` expose mobile web colors; transfer `assets/surface.css` keeps its compatibility fallbacks and scroll layout. Notebook `assets/{base,theme,desktop,mobile}.css`, Markdown authoring `markdown_style.py` and Chat `presentation.py` own their specific rendering and CSS units. |
+
+Provider PDF reads in the desktop resource dialog, mobile file opening, managed
+transfers and IDE search use `services.operation_status.OperationStatus` to
+describe the active phase. A percentage needs a positive total and a count
+within that total. Qt and Toga keep their own controls. Mobile **Cancel** binds
+to the provider request until its handoff. Leaving a loading panel allows an
+admitted reader to finish in its session. Find in Files closes and retires its
+workers when dismissed. Transfers retain their existing review and notice
+owners. Run `test_background_operations.py` for the desktop controls and
+`test_file_loading.py` for mobile reader navigation.
 
 Reuse the control when the input, cancellation and accessibility contracts
 match. For example, a worker progress footer and a subprocess file list share
@@ -253,6 +265,16 @@ supplies the current window, fold geometry, appearance, overlays, scroll
 clearance and privacy gate. The native reader host applies bottom clearance
 through a view callback. See the [Notes lifecycle](../../features/notes_library/development/development.md#files-and-links-drawers)
 for the open, Back and disposal paths.
+
+## Desktop workspace host operations
+
+File Browser, Documents, Git and IDE select existing tabs through the shared
+workspace activation operation. Documents, IDE and Workspace Actions configure
+their empty docking surface through the workspace. File Browser, Documents,
+IDE and Notes read the workspace closing phase before accepting new work.
+Document close requests continue to flow through the document host and its
+cooperative shutdown decisions. The shared workspace guide in commonUtils
+owns the API and native Qt compatibility contract.
 
 ## Desktop Workspaces page requests
 

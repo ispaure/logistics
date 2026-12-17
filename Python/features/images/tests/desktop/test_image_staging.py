@@ -17,12 +17,13 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import os
 import unittest
 import errno
 from unittest.mock import patch
 
 from PIL import Image
-from features.images.processing import actions, image_files as processing
+from services import image_tools as actions, image_tools as processing
 from commonUtils.persistence import exclusive_copy
 
 
@@ -183,7 +184,7 @@ class ImageStagingTests(unittest.TestCase):
         source = self.source('page.png')
         original = source.read_bytes()
         with patch.object(exclusive_copy.os, 'link', side_effect=OSError(errno.ENOTSUP, 'Unavailable')), \
-                patch.object(processing.os, 'fsync', side_effect=OSError('Flush failed')):
+                patch.object(os, 'fsync', side_effect=OSError('Flush failed')):
             self.assertFalse(self.run_batch(True))
         self.assertEqual(source.read_bytes(), original)
         self.assertEqual(list(self.root.iterdir()), [source])
@@ -233,7 +234,7 @@ class ImageStagingTests(unittest.TestCase):
         source = self.source()
         original = source.read_bytes()
         with patch.object(processing.ImageFile, 'compress', self.fake_encoder(source, original, 74)), \
-                patch.object(processing.os, 'replace', side_effect=OSError('replace failed')):
+                patch.object(os, 'replace', side_effect=OSError('replace failed')):
             self.assertFalse(self.run_batch())
         self.assertEqual(source.read_bytes(), original)
         self.assertFalse((self.root / '.page.webp').exists())

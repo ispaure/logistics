@@ -49,7 +49,7 @@ class PDFReaderCanvas(toga.Box):
         app = getattr(owner, 'app', owner)
         self.scroll = PDFScroll(web, reader.pdf, reader.pdf_navigation.ratios, loop=owner.loop,
                                 active=self.active, on_position=self.scrolled,
-                                on_action=self.action, on_image=self.update_image,
+                                on_action=self.action, on_image=self.update_image, zoom_controls=True,
                                 paper=mobile_appearance(getattr(app, 'preferences', None), 'pdf'))
         super().__init__(children=[web], style=Pack(direction=COLUMN, flex=1))
 
@@ -95,8 +95,8 @@ class PDFReaderCanvas(toga.Box):
 
     def update_image(self, png):
         if png:
-            from features.images.viewer.mobile.decoding import decode_page
-            from features.images.viewer.validation import image_dimensions
+            from services.documents.raster.mobile.decoding import decode_page
+            from services.documents.raster.validation import image_dimensions
             from toga.platform import get_factory
             size = image_dimensions(png)
             self.artwork.image = decode_page(png, size, size, get_factory().Image.__module__)

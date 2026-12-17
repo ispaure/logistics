@@ -303,9 +303,17 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
             entry.payload.get('path', entry.label), directory=entry.container)]
 
 
-    def show_item_menu(self, actions):
+    def show_item_menu(self, actions, anchor=None):
         from ...ui.action_menu import show_browser_actions
-        return show_browser_actions(self, actions)
+        return show_browser_actions(self, actions, anchor)
+
+    def _row_context_commands(self, entry, anchor):
+        if anchor is not None and getattr(self, '_item_commands', None) is not None:
+            native = anchor()
+            if native is not None:
+                return self.show_item_menu(self._item_commands(entry.payload), native)
+            return None  # The recycled button left the screen while the row was being validated.
+        return super()._row_context_commands(entry, anchor)
 
     def install_item_commands(self, commands):
         self._item_commands = commands

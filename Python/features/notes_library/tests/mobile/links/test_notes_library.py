@@ -181,32 +181,37 @@ class NotesLibraryTests(unittest.TestCase):
             owner.refresh_chrome()
             self.assertIs(owner.article.children[0], header)
             self.assertIs(owner.article.children[1], owner.secondary)
+            trail = tuple(owner.breadcrumbs.children)
+            self.assertEqual(owner.secondary._impl._surface_roles, owner.tree._impl._surface_roles)
+            self.assertEqual(owner.document_tools_bar._impl._surface_roles, owner.tree._impl._surface_roles)
             owner.reflow(390)
             self.assertIs(owner.breadcrumb_scroll.parent, owner.secondary)
             self.assertGreaterEqual(owner._breadcrumb_width, 90)
-            controls = [owner.back_button, owner.forward_button, owner.edit, owner.reader_actions_button]
-            self.assertEqual(list(owner.secondary.children), [
-                *controls[:2], owner.breadcrumb_scroll, *controls[2:]])
-            self.assertEqual([button.style.width for button in controls], [29] * 4)
+            controls = [owner.back_button, owner.forward_button, owner.document_actions_button]
+            self.assertEqual(list(owner.secondary.children), [*controls[:2], owner.breadcrumb_scroll, controls[-1]])
+            self.assertEqual(list(owner.document_row.children),
+                             [owner.edit, owner.contents_button, owner.find_button, owner.speech.button])
+            self.assertEqual([button.style.width for button in controls], [29] * 3)
             # The second row is a dense strip as tall as its breadcrumbs.
             from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
-            self.assertEqual([button.style.height for button in controls], [COMPACT_BUTTON_HEIGHT] * 4)
+            self.assertEqual([button.style.height for button in controls], [COMPACT_BUTTON_HEIGHT] * 3)
             title_controls = (owner.close_button, owner.menu, owner.links_button)
             self.assertEqual([button.style.width for button in title_controls], [38] * 3)
             owner.reflow(1100)
             self.assertIs(owner.breadcrumb_scroll.parent, owner.secondary)
-            self.assertEqual([button.style.width for button in controls], [48] * 4)
+            self.assertEqual([button.style.width for button in controls], [48] * 3)
             self.assertEqual([button.style.width for button in title_controls], [48] * 3)
             self.assertTrue(owner.sidebar.expanded)
             owner.sidebar.toggle()
             self.assertFalse(owner.sidebar.expanded)
+            self.assertEqual(tuple(owner.breadcrumbs.children), trail)
             self.assertIs(owner.article.children[0], header)
             owner.sidebar.show_sidebar()
             self.assertTrue(owner.sidebar.expanded)
             self.assertIs(owner.article.children[0], header)
             owner.reflow(390)
             self.assertIs(owner.breadcrumb_scroll.parent, owner.secondary)
-            self.assertEqual([button.style.width for button in controls], [29] * 4)
+            self.assertEqual([button.style.width for button in controls], [29] * 3)
             owner.sidebar.show_sidebar()
             self.assertIs(owner.article.children[0], header)
             owner.sidebar.show_detail()
@@ -234,7 +239,7 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertTrue(owner.editing)
                 await owner.edit.on_press()
                 self.assertFalse(owner.editing)
-                self.assertIn('Contents', [label for label, _ in owner.reader_actions.actions])
+                self.assertIs(owner.contents_button.parent, owner.document_row)
                 self.assertFalse({'New document…', 'New folder…', 'All documents'} & dict(owner.reader_actions.actions).keys())
             await owner.open_note('Vault/attachment.txt')
             self.assertNotIn(owner.edit, owner.view._native_reader_buttons())
@@ -299,6 +304,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_nested_encoded_image_embeds_and_failure_reasons_reach_preview_and_editor(self):
+        from PIL import Image
         from features.notes_library.mobile.sessions import open_library_session
         from commonUtils.tests.formats.test_gif_headers import GIF
         from services.documents.authoring.markdown_editor import editor_blocks
@@ -306,6 +312,8 @@ class NotesLibraryTests(unittest.TestCase):
         folder.mkdir(parents=True)
         (folder / 'photo.gif').write_bytes(GIF)
         source = r'![Photo]\(Katia%20Hair%20VFX%20Exploration/photo.gif)' + '\n\n![Missing](absent.png)\n'
+        Image.new('RGB', (7, 5), 'navy').save(folder / 'photo.tga')
+        source += '\n![Raster](Katia%20Hair%20VFX%20Exploration/photo.tga)\n'
         (self.vault / 'Home.md').write_text(source)
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
@@ -313,6 +321,7 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
             html = publish.call_args.args[1]
             self.assertIn('<img src="data:image/gif;base64,', html)
+            self.assertIn('<img src="data:image/png;base64,', html)
             self.assertIn('Image unavailable: Note not found', html)
             blocks = editor_blocks(source, image_source=owner.library.image_source('Vault/Home.md'))
             self.assertIn('<img', blocks[0]['html'])
@@ -357,7 +366,7 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertIsInstance(separator, toga.ImageView)
                 self.assertEqual((separator.style.width, separator.style.height), (14, 14))
             self.assertEqual(owner.secondary.children, [owner.back_button, owner.forward_button,
-                owner.breadcrumb_scroll, owner.reader_actions_button])
+                owner.breadcrumb_scroll, owner.document_actions_button])
             await links[-1].on_press()
             self.assertEqual(owner.sidebar.side, 'files')
             self.assertIn('Vault/Projects/Plain', owner.expanded)
@@ -404,8 +413,9 @@ class NotesLibraryTests(unittest.TestCase):
                         owner.reflow(width)
                         self.assertNotIn(owner.edit, owner.secondary.children)
                         self.assertEqual(owner.secondary.children, [owner.back_button,
-                            owner.forward_button, owner.breadcrumb_scroll, owner.reader_actions_button])
-                self.assertIn('Read aloud…', [label for label, _ in owner.reader_actions.actions])
+                            owner.forward_button, owner.breadcrumb_scroll, owner.document_actions_button])
+                        self.assertEqual(owner.document_row.children,
+                            [owner.contents_button, owner.find_button, owner.speech.button])
                 owner.dispose()
         self.run_async(exercise())
 
@@ -430,9 +440,11 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_images_pdf_and_unknown_files_replace_article_without_leaving_library(self):
+        from PIL import Image
         from features.notes_library.mobile.sessions import open_library_session
         from mobile_build.tests.support.pdf import PDF, PNG, native_pdf
         (self.vault / 'Image.png').write_bytes(PNG)
+        Image.new('RGB', (7, 5), 'navy').save(self.vault / 'Image.bmp')
         (self.vault / 'Document.pdf').write_bytes(PDF)
         (self.vault / 'Unknown.binary').write_bytes(b'\x00binary')
         async def exercise():
@@ -441,7 +453,7 @@ class NotesLibraryTests(unittest.TestCase):
             sessions = set(self.app.workspace.sessions)
             route = self.app.navigation_generation
             with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
-                for name in ('Image.png', 'Document.pdf', 'Unknown.binary'):
+                for name in ('Image.png', 'Image.bmp', 'Document.pdf', 'Unknown.binary'):
                     target = name if name == 'Image.png' else 'Vault/' + name
                     self.assertTrue(await owner.open_note(target, resolve_link=name == 'Image.png'), owner.notice.text)
                     self.assertEqual(set(self.app.workspace.sessions), sessions)
@@ -449,6 +461,8 @@ class NotesLibraryTests(unittest.TestCase):
                     self.assertEqual(owner.path, 'Vault/' + name)
                     self.assertEqual(owner.embedded.kind, 'file')
                     self.assertIn(owner.embedded.view, owner.article.children)
+                    if name == 'Image.bmp':
+                        self.assertEqual(owner.embedded.preview.mime, 'image/bmp')
                     if name == 'Document.pdf':
                         self.assertEqual(owner.embedded.preview.count, 3)
                         await owner.embedded.turn(1)
@@ -823,7 +837,8 @@ class NotesLibraryTests(unittest.TestCase):
             def newPlainText(label, text): return (label, text)
         events = SimpleNamespace(ACTION_DRAG_STARTED=1, ACTION_DRAG_ENTERED=2, ACTION_DRAG_LOCATION=3,
                                  ACTION_DROP=4, ACTION_DRAG_EXITED=5, ACTION_DRAG_ENDED=6)
-        view = SimpleNamespace(OnLongClickListener=object, OnDragListener=object, DragShadowBuilder=lambda native: native)
+        view = SimpleNamespace(OnLongClickListener=object, OnDragListener=object, DRAG_FLAG_GLOBAL=256,
+                               DragShadowBuilder=lambda native: native)
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             drag = owner.file_drag
@@ -1010,7 +1025,7 @@ class NotesLibraryTests(unittest.TestCase):
             editor.panel.web.evaluate_javascript = AsyncMock(return_value=None)
             state = editor.panel.state()
             self.assertTrue(state['canvas_header'])
-            self.assertFalse(state['native_actions'])
+            self.assertTrue(state['native_actions'])
             self.assertTrue(state['has_source'])
             self.assertTrue(state['can_delete'])
             self.assertFalse(hasattr(editor.panel, 'native_drawing_tools'))
@@ -1018,16 +1033,24 @@ class NotesLibraryTests(unittest.TestCase):
             # Like every other type, the title row names the file and the page shows no title of its own.
             self.assertEqual(owner.view._native_reader_title(), 'Drawing.rmdoc')
             self.assertEqual(state['notebook_title_layout'], 'native')
-            actions = dict(owner.reader_actions.actions)
+            action_rows = owner.reader_actions.actions
+            actions = dict(action_rows)
+            self.assertEqual(len(action_rows), len(actions))
+            self.assertTrue({'Save', 'Browse parent folder', 'Delete…'} <= actions.keys())
+            self.assertFalse({'Notebook actions', 'Show in folder', 'Delete document…'} & actions.keys())
             with patch.object(editor.panel.web, 'evaluate_javascript', new_callable=AsyncMock) as evaluate:
                 for label, name in [('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
-                                    ('View and input', 'view'), ('Notebook actions', 'document')]:
+                                    ('View and input', 'view'), ('Hide tools', 'hide-tools'),
+                                    ('Save a copy…', 'save-as'), ('Export .rmdoc', 'export')]:
                     await actions[label]()
                     evaluate.assert_awaited_with('window.notebookNativeAction?.("' + name + '")')
-            buttons = [object(), object(), object(), object()]
-            editor.panel.view._native_reader_buttons = lambda: buttons
             owner.host = replace(owner.host, apple=True)
             self.assertEqual(owner.native_note_buttons(), [])
+            self.assertIs(owner.document_actions_button.parent, owner.secondary)
+            owner.view._native_reader_room = (None, True)
+            self.assertEqual(owner.native_note_buttons(), [owner.document_actions_button])
+            owner.refresh_chrome()
+            self.assertIsNone(owner.document_actions_button.parent)
             owner.host = replace(owner.host, apple=False)
             self.assertEqual(owner.native_note_buttons(), [owner.links_button])
             with patch.object(owner, 'browse_parent', new_callable=AsyncMock) as reveal:

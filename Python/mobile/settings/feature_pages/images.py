@@ -1,4 +1,4 @@
-"""Settings → Features → Image Tools: Burst camera, where the device has a camera."""
+"""Burst camera controls for Image Tools."""
 
 # AUTHORSHIP INFORMATION
 
@@ -14,7 +14,6 @@ from ..forms import section_heading
 
 def settings_controls(app, box):
     from features.images.mobile.burst_camera import available, settings_controls as camera_controls
-    if not available(app):
-        return
-    box.add(section_heading('Burst camera'))
-    camera_controls(app, box)
+    if available(app):
+        box.add(section_heading('Burst camera'))
+        camera_controls(app, box)

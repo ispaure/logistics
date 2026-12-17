@@ -1,4 +1,4 @@
-"""Install native camera features into the generated iOS launcher."""
+"""Install the native burst camera into the generated iOS launcher."""
 
 # AUTHORSHIP INFORMATION
 
@@ -22,15 +22,12 @@ def configure(project):
     support = project / 'Support'
     support.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, support / 'BurstCamera.m')
-    cover = python / 'mobile/platform/ios/native/ReaderCoverDisplay.m'
-    shutil.copyfile(cover, support / cover.name)
     launcher = project / 'LogisticsMobile/main.m'
     text = launcher.read_text()
     include = '#import "../Support/BurstCamera.m"'
     previous = text
-    for header in (include, '#import "../Support/ReaderCoverDisplay.m"'):
-        if header not in text:
-            text = text.replace('#import <UIKit/UIKit.h>', '#import <UIKit/UIKit.h>\n' + header)
+    if include not in text:
+        text = text.replace('#import <UIKit/UIKit.h>', '#import <UIKit/UIKit.h>\n' + include)
     if text != previous:
         launcher.write_text(text)
     info = project / 'LogisticsMobile/LogisticsMobile-Info.plist'

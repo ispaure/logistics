@@ -110,6 +110,7 @@ def prepare_managed_preview(owner, *, on_edit, valid):
     from commonUtils.ui.native.markdown_search import MarkdownPageSearch
     owner.preview_search = MarkdownPageSearch(owner.preview, owner.preview_box, insertion_index=1,
         valid=valid)
+    owner.preview_search.box._panel_back = owner.preview_search.hide
     owner.preview.on_webview_load = lambda widget=None, *args, **kwargs: owner.preview_search.loaded(widget, **kwargs)
     from ..documents.document_title_bar import install_document_location
     install_document_location(owner.preview_box, copies=owner.document)

@@ -17,12 +17,13 @@ from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import os
 import unittest
 from unittest.mock import patch
 import zipfile
 
 from PIL import Image, ImageCms
-from features.images.processing import actions, image_files as processing
+from services import image_tools as actions, image_tools as processing
 from features.reading.comics.archive import cbz
 
 
@@ -122,12 +123,12 @@ class ImageSourceSafetyTests(ImageFixture, unittest.TestCase):
 
     def test_source_change_after_publication_keeps_edited_source(self):
         source = self.source()
-        actual_link = processing.os.link
+        actual_link = os.link
         def editing_link(staged, destination):
             result = actual_link(staged, destination)
             source.write_bytes(b'edit made just after output publication')
             return result
-        with patch.object(processing.os, 'link', editing_link):
+        with patch.object(os, 'link', editing_link):
             self.assertFalse(self.batch(True))
         self.assertEqual(source.read_bytes(), b'edit made just after output publication')
         self.assertTrue(source.with_suffix('.webp').exists())

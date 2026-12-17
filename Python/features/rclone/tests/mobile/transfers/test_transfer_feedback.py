@@ -284,7 +284,13 @@ class TransferFeedbackTests(TestCase):
                 try:
                     self.assertTrue(await asyncio.to_thread(started.wait, 5))
                     self.assertTrue(app.transfer_busy)
-                    app.cancel_mirror_transfer()
+                    with patch.object(app.cloud_client, 'cancel') as cancel:
+                        app.cancel_mirror_transfer()
+                        app.cancel_mirror_transfer()
+                        cancel.assert_called_once()
+                    app.publish_mirror_progress(app.transfer_epoch, dict(phase='Transferring', done=2, total=10, files=0))
+                    self.assertTrue(app.transfer_message.startswith('Stopping transfer'))
+                    self.assertIsNone(app.transfer_percentage)
                     awake.close.assert_not_called()
                 finally:
                     release.set()

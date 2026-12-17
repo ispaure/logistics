@@ -63,7 +63,7 @@ class FilePreview:
     @classmethod
     def open(cls, provider, path, *, cancelled=lambda: False, bounded_images=True):
         """``bounded_images=False`` is mobile viewing: images have no size cap."""
-        from features.images.viewer.document import IMAGE_EXTENSIONS
+        from services.documents.raster.document import IMAGE_EXTENSIONS
         from features.video.playback.formats import VIDEO_EXTENSIONS
         suffix = PurePosixPath(path).suffix.lower()
         result = None
@@ -83,24 +83,13 @@ class FilePreview:
                     with DocumentResource(provider, path, max_bytes=MAX_PDF) as resource:
                         result.document = PDFDocument(resource.read(cancelled=cancelled))
                     result.count = result.document.count
-                elif suffix in IMAGE_EXTENSIONS | {'.gif'}:
-                    from features.images.viewer.validation import MAX_IMAGE, VIEWER_READ_LIMIT, image_dimensions
-                    from commonUtils.formats.image_headers import image_header, gif_header
+                elif suffix in IMAGE_EXTENSIONS:
+                    from services.documents.raster.validation import MAX_IMAGE, VIEWER_READ_LIMIT, image_dimensions, raster_header
                     limit = MAX_IMAGE if bounded_images else VIEWER_READ_LIMIT
                     with DocumentResource(provider, path, max_bytes=limit) as resource:
                         result.image = resource.read(cancelled=cancelled)
-                    if suffix == '.gif':
-                        header = gif_header(result.image, max_bytes=limit)
-                        if not (0 < header.width and 0 < header.height):
-                            raise ValueError('Invalid image dimensions.')
-                        if bounded_images and not (header.width <= 8192 and header.height <= 8192
-                                                   and header.width * header.height <= 16_000_000):
-                            raise ValueError('Image exceeds the 16-megapixel limit.')
-                        kind = 'gif'
-                    else:
-                        image_dimensions(result.image, bounded=bounded_images)
-                        kind = image_header(result.image, max_bytes=limit).format
-                    result.mime = 'image/' + ('jpeg' if kind == 'jpg' else kind)
+                    image_dimensions(result.image, bounded=bounded_images)
+                    result.mime = 'image/' + raster_header(result.image).format
                 else:
                     result.text = 'No preview is available for this file type.'
                 check_cancelled(cancelled)

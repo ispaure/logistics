@@ -116,21 +116,24 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
         else:
             raise AssertionError('Formatted editor did not finish loading')
         await invoke(owner.edit, lambda: not owner.editing)
-        actions = owner.reader_actions_button._impl.native
+        actions = owner.document_actions_button._impl.native
         assert actions.menu is not None and actions.showsMenuAsPrimaryAction
-        assert any(label == 'Contents' for label, _ in owner.reader_actions.actions)
+        assert owner.contents_button.parent is owner.document_row
         assert await owner.open_note(breadcrumb_note)
-        await asyncio.sleep(.3)
         # Check that title content cannot swallow taps on the folder row.
-        from rubicon.objc import CGPoint
+        from rubicon.objc import CGPoint, NSMakePoint
         from commonUtils.ui.native.keyboard import native_value
         scroll = owner.breadcrumb_scroll
-        position = scroll.horizontal_position
-        scroll.horizontal_position = 0
+        await self.wait_for(lambda: not scroll._needs_end and scroll._layout_ready()
+                            and abs(scroll.horizontal_position - scroll.max_horizontal_position) <= 1,
+                            'Breadcrumb did not reach the current note')
+        viewport = scroll._impl.native
+        position = viewport.contentOffset
+        # Hit-test the start and restore the end within the same UIKit turn.
+        viewport.setContentOffset(NSMakePoint(0, 0), animated=False)
         button = owner.breadcrumbs.children[-3].children[1]._impl.native
         window = self.main_window._impl.native
         frame = button.convertRect(button.bounds, toView=window)
-        viewport = scroll._impl.native
         clip = viewport.convertRect(viewport.bounds, toView=window)
         left, top = max(frame.origin.x, clip.origin.x), max(frame.origin.y, clip.origin.y)
         right = min(frame.origin.x + frame.size.width, clip.origin.x + clip.size.width)
@@ -143,7 +146,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
         while hit is not None and hit != button:
             hit = native_value(hit.superview)
         assert hit == button, 'Folder breadcrumb is covered by another native view'
-        scroll.horizontal_position = position
+        viewport.setContentOffset(position, animated=False)
         report['native_note_actions'] = True
 
     def startup(self):

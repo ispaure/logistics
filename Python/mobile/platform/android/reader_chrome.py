@@ -218,12 +218,15 @@ def sync(app, view, destination):
         label.setText(title)
     label.setContentDescription(title)
     dark = app._impl.native.getResources().getConfiguration().uiMode & 0x30 == 0x20
-    label.setTextColor(Color.parseColor(android_palette(dark)['text']))
+    colors = android_palette(dark)
+    if getattr(view, '_notes_title_controls', ()):
+        label.getParent().getParent().setBackgroundColor(Color.parseColor(colors['alternate']))
+    label.setTextColor(Color.parseColor(colors['text']))
     status = adapter._reader_action_bar_status
     prompt = reader_notice(view).prompt or ''
     status.setText(prompt)
     status.setContentDescription(prompt)
-    status.setTextColor(Color.parseColor(android_palette(dark)['text']))
+    status.setTextColor(Color.parseColor(colors['text']))
     status.setVisibility(View.VISIBLE if prompt else View.GONE)
     from ...documents.document_title_bar import mount_android_subtitle
     mount_android_subtitle(view, status, dark=dark)

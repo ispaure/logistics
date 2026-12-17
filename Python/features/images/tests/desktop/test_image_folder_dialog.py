@@ -19,13 +19,29 @@ from PIL import Image
 from commonUtils.integrations.wrappers import piexifWrapper
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.images.processing import actions
+from services import image_tools as actions
 from features.images.processing.desktop.dialogs import ExifCommentsDialog, ImageCompressDialog
 
 TEST_STAGE = TestStage.REGRESSION
 
 
 class ImageFolderDialogTests(QtTestCase):
+    def test_reading_is_available_without_image_tools_but_compression_checks_the_switch(self):
+        from features.images import declaration as images
+        from features.reading import declaration as reading
+        from feature_registry.application import registry
+
+        self.assertNotIn('images', reading.declare().requires)
+        action = next(action for action in images.declare().browser.actions if action.id == 'compress_webp')
+        with patch('commonUtils.formats.image_conversion.webp_available', return_value=False):
+            self.assertFalse(action.is_available(None))
+        with patch('commonUtils.formats.image_conversion.webp_available', return_value=True):
+            self.assertTrue(action.is_available(None))
+            with patch.object(registry, 'is_feature_enabled', return_value=False):
+                self.assertFalse(reading.comic_compression_available())
+            with patch.object(registry, 'is_feature_enabled', return_value=True):
+                self.assertTrue(reading.comic_compression_available())
+
     def test_exif_dialog_reports_success_before_corrupt_file(self):
         root = Path(self.temporary_directory().name).resolve()
         good = root / '01.jpg'

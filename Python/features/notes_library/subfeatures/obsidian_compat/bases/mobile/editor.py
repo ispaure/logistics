@@ -10,6 +10,7 @@ CONTENT_URL = "https://logistics.invalid/bases/"
 
 class BaseTableView(StructuredPageView):
     kind = "base"
+    extends_side_rail = True
     content_url, namespace, max_bytes = CONTENT_URL, "Base", MAX_BASE
     unavailable = "The base table could not be displayed."
 

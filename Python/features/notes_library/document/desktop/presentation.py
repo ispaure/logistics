@@ -138,6 +138,7 @@ class DocumentPresentation(DocumentSaving, EditorPages):
         controls = qt.QHBoxLayout(self.controls_bar)
         controls.setContentsMargins(0, 0, 0, 0)
         self.viewer.place_navigation(self.navigation)
+        controls.addWidget(self.navigation, 1)
         self.document_controls = controls
         self.document_stack.currentChanged.connect(self.leave_neural_view)
         self.document_stack.currentChanged.connect(self.place_navigation)
@@ -150,24 +151,22 @@ class DocumentPresentation(DocumentSaving, EditorPages):
         self.save_button.setVisible(False)
         self.save_button.clicked.connect(self.save_current_document)
         controls.addWidget(self.save_button)
-        # Line 2 ends with the document's ⋯ menu, as on mobile: its own commands, then
-        # the file actions of the Files tree. Line 3 (tools_bar, or the editor's own
-        # row) holds the controls of that document type. See editor-controls.md.
+        # The shared document menu stays next to Links in the navigation row.
         from commonUtils.ui.readers.reader_chrome import plain_menu_button, reader_button
-        self.document_actions = reader_button(self, 'Document actions', text='⋯')
-        self.document_actions.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.document_actions_button = reader_button(self, 'Document actions', text='⋯')
+        self.document_actions_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
         # ⋯ already says "menu", as on mobile; no extra arrow under it.
-        plain_menu_button(self.document_actions)
-        self.document_menu = qt.QMenu(self.document_actions)
+        plain_menu_button(self.document_actions_button)
+        self.document_menu = qt.QMenu(self.document_actions_button)
         self.document_menu.aboutToShow.connect(self.fill_document_menu)
-        self.document_actions.setMenu(self.document_menu)
-        controls.addWidget(self.document_actions)
-        self.tools_bar = qt.QWidget()
-        self.document_tools = qt.QHBoxLayout(self.tools_bar)
-        self.document_tools.setContentsMargins(*controls.getContentsMargins())
-        self.document_tools.setSpacing(4)
-        # Tools keep their own width from the left; the rest of the row stays empty.
-        self.document_tools.addStretch(1)
+        self.document_actions_button.setMenu(self.document_menu)
+        controls.addWidget(self.document_actions_button)
+        from commonUtils.ui.readers.reader_chrome import document_tool_row
+        tools_container = qt.QWidget()
+        tools_layout = qt.QVBoxLayout(tools_container)
+        tools_layout.setContentsMargins(0, 0, 0, 0)
+        self.document_tools = document_tool_row(tools_layout)
+        self.tools_bar = tools_container
         self.tools_bar.hide()
         self.viewer.edit_button.toggled.connect(lambda *_: self.refresh_save())
         self.save_action = qt.QAction('Save document', self)
@@ -232,56 +231,45 @@ class DocumentPresentation(DocumentSaving, EditorPages):
         return self.history[self.index]
 
     def fill_document_menu(self):
-        """The ⋯ menu: the editor's File commands, then the Files tree's actions for this file."""
+        """Show the focused document's commands and the common file and library actions."""
         menu = self.document_menu
         menu.clear()
         path = self.document_path()
         if path is None:
             return
-        from ui_toolkit.qt.menus.commands import fill_command_menu
-        from ...browser.desktop.commands import document_commands
-        own = [command for command in document_commands(self) if command.menu == 'File']
-        fill_command_menu(menu, own)
+        from commonUtils.ui.menus import menu_group
+        from services.editor_controls import Control, document_action_sections
+        from ui_toolkit.qt.menus.commands import adopt_action, commands_from, fill_command_menu
+        from ...browser.desktop.commands import document_commands, show_library_settings
+        available = [command for command in document_commands(self) if command.menu == 'File']
+        own = [command for command in available if command.id != 'save']
+        saving = [command for command in available if command.id == 'save' and command.enabled()]
         viewer = self.viewer
         if (self.document_stack.currentWidget() is viewer and viewer.allow_edit
                 and viewer.edit_button.isChecked()):
-            # The editor's own properties commands, which its hidden "…" button held.
-            if not menu.isEmpty():
-                menu.addSeparator()
-            menu.addActions(viewer.properties_menu.actions())
+            own.extend(adopt_action(action, id=f'properties-{index}', menu='File', group='properties')
+                       for index, action in enumerate(viewer.properties_menu.actions()) if not action.isSeparator())
         owner = getattr(self, 'workspace', None) or self
-        add = getattr(owner, 'add_entry_actions', None)
-        if add is not None and not owner.progress.busy and not owner.locked:
-            if not menu.isEmpty():
-                menu.addSeparator()
-            add(menu, path, False, new_tab=False)
+        files, library = (), []
+        if not owner.progress.busy and not owner.locked:
+            entries = getattr(owner, 'entry_action_groups', None)
+            if entries is not None:
+                files = [commands_from(group) for group in entries(path, False, new_tab=False)]
+            if self.up.isEnabled():
+                library.append(Control('parent', 'Browse parent folder', run=self.parent_folder))
+            library.append(Control('library-settings', 'Library Settings…', run=lambda: show_library_settings(owner)))
+        for section in document_action_sections(document=own, saving=saving, files=files,
+                                                library=commands_from(library)):
+            with menu_group(menu):
+                fill_command_menu(menu, section)
 
     def place_navigation(self, *args):
         markdown = self.document_stack.currentWidget() is self.viewer
-        self.controls_bar.setVisible(not markdown and self.document_stack.currentWidget() is not self.welcome)
-        self.links_panel.setVisible(markdown and self.links_button.isChecked())
-        if not markdown:
-            self.cancel_connections()
-            self.links_tree.clear()
-            self.backlinks_tree.clear()
+        self.controls_bar.setVisible(self.document_stack.currentWidget() is not self.welcome)
         if markdown:
-            self.viewer.place_navigation(self.navigation)
-            toolbar = self.viewer.navigation_toolbar
-            for index in range(toolbar.count()):
-                if toolbar.itemAt(index).spacerItem() is not None:
-                    toolbar.setStretch(index, 0)
-            toolbar.setStretchFactor(self.navigation, 1)
-            # The Markdown viewer's row is line 2 here: Save and ⋯ end it too, before
-            # the Links toggle, which stays beside the pane it opens.
-            links = getattr(self, 'links_button', None)
-            at = toolbar.indexOf(links) if links is not None else -1
-            at = at if at >= 0 else toolbar.count()
-            toolbar.insertWidget(at, self.save_button)
-            toolbar.insertWidget(at + 1, self.document_actions)
-        else:
-            self.document_controls.insertWidget(0, self.navigation, 1)
-            self.document_controls.addWidget(self.save_button)
-            self.document_controls.addWidget(self.document_actions)
+            self.viewer.toolbar.addWidget(self.save_button)
+        elif self.document_controls.indexOf(self.save_button) < 0:
+            self.document_controls.insertWidget(self.document_controls.indexOf(self.document_actions_button), self.save_button)
         neural_view = self.neural_view_page
         in_front = neural_view is not None and self.document_stack.currentWidget() is neural_view
         if in_front:
@@ -289,7 +277,14 @@ class DocumentPresentation(DocumentSaving, EditorPages):
             self.document_tools.insertWidget(0, neural_view.controls)
             neural_view.controls.show()
         self.tools_bar.setVisible(in_front)
-        self.document_actions.setVisible(self.document_path() is not None)
+        has_document = self.document_path() is not None
+        self.document_actions_button.setVisible(has_document)
+        self.links_button.setVisible(has_document)
+        self.links_panel.setVisible(has_document and self.links_button.isChecked())
+        if not has_document:
+            self.cancel_connections()
+            self.links_tree.clear()
+            self.backlinks_tree.clear()
 
 
     def playlist_speech(self):

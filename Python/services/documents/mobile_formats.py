@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 
 from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
+from services.documents.raster.pipeline import IMAGE_EXTENSIONS
 from features.video.playback.formats import VIDEO_EXTENSIONS
 
 
@@ -20,7 +21,7 @@ _SUFFIX_KINDS = {
     **dict.fromkeys(SOURCE_EXTENSIONS, 'text'),
     **dict.fromkeys(VIDEO_EXTENSIONS, 'video'),
     **dict.fromkeys(('.cbz', '.cbr', '.cb7', '.cbt'), 'comic'),
-    **dict.fromkeys(('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tiff', '.heic'), 'image'),
+    **dict.fromkeys(IMAGE_EXTENSIONS | {'.heic'}, 'image'),
     '.rmdoc': 'notebook',
     '.epub': 'epub',
     '.pdf': 'pdf',

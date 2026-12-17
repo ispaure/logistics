@@ -14,7 +14,7 @@ from html import escape
 from urllib.parse import quote
 from features.reading.epub.xhtml import chapter_document
 from features.reading.epub.package import resolve_href
-from features.images.viewer.validation import image_dimensions
+from services.documents.raster.validation import image_dimensions
 
 
 def chapter_html(book, index, font_size=16, *, margin=16, theme='system', links=False, font_family='system', line_spacing=150, reading_width='800', justify=False):

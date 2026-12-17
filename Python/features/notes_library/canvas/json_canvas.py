@@ -16,7 +16,7 @@ CARD_FIELDS = {
     # "page": the page a notebook or PDF card was left on (0-based).
     "file": {"file", "subpath", "source", "page"},
     "link": {"url"},
-    "group": {"label", "background", "backgroundStyle"},
+    "group": {"label", "background", "backgroundSource", "backgroundStyle"},
     # Better Canvas freehand ink; see validate_drawing for the stroke layout.
     "drawing": {"strokes", "viewBox"},
     # Better Canvas card types; every field is a string (see assets/cards.js).

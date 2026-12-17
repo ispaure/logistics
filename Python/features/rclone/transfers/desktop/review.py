@@ -269,6 +269,8 @@ class ReviewDialog(qt.QDialog):
         self.session.cancel()
         self.refresh()
 
+    close_without_veto = True
+
     def request_close(self):
         self.reject()
         return CloseOutcome.ACCEPTED if self.session.scan.retired.is_set() else CloseOutcome.PENDING

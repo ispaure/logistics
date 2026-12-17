@@ -210,7 +210,7 @@ class PreparedDrop:
     copied: tuple = ()
 
 
-def prepare_drop(library, target, document, items, *, local=False, cancelled=lambda: False):
+def prepare_drop(library, target, document, items, *, local=False, embed=None, cancelled=lambda: False):
     """Step 2: what the open ``document`` (a library path) gets for usable ``items``.
 
     Items are paths (``local`` ones come from outside the library) and pasted
@@ -218,20 +218,25 @@ def prepare_drop(library, target, document, items, *, local=False, cancelled=lam
     """
     if target == 'notebook':
         return PreparedDrop([picture_source(*_picture(library, item, local, cancelled)) for item in items])
-    paths, copied = [], []
+    paths, copied, cards = [], [], []
     for item in items:
         if isinstance(item, PastedFile):
+            if target == 'board' and embed is not None:
+                cards.append(dict(file=embed(item.name, item.data), source='board'))
+                continue
             path = save_attachment(library, document, item.name, item.data, cancelled=cancelled)
         elif local:
             path = import_file(library, document, item, cancelled=cancelled)
         else:
-            paths.append(library.contained(item))
-            continue
+            path = library.contained(item)
+        if isinstance(item, PastedFile) or local:
+            copied.append(path)
         paths.append(path)
-        copied.append(path)
+        if target != 'markdown':
+            cards.append(root_relative_path(library.root, path))
     if target == 'markdown':
         return PreparedDrop(prepare_links(library, paths, cancelled=cancelled), tuple(copied))
-    return PreparedDrop([root_relative_path(library.root, path) for path in paths], tuple(copied))
+    return PreparedDrop(cards, tuple(copied))
 
 
 def _picture(library, item, local, cancelled):

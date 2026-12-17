@@ -1,5 +1,7 @@
 """A desktop library document tab: one pane with its editor, history, Links and lease."""
 
+import sys
+
 from commonUtils.ui import pyside as qt
 from ...panels.desktop.connections import LibraryConnections
 from ...core.library import NotesLibrary
@@ -9,6 +11,7 @@ from .presentation import DocumentPresentation
 class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
     idle = qt.Signal()
     document_saved = qt.Signal()
+    closed = qt.Signal()
     revoked = qt.Signal()
 
     def __init__(self, workspace, label):
@@ -17,6 +20,10 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         self.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(label)
         self.init_document()
+        if sys.platform == 'darwin':
+            # Option+Left/Right belongs to the focused Cocoa text editor.
+            self.navigation.back_shortcut.setKey(qt.QKeySequence('Ctrl+['))
+            self.navigation.forward_shortcut.setKey(qt.QKeySequence('Ctrl+]'))
         self.init_connections()
         self.split = qt.QSplitter()
         self.split.addWidget(self.document_stack)
@@ -102,6 +109,12 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         self.idle.emit()
 
     def clear_content(self):
+        self.setProperty('workspace_tab_tooltip', None)
+        self.setProperty('workspace_tab_dirty', False)
+        tabs = self.workspace.document_tabs
+        if tabs is not None and self in tabs.documents:
+            group = tabs.documents[self]['group']
+            group.tabBar().refresh_tab_details(group.indexOf(self))
         self._after_document_save = None
         if self.library is not None:
             self.library.close()
@@ -156,3 +169,4 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         self.unsubscribe()
         self.release()
         event.accept()
+        self.closed.emit()

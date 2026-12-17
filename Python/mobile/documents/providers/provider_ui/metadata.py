@@ -54,22 +54,28 @@ class ProviderMetadataEditing:
         self.show_view(self.crypt_metadata_view)
 
     def _show_crypt_comic_metadata(self, reader, initial):
-        """The comic editor for an encrypted local copy; its values leave with the document."""
+        """The comic editor for an open provider document."""
         from features.reading.comics.metadata.mobile.editor import metadata_editor
         from features.reading.comics.metadata.mobile.form_values import values
+        from ...document_title_bar import storage_identity
+        reader_view = getattr(self, 'crypt_view', None)
+        reader_title = getattr(reader_view, '_native_reader_title', None)
+        storage, _, encrypted = storage_identity(self._crypt_reader_store, reader)
         view = metadata_editor([initial], app=self.app, key=('private-reader', id(self)),
                                save=self._save_crypt_comic_metadata, back=self.resume_crypt,
-                               back_label='Back to reader', reload=lambda: [values(self.crypt_reader.comic)],
-                               destination='Saved to the encrypted local copy only.',
-                               actions=(('Cancel request', self.cancel_cloud),
-                                        ('Discard changes and close', self.discard_crypt)))
+                               reload=lambda: [values(self.crypt_reader.comic)],
+                               title=reader_title() if reader_title else Path(reader.name).name,
+                               storage_status=getattr(reader_view, '_document_storage_status', storage),
+                               storage_kinds=getattr(reader_view, '_document_storage_kinds', ()),
+                               destination=('Changes will be saved to the encrypted local copy.' if encrypted
+                                            else 'Changes will be saved to this comic file.'))
         editor = view.metadata_editor
-        editor.status.text = private_label('Editing ' + Path(reader.name).name)
         self.crypt_metadata_view, self.crypt_metadata_status = view, editor.status
         self.crypt_metadata_fields, self.crypt_metadata_initial = editor.fields, editor.baseline
-        self.show_view(view)
+        self.show_view(view, title=editor.title)
 
     async def _save_crypt_comic_metadata(self, changes):
+        from ...document_title_bar import storage_identity
         document = self.provider_document()
         current = document.capture()
         if (not current() or not document.can_start() or getattr(self.crypt_reader, 'read_only', False)
@@ -82,7 +88,8 @@ class ProviderMetadataEditing:
             operation.raise_cancelled()
             if current():
                 await self._show_saved_crypt_pages(document, operation, current, result)
-            return 'Metadata saved encrypted locally.'
+            _, _, encrypted = storage_identity(self._crypt_reader_store, result)
+            return 'Metadata saved encrypted locally.' if encrypted else 'Metadata saved to the comic file.'
         except Exception as error:
             raise ValueError(private_label(str(error)[:200])) from None
         finally:

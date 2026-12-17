@@ -57,7 +57,11 @@ class ProviderDocumentOpening:
         acquisition = None
         view = None
         progress = None
+        from ...ui.loading_progress import current_progress
+        reporter = current_progress.get()
         try:
+            if reporter is not None:
+                reporter.bind_cancel(cancelled)
             if prepared is None:
                 from ...ui.loading_progress import opening_options
                 acquisition = asyncio.create_task(asyncio.to_thread(copies.open, key,
@@ -107,10 +111,20 @@ class ProviderDocumentOpening:
             if not owner.show_view(view.crypt_view, checkpoint=not handoff, title=Path(reader.name).name):
                 return False
             session.cancel = None
+            if reporter is not None:
+                reporter.unbind_cancel(cancelled)
             return await self._publish_view(owner, view, reader, edit=edit,
                                             initial_preview=initial_preview,
                                             initial_preview_error=initial_preview_error)
         except Exception as error:
+            if session.cancel is cancelled and reporter is not None and not reporter.visible():
+                return False
+            if gate is not getattr(owner, 'privacy_gate', None) or (gate and (gate.locked or gate.revision != revision)):
+                return False
+            try:
+                owner.document_access()
+            except (OSError, ValueError):
+                return False
             if cancelled.is_set():
                 owner.document_open_cancelled(remote=capabilities.remote)
                 return False
@@ -130,6 +144,8 @@ class ProviderDocumentOpening:
                 if prepared is None and session.reader is not reader:
                     close_document_reader(reader)
             finally:
+                if reporter is not None:
+                    reporter.unbind_cancel(cancelled)
                 password = None
                 session.cancel = None
                 session.set_busy(False)
@@ -179,7 +195,7 @@ class ProviderDocumentOpening:
         owner.watch_provider_layout()
         owner.watch_provider_epub_width()
         if getattr(reader, 'image_document', False):
-            from features.images.viewer.mobile.navigation import refresh
+            from mobile.documents.providers.image_navigation import refresh
             await refresh(owner)
         if view.crypt_reader.kind in {'.cbz', '.zip'}:
             await owner.refresh_provider_comic_neighbors()

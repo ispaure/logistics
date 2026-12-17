@@ -49,6 +49,47 @@ class DocumentWorkspaceTests(QtTestCase):
     def settle(self):
         for _ in range(5): self.app.processEvents()
 
+    def test_detached_chooser_owns_its_close_shortcut(self):
+        from PySide6.QtTest import QTest
+
+        chooser = self.page.workspace.request_new_view()
+        dock = self.page.records[chooser].dock
+        detached = self.page.workspace.detach_dock(dock)
+        document = qt.QMainWindow()
+        editor = qt.QLineEdit('Document')
+        document.setCentralWidget(editor)
+        close = document.addAction('Close Document', document.close)
+        close.setShortcut(qt.QKeySequence(qt.QKeySequence.StandardKey.Close))
+        close.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        with self.page.creation_scope(detached.workspace):
+            self.assertTrue(self.page.present(document))
+
+        if self.app.platformName() == 'cocoa':
+            from tests.support.cocoa_menus import CocoaMenus
+            CocoaMenus().foreground()
+        detached.raise_()
+        detached.activateWindow()
+        self.app.setActiveWindow(detached)
+        editor.setFocus()
+        self.wait_until(lambda: self.app.focusWidget() is editor)
+        new_key = qt.QKeySequence(qt.QKeySequence.StandardKey.AddTab)[0]
+        QTest.keyClick(editor, new_key.key(), new_key.keyboardModifiers())
+        field = chooser.centralWidget()
+        self.wait_until(lambda: self.app.focusWidget() is field)
+        self.assertIs(detached.workspace.active_view.document, chooser)
+        self.assertEqual(self.page.workspace.docks, [])
+
+        key = close.shortcut()[0]
+        QTest.keyClick(field, key.key(), key.keyboardModifiers())
+        self.wait_until(lambda: self.page.records[chooser].closed)
+        self.assertIs(detached.workspace.active_view.document, document)
+        editor.setFocus()
+        self.wait_until(lambda: self.app.focusWidget() is editor)
+        container_key = qt.QKeySequence('Ctrl+Shift+W')[0]
+        QTest.keyClick(editor, container_key.key(), container_key.keyboardModifiers())
+        self.wait_until(lambda: not isValid(detached) or not detached.isVisible())
+        self.assertTrue(self.page.records[document].closed)
+
     def test_reopening_before_deferred_close_keeps_the_same_dock(self):
         window = qt.QMainWindow()
         window.setCentralWidget(qt.QLabel('Reopen'))
@@ -112,10 +153,13 @@ class DocumentWorkspaceTests(QtTestCase):
                 second = qt.QMainWindow()
                 self.page.launch_document(container.workspace, lambda parent: show_document(second))
                 self.settle()
-                with patch.object(first.viewer, 'can_close', return_value=False):
+                selected = container.workspace.active_dock
+                with patch.object(first.viewer, 'can_close', return_value=False) as prompt:
                     self.assertFalse(container.close()); self.settle()
                     self.assertTrue(document_is_open(first))
-                    self.assertFalse(document_is_open(second))
+                    self.assertTrue(document_is_open(second))
+                    self.assertIs(container.workspace.active_dock, selected)
+                    prompt.assert_called_once()
                     self.assertTrue(container.isVisible())
                     self.assertIs(dock.workspace, container.workspace)
                     self.assertEqual(self.page.attached_count, 1)
@@ -125,6 +169,138 @@ class DocumentWorkspaceTests(QtTestCase):
                 self.assertTrue(document_is_open(attached))
                 self.assertEqual(self.page.count, 1)
                 attached.close(); self.settle()
+
+    def test_deferred_reader_hide_retains_its_detached_owner_until_idle(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        class Reader(qt.QMainWindow):
+            idle = qt.Signal()
+            ready = False
+            attempts = 0
+
+            def preflight_close(self):
+                return CloseOutcome.ACCEPTED
+
+            close_without_veto = True
+
+            def closeEvent(self, event):
+                self.attempts += 1
+                if self.ready:
+                    event.accept()
+                else:
+                    self.hide()
+                    event.ignore()
+
+        reader = Reader()
+        show_document(reader, detached=True)
+        dock = self.page.records[reader].dock
+        window = dock.window()
+        self.assertFalse(window.close())
+        self.settle()
+        self.assertFalse(window.close())
+        self.assertEqual(reader.attempts, 1)
+        self.assertTrue(isValid(window))
+        self.assertIs(self.page.records[reader].dock, dock)
+        reader.ready = True
+        reader.idle.emit()
+        self.wait_until(lambda: not isValid(window))
+        self.assertEqual(reader.attempts, 2)
+        self.assertTrue(isValid(reader))
+        self.assertIs(reader.parentWidget(), self.page)
+        self.assertIsNone(self.page.records[reader].dock)
+
+    def test_native_hide_retains_hidden_worker_in_page_shutdown(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        class Reader(qt.QMainWindow):
+            def closeEvent(self, event):
+                self.hide()
+                event.ignore()
+
+        reader = Reader()
+        reader.request_close = Mock(return_value=CloseOutcome.PENDING)
+        show_document(reader)
+        self.assertFalse(reader.close())
+        self.settle()
+        self.assertIsNone(self.page.records[reader].dock)
+        self.assertIs(reader.parentWidget(), self.page)
+        self.assertFalse(self.page.prepare_close())
+        self.assertFalse(self.page.close_veto)
+        reader.request_close.return_value = CloseOutcome.ACCEPTED
+        self.assertTrue(self.page.prepare_close())
+        self.assertTrue(self.page.prepare_close())
+        self.assertEqual(reader.request_close.call_count, 2)
+
+    def test_two_native_only_editors_keep_their_tabs_until_individual_close(self):
+        class LegacyEditor(qt.QMainWindow):
+            def closeEvent(self, event):
+                self.close_count += 1
+                super().closeEvent(event)
+        first, second = LegacyEditor(), LegacyEditor()
+        first.close_count = second.close_count = 0
+        show_document(first, detached=True)
+        workspace = self.page.records[first].dock.workspace
+        self.page.launch_document(workspace, lambda _: show_document(second))
+        self.assertFalse(workspace.window().close())
+        self.assertEqual((first.close_count, second.close_count), (0, 0))
+        self.assertTrue(document_is_open(first))
+        self.assertTrue(document_is_open(second))
+        self.page.records[second].dock.close()
+        self.settle()
+        workspace.window().close()
+        self.settle()
+        self.assertEqual((first.close_count, second.close_count), (1, 1))
+
+    def test_native_only_veto_and_immediate_move_keep_document_and_selection(self):
+        from commonUtils.ui.document_host import close_document
+        class LegacyEditor(qt.QMainWindow):
+            def closeEvent(self, event):
+                event.ignore()
+
+        first = qt.QMainWindow()
+        show_document(first, detached=True)
+        workspace = self.page.records[first].dock.workspace
+        second = LegacyEditor()
+        self.page.launch_document(workspace, lambda _: show_document(second))
+        self.settle()
+        selected = workspace.active_dock
+        self.assertFalse(workspace.window().close())
+        self.assertFalse(close_document(second))
+        self.assertTrue(self.page.workspace.adopt(selected))
+        self.settle()
+        self.assertTrue(document_is_open(first))
+        self.assertTrue(document_is_open(second))
+        self.assertIs(self.page.records[second].dock, selected)
+
+    def test_save_before_later_veto_keeps_both_documents_and_completed_save(self):
+        from commonUtils.ui.markdown import open_markdown
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'draft.md'
+            path.write_text('Original')
+            first = open_markdown(path, allow_edit=True, detached=True)
+            dock = self.page.records[first].dock
+            workspace = dock.workspace
+            second = self.page.launch_document(workspace, lambda _: open_markdown(None, allow_edit=True))
+            self.settle()
+            selected = workspace.active_dock
+            second.viewer.editor.setPlainText('Retained draft')
+            first.viewer.set_editing(True)
+            first.viewer.editor.setPlainText('Saved during preflight')
+            first.viewer.editor.document().setModified(True)
+            with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Save) as saved, \
+                 patch.object(second.viewer, 'can_close', return_value=False) as veto:
+                self.assertFalse(workspace.window().close())
+                self.settle()
+                saved.assert_called_once()
+                veto.assert_called_once()
+            self.assertEqual(path.read_text(), 'Saved during preflight')
+            self.assertEqual(workspace.docks, [dock, selected])
+            self.assertIs(workspace.active_dock, selected)
+            self.assertEqual(second.viewer.editor.toPlainText(), 'Retained draft')
+            with patch.object(second.viewer, 'can_close', return_value=True) as approved:
+                workspace.window().close()
+                self.settle()
+                approved.assert_called_once()
+            self.assertFalse(document_is_open(first))
+            self.assertFalse(document_is_open(second))
 
     def test_detached_menus_follow_tabs_before_show_and_survive_repeated_transfers(self):
         # Exercise actual adoption/activation rather than calling menu sync directly.
@@ -573,6 +749,82 @@ class DocumentWorkspaceTests(QtTestCase):
         self.assertIs(workspace.request_new_view(), chooser)
         self.assertIs(self.page.records[chooser]['dock'].workspace, workspace)
         self.assertEqual(self.page.workspace.docks, [])
+
+    def test_moved_chooser_uses_current_owner_and_cancel_does_not_retire_it(self):
+        from types import SimpleNamespace
+        chooser = self.page.workspace.request_new_view()
+        dock = self.page.records[chooser].dock
+        window = self.page.workspace.detach_dock(dock)
+        scope = window.workspace
+        other = qt.QMainWindow()
+        self.page.launch_document(scope, lambda unused: show_document(other))
+        callback = Mock(return_value=None)
+        with patch.object(self.page, 'document_launchers',
+                          return_value={'test': SimpleNamespace(open_document=callback)}):
+            chooser.centralWidget().document_requested.emit('test', False)
+            callback.assert_called_once_with(window)
+            self.assertTrue(document_is_open(chooser))
+            result = qt.QMainWindow()
+            callback.side_effect = lambda parent: show_document(result)
+            chooser.centralWidget().document_requested.emit('test', False)
+            self.assertIs(self.page.records[result].dock.workspace, scope)
+            self.assertFalse(document_is_open(chooser))
+            chooser.centralWidget().document_requested.emit('test', False)
+            self.assertEqual(callback.call_count, 2)
+
+    def test_rejected_present_preserves_owner_record_and_chooser(self):
+        fixed = qt.QMainWindow()
+        show_document(fixed, detached=True, allow_new_tabs=False)
+        dock = self.page.records[fixed].dock
+        chooser = self.page.workspace.request_new_view()
+        with self.page.creation_scope(dock.workspace):
+            self.assertIsNone(show_document(chooser))
+        self.assertFalse(self.page.records[chooser].detached)
+        self.assertIs(self.page.records[chooser].dock.workspace, self.page.workspace)
+        self.assertIs(dock.workspace.active_view.document, fixed)
+
+    def test_private_open_completion_follows_moved_chooser_and_releases_closed_origin(self):
+        from threading import Event
+        from types import SimpleNamespace
+        from commonUtils.runtime.resources.selection import ResourceChoice
+        from ui_toolkit.qt.documents.opening import editors
+        for abandon in (False, True):
+            chooser = self.page.workspace.request_new_view()
+            dock = self.page.records[chooser].dock
+            old_window = self.page.workspace.detach_dock(dock)
+            self.settle()
+            released, prepared = Mock(), SimpleNamespace(resources=Mock())
+            choice = ResourceChoice(object(), 'test.txt', released)
+            resume = Event()
+            def read(*args, **kwargs):
+                resume.wait(5)
+                return prepared
+            result = qt.QMainWindow()
+            def publish(received, session, **kwargs):
+                self.assertIs(received, choice)
+                self.assertIs(session, prepared)
+                return show_document(result)
+            with patch.object(editors, 'prepare_editor', side_effect=read), \
+                 patch.object(editors, 'make_private_editor', side_effect=publish) as make:
+                self.page.launch_document(chooser, lambda parent: editors.open_editor_choice(choice, parent))
+                if abandon:
+                    old_window.close()
+                else:
+                    self.assertTrue(old_window.dock_to_main())
+                self.wait_until(lambda: not isValid(old_window))
+                resume.set()
+                self.wait_until(lambda: released.called or make.called)
+                if abandon:
+                    released.assert_called_once()
+                    prepared.resources.close.assert_called_once()
+                    make.assert_not_called()
+                    self.assertNotIn(result, self.page.records)
+                else:
+                    make.assert_called_once()
+                    self.assertIs(self.page.records[result].dock.workspace, self.page.workspace)
+                    self.assertFalse(document_is_open(chooser))
+                    result.close()
+                self.settle()
 
     def test_chooser_is_not_a_document_tree_entry_or_document_count(self):
         chooser = self.page.workspace.request_new_view(); self.settle()

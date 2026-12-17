@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from PIL import Image
-from features.images.processing.image_files import ImageFile
+from commonUtils.formats.image_conversion import ImageFile
 
 
 class ImageColorTests(unittest.TestCase):

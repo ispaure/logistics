@@ -16,28 +16,27 @@ class FileSelectionUI:
     selection_destination_finished = None
 
     def build_file_selection(self):
-        from commonUtils.ui.native.appearance import accessible_name
+        from commonUtils.ui.native.presentation import allow_label_to_shrink
         from ...ui.appearance.controls import action_button
         from ...ui.appearance.surfaces import surface
+        from ...ui.control_icons import icon_button
 
         self.file_browser.finish_selection = self.end_file_selection
         self.file_checked = {}
         self.file_selection_count = toga.Label('0 selected', style=Pack(flex=1, font_size=14, margin_left=8))
-        from ...ui.control_icons import button_icons
-        self.file_move_button = button_icons(action_button(toga.Button(
-            'Move…', on_press=self.move_checked_files, style=Pack(height=48))), [('move_file', '')])
-        self.file_archive_button = action_button(toga.Button('Archive', on_press=self.create_file_archive,
-            enabled=False, style=Pack(height=48)))
-        accessible_name(self.file_archive_button, 'Archive selected items')
-        self.file_delete_button = action_button(toga.Button('Delete…', on_press=self.delete_checked_files,
-            enabled=False, style=Pack(height=48)), destructive=True)
-        accessible_name(self.file_delete_button, 'Delete selected items')
-        self.file_metadata_button = action_button(toga.Button('Metadata…', on_press=self.edit_checked_comics,
-            enabled=False, style=Pack(height=48)))
-        accessible_name(self.file_metadata_button, 'Edit comic metadata of selected items')
+        allow_label_to_shrink(self.file_selection_count)
+        self.file_move_button = action_button(icon_button('move_file', 'Move selected items',
+            on_press=self.move_checked_files, enabled=False))
+        self.file_archive_button = action_button(icon_button('archive', 'Archive selected items',
+            on_press=self.create_file_archive, enabled=False))
+        self.file_metadata_button = action_button(icon_button('edit', 'Edit comic metadata of selected items',
+            on_press=self.edit_checked_comics, enabled=False))
+        self.file_delete_button = action_button(icon_button('trash_file', 'Delete selected items',
+            on_press=self.delete_checked_files, enabled=False), destructive=True)
         self.file_select_bar = surface(toga.Box(children=[self.file_selection_count, self.file_move_button,
-            self.file_archive_button, self.file_metadata_button, self.file_delete_button], style=Pack(direction=ROW, align_items=CENTER,
-                gap=4)), radius=10, background='alternate')
+            self.file_archive_button, self.file_metadata_button, self.file_delete_button],
+            style=Pack(direction=ROW, align_items=CENTER, height=48, gap=4)), radius=10, background='alternate')
+        self.file_selection_parent = None
         self._show_file_selection_bar(False)
 
     def can_edit_comic_metadata(self, provider):
@@ -71,12 +70,15 @@ class FileSelectionUI:
         self._show_file_selection_bar(True)
 
     def _show_file_selection_bar(self, visible):
-        visibility = 'visible' if visible else 'hidden'
-        # Toga iOS mounts Pack children as native siblings of their Box.
-        for control in self.file_select_bar.children:
-            control.style.visibility = visibility if control.style.display != 'none' else 'hidden'
-        self.file_select_bar.style.update(height=48 if visible else 0,
-            display='pack' if visible else 'none', visibility=visibility)
+        bar = self.file_select_bar
+        # A hidden Pack row can still contribute to the page's minimum width.
+        if visible:
+            for control in bar.children:
+                control.style.visibility = 'hidden' if control.style.display == 'none' else 'visible'
+            if bar.parent is None:
+                self.file_selection_parent.insert(1, bar)
+        elif bar.parent is not None:
+            bar.parent.remove(bar)
         browser = self.file_browser
         header = browser.location_bar
         if getattr(header, 'file_selection_mode', False) == visible:

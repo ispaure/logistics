@@ -48,13 +48,12 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         self.setWindowFlags(qt.Qt.WindowType.Widget)
         self.project = project
         self.view_title = project.name
+        self.setProperty('workspace_tab_tooltip', str(project.root))
         self.host_page = None
         self.documents = {}
         self.pending_opens = Counter()
         self.unavailable = []
         self.restoring = True
-        self.groups = []
-        self.active_group = None
         self.worker = None
         self.queue = deque()
         self.closing = False
@@ -82,7 +81,6 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         self.splitter.addWidget(self.editors)
         self.splitter.setStretchFactor(1, 1)
         self.splitter.setChildrenCollapsible(False)
-        self.editors.setChildrenCollapsible(False)
         em = self.fontMetrics().horizontalAdvance('M')
         self.browser.setMinimumWidth(max(160, em * 18))
         self.editors.setMinimumWidth(max(220, em * 24))
@@ -104,7 +102,7 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         layout.addWidget(self.autosave_notice)
         self.splitter.splitterMoved.connect(self.changed)
         self.editors.splitterMoved.connect(self.changed)
-        self.add_group()
+        self.init_groups()
         self.reset_root()
         self.watch = create_index_watcher(self)
         self.watch.fileChanged.connect(self.external_change)
@@ -169,7 +167,9 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         worker.start()
 
     def activate(self, group):
-        self.active_group = group
+        self.group_controller.activate(group)
+
+    def _active_editor_changed(self, group):
         if hasattr(self, 'search'):
             self.search.set_editor(self.current if isinstance(self.current, EditorDocument) else None)
         self.changed.emit()
@@ -179,7 +179,7 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         return self.active_group.currentWidget() if self.active_group else None
 
     def group_for(self, doc):
-        return next((g for g in self.groups if g.indexOf(doc) >= 0), None)
+        return self.group_controller.group_for(doc)
 
     def open_dialog(self):
         paths, _ = qt.QFileDialog.getOpenFileNames(self, 'Open text files', str(self.project.root))
@@ -254,17 +254,17 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
             if isinstance(doc, EditorDocument):
                 doc.link_requested.connect(lambda request, doc=doc: self.query_link(doc, request))
                 doc.viewport().installEventFilter(self)
-            target.addTab(doc, self.document_icon(doc), doc.title)
-            doc.focused.connect(lambda: self.activate(self.group_for(doc)))
-            doc.cursorPositionChanged.connect(self.changed)
-            doc.verticalScrollBar().valueChanged.connect(self.changed)
+            self.publish_editor_tab(doc)
+            target.addTab(doc, self.document_icon(doc), doc.path.name)
+            doc.cursorPositionChanged.connect(self.editor_layout_changed)
+            doc.verticalScrollBar().valueChanged.connect(self.editor_layout_changed)
         target.setCurrentWidget(doc)
         self.activate(target)
         doc.setFocus()
         self.place_view(doc, position=position)
         if on_open is not None:
             on_open(doc)
-        self.changed.emit()
+        self.editor_layout_changed()
 
     def views(self):
         return [g.widget(i) for g in self.groups for i in range(g.count())]
@@ -278,9 +278,17 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         for view in buffer.views:
             group = self.group_for(view)
             if group:
-                group.setTabText(group.indexOf(view), view.title)
-                group.setTabIcon(group.indexOf(view), self.document_icon(view))
+                self.publish_editor_tab(view)
+                index = group.indexOf(view)
+                group.setTabText(index, view.path.name)
+                group.setTabIcon(index, self.document_icon(view))
+                group.tabBar().refresh_tab_details(index)
         self.changed.emit()
+
+    @staticmethod
+    def publish_editor_tab(doc):
+        doc.setProperty('workspace_tab_tooltip', str(doc.path))
+        doc.setProperty('workspace_tab_dirty', doc.document().isModified())
 
     def document_icon(self, doc):
         icon = self.browser.model.fileIcon(self.browser.model.index(str(doc.path)))
@@ -417,22 +425,22 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
     def close_document(self, doc, *, prune=True):
         if doc is None or (len(doc.buffer.views) == 1 and not self.confirm_document(doc)):
             return False
-        group = self.group_for(doc)
-        group.removeTab(group.indexOf(doc))
-        remaining = [view for view in doc.buffer.views if view is not doc]
-        if remaining:
-            self.documents[doc.path] = remaining[0]
-        else:
-            self.documents.pop(doc.path, None)
-            self.disk_pending.discard(doc.path)
-            self.sync_disk_watches()
-        doc.release()
-        self.browser.refresh_unsaved()
-        self.refresh_autosave_notice()
-        if prune:
-            self.remove_empty_groups()
+        with self.group_controller.changing_layout():
+            group = self.group_for(doc)
+            group.removeTab(group.indexOf(doc))
+            remaining = [view for view in doc.buffer.views if view is not doc]
+            if remaining:
+                self.documents[doc.path] = remaining[0]
+            else:
+                self.documents.pop(doc.path, None)
+                self.disk_pending.discard(doc.path)
+                self.sync_disk_watches()
+            doc.release()
+            self.browser.refresh_unsaved()
+            self.refresh_autosave_notice()
+            if prune:
+                self.remove_empty_groups()
         self.activate(self.active_group)
-        self.changed.emit()
         return True
 
     def close_all(self):
@@ -471,9 +479,14 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
             return False
         return all(self.confirm_document(doc) for doc in list(self.documents.values()))
 
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        return CloseOutcome.ACCEPTED if self.host_page is None or self.can_close() else CloseOutcome.VETOED
+
     def prepare_close(self):
+        from commonUtils.ui.document_host import close_is_approved
         if self.host_page is not None:
-            if not self.host_page._closing_approved and not self.can_close():
+            if not close_is_approved(self) and not self.host_page._closing_approved and not self.can_close():
                 return False
             self.project.layout = self.state()
         self.queue.clear()

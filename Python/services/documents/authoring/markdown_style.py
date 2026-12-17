@@ -95,7 +95,7 @@ section:empty { display: none; }
 #document li > ul, #document li > ol { margin-bottom: .2em; }
 #document a { color: var(--accent, LinkText); text-underline-offset: .15em; }
 #document blockquote { margin: .5em 0 1em; border-left: 3px solid var(--accent, GrayText); padding: .1em 1em; }
-#document pre { font-size: 1em; white-space: pre; overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--surface, ButtonFace); }
+#document pre:not(.md-prop-yaml) { font-size: 1em; white-space: pre; overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--surface, ButtonFace); }
 #document code { font-family: ui-monospace, monospace; font-size: .88em; }
 #document :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: var(--surface, ButtonFace); }
 #document .live-bold { font-weight: 700; }

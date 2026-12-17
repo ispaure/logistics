@@ -155,7 +155,7 @@ class DestinationMessage(toga.Box):
 class FolderDestinationPanel(toga.Box):
     """Compose a pane around an already-owned folder browser."""
 
-    def __init__(self, title, browser, *, primary, submit, parent, cancel, back=None):
+    def __init__(self, title, browser, *, primary, submit, parent, cancel, back=None, file_choice=False):
         self.heading = destination_label(title, title=True)
         self.location = destination_label()
         self.location.style.flex = 1
@@ -166,6 +166,27 @@ class FolderDestinationPanel(toga.Box):
                                 style=Pack(direction=ROW, align_items='center', gap=DESTINATION_GAP))
         surface(browser.empty_label, radius=0, background='transparent', foreground='muted')
         self.status = DestinationMessage(0)
+        self.file_choice = file_choice
+        self._native_bounds = None
+        listing = browser.scroll_container()
+        if file_choice:
+            from ...ui.scroll_edges import fill_bottom
+
+            self.heading.style.flex = 1
+            self.primary = destination_button(primary, submit, primary=True, enabled=False)
+            self.cancel = icon_button('close', 'Cancel', on_press=cancel)
+            self.back = None
+            self.actions = toga.Box(children=[self.cancel, self.heading, self.primary],
+                                    style=Pack(direction=ROW, align_items='center', gap=8))
+            self.toolbar = toga.Box(children=[self.actions, location_row, self.status],
+                                     style=Pack(direction=COLUMN, gap=DESTINATION_GAP, margin=8, margin_bottom=0))
+            super().__init__(children=[self.toolbar, listing], style=Pack(direction=COLUMN, flex=1))
+            surface(self, radius=0, background='window')
+            # The title/actions stay above the list, so its rows reach the home indicator.
+            fill_bottom(self, browser.native_list)
+            if type(self._impl).__module__.startswith(('toga_android.', 'toga_iOS.')):
+                self._watch_allocation()
+            return
         self.primary = destination_button(primary, submit, primary=True, enabled=False, flex=1)
         self.cancel = destination_button('Cancel', cancel, flex=1)
         self.back = destination_button('Back to name', back, flex=1) if back else None
@@ -174,14 +195,13 @@ class FolderDestinationPanel(toga.Box):
         footer = (self.actions,) if self.back is None else (self.primary, self.actions)
         if self.back is not None:
             self.primary.style.flex = 0
-        self.body = toga.Box(children=[self.heading, location_row, browser.scroll_container()],
+        self.body = toga.Box(children=[self.heading, location_row, listing],
                              style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP))
         self.footer = toga.Box(children=[self.status, *footer],
                                style=Pack(direction=COLUMN, justify_content=END, gap=DESTINATION_GAP))
         super().__init__(children=[self.body, self.footer],
             style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP, margin=DESTINATION_PADDING))
         surface(self, radius=0, background='window')
-        self._native_bounds = None
         if type(self._impl).__module__.startswith(('toga_android.', 'toga_iOS.')):
             self._watch_allocation()
 
@@ -210,6 +230,15 @@ class FolderDestinationPanel(toga.Box):
             window_height = self.window.size.height
             height = min(height, window_height) if height is not None else window_height
         available = max(24, width)
+        if self.file_choice:
+            available = max(24, available - 16)
+            action_width = min(max(84, int(available * .35)), 144)
+            self.primary.style.width = action_width
+            fit_destination_text(self.primary, action_width)
+            fit_destination_text(self.heading, max(24, available - action_width - TOUCH_TARGET - 16))
+            fit_destination_text(self.location, max(24, available - 2 * (TOUCH_TARGET + DESTINATION_GAP)))
+            self.status.fit(available)
+            return
         compact = height is not None and height < 360 and available >= 340
         actions_width = int(available * .4) if compact else available
         body_width = available - actions_width - DESTINATION_GAP if compact else available

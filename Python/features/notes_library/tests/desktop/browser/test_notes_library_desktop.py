@@ -531,7 +531,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 return widget.mapToGlobal(widget.rect().center())
 
             def check_alignment():
-                left, right = window.up, window.viewer.edit_button
+                left, right = window.up, window.document_actions_button
                 left_edge = left.mapToGlobal(left.rect().topRight()).x()
                 right_edge = right.mapToGlobal(right.rect().topLeft()).x()
                 viewport_center = center(window.breadcrumb_viewport)
@@ -750,7 +750,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertEqual((root / 'Taken.md').read_text(), '# Taken')
             window.close()
 
-    def test_desktop_sidebar_stays_visible_and_navigation_uses_viewer_toolbar(self):
+    def test_desktop_sidebar_stays_visible_and_markdown_tools_follow_breadcrumbs(self):
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Home')
@@ -768,11 +768,12 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertTrue(window.open_card.isHidden())
             window.open_note('Home.md')
             self.wait_until(lambda: not window.progress.busy)
-            self.assertEqual(window.viewer.navigation_toolbar.indexOf(window.navigation), 0)
+            self.assertEqual(window.document_controls.indexOf(window.navigation), 0)
             self.assertTrue(window.viewer.navigation.isHidden())
             self.app.processEvents()
-            self.assertLess(window.navigation.geometry().right(), window.viewer.toc_button.x())
-            self.assertLess(window.navigation.geometry().right(), window.viewer.edit_button.x())
+            breadcrumb_bottom = window.controls_bar.mapToGlobal(window.controls_bar.rect().bottomLeft()).y()
+            for button in (window.viewer.toc_button, window.viewer.edit_button):
+                self.assertLess(breadcrumb_bottom, button.mapToGlobal(button.rect().topLeft()).y())
             self.assertFalse(window.split.isCollapsible(0))
             window.close()
 
@@ -913,7 +914,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_attachment_image_decodes_on_worker_then_publishes_oriented_pixels(self):
         from threading import get_ident
         from PIL import Image
-        from features.images.viewer.desktop import decoding
+        from services.documents.raster import qt as decoding
 
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -924,13 +925,13 @@ class NotesLibraryDesktopTests(QtTestCase):
             window = self.open_library(root)
             ui = get_ident()
             threads = []
-            read_oriented = decoding.read_oriented
+            decode_qt = decoding.decode_qt
 
-            def decode(reader, data):
+            def decode(data, **options):
                 threads.append(get_ident())
-                return read_oriented(reader, data)
+                return decode_qt(data, **options)
 
-            with patch.object(decoding, 'read_oriented', side_effect=decode):
+            with patch.object(decoding, 'decode_qt', side_effect=decode):
                 window.open_note('Rotated.jpg')
                 self.wait_until(lambda: not window.progress.busy)
             self.assertEqual(len(threads), 1)

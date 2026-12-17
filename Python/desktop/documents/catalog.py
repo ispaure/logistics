@@ -200,7 +200,7 @@ def open_resource(provider, path, parent=None, *, editor=''):
         if suffix in VIDEO_EXTENSIONS:
             from features.video.playback.desktop.player import open_video_choice
             return open_video_choice(choice, parent)
-        from features.images.viewer.document import IMAGE_EXTENSIONS
+        from services.documents.raster.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
             from features.images.viewer.desktop.viewer import open_image_choice
             return open_image_choice(choice, parent)

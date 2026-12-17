@@ -27,7 +27,9 @@ from commonUtils.persistence.atomic import atomic_write_bytes
 from commonUtils.runtime.operations import check_cancelled
 
 # Pictures Markdown readers show in place (``![...](...)``).
-LINKED_PICTURES = {'.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg', '.webp', '.avif'}
+from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+
+LINKED_PICTURES = IMAGE_EXTENSIONS | {'.svg', '.avif'}
 COPY_LIMIT = 256 * 1024 * 1024
 
 

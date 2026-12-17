@@ -20,8 +20,18 @@ import sys
 
 def focused_command(python, pattern, manager):
     """Route explicit diagnostic patterns; complete platform gates stay unchanged."""
-    if pattern == 'native_file_drag_windows.py':
-        return (python, 'Python/tests/platform/native_file_drag_windows.py')
+    if pattern in ('native_file_drag_windows.py', 'native_workspace_tabs.py'):
+        return (python, f'Python/tests/platform/{pattern}')
+    if pattern == 'native_ide_close.py':
+        return (python, 'Python/tests/platform/native_ide_close.py')
+    if pattern == 'ide_pending_disk_close.py':
+        return (python, 'Python/tests/platform/native_ide_close.py', '--offscreen', '--pending-only')
+    if pattern == 'native_workspace_persistence.py':
+        return (python, 'Python/tests/platform/native_workspace_tabs.py', '--persistence-only')
+    if pattern == 'native_workspace_narrow.py':
+        return (python, 'Python/tests/platform/native_workspace_tabs.py', '--narrow-only')
+    if pattern == 'native_workspace_commands.py':
+        return (python, 'Python/tests/platform/native_workspace_tabs.py', '--commands-only')
     if pattern.startswith('notebooks:'):
         selected = pattern.removeprefix('notebooks:')
         if not selected or not selected.endswith('.py') or any(value in selected for value in ('/', '\\', '..')):

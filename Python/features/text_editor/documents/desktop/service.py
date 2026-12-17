@@ -54,8 +54,8 @@ class EditorService(qt.QObject):
                 if previous is not None:
                     window = EditorWindow(service=self, create_blank=False,
                         history_path=self.history_path, preferences_path=self.preferences_path)
-                    self.session.restore(window, previous, requested=path)
                     show_document(window)
+                    self.session.restore(window, previous, requested=path)
                     return window
         window = None
         if path is not None:

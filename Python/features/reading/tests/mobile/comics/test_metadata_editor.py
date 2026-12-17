@@ -45,7 +45,8 @@ class MetadataEditorTests(unittest.TestCase):
             return 'Saved.'
         self.saved = []
         kwargs.setdefault('save', save)
-        return metadata_editor(snapshots, back=lambda *args, **kw: None, width=width, height=800,
+        kwargs.setdefault('back', lambda *args, **kw: None)
+        return metadata_editor(snapshots, width=width, height=800,
                                **kwargs).metadata_editor
 
     def test_every_field_has_one_category(self):
@@ -59,7 +60,7 @@ class MetadataEditorTests(unittest.TestCase):
         self.assertFalse(editor.wide)
         self.assertIs(editor.detail.content, editor.menu, 'A phone opens on the category list')
         editor.open('Title & series')
-        self.assertIn('All categories', list(texts(editor.detail)))
+        self.assertEqual(editor.heading.text, 'Title & series')
         self.assertIn('Title', list(texts(editor.detail)))
         editor.resize(1000, 800)
         self.assertTrue(editor.wide)
@@ -80,25 +81,77 @@ class MetadataEditorTests(unittest.TestCase):
         manga.value = KEEP_EACH
         self.assertEqual(editor.changes(), {})
 
+    def test_wide_editor_opens_first_category_and_back_returns_to_reader(self):
+        from unittest.mock import Mock
+        back = Mock()
+        editor = self.editor([snapshot(Title='One')], width=900, back=back)
+        self.assertEqual(editor.page, 'Title & series')
+        self.assertIn('Title', list(texts(editor.detail)))
+        self.assertIsNone(editor.review_button.parent)
+        editor.fields['Title'].value = 'Two'
+        self.assertEqual(editor.review_button.accessible_name, 'Review changes')
+        editor.review()
+        self.assertEqual(editor.review_button.accessible_name, 'Save')
+        self.assertIsNone(editor.sidebar.parent)
+        asyncio.run(editor.leave())
+        self.assertIs(editor.sidebar.parent, editor.body)
+        self.assertEqual(editor.page, 'Title & series')
+        back.assert_not_called()
+        editor.undo('Title')
+        self.assertIsNone(editor.review_button.parent)
+        asyncio.run(editor.leave())
+        back.assert_called_once()
+
     def test_review_lists_each_change_and_saves_only_after_it(self):
         editor = self.editor([snapshot(Title='One', Series='Saga'), snapshot(Title='Two', Series='Saga')])
         editor.fields['Series'].value = 'Saga Deluxe'
         editor.fields['Title'].value = 'Same title'
         self.assertEqual(self.saved, [], 'Editing writes nothing')
-        self.assertEqual(editor.review_button.text, 'Review changes (2)')
+        self.assertTrue(editor.review_button.enabled)
         editor.review()
         shown = list(texts(editor.detail))
-        self.assertIn('Title & series · Series', shown)
+        self.assertIn('Title & series', shown)
+        self.assertIn('Series', shown)
         self.assertIn('Before: Saga', shown)
         self.assertIn('After: Saga Deluxe', shown)
         self.assertIn('Before: different in each comic', shown)
-        self.assertIn('Save to 2 comics', shown)
+        self.assertEqual(editor.heading.text, 'Review changes')
         editor.undo('Title')
-        self.assertNotIn('Title & series · Title', list(texts(editor.detail)), 'Undo works from the review')
+        self.assertNotIn('Title', list(texts(editor.detail)), 'Undo works from the review')
         asyncio.run(editor.save_changes())
         self.assertEqual(self.saved, [{'Series': 'Saga Deluxe'}])
         self.assertEqual(editor.changes(), {})
         self.assertEqual(editor.fields['Series'].value, 'Saga Deluxe')
+
+    def test_batch_review_tabs_show_shared_edits_and_save_all_categories(self):
+        editor = self.editor([snapshot(Title='One', Writer='Alice'), snapshot(Title='Two', Writer='Bob')], width=900)
+        self.assertEqual(editor.title, 'Edit 2 comics')
+        editor.fields['Title'].value = 'Common title'
+        editor.fields['Writer'].value = 'Carol'
+        editor.fields['Notes'].value = 'Common note'
+        editor.review()
+        self.assertEqual(editor.review_category, 'Title & series')
+        visible = [title for title, (button, _) in editor.category_rows.items()
+                   if button._category_row.parent is editor.menu]
+        self.assertEqual(visible, ['Title & series', 'Credits', 'Notes'])
+        credits, _ = editor.category_rows['Credits']
+        credits.on_press()
+        shown = list(texts(editor.detail))
+        self.assertIn('Writer', shown)
+        self.assertIn('Before: different in each comic', shown)
+        self.assertIn('After: Carol', shown)
+        self.assertNotIn('Title', shown)
+
+        editor.resize(390, 800)
+        self.assertIn('After: Common title', list(texts(editor.detail)))
+        self.assertIn('After: Carol', list(texts(editor.detail)))
+        editor.resize(900, 800)
+        self.assertEqual(editor.review_category, 'Credits')
+        editor.undo('Writer')
+        self.assertEqual(editor.review_category, 'Title & series')
+        self.assertIsNone(credits._category_row.parent)
+        asyncio.run(editor.commit())
+        self.assertEqual(self.saved, [{'Title': 'Common title', 'Notes': 'Common note'}])
 
     def test_a_failed_save_keeps_every_edit(self):
         async def fail(changes):
@@ -110,6 +163,31 @@ class MetadataEditorTests(unittest.TestCase):
         self.assertEqual(editor.changes(), {'Title': 'Two'})
         self.assertIn('edits retained', editor.status.text.replace('\n', ' '))
         self.assertEqual(editor.page, 'review')
+
+    def test_back_retraces_categories_and_confirms_only_when_leaving_the_editor(self):
+        from unittest.mock import AsyncMock, Mock
+        confirm = AsyncMock(side_effect=[False, True])
+        back = Mock()
+        editor = self.editor([snapshot(Title='One'), snapshot(Title='Two')], back=back,
+                             confirm_discard=confirm)
+        editor.open('Title & series')
+        editor.fields['Title'].value = 'Replacement'
+        editor.fields['Title'].value = ''
+        self.assertEqual(editor.changes(), {'Title': ''})
+        self.assertEqual(editor.rows['Title'].label.text, 'Title *')
+        editor.review()
+        asyncio.run(editor.leave())
+        self.assertEqual(editor.page, 'Title & series')
+        asyncio.run(editor.leave())
+        self.assertIsNone(editor.page)
+        self.assertIs(editor.detail.content, editor.menu)
+        confirm.assert_not_awaited()
+        asyncio.run(editor.leave())
+        back.assert_not_called()
+        self.assertEqual(editor.changes(), {'Title': ''})
+        asyncio.run(editor.leave())
+        back.assert_called_once()
+        self.assertEqual(editor.changes(), {})
 
     def test_suggestions_include_the_comics_being_edited(self):
         editor = self.editor([snapshot(Writer='Ann Lee'), snapshot(Writer='Bo Kim')], choices={'Writer': ['Cy']})

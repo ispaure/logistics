@@ -11,7 +11,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-FEATURE_DESCRIPTION = 'Compress images to WebP and edit JPG EXIF comments.'
+FEATURE_DESCRIPTION = 'View standalone images, compress to WebP, and edit JPEG EXIF comments.'
 
 
 def register():

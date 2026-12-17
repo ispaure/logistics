@@ -18,6 +18,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.code_editor import CodeEdit
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter, detect_language
 from commonUtils.search.files import preview_text
+from services.operation_status import OperationStatus
 from features.ide.search.text_search import search_files
 from features.ide.analysis.desktop.usages import position_editor_popup
 
@@ -80,6 +81,7 @@ class FindFiles(qt.QFrame):
         font = title.font(); font.setBold(True); title.setFont(font)
         top.addWidget(title)
         self.summary = qt.QLabel('Enter text to search')
+        self.summary.setTextFormat(qt.Qt.TextFormat.PlainText)
         top.addWidget(self.summary, 1)
         self.masks = qt.QLineEdit()
         self.masks.setPlaceholderText('*.py; *.txt (optional)')
@@ -146,9 +148,14 @@ class FindFiles(qt.QFrame):
         self.open_button.setEnabled(False)
         self.open_button.clicked.connect(self.open_selected)
         footer.addWidget(self.open_button)
-        close = qt.QPushButton('Close')
-        close.setAutoDefault(False); close.clicked.connect(self.close)
-        footer.addWidget(close)
+        self.retry_button = qt.QPushButton('Retry search')
+        self.retry_button.setAutoDefault(False)
+        self.retry_button.clicked.connect(self.changed)
+        footer.addWidget(self.retry_button)
+        self.close_button = qt.QPushButton('Close')
+        self.close_button.setAutoDefault(False)
+        self.close_button.clicked.connect(self.close)
+        footer.addWidget(self.close_button)
         layout.addLayout(footer)
         self.debounce = qt.QTimer(self)
         self.debounce.setSingleShot(True)
@@ -190,8 +197,17 @@ class FindFiles(qt.QFrame):
         self.pending_search = bool(self.query.text())
         self.pending_preview = None
         self.clear_results()
-        self.summary.setText('Searching…' if self.pending_search else 'Enter text to search')
+        if self.pending_search:
+            self.show_status('search', 'Searching…')
+        else:
+            self.show_status('idle', 'Enter text to search')
         self.debounce.start(SEARCH_DEBOUNCE_MS)
+
+    def show_status(self, phase, message):
+        status = OperationStatus(phase)
+        self.close_button.setText('Cancel search' if status.can_cancel else 'Close')
+        self.retry_button.setVisible(phase == 'failed')
+        self.summary.setText(message)
 
     def clear_results(self):
         self.results.clear(); self.open_button.setEnabled(False)
@@ -201,10 +217,11 @@ class FindFiles(qt.QFrame):
     def start_search(self):
         if self.closing or not self.pending_search or self.search_future is not None:
             return
+        self.debounce.stop()
         self.pending_search = False
         project = self.workspace.project
         if self.scope.currentIndex() == 2 and not self.directory.text().strip():
-            self.summary.setText('Choose a search directory.')
+            self.show_status('idle', 'Choose a search directory.')
             return
         roots = ([project.root] if self.scope.currentIndex() == 0 else
                  project.sources() if self.scope.currentIndex() == 1 else [Path(self.directory.text()).expanduser()])
@@ -222,7 +239,7 @@ class FindFiles(qt.QFrame):
                 **{key: button.isChecked() for key, button in self.options.items()})
         except (OSError, RuntimeError) as error:
             self.search_cancel.set()
-            self.summary.setText('Cannot search files: ' + (str(error) or type(error).__name__))
+            self.show_status('failed', 'Cannot search files: ' + (str(error) or type(error).__name__))
             return
         self.search_first_hit = first_hit
         self.jobs.append((self.search_future, self.search_cancel))
@@ -279,10 +296,10 @@ class FindFiles(qt.QFrame):
                 try:
                     result = future.result()
                     self.append_hits(result.hits[self.results.topLevelItemCount():])
-                    self.summary.setText(f'{len(result.hits)} matches in {result.files} files' + (' · results limited' if result.limited else ''))
+                    self.show_status('complete', f'{len(result.hits)} matches in {result.files} files' + (' · results limited' if result.limited else ''))
                 except Exception as error:
                     self.clear_results()
-                    self.summary.setText('Cannot search files: ' + (str(error) or type(error).__name__))
+                    self.show_status('failed', 'Cannot search files: ' + (str(error) or type(error).__name__))
             if self.pending_search:
                 self.start_search()
         elif (self.search_first_hit is not None and self.search_first_hit.done()
@@ -355,6 +372,8 @@ class FindFiles(qt.QFrame):
         super().hideEvent(event)
 
     def prepare_close(self):
+        if self.closing:
+            return self.search_future is None and self.preview_future is None
         self.closing = True
         self.generation += 1; self.preview_generation += 1
         self.pending_search = False; self.pending_preview = None

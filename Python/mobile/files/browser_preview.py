@@ -22,7 +22,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.zip_passwords import FolderArchivePasswords, inherited_remote_password
 
 
-DIRECT_IMAGE_SUFFIXES = frozenset({'.png', '.jpg', '.jpeg', '.webp', '.gif'})
+from services.documents.raster.pipeline import IMAGE_EXTENSIONS as DIRECT_IMAGE_SUFFIXES
 ARCHIVE_SUFFIXES = frozenset({'.zip', '.cbz', '.epub'})
 PREVIEW_SUFFIXES = DIRECT_IMAGE_SUFFIXES | ARCHIVE_SUFFIXES | {'.pdf', '.rmdoc'}
 

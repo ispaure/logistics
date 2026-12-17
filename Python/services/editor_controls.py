@@ -114,3 +114,14 @@ def place(controls, *, touch, typing=False, max_trailing=MAX_TRAILING):
 
 def menu_for(control):
     return control.menu or MENU_FOR_KIND[control.kind]
+
+
+def document_actions(editor):
+    """Get the portable controls a document contributes to its host's ⋯ menu."""
+    actions = getattr(editor, 'document_actions', None)
+    return tuple(actions()) if callable(actions) else ()
+
+
+def document_action_sections(*, document=(), saving=(), files=(), library=(), closing=()):
+    """Order the host's ⋯ sections, with platform-specific rows left to the host."""
+    return [section for section in (document, saving, *files, library, closing) if section]

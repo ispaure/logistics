@@ -195,7 +195,7 @@ class RemoteBrowserView(qt.QMainWindow):
             from features.video.playback.desktop.player import open_video_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_video_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
-        from features.images.viewer.document import IMAGE_EXTENSIONS
+        from services.documents.raster.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
             from features.images.viewer.desktop.viewer import open_image_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
@@ -229,8 +229,9 @@ class RemoteBrowserView(qt.QMainWindow):
                     view.setReadOnly(True)
                     view.setPlainText(data.decode('utf-8-sig', errors='replace'))
                 else:
-                    pixmap = qt.QPixmap()
-                    if not pixmap.loadFromData(data):
+                    from services.documents.raster.qt import decode_qt
+                    pixmap = qt.QPixmap.fromImage(decode_qt(data))
+                    if pixmap.isNull():
                         qt.QMessageBox.information(self, 'Remote file', LOCAL_COPY_MESSAGE)
                         return
                     view = qt.QLabel()

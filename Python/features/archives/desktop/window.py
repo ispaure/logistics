@@ -41,6 +41,8 @@ class ArchiveWindow(qt.QMainWindow):
         if self.page.closing:
             qt.QTimer.singleShot(0, self, self.close)
 
+    close_without_veto = True
+
     def closeEvent(self, event):
         if not self.page.prepare_close():
             event.ignore()

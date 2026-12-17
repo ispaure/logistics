@@ -33,10 +33,14 @@ def configure(project):
     data['UIApplicationSceneManifest'] = manifest
     path.write_bytes(plistlib.dumps(data, sort_keys=False))
     launcher = Path(project) / 'LogisticsMobile' / 'main.m'
-    source = Path(__file__).resolve().parents[2] / 'Python/commonUtils/ui/native/ios/ScrollingTitle.m'
+    python = Path(__file__).resolve().parents[2] / 'Python'
+    source = python / 'commonUtils/ui/native/ios/ScrollingTitle.m'
     support = Path(project) / 'Support'
     support.mkdir(exist_ok=True)
-    shutil.copyfile(source, support / source.name)
+    cover = python / 'mobile/platform/ios/native/ReaderCoverDisplay.m'
+    raster = source.with_name('RasterView.m')
+    for native_source in (source, cover, raster):
+        shutil.copyfile(native_source, support / native_source.name)
     awake = Path(__file__).resolve().parents[2] / 'Python/mobile/platform/ios/native/ScreenAwake.m'
     shutil.copyfile(awake, support / awake.name)
     pencil = Path(__file__).resolve().parents[2] / 'Python/features/notebooks/mobile/ios/NotebookInputWindow.m'
@@ -46,7 +50,7 @@ def configure(project):
     include = '#import "../Support/ScrollingTitle.m"'
     previous = launcher.read_text()
     text = previous
-    for native in (pencil, photos):
+    for native in (pencil, photos, cover):
         native_include = f'#import \"../Support/{native.name}\"'
         if native_include not in text:
             text = native_include + '\n' + text

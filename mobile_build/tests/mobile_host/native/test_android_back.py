@@ -367,6 +367,69 @@ class AndroidBackTests(unittest.TestCase):
         self.assertIn(owner.session.id, app.workspace.sessions)
         self.assertEqual(owner.editor.value, 'Keep my draft')
 
+    def test_back_dismisses_find_in_managed_and_provider_markdown(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from features.text_editor.documents.text_sessions import LocalTextCopies
+        from mobile.app.routes import contains
+        app = self.app
+        app.create_chosen_document('md')
+        app.show_preview()
+        owner = app.editor_view
+        (app.private_root / 'Example.md').write_text('# Example')
+        for kind in ('managed', 'provider'):
+            with self.subTest(kind=kind):
+                if kind == 'managed':
+                    search, page = owner.preview_search, owner.preview
+                else:
+                    copies = LocalTextCopies(LocalFiles(app.private_root))
+                    self.assertTrue(app.loop.run_until_complete(app.open_crypt(copies=copies, key='Example.md')))
+                    private = app.private_sessions.active
+                    search, page = private.crypt_preview_search, private.crypt_preview
+                search.show()
+                self.assertTrue(search.visible)
+                self.assertTrue(self.routes.system_back())
+                self.settle()
+                self.assertTrue(contains(self.routes.body(), page))
+                self.assertFalse(search.visible)
+
+    def test_back_dismisses_note_find_before_following_history(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from features.notes_library.mobile.sessions import open_library_session
+        app = self.app
+        root = app.private_root / 'Notes'
+        (root / '.obsidian').mkdir(parents=True)
+        for name in ('First', 'Second'):
+            (root / (name + '.md')).write_text('# ' + name)
+
+        async def exercise():
+            app.show_documents_hub()
+            owner = await open_library_session(app, LocalFiles(root), '', destination='documents')
+            for path in ('First.md', 'Second.md'):
+                self.assertTrue(await owner.open_note(path))
+            owner.show_page_search()
+            self.assertTrue(owner.page_search.visible)
+            children = list(owner.article.children)
+            self.assertIs(children[children.index(owner.web) - 1], owner.page_search.box)
+            self.assertTrue(self.routes.system_back())
+            if self.routes.back_task:
+                await self.routes.back_task
+            self.assertEqual(owner.path, 'Second.md')
+            self.assertFalse(owner.page_search.visible)
+            self.assertTrue(await owner.open_editor())
+            editor = owner.embedded
+            await editor.show_find()
+            self.assertIsNotNone(editor.finder.box.parent)
+            self.assertTrue(self.routes.system_back())
+            if self.routes.back_task:
+                await self.routes.back_task
+            self.assertIs(owner.embedded, editor)
+            self.assertIsNone(editor.finder.box.parent)
+            self.assertTrue(self.routes.system_back())
+            if self.routes.back_task:
+                await self.routes.back_task
+            self.assertEqual(owner.path, 'First.md')
+        app.loop.run_until_complete(exercise())
+
     def test_chat_drawer_back_keeps_conversation_and_unsent_text(self):
         app = self.app
         app.show_chat()

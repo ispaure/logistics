@@ -86,7 +86,7 @@ VARIABLES = {
 
 
 RESETTABLE = frozenset({
-    'testflight.external_group', 'testflight.what_to_test', 'testflight.enabled',
+    'testflight.external_group', 'testflight.internal_group', 'testflight.what_to_test', 'testflight.enabled',
     'testflight.locale', 'testflight.poll_interval_seconds', 'testflight.processing_timeout_seconds',
     'firebase.app_id', 'firebase.group', 'firebase.release_notes',
     'google_play.track', 'google_play.release_notes',

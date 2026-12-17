@@ -9,13 +9,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from PySide6.QtCore import QBuffer, QByteArray, QElapsedTimer, QIODevice, QPointF, Qt, QTimer
+from PySide6.QtCore import QBuffer, QByteArray, QElapsedTimer, QIODevice, QPointF, QSizeF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtWidgets import QScroller
 
 from services import smooth_zoom
+from ui_toolkit.qt.documents.native_pinch import NativePinch
 
 MIN_ZOOM, MAX_ZOOM = 0.25, 4.0
 
@@ -27,6 +28,7 @@ class ContinuousPDFView(QPdfView):
         self.setPageSpacing(10)
         self.setZoomMode(QPdfView.ZoomMode.FitInView)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+        self._pinch = NativePinch(self.viewport(), self._magnify)
         # Wheel notches and zoom buttons ease to their level with the same
         # curve as the web editors (services.smooth_zoom).
         self._zoom_target = self._zoom_anchor = None
@@ -128,6 +130,9 @@ class ContinuousPDFView(QPdfView):
         before = self.current_factor()
         horizontal, vertical = self.horizontalScrollBar(), self.verticalScrollBar()
         across, down = horizontal.value() + point.x(), vertical.value() + point.y()
+        pages = self._page_rects(before, self.zoomMode())
+        page = next((index for index, (_, top, size) in enumerate(pages)
+                     if down < top + size.height() + self.pageSpacing() / 2), len(pages) - 1)
         self._zoom_applying = True
         try:
             self.setZoomMode(QPdfView.ZoomMode.Custom)
@@ -135,8 +140,51 @@ class ContinuousPDFView(QPdfView):
         finally:
             self._zoom_applying = False
         ratio = factor / before if before > 0 else 1
-        horizontal.setValue(round(across * ratio - point.x()))
-        vertical.setValue(round(down * ratio - point.y()))
+        updated = self._page_rects(factor, QPdfView.ZoomMode.Custom)
+        if 0 <= page < min(len(pages), len(updated)):
+            left, top, size = pages[page]
+            new_left, new_top, new_size = updated[page]
+            across = new_left + (across - left) * new_size.width() / max(1, size.width())
+            down = new_top + (down - top) * new_size.height() / max(1, size.height())
+        else:
+            across, down = across * ratio, down * ratio
+        horizontal.setValue(round(across - point.x()))
+        vertical.setValue(round(down - point.y()))
+
+    def _page_rects(self, factor, mode):
+        """Qt centers each PDF page and leaves margins and gaps unscaled."""
+        document = self.document()
+        if document is None or document.status() != QPdfDocument.Status.Ready:
+            return []
+        viewport = self.viewport()
+        margins, spacing = self.documentMargins(), self.pageSpacing()
+        inset = margins.left() + margins.right()
+        dpi = self.logicalDpiX() / 72
+        viewport_size = viewport.size()
+        viewport_size.setWidth(max(1, viewport.width() - inset))
+        viewport_size.setHeight(max(1, viewport.height() - spacing))
+        sizes = []
+        for page in range(document.pageCount()):
+            pixels = document.pagePointSize(page) * dpi
+            if mode == QPdfView.ZoomMode.Custom:
+                size = (pixels * factor).toSize()
+            elif mode == QPdfView.ZoomMode.FitInView:
+                size = pixels.toSize().scaled(viewport_size, Qt.AspectRatioMode.KeepAspectRatio)
+            else:
+                pixels = QSizeF(pixels.toSize())
+                size = (pixels * (viewport_size.width() / max(1, pixels.width()))).toSize()
+            sizes.append(size)
+        width = max(viewport.width(), max((size.width() for size in sizes), default=0) + inset)
+        top = margins.top()
+        rects = []
+        for size in sizes:
+            rects.append(((width - size.width()) // 2, top, size))
+            top += size.height() + spacing
+        return rects
+
+    def _magnify(self, factor, point):
+        QScroller.scroller(self.viewport()).stop()
+        self.zoom_now(self.current_factor() * factor, point)
 
     def _zoom_mode_changed(self, mode):
         if not self._zoom_applying and mode != QPdfView.ZoomMode.Custom:

@@ -2,16 +2,8 @@
   "schema": 1,
   "modules": [
     "__init__.py",
-    "viewer/validation.py",
-    "viewer/document.py",
-    "viewer/mobile/navigation.py",
-    "viewer/mobile/zoom.py",
     "mobile/__init__.py",
     "mobile/burst_camera.py",
-    "mobile/ios/BurstCamera.m",
-    "viewer/orientation.py",
-    "viewer/mobile/decoding.py",
-    "viewer/__init__.py",
-    "viewer/mobile/__init__.py"
+    "mobile/ios/BurstCamera.m"
   ]
 }

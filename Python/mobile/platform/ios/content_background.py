@@ -167,7 +167,8 @@ def sync(app, *, settled=False):
         native.userInteractionEnabled = False
         native.accessibilityElementsHidden = True
         native.clipsToBounds = True
-        picture = ObjCClass('UIImageView').alloc().init()
+        from services.documents.raster.mobile.presentation import apple_picture
+        picture = apple_picture()
         picture.contentMode = 1  # Aspect fit; only UIKit's extension is decorative.
         picture.userInteractionEnabled = False
         native.contentView = picture

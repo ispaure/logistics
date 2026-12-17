@@ -1,4 +1,4 @@
-"""Native, library-local icon drags; payloads contain only an opaque token."""
+"""Native file drags with an opaque token shared between Logistics windows."""
 
 # AUTHORSHIP INFORMATION
 
@@ -12,8 +12,17 @@ __status__ = "Production"
 import posixpath
 from pathlib import PurePosixPath
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 _ios_classes = None
+_active_drags = WeakValueDictionary()
+
+
+def library_drag_source(token):
+    drag = _active_drags.get(token)
+    if drag is not None and drag.source is not None and drag.owner.valid():
+        return drag.owner.library, drag.source, drag.owner.valid
+    return None
 
 
 class NativeRowDrag:
@@ -46,7 +55,7 @@ class NativeRowDrag:
                     if not owner.start(path):
                         return False
                     clip = ClipData.newPlainText(owner.token, '')
-                    started = view.startDragAndDrop(clip, View.DragShadowBuilder(view), None, 0)
+                    started = view.startDragAndDrop(clip, View.DragShadowBuilder(view), None, View.DRAG_FLAG_GLOBAL)
                     if not started:
                         owner.end()
                     return started
@@ -90,6 +99,7 @@ class NativeRowDrag:
                     drag = self.drag
                     if drag is None or not drag.start(self.path):
                         return ns_from_py([])
+                    session.localContext = ns_from_py(drag.token)
                     provider = ObjCClass('NSItemProvider').alloc().initWithObject(ns_from_py(drag.token))
                     item = ObjCClass('UIDragItem').alloc().initWithItemProvider(provider)
                     item.localObject = ns_from_py(drag.token)
@@ -178,17 +188,19 @@ class LibraryDrag(NativeRowDrag):
 
     def start(self, path):
         if (not self.owner.valid() or self.owner.file_command_busy
-                or (self.task is not None and not self.task.done()) or not self.owner.library.supports('rename')):
+                or (self.task is not None and not self.task.done())):
             return False
         path = self.owner.library.contained(path)
         if path == self.owner.root:
             return False
         self.source = path
+        _active_drags[self.token] = self
         self.document_drop.attach()
         return True
 
     def destination(self, target):
-        if self.source is None or not self.owner.valid() or self.owner.file_command_busy:
+        if (self.source is None or not self.owner.valid() or self.owner.file_command_busy
+                or not self.owner.library.supports('rename')):
             return None
         target = self.owner.library.contained(target)
         destination = posixpath.join(target, PurePosixPath(self.source).name)
@@ -215,9 +227,9 @@ class LibraryDrag(NativeRowDrag):
             self.owner.host.highlight_entry(widget, True)
 
     def end(self):
+        _active_drags.pop(self.token, None)
         self.source = None
         self.highlight(None)
-        self.document_drop.detach()
 
     def dispose(self):
         self.end()

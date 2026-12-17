@@ -108,7 +108,9 @@ In **Find in Files**, choose a project, source or folder scope, then use **Cc**,
 unsaved text. Search skips binary files, files over 1 MiB, excluded folders and
 directory symlinks. It examines at most 10,000 files or 100,000 entries and
 returns up to 500 matches. The first match is available while the search
-continues. Press **Enter** to open the selected result.
+continues. Press **Enter** to open the selected result, or **Cancel search** to
+close the popup and stop its workers. After a search error, **Retry search**
+runs the current query and scope again.
 
 ## Languages and initial limits
 
@@ -132,3 +134,14 @@ Choose **File → Auto Save → After 1 second** (default), **On focus change** 
 and retain your work. Resolve with **Save**, **Reload** or **Save As**. If a save
 is active, let it finish before closing or retrying. Unsaved changes are held
 in memory.
+
+### Restore project windows
+
+On startup the IDE reopens your projects in their saved tab groups and windows.
+It restores the selected files, text selections, scrolling and editor column
+proportions. If a file is unavailable, the IDE keeps its saved position for a
+later launch. Detached windows fit the available display when the original
+monitor has moved or disconnected.
+
+Clear **Project → Restore Detached Project Windows on Startup** to reopen those
+projects in the main IDE window. The setting applies across projects on the next launch.

@@ -55,9 +55,10 @@ class CryptBrowserView(qt.QMainWindow):
     title_changed = qt.Signal(str)
     idle = qt.Signal()
     close_in_background = True
-    def __init__(self, item, parent=None, *, directory=None):
+    def __init__(self, item, parent=None, *, directory=None, hosted=False):
         super().__init__(parent)
         self.closing = False
+        self._hosted = hosted
         self.extensions = []
         self._extensions_by_feature = {}
         self.provider = None
@@ -137,7 +138,9 @@ class CryptBrowserView(qt.QMainWindow):
         self.folder_sizes.setEnabled(False)
         self.folder_sizes.hide()
         file_menu = self.menuBar().addMenu('File')
-        file_menu.addAction('Close', self._close_tab, qt.QKeySequence(qt.QKeySequence.StandardKey.Close))
+        close = file_menu.addAction('Close Tab', self._close_tab)
+        if not self._hosted:
+            close.setShortcut(qt.QKeySequence(qt.QKeySequence.StandardKey.Close))
         from desktop.browser.export import BrowserExport
         self.browser_export = BrowserExport(self, self.centralWidget().layout(), file_menu)
         edit = self.menuBar().addMenu('Edit')
@@ -171,8 +174,9 @@ class CryptBrowserView(qt.QMainWindow):
             from features.reading.epub.package import EPUBBook
             from features.reading.library.metadata_editor.desktop.cover_preview import cover_thumbnail
             return cover_thumbnail(EPUBBook(path, source=self.provider), size)[0]
-        if suffix in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
-            from features.images.viewer.desktop.decoding import image_thumbnail
+        from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+        if suffix in IMAGE_EXTENSIONS:
+            from services.documents.raster.qt import image_thumbnail
             with self.provider.open(relative) as stream:
                 data = stream.read(16 * 1024 * 1024 + 1)
             check_cancelled(cancelled)
@@ -215,22 +219,21 @@ class CryptBrowserView(qt.QMainWindow):
                 cover, message = cover_thumbnail(book, (360, 500))
                 check_cancelled(cancelled)
                 return [('Book Metadata', BrowserDetails(tuple(fields), cover, message))]
-            if path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
-                from features.images.viewer.desktop.decoding import image_thumbnail
+            from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+            if path.suffix.lower() in IMAGE_EXTENSIONS:
+                from services.documents.raster.qt import image_thumbnail
                 with self.provider.open(path) as stream:
                     data = stream.read(16 * 1024 * 1024 + 1)
                 check_cancelled(cancelled)
                 if len(data) > 16 * 1024 * 1024:
                     return [('Image Information', BrowserDetails(message='The image exceeds the preview memory limit.'))]
-                buffer = qt.QBuffer()
-                buffer.setData(qt.QByteArray(data))
-                buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
-                decoder = qt.QImageReader(buffer)
-                dimensions = decoder.size()
-                from features.images.viewer.orientation import image_orientation
-                if image_orientation(data) >= 5:
-                    dimensions.transpose()
-                fields = (('Width', dimensions.width()), ('Height', dimensions.height())) if dimensions.isValid() else ()
+                from services.documents.raster.validation import image_dimensions
+                try:
+                    width, height = image_dimensions(data, bounded=False, allow_animated_webp=True)
+                except ValueError:
+                    fields = ()
+                else:
+                    fields = (('Width', width), ('Height', height))
                 return [('Image Information', BrowserDetails(fields, image_thumbnail(data, (360, 500))))]
             return ()
 
@@ -325,7 +328,7 @@ class CryptBrowserView(qt.QMainWindow):
             from features.video.playback.desktop.player import open_video_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_video_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
-        from features.images.viewer.document import IMAGE_EXTENSIONS
+        from services.documents.raster.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
             from features.images.viewer.desktop.viewer import open_image_choice
             from commonUtils.runtime.resources.selection import ResourceChoice

@@ -5,15 +5,22 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const {smoothZoomSource} = require('./smooth_zoom_source.js');
 // The page loads the shared smooth-zoom script ahead of zoom.js (features/notebooks/canvas.py).
-const source = smoothZoomSource() + '\n' + fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../../../features/notebooks/ink/assets/zoom.js'), 'utf8');
+const shared = smoothZoomSource();
+const viewControls = shared.includes('function createIdleViewControls') ? '' :
+  fs.readFileSync(path.resolve(__dirname, '../../../../services/web_assets/view_controls.js'), 'utf8');
+const source = shared + '\n' + viewControls + '\n' + fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../../../features/notebooks/ink/assets/zoom.js'), 'utf8');
 let checks = 0;
 function fixture(mobile = true) {
   const nodes = new Map(), listeners = new Map(), timers = new Map(), frames = new Map();
   let now = 0, serial = 0, scale = 1;
   const classes = new Set(mobile ? ['notebook-mobile'] : []);
   function node(id) {
+    const elementClasses = new Set();
     return {id, value:'1', hidden:false, options:[{value:'1'},{value:'page'},{value:'fit'}],
-      clientWidth:400,clientHeight:600,scrollLeft:0,scrollTop:0,style:{},classList:{remove(){},toggle(){}},
+      clientWidth:400,clientHeight:600,scrollLeft:0,scrollTop:0,style:{},
+      classList:{add:name=>elementClasses.add(name),remove:name=>elementClasses.delete(name),has:name=>elementClasses.has(name),
+        toggle:(name,on)=>on?elementClasses.add(name):elementClasses.delete(name)},
+      querySelector:()=>null,
       setAttribute(name,value){this[name]=value},append(){},setPointerCapture(){},
       addEventListener(type,fn){const key=id+':'+type;(listeners.get(key)||listeners.set(key,[]).get(key)).push(fn)},
       closest(selector){return selector==='#viewport'?$('viewport'):null},
@@ -32,7 +39,7 @@ function fixture(mobile = true) {
   vm.createContext(c);vm.runInContext(source,c);
   const run=code=>vm.runInContext(code,c),check=(value,message)=>{assert.ok(value,message);checks++};
   const advance=ms=>{now+=ms;for(const [id,timer]of [...timers])if(timer.deadline<=now){timers.delete(id);timer.fn()}};
-  const emit=(type,event)=>{for(const fn of listeners.get('viewport:'+type)||[])fn(event)};
+  const emit=(type,event,id='viewport')=>{for(const fn of listeners.get(id+':'+type)||[])fn(event)};
   run("createZoomControls($('zoomControls'))");
   return {c,$,run,check,advance,timers,emit,frames,classes};
 }
@@ -41,12 +48,14 @@ f.run('updateZoomChrome();resetViewportZoom(false);prepareViewportZoom();finishV
 f.check(f.$('zoomControls').hidden&&!f.timers.size,'initial/layout/page reset never reveals');
 f.run("setZoom('2')");f.check(!f.$('zoomControls').hidden,'accepted zoom reveals');
 f.advance(2000);f.run("setZoom('3')");f.advance(2999);f.check(!f.$('zoomControls').hidden,'fresh zoom restarts inactivity deadline');
-f.advance(1);f.check(f.$('zoomControls').hidden,'hides three seconds after last zoom');
+f.advance(1);f.check(f.$('zoomControls').classList.has('ec-view-fading')&&!f.$('zoomControls').hidden,'starts fading after three seconds');
+f.emit('pointerdown', {}, 'zoomControls');f.check(!f.$('zoomControls').classList.has('ec-view-fading'),'using the bar interrupts the fade');
+f.advance(3000);f.advance(180);f.check(f.$('zoomControls').hidden,'hides after fading');
 f.run("setZoom('3')");f.check(f.$('zoomControls').hidden,'unchanged two-finger pan scale does not reveal');
 f.run("active=42;setZoom('2');$('zoomFit').onclick()");f.check(f.$('zoomControls').hidden&&!f.timers.size,'active pen rejects zoom/reset without showing');
 f.run("active=null;setZoom('invalid')");f.check(f.$('zoomControls').hidden,'invalid zoom stays hidden');
-f.run("window.notebookNativeZoom(1.2,100,100)");f.check(!f.$('zoomControls').hidden,'accepted native pinch reveals');f.advance(3000);
-f.run("$('zoomFit').onclick()");f.check(!f.$('zoomControls').hidden,'explicit reset reveals');f.advance(3000);
+f.run("window.notebookNativeZoom(1.2,100,100)");f.check(!f.$('zoomControls').hidden,'accepted native pinch reveals');f.advance(3000);f.advance(180);
+f.run("$('zoomFit').onclick()");f.check(!f.$('zoomControls').hidden,'explicit reset reveals');f.advance(3000);f.advance(180);
 f.run('updateZoomChrome();resetViewportZoom(false)');f.check(f.$('zoomControls').hidden,'passive page/layout update stays hidden after prior use');
 f.run("paperView='move';$('zoomPageFit').onclick()");
 f.check(f.$('zoom').value==='page'&&f.c.paperView==='pro'&&f.$('zoomPageFit')['aria-pressed']==='true',
@@ -63,7 +72,7 @@ for (const [pageWidth,pageHeight] of [[1000,1500],[1500,1000]]) {
 }
 f.run("$('zoomFit').onclick();prepareViewportZoom();updateZoomChrome()");
 f.check(f.$('zoomPageFit')['aria-pressed']==='false'&&f.$('zoomPageFill')['aria-pressed']==='false','Reset restores automatic framing');
-f.advance(3000);
+f.advance(3000);f.advance(180);
 f.classes.add('tools-hidden');f.run("setZoom('2')");f.check(f.$('zoomControls').hidden&&!f.timers.size,'focus mode stays hidden');
 f=fixture(false);f.check(!f.$('zoomControls').hidden,'desktop controls stay visible');f.run("setZoom('2')");f.check(!f.timers.size,'desktop has no mobile auto-hide timer');
 // Real production touch handlers: an accepted pinch reveals, pen-owned contact does not.

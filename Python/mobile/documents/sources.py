@@ -203,6 +203,10 @@ async def opening_ready(app):
         from commonUtils.ui.native.draw_ready import wait_for_draw
         state['draw_acknowledged'] = await wait_for_draw(state['panel'])
         state['ready'] = True
+    return opening_visible(app, state)
+
+
+def opening_visible(app, state):
     adaptive = app.adaptive
     split = adaptive.split is not None and state['destination'] == 'documents'
     screens = adaptive.detail_routes if split else app.routes.screens[state['destination']]

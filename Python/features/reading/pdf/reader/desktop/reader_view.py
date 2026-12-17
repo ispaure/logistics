@@ -2,10 +2,8 @@
 
 ``PDFReaderView`` is the reading surface with its own controls: the page field
 ("‹ [page] of N ›"), Find (Ctrl+F), "Undo page jump" after following a link,
-drag to scroll, and zoom at the right of a bar along the bottom. Hosts add
-only what belongs to them (the window: full screen, annotation and saved
-position) and decide where the page field sits (``pager_in_controls``; the
-library places it beside its breadcrumbs).
+and drag to scroll. Pages Overview, the page field and zoom share a bottom
+bar, as in the desktop notebook editor.
 """
 
 # AUTHORSHIP INFORMATION
@@ -26,23 +24,20 @@ from .continuous import ContinuousPDFView, load_pdf
 class PDFReaderView(qt.QWidget):
     page_changed = Signal(int)
 
-    def __init__(self, parent=None, *, pager_in_controls=True):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        from commonUtils.ui.readers.reader_chrome import reader_button
+        from commonUtils.ui.readers.reader_chrome import document_tool_row, reader_button
         from .page_controls import PageField, ZoomControls
         self.document = self.buffer = self.search = None
+        self.overview = None
         self.index, self.start, self.dragged, self.link_return = 0, None, False, None
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.controls = qt.QHBoxLayout()
+        self.controls = document_tool_row(layout)
         # "‹ [page] of N ›": type a page number and press Enter to go there.
         self.pager = PageField(self)
         self.pager.page_requested.connect(self.go)
         self.previous, self.following = self.pager.previous, self.pager.following
-        if pager_in_controls:
-            self.controls.addWidget(self.pager)
-        else:
-            self.pager.hide()
         self.undo_jump = qt.QPushButton('Undo page jump')
         self.undo_jump.hide()
         self.undo_jump.clicked.connect(self.undo_link_jump)
@@ -50,11 +45,9 @@ class PDFReaderView(qt.QWidget):
         self.link_timer = QTimer(self)
         self.link_timer.setSingleShot(True)
         self.link_timer.timeout.connect(self.clear_link_return)
-        self.controls.addStretch(1)
         self.find_button = reader_button(self, 'Find in PDF', text='Find in PDF')
         self.find_button.setCheckable(True)
         self.controls.addWidget(self.find_button)
-        layout.addLayout(self.controls)
         self.search_slot = qt.QVBoxLayout()
         self.search_slot.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self.search_slot)
@@ -62,11 +55,16 @@ class PDFReaderView(qt.QWidget):
         self.view.viewport().installEventFilter(self)
         self.view.installEventFilter(self)
         layout.addWidget(self.view, 1)
-        # Zoom at the right of a bar along the bottom, as in the notebook editor.
+        # Keep page navigation with zoom, as in the notebook editor.
         self.footer = qt.QWidget(self)
         footer = qt.QHBoxLayout(self.footer)
         footer.setContentsMargins(0, 0, 0, 0)
         footer.addStretch(1)
+        self.overview_button = reader_button(self.footer, 'Pages Overview', text='Pages Overview')
+        self.overview_button.clicked.connect(self.show_overview)
+        self.overview_button.setEnabled(False)
+        footer.addWidget(self.overview_button)
+        footer.addWidget(self.pager)
         self.zoom = ZoomControls(self.view, self.footer)
         footer.addWidget(self.zoom)
         layout.addWidget(self.footer)
@@ -111,6 +109,7 @@ class PDFReaderView(qt.QWidget):
         self.document, self.buffer = load_pdf(self.view, data)
         self.view.setDocument(self.document)
         self.pager.set_count(self.document.pageCount())
+        self.overview_button.setEnabled(self.page_count > 0)
         from ...search.desktop.controls import PDFSearchBar
         self.search = PDFSearchBar(data, self.go, self)
         self.search.hide()
@@ -127,6 +126,9 @@ class PDFReaderView(qt.QWidget):
 
     def close_document(self):
         self.clear_link_return()
+        if self.overview is not None:
+            self.overview.close()
+        self.overview_button.setEnabled(False)
         if self.search is not None:
             self.find_button.toggled.disconnect(self.search.setVisible)
             self.find_button.setChecked(False)
@@ -144,6 +146,14 @@ class PDFReaderView(qt.QWidget):
             self.buffer.setData(QByteArray())
             self.buffer.deleteLater()
             self.buffer = None
+
+    def show_overview(self):
+        if not self.page_count or self.overview is not None:
+            return
+        from .page_overview import PDFPageOverview
+        self.overview = PDFPageOverview(self.document, self.index, self.go, self)
+        self.overview.finished.connect(lambda _: setattr(self, 'overview', None))
+        self.overview.open()
 
     # --- Commands -------------------------------------------------------------------------------------------------
 
@@ -166,6 +176,8 @@ class PDFReaderView(qt.QWidget):
                     ready, group="zoom"),
             Command("fit-width", "Fit Width", lambda: self.zoom.fit(QPdfView.ZoomMode.FitToWidth), "View", None,
                     ready, group="zoom"),
+            Command("pages-overview", "Pages Overview", self.show_overview, "View", None,
+                    ready, group="pages"),
             Command("previous-page", "Previous Page", lambda: self.go(self.index - 1), "View", qt_keys('features.reading.pdf.reader', 'previous-page'),
                     lambda: ready() and self.index > 0, group="pages", scope="document"),
             Command("next-page", "Next Page", lambda: self.go(self.index + 1), "View", qt_keys('features.reading.pdf.reader', 'next-page'),

@@ -24,6 +24,51 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class NotesLibraryPanelTests(unittest.TestCase):
+    def test_library_image_picker_uses_native_rows_and_requires_confirmation(self):
+        from features.notes_library.file_commands.mobile.destination import choose_library_file
+
+        (self.vault / 'Also.png').touch()
+        (self.vault / 'Projects' / 'Picture.png').touch()
+
+        async def exercise():
+            owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
+            owner.sidebar.wide = True
+            owner.sidebar.policy.sidebar_width = 380
+            pending = self.app.loop.create_task(choose_library_file(owner, title='Library images', primary='Use image',
+                eligible=lambda path: path.endswith('.png'), start='', current=owner.valid))
+            try:
+                await asyncio.sleep(0)
+                overlay = owner.sidebar.action_overlay
+                panel = overlay.panel
+                browser = panel.children[-1]._file_browser_owner
+                self.assertTrue(overlay.leading and overlay.edge_panel)
+                self.assertEqual(overlay.width_limit, 380)
+                self.assertEqual(panel._bottom_scrolls, (browser.native_list,))
+                self.assertEqual(panel.style.margin_bottom, 0)
+                self.assertIn(panel.primary, panel.actions.children)
+                self.assertFalse(panel.primary.enabled)
+                for _ in range(100):
+                    if any(row.label == 'Projects' for row in browser.entries):
+                        break
+                    await asyncio.sleep(.01)
+                self.assertEqual({entry.label for entry in browser.entries}, {'Projects', 'Also.png'})
+                folder = next(entry for entry in browser.entries if entry.label == 'Projects')
+                await browser.activate_entry(folder)
+                file = next(entry for entry in browser.entries if entry.label == 'Picture.png')
+                await browser.activate_entry(file)
+                self.assertTrue(panel.primary.enabled)
+                self.assertFalse(pending.done())
+                await panel.primary.on_press()
+                self.assertEqual(await pending, 'Vault/Projects/Picture.png')
+                self.assertIsNone(owner.sidebar.action_overlay)
+            finally:
+                if not pending.done():
+                    owner.sidebar.cancel_action()
+                    await pending
+                owner.dispose()
+
+        self.run_async(exercise())
+
     def test_new_document_location_recycles_rows_and_back_restores_the_naming_step(self):
         from dataclasses import replace
         from mobile.app.routes import contains
@@ -860,36 +905,18 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertTrue(rows)
         self.run_async(exercise())
 
-    def test_filename_holds_keep_actions_separate_from_icon_drags(self):
-        import sys
-        from types import SimpleNamespace
-        from unittest.mock import Mock
+    def test_filename_and_icon_can_start_drags_and_ellipsis_keeps_the_actions(self):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
-            button = next(button for row in owner.rows.children for button in row.children
-                          if getattr(button, 'tree_path', None) == 'Vault/Projects')
+            row = next(row for row in owner.rows.children
+                       if any(getattr(button, 'tree_path', None) == 'Vault/Projects' for button in row.children))
+            button = next(button for button in row.children if getattr(button, 'tree_path', None) == 'Vault/Projects')
             with patch.object(owner.file_drag, 'bind') as bind:
                 owner.bind_file_hold(button, button.tree_path, directory=True)
-                bind.assert_called_once_with(button, button.tree_path, source=False, target=True)
+                bind.assert_called_once_with(button, button.tree_path, target=True)
             with patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
-                button.notes_file_actions()
-                await asyncio.sleep(0)
+                await row.children[-1].on_press()
                 actions.assert_awaited_once_with(button.tree_path)
-            native = Mock()
-            impl = type('AndroidButton', (), {'__module__': 'toga_android.widgets.button'})()
-            impl.native = native
-            android_button = SimpleNamespace(_impl=impl)
-            with patch.dict(sys.modules, {
-                    'android.view': SimpleNamespace(View=SimpleNamespace(OnLongClickListener=object)),
-                    'java': SimpleNamespace(dynamic_proxy=lambda interface: object)}), \
-                    patch.object(owner.file_drag, 'bind') as bind, \
-                    patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
-                owner.bind_file_hold(android_button, button.tree_path, directory=True)
-                bind.assert_called_once_with(android_button, button.tree_path, source=False, target=True)
-                self.assertTrue(native.setOnLongClickListener.call_args.args[0].onLongClick(native))
-                await asyncio.sleep(0)
-                actions.assert_awaited_once_with(button.tree_path)
-                owner.release_file_hold(android_button)
             icon = button._notes_drag_icon
             with patch.object(owner.file_drag, 'unbind') as unbind:
                 owner.release_file_hold(button)
@@ -918,10 +945,10 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 owner.folders = folders
             owner.render_tree()
             self.assertIsNot(owner._row_cache[key], row)
-            button = next(child for child in owner._row_cache[key].children if hasattr(child, 'tree_path'))
+            updated = owner._row_cache[key]
+            button = next(child for child in updated.children if hasattr(child, 'tree_path'))
             with patch.object(owner, 'file_actions', new=AsyncMock()) as actions:
-                button.notes_file_actions()
-                await asyncio.sleep(0)
+                await updated.children[-1].on_press()
                 actions.assert_awaited_once_with(button.tree_path)
         self.run_async(exercise())
 

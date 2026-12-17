@@ -54,7 +54,7 @@ class NotesLibraryRowTests(QtTestCase):
             viewport = child.breadcrumb_viewport
             self.assertFalse(viewport.viewport().autoFillBackground())
             self.assertFalse(child.breadcrumbs.autoFillBackground())
-            self.assertIn('menu-indicator', child.document_actions.styleSheet())
+            self.assertIn('menu-indicator', child.document_actions_button.styleSheet())
             # The Files pane's commands are plain icons, like Back and Forward.
             for button in (owner.new_note_button, owner.new_folder_button, owner.collapse_button, owner.neural_view_button):
                 self.assertTrue(button.autoRaise(), button.accessibleName())
@@ -62,28 +62,42 @@ class NotesLibraryRowTests(QtTestCase):
             self.assertFalse(child.text_document.title.isVisibleTo(child.text_document))
             self.assertIn('Rename…', self.menu(child))
 
+    def test_document_can_contribute_to_the_same_menu_as_file_actions(self):
+        from unittest.mock import Mock
+        from services.editor_controls import Control
+
+        with self.temporary_directory() as directory:
+            owner = self.opened(Path(directory))
+            child = self.pane(owner, 'Plain.txt')
+            run = Mock()
+            child.text_document.document_actions = lambda: [Control('custom', 'Document option', run=run)]
+            entries = self.menu(child)
+            self.assertLess(entries.index('Document option'), entries.index('Rename…'))
+            self.assertLess(entries.index('Rename…'), entries.index('Library Settings…'))
+            next(action for action in child.document_menu.actions() if action.text() == 'Document option').trigger()
+            run.assert_called_once_with()
+
     def test_markdown_editing_keeps_one_more_button_holding_the_properties(self):
         with self.temporary_directory() as directory:
             child = self.pane(self.opened(Path(directory)), 'Note.md')
             child.viewer.edit_button.setChecked(True)
             self.wait_until(lambda: child.viewer.editor_toolbar.isVisibleTo(child.viewer))
             self.assertFalse(child.viewer.properties_button.isVisibleTo(child.viewer))
-            self.assertTrue(child.document_actions.isVisibleTo(child))
+            self.assertTrue(child.document_actions_button.isVisibleTo(child))
             entries = self.menu(child)
             self.assertIn('Edit YAML…', entries)
             self.assertLess(entries.index('Edit YAML…'), entries.index('Rename…'))
             child.viewer.edit_button.setChecked(False)
             self.assertNotIn('Edit YAML…', self.menu(child))
 
-    def test_document_row_keeps_tools_at_their_own_width(self):
+    def test_document_row_centers_tools_at_their_own_width(self):
         with self.temporary_directory() as directory:
             child = self.pane(self.opened(Path(directory)), 'Note.md')
             tools = child.document_tools
-            # A trailing stretch takes the spare width, so tools start at the left at their own size.
-            self.assertIsNotNone(tools.itemAt(tools.count() - 1).spacerItem())
             widget = qt.QPushButton('Tool')
             tools.insertWidget(0, widget)
             child.tools_bar.resize(900, 32)
             child.tools_bar.show()
-            tools.activate()
+            self.app.processEvents()
             self.assertLess(widget.width(), 300)
+            self.assertLessEqual(abs(widget.geometry().center().x() - widget.parentWidget().rect().center().x()), 1)

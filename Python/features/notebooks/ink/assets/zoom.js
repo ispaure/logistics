@@ -154,16 +154,9 @@ function restoreViewportZoom(snapshot) {
   viewportZoomMemory = snapshot.memory;
   resize()
 }
-let zoomControlsTimer = null;
+let idleZoomControls;
 function revealZoomControls() {
-  const controls = $('zoomControls');
-  if (!mobileViewport() || !controls || document.body.classList.contains('tools-hidden')) return;
-  controls.hidden = false;
-  if (zoomControlsTimer !== null) clearTimeout(zoomControlsTimer);
-  zoomControlsTimer = setTimeout(() => {
-    controls.hidden = true;
-    zoomControlsTimer = null
-  }, 3000)
+  if (!document.body.classList.contains('tools-hidden')) idleZoomControls?.show()
 }
 function updateZoomChrome(heightFitScale) {
   appliedZoom = $('zoom').value;
@@ -265,6 +258,7 @@ function createZoomControls(container) {
     revealZoomControls()
   };
   container.hidden = mobileViewport();
+  if (container.hidden) idleZoomControls = createIdleViewControls(container);
   updateZoomChrome()
 }
 $('zoom').onchange = () => {

@@ -14,7 +14,9 @@ from commonUtils.ui.appearance.icons import set_painted_icon
 from commonUtils.ui import pyside as qt
 from .page_canvas import PageCanvas
 from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
-from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, ReaderIcon, reader_button, READER_MARGINS, READER_SPACING
+from commonUtils.ui.readers.reader_chrome import (
+    ReaderLabel, ReaderFullscreen, ReaderIcon, document_tool_row, reader_button, READER_MARGINS, READER_SPACING,
+)
 
 
 class ReaderControls(qt.QWidget):
@@ -24,16 +26,15 @@ class ReaderControls(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(*READER_MARGINS)
         layout.setSpacing(READER_SPACING)
-        layout.addLayout(self._create_header(fullscreen_action))
+        self._create_header(layout, fullscreen_action)
         self.canvas = PageCanvas()
         self.canvas.setFocusPolicy(qt.Qt.FocusPolicy.StrongFocus)
         layout.addWidget(self.canvas, 1)
         layout.addLayout(self._create_footer())
 
-    def _create_header(self, fullscreen_action):
-        header = qt.QHBoxLayout()
+    def _create_header(self, layout, fullscreen_action):
+        header = document_tool_row(layout)
         self.workspace_controls = header
-        header.setSpacing(READER_SPACING)
         if self.menus is not None:
             self.open_button = reader_button(self, 'Open comic', action=self.menus.shared.open_action)
             self.open_button.hide()  # File > Open already exposes the same action.
@@ -44,7 +45,6 @@ class ReaderControls(qt.QWidget):
         self.title = ReaderLabel(parent=self)
         self.title.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
         self.title.hide()
-        header.addStretch(1)
         self.direction = qt.QLabel()
         self.direction.setForegroundRole(qt.QPalette.ColorRole.PlaceholderText)
         header.addWidget(self.direction)

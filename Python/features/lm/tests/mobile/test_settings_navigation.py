@@ -391,6 +391,39 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertTrue(app.routes.finish_settings_sidebar())
             snapshot.removeFromSuperview.assert_called_once_with()
 
+    def test_duo_sidebar_keeps_its_overview_top_during_push_and_back(self):
+        app, nav = self.app, self.nav
+        self.width.return_value = 669
+        nav.reflow()
+        size = SimpleNamespace(width=669, height=951)
+        bounds = SimpleNamespace(size=size)
+        window = SimpleNamespace(bounds=bounds)
+
+        def native_at(top):
+            return SimpleNamespace(window=window, bounds=bounds,
+                convertRect=lambda rect, toView: SimpleNamespace(origin=SimpleNamespace(y=top)))
+
+        with patch('mobile.settings.navigation.is_iphone_duo', return_value=True):
+            with patch.object(nav.sidebar._impl, 'native', native_at(90), create=True):
+                nav.remember_sidebar_top()
+            app.show_view(toga.Box(), destination='settings', route='settings-nested', title='Feature')
+            panel = app.routes.screens['settings'][-1][1]
+            with patch.object(panel._impl, 'native', native_at(82), create=True):
+                self.assertTrue(nav.fit_sidebar_top(panel))
+                self.assertEqual(nav.sidebar.style.margin_top, 8)
+                self.assertFalse(nav.fit_sidebar_top(panel))
+                size.width, size.height = size.height, size.width
+                self.assertTrue(nav.fit_sidebar_top(panel))
+                self.assertEqual(nav.sidebar.style.margin_top, 0)
+                size.width, size.height = size.height, size.width
+                self.assertTrue(nav.fit_sidebar_top(panel))
+                self.assertTrue(nav.prepare_return(nav.panes))
+                self.assertEqual(nav.sidebar.style.margin_top, 0)
+                nav.finish_return()  # An interrupted Back reveals the nested page again.
+                nav.reflow()
+                self.assertIs(nav.sidebar.parent, panel)
+                self.assertEqual(nav.sidebar.style.margin_top, 8)
+
     def test_wide_back_lays_out_the_revealed_nested_page_at_its_final_width(self):
         from commonUtils.ui.native import multi_pane
         app, nav = self.app, self.nav

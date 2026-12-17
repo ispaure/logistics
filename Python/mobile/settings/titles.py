@@ -49,6 +49,10 @@ def bar_shows_title(navigation, controller, title):
     if (navigation.topViewController != controller or navigation.isNavigationBarHidden()
             or str(native_value(controller.navigationItem.title) or '') != title):
         return False
+    # The destination title is already assigned during a push. Its UIKit label
+    # may not have a visible frame until the bar finishes interpolating.
+    if native_value(navigation.transitionCoordinator) is not None:
+        return True
 
     from rubicon.objc import ObjCClass
     label_class = ObjCClass('UILabel')

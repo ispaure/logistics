@@ -322,7 +322,11 @@ def sync_screen(app, view, destination, *, returning_to=None):
     fit_form(app, view, destination)
     title = getattr(view, '_ios_toolbar_title', None)
     if title is not None:
-        controller.navigationItem.title = str(title() if callable(title) else title)
+        text = str(title() if callable(title) else title)
+        controller.navigationItem.title = text
+        if getattr(view, '_ios_toolbar_document_title', False):
+            from ...documents.document_title_bar import mount_apple_title
+            mount_apple_title(view, controller, text)
     if (drawer := getattr(view, '_document_library_drawer', None)) is not None:
         from ...files.folder_title import mount_title
         mount_title(drawer.browser.location_bar, controller, drawer.breadcrumb.value or drawer.library_title,

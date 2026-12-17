@@ -12,12 +12,11 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
-from services.documents import status_text
 from commonUtils.runtime.operations import drain_worker
 from ...better_canvas.pens import PreferencePens
 from ...config.app_settings import PEN_POINTS
-from ..runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
-from ..surface import canvas_html, script
+from ..runtime import canvas_snapshot, editor_options, import_attachment, query, save_canvas, serialize, slow_request
+from ..surface import board_file_actions, canvas_html, script
 from ..json_canvas import CanvasSource
 from ...core.documents import MAX_NOTE, document_limit
 from ...core.preparation import PreparedDocument
@@ -51,6 +50,9 @@ def pencil_only_drawing(web):
 class LibraryCanvas:
     kind = "canvas"
     owns_document_swipes = True
+    canvas_viewport = None
+    canvas_clip_left = 0
+    canvas_paint_left = 0
 
     def __init__(self, browser, result):
         self.browser, self.resource, self.path = browser, result.resource, result.path
@@ -59,6 +61,7 @@ class LibraryCanvas:
         self.worker = self.focus_member = None
         # The latest rail and Home insets; the page applies them once it has loaded.
         self.edges = None
+        self.rail_opaque = False
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
         self.serial = asyncio.Lock()
@@ -71,10 +74,25 @@ class LibraryCanvas:
             on_webview_load=self.loaded,
             on_navigation_starting=self.navigate,
         )
-        self.view = toga.Box(children=[self.web], style=Pack(flex=1))
+        # Canvas dialogs and in-place edits already provide their own Close and Done.
+        self.web._hide_form_accessory = True
+        self.view = toga.Box(style=Pack(flex=1))
+        if type(self.view._impl).__module__.startswith('toga_iOS.'):
+            body = toga.Box(children=[self.web], style=Pack(flex=1))
+            self.canvas_viewport = toga.ScrollContainer(content=body, horizontal=True, vertical=False,
+                                                       style=Pack(flex=1))
+            native = self.canvas_viewport._impl.native
+            native.scrollEnabled = False
+            native.delaysContentTouches = False
+            native.canCancelContentTouches = False
+            native.showsHorizontalScrollIndicator = False
+            native.contentInsetAdjustmentBehavior = 2  # Never use automatic safe-area insets.
+        self.view.add(self.canvas_viewport or self.web)
         # iOS draws the board beneath a side rail and the Home indicator.
         self.view._edge_canvas_embedded = True
         self.view._edge_insets = self.edge_insets
+        register = getattr(browser.host.presentation, 'register_layout', None)
+        self.layout_subscription = register(self.token, self, LibraryCanvas._layout_changed) if register else None
         try:
             # E-ink screens show the board's loading ring standing still.
             from services.appearance_palette import eink_enabled
@@ -108,14 +126,70 @@ class LibraryCanvas:
         tool row centres in the width beside the rail. Layout usually reports the
         insets before the board's page has loaded; a script sent then would reach
         the placeholder page, so the page receives them when the board starts."""
-        self.edges = (insets[0], insets[1], insets[3])
-        if not self.closed and self.ready:
-            self.browser.host.loop.create_task(self.web.evaluate_javascript(self.edge_script()))
+        self.rail_opaque = insets[6]
+        self._set_control_insets((insets[0], insets[1], insets[3], self.rail_opaque))
 
-    def edge_script(self):
-        left, right, bottom = self.edges or (0, 0, 0)
-        return ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx');"
-                "r.setProperty('--edge-bottom','%dpx')})(document.documentElement.style)" % (left, right, bottom))
+    def _layout_changed(self, frame=None):
+        measure = getattr(self.browser.host.presentation, 'document_control_insets', None)
+        if self.closed:
+            return
+        self.layout_canvas_viewport()
+        region = self.canvas_viewport or self.web
+        if measure is not None and (insets := measure(region)) is not None:
+            self._set_control_insets((*insets, self.rail_opaque))
+
+    def layout_canvas_viewport(self):
+        viewport = self.canvas_viewport
+        if viewport is None:
+            return
+        native = viewport._impl.native
+        width = float(native.bounds.size.width)
+        if width <= 0 or native.window is None:
+            return
+        # The viewport follows the article. Its document counter-scrolls by the
+        # same amount, so only the clipping edge moves over the board.
+        from rubicon.objc import NSMakePoint
+        split = self.browser.sidebar
+        left = max(0, float(native.frame.origin.x - split.view._impl.native.frame.origin.x)) if split.expanded else 0
+        if viewport.content.style.width != width + left:
+            viewport.content.style.width = width + left
+        viewport.content.refresh()
+        if abs(native.contentOffset.x - left) > .01:
+            native.setContentOffset(NSMakePoint(left, 0), animated=False)
+        native.layoutIfNeeded()
+        if self.canvas_clip_left != left:
+            self.canvas_clip_left = left
+            self.canvas_paint_left = min(self.canvas_paint_left, left)
+            self._set_control_insets(self.edges)
+
+    def finish_canvas_split(self):
+        if self.closed:
+            return
+        self.canvas_paint_left = self.canvas_clip_left
+        self._set_control_insets(self.edges)
+
+    def attached(self):
+        """Refresh after the newly mounted WebView has a native window and frame."""
+        self.browser.host.loop.call_soon(self._layout_changed)
+
+    def _set_control_insets(self, insets):
+        if insets is None:
+            return
+        if self.canvas_clip_left or self.canvas_paint_left:
+            insets = (*insets[:4], self.canvas_clip_left, self.canvas_paint_left)
+        else:
+            insets = insets[:4]
+        if self.edges == insets:
+            return
+        self.edges = insets
+        if not self.closed and self.ready:
+            self.browser.host.loop.create_task(self.apply_control_insets())
+
+    async def apply_control_insets(self):
+        try:
+            await self.call('setControlInsets', *self.edges)
+        except ValueError:
+            pass  # A retired WebView has no remaining toolbar to lay out.
 
     @classmethod
     async def open(cls, browser, path):
@@ -150,8 +224,8 @@ class LibraryCanvas:
     def active(self):
         return not self.closed and self.browser.valid()
 
-    def canvas_commands(self):
-        """Note actions entries: the same board commands as the desktop menus."""
+    def document_actions(self):
+        from services.editor_controls import Control
         def run(name, value=None):
             async def command(widget=None, **kwargs):
                 if self.active() and self.ready:
@@ -159,29 +233,27 @@ class LibraryCanvas:
             return command
         board = getattr(self.snapshot, "container", False)
         writable = self.browser.library.writable
-        actions = [("Fit canvas", run("fit")), ("Jump to card…", run("jump"))]
-        if writable:
-            actions[:0] = [("Add card…", run("add"))]
-            if board:
-                actions[1:1] = [("Draw", run("draw")), ("Import files into board…", run("import")),
-                                ("Move selected to library…", run("promote"))]
-                # A pen draws by default; this device can use it like a finger instead.
-                pointing = self.pen_points()
-                actions.append(("Use pen to draw" if pointing else "Use pen to point and pan",
-                                self.toggle_pen_points))
+        actions = [Control('fit', 'Fit Canvas', run=run('fit')),
+                   Control('jump', 'Jump to Card…', run=run('jump'))]
+        if writable and board:
+            actions[:0] = [Control('draw', 'Draw', run=run('draw')), *board_file_actions(run)]
+            # A pen draws by default; this device can use it like a finger instead.
+            pointing = self.pen_points()
+            actions.append(Control('pen-pointer', 'Use pen to draw' if pointing else 'Use pen to point and pan',
+                                   run=self.toggle_pen_points))
         return actions
 
     def pen_points(self):
         """Whether this device uses the pen as a pointer on boards, rather than to draw."""
         preferences = self.browser.host.preferences()
-        return bool(preferences is not None and preferences.values.get(PEN_POINTS) is True)
+        return preferences is not None and preferences.values.get(PEN_POINTS) == 'true'
 
     async def toggle_pen_points(self, widget=None, **kwargs):
         preferences = self.browser.host.preferences()
         if preferences is None or not self.active():
             return
         pointing = not self.pen_points()
-        preferences.save(**{PEN_POINTS: pointing})
+        preferences.save(**{PEN_POINTS: 'true' if pointing else 'false'})
         if self.ready:
             await self.call("command", "penPoints", pointing)
         self.browser.refresh_reader_actions()
@@ -220,9 +292,10 @@ class LibraryCanvas:
                 # Save is the system bar's checkmark here (NotesLibraryBrowser.refresh_save),
                 # as for every library document, so the page draws none of its own.
                 options["showSave"] = False
+                self._layout_changed()
+                self.finish_canvas_split()
                 if self.edges is not None:
-                    # The tool row first fits and centres beside the rail.
-                    await self.web.evaluate_javascript(self.edge_script())
+                    options['controlInsets'] = self.edges
                 ok = await self.call("start", self.source.projection(),
                                      self.browser.library.writable, self.token, True, options)
             except (OSError, ValueError, RuntimeError):
@@ -231,6 +304,7 @@ class LibraryCanvas:
                 self.ready = bool(ok)
                 if self.ready:
                     self.attach_pencil()
+                    self.attached()
                 if not self.ready:
                     self.browser.notice.text = "Canvas could not load."
                 elif self.browser.notice.text == "Canvas could not load.":
@@ -288,14 +362,16 @@ class LibraryCanvas:
         return self.dirty and self.quiet
 
     def mark(self, dirty, quiet=False):
-        if dirty:
-            from ...document.mobile.autosave import mark_edited
-            mark_edited(self)
         self.dirty, self.quiet = dirty, bool(dirty and quiet)
         if self.active() and self.browser.embedded is self:
-            self.browser.notice.text = status_text.UNSAVED if dirty and not self.quiet else ""
             if self.browser.session is not None:
                 self.browser.session.dirty = dirty
+            from ...document.mobile.autosave import mark_edited, refresh_save
+            if dirty:
+                mark_edited(self)
+            else:
+                self.browser.notice.text = ""
+                refresh_save(self.browser)
 
     async def drain(self):
         async with self.serial:
@@ -313,6 +389,10 @@ class LibraryCanvas:
                         await self.save()
                     elif op == "editEmbedded":
                         await self.edit_embedded(str(request.get("name", "")))
+                    elif op == "pickAttachment":
+                        await self.pick_attachment(request)
+                    elif op == "pickVaultFile":
+                        await self.pick_vault_file(request)
                     elif op == "pencilOnly":
                         # The page asks again on returning from the background,
                         # where Settings may have changed the Apple Pencil choice.
@@ -328,6 +408,64 @@ class LibraryCanvas:
                 if self.active():
                     self.browser.notice.text = str(error)
 
+    async def pick_attachment(self, request):
+        target = request.get("target")
+        if target not in (None, "background", "file"):
+            return
+        serial = request.get("serial")
+        action, args = "pickedAttachment", (serial, "", False, "")
+        try:
+            picker = self.browser.host.pick_attachment
+            if picker is None:
+                raise ValueError("The device file picker is unavailable.")
+            images_only = target == "background"
+            selected = await picker(title="Choose a background image" if images_only else "Choose a file",
+                                    images_only=images_only)
+            if selected is not None and self.active() and self.browser.embedded is self:
+                action, args = await asyncio.to_thread(
+                    import_attachment, self.browser.library, self.path, self.snapshot, request,
+                    lambda: not self.active(), selected=selected)
+            elif target is None:
+                return
+        except (OSError, RuntimeError, ValueError) as error:
+            if target is None:
+                action, args = "tell", (str(error),)
+            else:
+                args = (serial, "", False, str(error))
+        await self.apply_answer(action, args)
+
+    async def pick_vault_file(self, request):
+        from pathlib import PurePosixPath
+        from services.documents.raster.pipeline import IMAGE_EXTENSIONS
+        from ...file_commands.mobile.destination import choose_library_file
+        from ...files.drops import root_relative_path
+
+        def current():
+            return self.active() and self.browser.embedded is self
+
+        library = self.browser.library
+        images_only = bool(request.get("imagesOnly"))
+        start = root_relative_path(library.root, posixpath.dirname(self.path))
+        initial = request.get("initial")
+        if isinstance(initial, str) and initial:
+            try:
+                parent = posixpath.dirname(initial)
+                entry = await asyncio.to_thread(library.entry, library.contained(posixpath.join(library.root, parent)))
+                if entry['directory']:
+                    start = parent
+            except (OSError, ValueError):
+                pass
+        try:
+            path = await choose_library_file(self.browser, title="Library images" if images_only else "Library files",
+                primary="Use image" if images_only else "Use file", start=start, current=current,
+                eligible=lambda path: not images_only or PurePosixPath(path).suffix.lower() in IMAGE_EXTENSIONS)
+        except (OSError, RuntimeError, ValueError) as error:
+            path = None
+            if current():
+                await self.browser.host.show_error("Could not open file picker", str(error))
+        if current():
+            await self.call("vaultFilePicked", request.get("serial"), root_relative_path(library.root, path) if path else "")
+
     async def answer(self, request):
         """Run one request and apply its result; False once the board is gone."""
         action, args = await asyncio.to_thread(
@@ -339,6 +477,9 @@ class LibraryCanvas:
             cancelled=lambda: not self.active(),
             snapshot=self.snapshot,
         )
+        return await self.apply_answer(action, args)
+
+    async def apply_answer(self, action, args):
         if not self.active() or self.browser.embedded is not self:
             return False
         if action == "open":
@@ -354,6 +495,10 @@ class LibraryCanvas:
             if action in ("promoted", "boardCreated"):
                 self.browser.refresh_library_indexes(
                     posixpath.join(self.browser.library.root, args[1]))
+            elif action == "pickedAttachment" and args[1] and not args[2]:
+                self.browser.refresh_library_indexes(posixpath.join(self.browser.library.root, args[1]))
+            elif action == "linked":
+                self.browser.refresh_library_indexes(posixpath.join(self.browser.library.root, args[0]))
         return True
 
     async def answer_slow(self, request):
@@ -454,6 +599,9 @@ class LibraryCanvas:
         self.pencil = None
 
     def dispose(self):
+        if self.layout_subscription is not None:
+            self.layout_subscription.dispose()
+            self.layout_subscription = None
         if self.closed:
             return
         self.closed = True

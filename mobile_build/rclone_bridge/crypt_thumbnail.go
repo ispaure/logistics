@@ -8,14 +8,10 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"image"
-	_ "image/gif"
-	_ "image/jpeg"
 	"image/png"
 	"io"
 	"os"
 
-	_ "golang.org/x/image/webp"
 	"golang.org/x/sys/unix"
 )
 
@@ -24,34 +20,18 @@ func nativeThumbnail(ctx context.Context, data []byte, width, height int) (map[s
 	if width < 1 || height < 1 || width > maxThumbnailEdge || height > maxThumbnailEdge {
 		return nil, errors.New("invalid thumbnail dimensions")
 	}
-	config, _, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 16*1024*1024 {
-		return nil, errors.New("image exceeds decode dimensions")
-	}
-	original, _, err := image.Decode(bytes.NewReader(data))
+	original, orientation, err := openRaster(data, 16*1024*1024)
 	if err != nil {
 		return nil, err
 	}
-	orientation := imageOrientation(data)
-	displayWidth, displayHeight := config.Width, config.Height
+	displayWidth, displayHeight := original.Bounds().Dx(), original.Bounds().Dy()
 	if orientation >= 5 {
 		displayWidth, displayHeight = displayHeight, displayWidth
 	}
-	if width*displayHeight > height*displayWidth {
-		width = max(1, height*displayWidth/displayHeight)
-	} else {
-		height = max(1, width*displayHeight/displayWidth)
-	}
-	small := image.NewNRGBA(image.Rect(0, 0, width, height))
-	bounds := original.Bounds()
-	for y := 0; y < height; y++ {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		for x := 0; x < width; x++ {
-			sx, sy := encodedPoint(x*displayWidth/width, y*displayHeight/height, config.Width, config.Height, orientation)
-			small.Set(x, y, original.At(bounds.Min.X+sx, bounds.Min.Y+sy))
-		}
+	width, height = fitRaster(displayWidth, displayHeight, width, height)
+	small, err := drawRaster(ctx, original, orientation, width, height)
+	if err != nil {
+		return nil, err
 	}
 	var output bytes.Buffer
 	if err = png.Encode(&output, small); err != nil {

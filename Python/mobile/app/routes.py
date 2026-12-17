@@ -58,6 +58,18 @@ def contains(root, widget):
     return any(contains(child, widget) for child in root.children)
 
 
+def panel_back(root):
+    """Find the Back action of an active panel with its own drill-down."""
+    action = getattr(root, '_panel_back', None)
+    if action is not None:
+        return action
+    for child in reversed(list(root.children)):
+        action = panel_back(child)
+        if action is not None:
+            return action
+    return None
+
+
 def dismiss_scoped_form(app, view):
     """Return from an active form to the retained screen below it."""
     adaptive = app.adaptive
@@ -153,6 +165,8 @@ class MobileRoutes(Routes):
             self.trim(target, len(screens) - 1)
         self.retire_other_presentations(view, target, route)
         top = screens[-1] if screens else None
+        if origin == target == 'settings' and self.apple and not root and top is None:
+            self.app.settings_navigation.remember_sidebar_top()
         super().show(view, destination=destination, route=route, title=title, root=root)
         if target == 'settings' and not root and screens and screens[-1] is not top:
             self.settle_settings_push()
@@ -335,6 +349,8 @@ class MobileRoutes(Routes):
         if self._retired:
             return False
         body = self.body()
+        if (action := panel_back(body)) is not None:
+            return self.invoke_back(action) if self.guard() else True
         scene_browser = getattr(self.app, '_scene_browser', None)
         if scene_browser is not None and contains(body, scene_browser.browser.widget):
             action = scene_browser.browser.back_action()
@@ -524,6 +540,8 @@ class MobileRoutes(Routes):
         native_value(adapter.navigation_for('settings').view).layoutIfNeeded()
         adapter.layout_content(pane)
         layout_now(panel)
+        if self.app.settings_navigation.fit_sidebar_top(panel):
+            layout_now(panel)
 
     def finish_settings_sidebar(self):
         """Drop the Back snapshot; True when the sidebar was moved for it."""
@@ -787,6 +805,8 @@ class MobileRoutes(Routes):
 
     def _back_from_feature_panels(self, body, destination):
         app = self.app
+        if (action := panel_back(body)) is not None:
+            return self.invoke_back(action)
         picker = getattr(app, '_editor_picker', None)
         if picker is not None:
             action = picker.system_back_action(body, dismiss_route=self.back)

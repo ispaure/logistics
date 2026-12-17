@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -25,6 +26,118 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class LibraryFolderTests(unittest.TestCase):
+    def test_library_picker_can_list_the_provider_root_and_filter_files(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'Pictures').mkdir()
+            (root / 'Picture.png').touch()
+            (root / 'Note.md').touch()
+            library = NotesLibrary(LocalFiles(root), '')
+            self.addCleanup(library.close)
+            picker = file_operations.LibraryFolderProvider(library, files=lambda path: path.endswith('.png'))
+            self.assertEqual(picker.relative(''), '')
+            self.assertEqual([row['path'] for row in picker.list('')], ['Pictures', 'Picture.png'])
+
+    def test_rename_updates_links_in_kanban_markdown_base_and_boards(self):
+        from features.notes_library.better_canvas.package import BoardArchive
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'Topic').mkdir()
+            (root / 'Topic/Topic.md').write_text('# Landing\n\n[Ref](../Outside.md)')
+            (root / 'Topic/picture.png').write_bytes(b'picture')
+            (root / 'Outside.md').write_text('# Outside')
+            note = root / 'Tasks.md'
+            note.write_bytes(b'\xef\xbb\xbf---\r\nkanban-plugin: board\r\n'
+                b'related: "[[Topic/Topic#Heading|Page]]" # comment\r\n---\r\n\r\n## To do\r\n'
+                b'- [ ] [[Topic/Topic#^block|Task]] [Doc][ref] ![[Topic/picture.png|200]]\r\n'
+                b'  `[Example](Topic/Topic.md)`\r\n\r\n[ref]: <Topic/Topic.md#Heading> "Title"\r\n'
+                b'\r\n```markdown\r\n[[Topic/Topic]]\r\n```\r\n')
+            base = root / 'List.base'
+            base.write_text('filters:\n  and:\n    - \'file.inFolder("Topic")\' # filter\n'
+                '    - \'file.hasLink("Topic/Topic.md")\'\nformulas:\n  note: link("Topic/Topic.md")\n')
+            geometry = dict(x=0, y=0, width=200, height=160)
+            board = dict(nodes=[dict(geometry, id='file', type='file', file='Topic/Topic.md', subpath='#Heading'),
+                dict(geometry, id='group', type='group', background='Topic/picture.png'),
+                dict(geometry, id='text', type='text', text='Open [[Topic/Topic]]')], edges=[])
+            canvas = root / 'Sketch.canvas'
+            canvas.write_text(json.dumps(board))
+            packed = root / 'Sketch.bettercanvas'
+            archive = BoardArchive.new().with_board(canvas.read_bytes(), {'notes/example.md': b'[[Topic/Topic]]'})
+            packed.write_bytes(archive.to_bytes())
+
+            library = NotesLibrary(LocalFiles(root))
+            self.addCleanup(library.close)
+            change = library.move_with_change('Topic', 'Renamed Room')
+            self.assertEqual(change.reference_errors, ())
+            self.assertEqual(set(change.rewritten), {'Tasks.md', 'List.base', 'Sketch.canvas', 'Sketch.bettercanvas'})
+            updated = note.read_bytes()
+            self.assertIn(b'[[./Renamed Room/Renamed Room#^block|Task]]', updated)
+            self.assertIn(b'![[./Renamed Room/picture.png|200]]', updated)
+            self.assertIn(b'[ref]: <./Renamed%20Room/Renamed%20Room.md#Heading> "Title"', updated)
+            self.assertIn(b'[[./Renamed Room/Renamed Room#Heading|Page]]" # comment\r\n', updated)
+            self.assertIn(b'`[Example](Topic/Topic.md)`', updated)
+            self.assertIn(b'```markdown\r\n[[Topic/Topic]]\r\n```', updated)
+            self.assertTrue(updated.startswith(b'\xef\xbb\xbf---\r\n'))
+            self.assertIn('[Ref](../Outside.md)', (root / 'Renamed Room/Renamed Room.md').read_text())
+            from ruamel.yaml import YAML
+            spec = YAML(typ='safe').load(base.read_text())
+            self.assertEqual(spec['filters']['and'], ['file.inFolder("Renamed Room")',
+                                                      'file.hasLink("Renamed Room/Renamed Room.md")'])
+            self.assertEqual(spec['formulas']['note'], 'link("Renamed Room/Renamed Room.md")')
+            for result in (json.loads(canvas.read_text()), json.loads(BoardArchive.from_bytes(packed.read_bytes()).board)):
+                self.assertEqual(result['nodes'][0]['file'], 'Renamed Room/Renamed Room.md')
+                self.assertEqual(result['nodes'][0]['subpath'], '#Heading')
+                self.assertEqual(result['nodes'][1]['background'], 'Renamed Room/picture.png')
+                self.assertEqual(result['nodes'][2]['text'], 'Open [[./Renamed Room/Renamed Room]]')
+            self.assertEqual(BoardArchive.from_bytes(packed.read_bytes()).members['notes/example.md'],
+                             b'[[./Renamed Room/Renamed Room]]')
+
+    def test_move_rebases_outgoing_links_and_preserves_ambiguous_wikilinks(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for folder in ('Source', 'Destination', 'Other'):
+                (root / folder).mkdir()
+            (root / 'Source/Plan.md').write_text('[Sibling](./Details.md)\n\n[[Twin]]\n\n[[#Self]]')
+            (root / 'Source/Details.md').write_text('# Source')
+            (root / 'Destination/Details.md').write_text('# Destination')
+            (root / 'Destination/Twin.md').touch()
+            (root / 'Other/Twin.md').touch()
+            outside = root / 'Outside.md'
+            outside.write_text('[[Plan]] [Plan](Source/Plan.md) [[Unknown]]')
+            library = NotesLibrary(LocalFiles(root))
+            self.addCleanup(library.close)
+
+            change = library.move_with_change('Source/Plan.md', 'Destination/Plan.md')
+
+            self.assertEqual(change.reference_errors, ())
+            self.assertEqual((root / 'Destination/Plan.md').read_text(),
+                             '[Sibling](../Source/Details.md)\n\n[[Twin]]\n\n[[#Self]]')
+            self.assertEqual(outside.read_text(), '[[Plan]] [Plan](./Destination/Plan.md) [[Unknown]]')
+
+    def test_reference_repair_preserves_a_file_edited_during_the_move(self):
+        from services.documents.storage import DocumentResource
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'Target.md').write_text('# Target')
+            (root / 'Caller.md').write_text('[[Target]]')
+            library = NotesLibrary(LocalFiles(root))
+            self.addCleanup(library.close)
+            save = DocumentResource.save
+
+            def external_edit(resource, data, **options):
+                (root / resource.path).write_text('Edited outside Logistics.')
+                return save(resource, data, **options)
+
+            with patch.object(DocumentResource, 'save', external_edit):
+                change = library.move_with_change('Target.md', 'New Target.md')
+
+            self.assertEqual(change.rewritten, ())
+            self.assertTrue(change.reference_errors)
+            self.assertEqual((root / 'New Target.md').read_text(), '# Target')
+            self.assertEqual((root / 'Caller.md').read_text(), 'Edited outside Logistics.')
+
     def test_landing_note_rename_conflicts_preserve_original_paths(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

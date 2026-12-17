@@ -9,7 +9,6 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import asyncio
 from unittest.mock import patch
 
 from rubicon.objc import ObjCClass, objc_property
@@ -36,25 +35,18 @@ async def check_tree_interactions(owner, report):
     assert not any(row.path == path + '/Child 0.md' for row in rows.children)
     title = await native_row_control(owner, path)
     assert title.attributedText is not None
-    choices = []
-
-    async def cancel(dialog):
-        choices.extend(action.id for action in dialog.actions)
-        return 'cancel'
-
     before = owner.path
     action = await native_row_control(owner, 'Library/Folder/Note 00.md', 'actions')
-    with patch.object(owner.view.window, 'dialog', new=cancel):
-        action.sendActionsForControlEvents(1 << 6)
-        await asyncio.sleep(0)
-        await asyncio.gather(*tuple(rows.tasks))
-    assert {'rename', 'move', 'copy', 'delete'}.issubset(choices), choices
+    row = next(row for row in rows.children if row.path.endswith('/Note 00.md'))
+    assert action.showsMenuAsPrimaryAction and len(list(action.menu.children)) == 1
+    commands = await rows.native_commands(row)
+    assert {'Rename…', 'Move To…', 'Copy To…', 'Delete…'}.issubset(label for label, _ in commands), commands
+    assert await rows.menu_items(row)
     assert owner.path == before
     icon = await native_row_control(owner, 'Library/Folder/Note 00.md', 'icon')
-    # Resolve the native delegate installed on the visible image. This tests
+    # Resolve the native delegate installed on the visible row. This tests
     # its opaque authorization payload, not a physical drag/drop gesture.
     from toga_iOS.libs import NSIndexPath
-    row = next(row for row in rows.children if row.path.endswith('/Note 00.md'))
     table = rows.native_list._impl.native
     cell = table.cellForRowAtIndexPath(NSIndexPath.indexPathForRow(row.index, inSection=0))
     interaction, delegate = cell.tree_drag

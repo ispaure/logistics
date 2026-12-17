@@ -38,6 +38,13 @@ def distribute(report,receipt):
     receipt.parent.mkdir(parents=True,exist_ok=True)
     provider=data['provider']
     if provider=='TestFlight':
+        from mobile_build.deployment.testflight_external import settings as testflight_settings
+
+        config = testflight_settings()
+        internal_group = data['destination'].get('internal_group', '').strip()
+        if (config['external_group'] != data['destination']['external_group']
+                or config.get('internal_group', '').strip() != internal_group):
+            raise ValueError('Reviewed TestFlight tester groups changed.')
         workspace=Path(data['workspace'])
         # Existing helper verifies archive, IPA checksum, identity, signature and
         # the captured profile's destination immediately before the upload.
@@ -84,7 +91,8 @@ def distribute(report,receipt):
                       version=build['version'],build_number=build['build_number'])
         if (remote.get('status')!='uploaded' or distribution.get('status')!='assigned'
                 or any(distribution.get(key)!=value for key,value in expected.items())
-                or not distribution.get('build_id') or not distribution.get('group_id')):
+                or not distribution.get('build_id') or not distribution.get('group_id')
+                or (internal_group and internal_group not in distribution.get('confirmed_groups', []))):
             raise ValueError('TestFlight group assignment is unverified; reconcile the recorded upload before retry.')
         remote['external_distribution']=distribution
     value=dict(schema=1,provider=provider,status='completed',operation=json.loads(attempt.read_text())['operation_id'],

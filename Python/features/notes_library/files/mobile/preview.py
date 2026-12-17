@@ -17,7 +17,7 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from features.notes_library.files.previews import FilePreview
 from ...core.preparation import PreparedDocument
 from ...document.mobile.preparation import read_prepared
-from features.images.viewer.validation import VIEWER_READ_LIMIT
+from services.documents.raster.validation import VIEWER_READ_LIMIT
 
 PREVIEW_HTML_LIMIT = 48 * 1024 * 1024
 
@@ -25,6 +25,13 @@ PREVIEW_HTML_LIMIT = 48 * 1024 * 1024
 class LibraryFilePreview:
     kind = 'file'
     dirty = False
+
+    def document_actions(self):
+        from services.editor_controls import Control
+        choose_paper = self.library.host.choose_pdf_paper
+        if self.preview.document is not None and choose_paper is not None:
+            return [Control('appearance', 'Appearance…', run=choose_paper)]
+        return []
 
     def __init__(self, library, preview, html):
         self.library, self.preview, self.index = library, preview, 0
@@ -84,8 +91,8 @@ class LibraryFilePreview:
     @staticmethod
     def _image_canvas(data):
         from commonUtils.ui.native.image_canvas import ImageCanvas
-        from features.images.viewer.mobile.decoding import decode_page, viewer_target
-        from features.images.viewer.validation import image_dimensions
+        from services.documents.raster.mobile.decoding import decode_page, viewer_target
+        from services.documents.raster.validation import image_dimensions
         from toga.platform import get_factory
         canvas = ImageCanvas(style=Pack(flex=1))
         size = image_dimensions(data, bounded=False)

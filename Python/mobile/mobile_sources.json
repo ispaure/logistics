@@ -190,6 +190,8 @@
     "privacy/protection.py",
     "documents/providers/document.py",
     "documents/providers/opening.py",
+    "documents/providers/image_navigation.py",
+    "documents/providers/image_zoom.py",
     "documents/providers/presentation.py",
     "documents/providers/progress.py",
     "documents/providers/provider_ui/labels.py",

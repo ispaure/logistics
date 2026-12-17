@@ -194,7 +194,8 @@ def install():
             if controller is not None and hasattr(controller, 'navigationBar'):
                 from .system_occlusions import reserve_bar_clearance
                 reserve_bar_clearance(controller)
-            if fullscreen(container.native.window, images=True):
+            full = fullscreen(container.native.window, images=True)
+            if full:
                 # Fullscreen image readers retain their existing all-edge policy.
                 changed = any((container.top_inset, container.bottom_inset,
                                container.left_inset, container.right_inset))
@@ -221,6 +222,9 @@ def install():
                 changed = extend_neural_view_canvas(container) or changed
             if changed and container.content is not None:
                 container.content.interface.refresh()
+            from .toolbar import vertical_edge
+            from ...reading.reader_edges import sync_notes_header_rail
+            sync_notes_header_rail(container, 0 if full else vertical_edge(controller))
             from ...ui.scroll_edges import reserve_container
             reserve_container(container)
             # Observe effective geometry, not the intermediate safe layout.

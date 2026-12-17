@@ -93,15 +93,10 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self._build_syntax_controls()
         self._build_command_controls()
         self._install_menus()
-        # Save sits at the right end of the top row, as in the other editors
-        # that open files in their own window.
-        from commonUtils.ui.readers.reader_chrome import reader_button
-        top = qt.QHBoxLayout()
-        top.setContentsMargins(4, 2, 4, 0)
-        top.addStretch(1)
+        from commonUtils.ui.readers.reader_chrome import document_tool_row, reader_button
+        top = document_tool_row(layout, index=0)
         self.save_button = reader_button(central, "Save", action=self.actions["save"], icon="save")
         top.addWidget(self.save_button)
-        layout.insertLayout(0, top)
         if create_blank:
             from features.text_editor.documents.desktop.document import Document
             self._add_document(Document())

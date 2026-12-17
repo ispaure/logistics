@@ -39,6 +39,7 @@ class NotebookKeysPageTests(unittest.TestCase):
 class NotebookKeysScriptTests(QtTestCase):
     def setUp(self):
         from PySide6.QtWebEngineWidgets import QWebEngineView
+        from services.documents.keymap import web_keys
 
         self.web = QWebEngineView()
         self.web.show()
@@ -56,7 +57,8 @@ class NotebookKeysScriptTests(QtTestCase):
                 target.dispatchEvent(event);
                 return event.defaultPrevented;
             }
-            </script><script>""" + (ASSETS / 'keys.js').read_text() + "</script></body></html>")
+            </script><script>""" + web_keys('features.notebooks.ink') + (ASSETS / 'keys.js').read_text()
+            + "</script></body></html>")
         self.wait_until(lambda: bool(loaded), timeout=15)
         self.addCleanup(self.web.close)
 

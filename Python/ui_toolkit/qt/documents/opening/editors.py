@@ -83,10 +83,14 @@ def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=Fal
 
 
 def retain(window):
-    _windows.append(window)
-    window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
-    from commonUtils.ui.document_host import show_document
-    show_document(window)
+    from commonUtils.ui.document_host import close_document, host_keeps_document, show_document
+    if window not in _windows:
+        _windows.append(window)
+        window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
+    if show_document(window) is None:
+        if not host_keeps_document(window):
+            close_document(window)
+        return None
     return window
 
 
@@ -112,24 +116,33 @@ def make_private_editor(choice, session, *, markdown=False, edit=True):
 def open_editor_choice(choice, parent=None, *, markdown=False, fragment='', edit=True):
     """Load on a worker without putting a decrypted buffer in a persistent editor."""
     edit = bool(edit or qt.QApplication.keyboardModifiers() & qt.Qt.KeyboardModifier.AltModifier)
-    loading = ResourceTaskDialog(parent, 'Opening document')
+    from commonUtils.ui.document_host import document_creation_scope
+    scope = document_creation_scope(parent)
+    # The application close coordinator retains this worker if a detached
+    # launch window disappears while the provider is reading.
+    host = getattr(parent, 'document_service_owner', None)
+    loading = ResourceTaskDialog(host.window() if host is not None else parent, 'Opening document')
     progress = loading.operation
     def completed(session, error):
+        with scope as available:
+            finish(session, error, available)
+
+    def finish(session, error, available):
         try:
-            if progress.cancelled.is_set():
+            if available is False or progress.cancelled.is_set():
                 getattr(getattr(session, 'resources', None), 'close', lambda: None)()
                 choice.close()
             elif error:
                 choice.close()
-                show_error(parent, 'Open', error)
+                show_error(loading, 'Open', error)
             else:
                 window = make_private_editor(choice, session, markdown=markdown, edit=edit)
-                if markdown and fragment:
+                if window is not None and markdown and fragment:
                     window.viewer.browser.scrollToAnchor(fragment)
         except Exception as error:
             getattr(getattr(session, 'resources', None), 'close', lambda: None)()
             choice.close()
-            show_error(parent, 'Open', str(error))
+            show_error(loading, 'Open', str(error))
         finally:
             loading.accept()
             loading.deleteLater()
@@ -188,17 +201,28 @@ def publish_handoff(choice, data, parent, *, markdown=False, completed=lambda: N
             return session
         return DocumentResource.publish(choice.provider, choice.path, data, max_bytes=16 * 1024 * 1024,
             cancelled=cancelled, after_publish=lambda revision: reopen())
+    from commonUtils.ui.document_host import document_creation_scope
+    scope = document_creation_scope(parent)
     def done(session, error):
+        with scope as available:
+            finish(session, error, available)
+
+    def finish(session, error, available):
         parent.setEnabled(True)
         transferred = False
         try:
+            if available is False:
+                getattr(getattr(session, 'resources', None), 'close', lambda: None)()
+                choice.close()
+                return
             if error:
                 choice.close()
                 show_error(parent, 'Save As', error)
             else:
-                make_private_editor(choice, session, markdown=markdown)
+                window = make_private_editor(choice, session, markdown=markdown)
                 transferred = True
-                completed()
+                if window is not None:
+                    completed()
         except Exception as error:
             if not transferred:
                 choice.close()

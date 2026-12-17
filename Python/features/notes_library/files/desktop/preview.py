@@ -16,14 +16,8 @@ def prepare_file_preview(content):
     """Decode into a QImage on the document worker, before widget publication."""
     image = None
     if content.image:
-        from features.images.viewer.desktop.decoding import read_oriented
-        buffer = qt.QBuffer()
-        buffer.setData(content.image)
-        buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
-        try:
-            image = read_oriented(qt.QImageReader(buffer), content.image)
-        finally:
-            buffer.close()
+        from services.documents.raster.qt import decode_qt
+        image = decode_qt(content.image)
     return content, image
 
 
@@ -36,7 +30,7 @@ class PreviewBrowser(qt.QStackedWidget):
         self.details.setOpenLinks(False)
         self.details.setOpenExternalLinks(False)
         # The image viewer's own surface, fitted to the page width here.
-        from features.images.viewer.desktop.image_view import ImageView
+        from ui_toolkit.qt.documents.image_view import ImageView
         self.scroll = ImageView(fit_width=True)
         self.canvas = self.scroll.canvas
         self.canvas.setStyleSheet('background: white')
@@ -84,14 +78,14 @@ class LibraryFilePreview(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         # The same reader as the PDF window (Find, link undo, drag to scroll,
-        # zoom along the bottom), when a feature lends one. Its controls row,
-        # with the page field and Find, is the document's own row under the
-        # breadcrumbs (line 3). Without it, a PDF shows its pages as images.
+        # page navigation and zoom along the bottom), when a feature lends one.
+        # Find stays in the document row under the breadcrumb. Without a
+        # reader, the file preview shows PDF pages as images.
         from services.documents.embedded_readers import find
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
         reader = find('pdf', 'desktop')
-        self.reader = reader(pager_in_controls=True) if reader is not None else None
+        self.reader = reader() if reader is not None else None
         self.pager = self.pdf = self.zoom = self.footer = None
         if self.reader is not None:
             self.reader.page_changed.connect(self.sync_page)

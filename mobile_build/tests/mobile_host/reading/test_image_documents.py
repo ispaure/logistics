@@ -34,6 +34,11 @@ class ImageDocumentTests(unittest.TestCase):
                 _, comic = make_books(root)
                 with ZipFile(comic) as archive:
                     data = archive.read(next(name for name in archive.namelist() if name.endswith('.png')))
+                from io import BytesIO
+                from PIL import Image
+                with Image.open(BytesIO(data)) as frame, BytesIO() as target:
+                    frame.convert('RGB').save(target, 'TGA')
+                    tga = target.getvalue()
                 LogisticsMobile.storage_root = root / 'app'
                 app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
                 try:
@@ -46,7 +51,7 @@ class ImageDocumentTests(unittest.TestCase):
                         provider = LocalFiles(folder)
                         if storage == 'remote':
                             provider.remote_storage = True
-                    for name, content in [('pic2.png', data), ('pic10.png', data), ('pic11.png', b'broken')]:
+                    for name, content in [('pic2.png', data), ('pic10.tga', tga), ('pic11.png', b'broken')]:
                         path = provider._physical(name)
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_bytes(content[::-1] if storage == 'localcrypt' else content)
@@ -65,7 +70,7 @@ class ImageDocumentTests(unittest.TestCase):
                         content, preferences = outgoing.crypt_content, outgoing.preferences.values
                         app.loop.run_until_complete(outgoing.image_file_buttons[1].on_press())
                     owner = app.private_sessions.active
-                    self.assertEqual(owner.crypt_reader.key, 'pic10.png')
+                    self.assertEqual(owner.crypt_reader.key, 'pic10.tga')
                     self.assertEqual(len(app.private_sessions.controllers), 1)
                     self.assertEqual(animation.mock_calls, [
                         call.capture(content, 1, preferences),
@@ -74,12 +79,37 @@ class ImageDocumentTests(unittest.TestCase):
                     animation.reset_mock()
                     app.loop.run_until_complete(owner.image_file_buttons[1].on_press())
                     self.assertIs(app.private_sessions.active, owner)
-                    self.assertEqual(owner.crypt_reader.key, 'pic10.png')
+                    self.assertEqual(owner.crypt_reader.key, 'pic10.tga')
                     self.assertEqual(animation.mock_calls, [call.capture(owner.crypt_content, 1, preferences)])
                 finally:
                     app.main_window.close()
                     close_loop(app.loop)
                     LogisticsMobile.storage_root = None
+
+    def test_default_and_platform_decoder_paths_are_independent_of_the_view_switch(self):
+        from services.documents.raster import pipeline as raster
+        from services.documents.raster.mobile import decoding, portable
+
+        with (
+            patch('toga.Image', return_value=sentinel.image),
+            patch.object(portable, 'portable_native_image', return_value=sentinel.native) as shared,
+            patch.object(decoding, '_apple_thumbnail', return_value=sentinel.platform) as native,
+            patch.object(raster, 'USE_UIKIT_IMAGE_VIEW', True),
+            patch.object(raster, 'USE_PLATFORM_IMAGE_DECODER', False),
+        ):
+            result = raster.decode_raster(b'example', backend='toga_iOS.images', size=(20, 10), target=(10, 10))
+            self.assertIs(result, sentinel.image)
+            shared.assert_called_once_with(b'example', (10, 10), android=False)
+            native.assert_not_called()
+        with (
+            patch.object(portable, 'portable_native_image') as shared,
+            patch.object(decoding, '_apple_thumbnail', return_value=sentinel.platform) as native,
+            patch.object(raster, 'USE_PLATFORM_IMAGE_DECODER', True),
+        ):
+            result = raster.decode_raster(b'example', backend='toga_iOS.images', size=(20, 10), target=(10, 10))
+            self.assertIs(result, sentinel.platform)
+            native.assert_called_once_with(b'example', 10)
+            shared.assert_not_called()
 
     def test_home_server_image_navigation_is_read_only_and_session_only(self):
         from mobile_build.tests.support.readers import RemoteClient
@@ -155,9 +185,9 @@ class UnboundedImageViewingTests(unittest.TestCase):
                 LogisticsMobile.storage_root = None
 
     def test_viewer_paths_accept_any_size_and_bounded_callers_keep_limits(self):
-        from features.images.viewer.document import ImageReader
-        from features.images.viewer.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
-        from features.images.viewer.validation import image_dimensions
+        from services.documents.raster.document import ImageReader
+        from services.documents.raster.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
+        from services.documents.raster.validation import image_dimensions
         from features.rclone.remote.policy import LocalCopyRequired, direct_kind
         from features.notes_library.files.previews import FilePreview
         wide, heavy = self.large_images()

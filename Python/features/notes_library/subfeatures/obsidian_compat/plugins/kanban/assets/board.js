@@ -233,14 +233,14 @@
     el('count').textContent = model.error ? '' : model.lanes.length + (model.lanes.length === 1 ? ' list · ' : ' lists · ') + total + (total === 1 ? ' card' : ' cards');
     requestAnimationFrame(clampCards);
   }
-  function tools() {
-    const box = el('tools');
-    box.replaceChildren();
-    const tool = (text, fn, className) => box.append(button(text, () => { el('menu').open = false; fn(); }, className));
-    if (model.writable) tool('Add list', addLane);
-    if (model.archive) tool((showArchive ? 'Hide archive' : 'Show archive') + ' (' + model.archive.cards.length + ')', () => { showArchive = !showArchive; tools(); render(); });
-    tool(model.writable ? 'Edit board Markdown' : 'View board Markdown', editSource);
-    tool('Refresh', () => send('refresh'));
+  function archiveControl() {
+    const archive = el('archive');
+    archive.hidden = !model.archive;
+    archive.setAttribute('aria-pressed', String(showArchive && !!model.archive));
+    if (model.archive) {
+      archive.title = (showArchive ? 'Hide archive' : 'Show archive') + ' (' + model.archive.cards.length + ')';
+      archive.setAttribute('aria-label', archive.title);
+    }
   }
   function draw(data) {
     const same = model.stamp === data.stamp && !data.notice && !data.error && model.undo === data.undo &&
@@ -264,7 +264,11 @@
     el('preamble').replaceChildren();
     if (data.preamble) el('preamble').append(details(data.preamble.split('\n').map(line => line.replace(/^>\s?/, ''))));
     el('addLane').hidden = !data.writable;
-    tools();
+    const source = el('editSource');
+    source.title = data.writable ? 'Edit board Markdown' : 'View board Markdown';
+    source.setAttribute('aria-label', source.title);
+    source.hidden = el('refresh').hidden = false;
+    archiveControl();
     render();
     return true;
   }
@@ -293,7 +297,6 @@
     return node;
   }
   function dialog(title, build, extra = [], focus = true) {
-    el('menu').open = false;
     hideLaneMenu();
     origin = document.activeElement;
     el('fields').replaceChildren();
@@ -458,7 +461,6 @@
   }
   document.addEventListener('pointerdown', event => {
     if (!event.target.closest('#laneMenu')) hideLaneMenu();
-    if (!event.target.closest('#menu')) el('menu').open = false;
   });
   el('laneMenu').addEventListener('keydown', event => { if (event.key === 'Escape') hideLaneMenu(); });
 
@@ -717,6 +719,9 @@
   };
   el('search').addEventListener('input', render);
   el('addLane').onclick = addLane;
+  el('editSource').onclick = editSource;
+  el('refresh').onclick = () => send('refresh');
+  el('archive').onclick = () => { showArchive = !showArchive; archiveControl(); render(); };
   addEventListener('resize', () => requestAnimationFrame(clampCards));
 
   window.Kanban = {token: 'BRIDGE_TOKEN', draw: data => draw(data), failed, payload: () => JSON.stringify(pending),

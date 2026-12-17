@@ -8,7 +8,14 @@ from urllib.parse import urlsplit
 import json
 
 from commonUtils.runtime.operations import check_cancelled
+from commonUtils.ui.card_graph.web import canvas_script
 from .json_canvas import canvas_file
+
+
+def board_file_actions(run):
+    from services.editor_controls import Control
+    return [Control('import', 'Import Files into Board…', run=run('import'), group='board'),
+            Control('promote', 'Move to Library…', run=run('promote'), group='board')]
 
 
 @lru_cache(maxsize=1)
@@ -22,11 +29,16 @@ def _canvas_template():
 
     scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js",
                "markdown_input.js", "inplace.js", "kanban.js", "actions.js")
-    from services.web_assets import editor_chrome_css, live_markdown_script, smooth_zoom_script
+    from services.web_assets import (
+        action_toolbar_script, editor_chrome_css, editor_panels_script, live_markdown_script, smooth_zoom_script,
+        view_controls_script,
+    )
     from services.documents.keymap import web_keys
 
     # Markdown cards edit with the live Markdown grammar the other editors share.
-    code = web_keys(__package__) + "\n" + smooth_zoom_script() + "\n" + live_markdown_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
+    code = "\n".join((web_keys(__package__), smooth_zoom_script(), view_controls_script(), action_toolbar_script(),
+                      editor_panels_script(), live_markdown_script(), canvas_script(),
+                      *(asset(name) for name in scripts))).replace(
         "/*INK_PROFILES*/null", _ink_profiles(), 1).replace("/*INK_ICONS*/null", _ink_icons(), 1)
     return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + editor_chrome_css() + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", code))
@@ -87,8 +99,9 @@ def external_url(value):
     return value
 
 
-def files_in(library, relative, *, visible, cancelled):
+def files_in(library, relative, *, visible, cancelled, images_only=False):
     from posixpath import join, relpath
+    from services.documents.raster.pipeline import IMAGE_EXTENSIONS
 
     path = library.contained(join(library.root, relative))
     if relative and not visible(path, directory=True):
@@ -101,11 +114,13 @@ def files_in(library, relative, *, visible, cancelled):
         }
         for row in library.folders(path, cancelled=cancelled)
         if visible(row["path"], directory=row["directory"])
+        and (not images_only or row["directory"] or PurePosixPath(row["name"]).suffix.lower() in IMAGE_EXTENSIONS)
     ]
 
 
 MAX_NOTEBOOK_PREVIEW = 32 * 1024 * 1024
 MAX_CARD_TEXT = 24 * 1024
+MAX_BACKGROUND = 64 * 1024 * 1024
 
 
 def read_file(library, path, limit, *, cancelled):
@@ -114,6 +129,19 @@ def read_file(library, path, limit, *, cancelled):
 
     with DocumentResource(library.provider, library.contained(path), max_bytes=limit, independent=False) as resource:
         return resource.read(cancelled=cancelled)
+
+
+def background_picture(data, *, cancelled):
+    """Downsample a background into a browser-ready still before sending it to the board."""
+    from io import BytesIO
+    from commonUtils.formats.image_frames import pillow_frame
+
+    check_cancelled(cancelled)
+    with pillow_frame(data, target=(1200, 1200), pixel_limit=64_000_000) as frame, BytesIO() as output:
+        with frame.convert('RGBA') as rgba:
+            rgba.save(output, 'PNG')
+        check_cancelled(cancelled)
+        return {"image": "data:image/png;base64," + b64encode(output.getvalue()).decode('ascii')}
 
 
 # Paged cards (notebooks, PDFs) are drawn at the size they appear on screen,
@@ -160,7 +188,7 @@ def pdf_picture(data, *, cancelled, page=0, edge=320):
 
 def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dark=False, page=0, edge=320):
     from features.notes_library.files.previews import FilePreview
-    from features.images.viewer.document import IMAGE_EXTENSIONS
+    from services.documents.raster.document import IMAGE_EXTENSIONS
 
     path = canvas_file(library, name, visible=visible, cancelled=cancelled)
     check_cancelled(cancelled)
@@ -221,7 +249,7 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dar
     if suffix == ".pdf" and size <= MAX_PDF_PREVIEW:
         data = read_file(library, path, MAX_PDF_PREVIEW, cancelled=cancelled)
         return pdf_picture(data, cancelled=cancelled, page=page, edge=edge)
-    if suffix in IMAGE_EXTENSIONS | {".gif", ".pdf"} and size <= 2 * 1024 * 1024:
+    if suffix in IMAGE_EXTENSIONS | {".pdf"} and size <= 2 * 1024 * 1024:
         preview = FilePreview.open(library.provider, path, cancelled=cancelled)
         try:
             content = preview.content()

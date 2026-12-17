@@ -87,21 +87,18 @@ def read_clipboard_image_file(path):
 
 
 def decode_image_file(content):
-    from commonUtils.ui import pyside as qt
+    from commonUtils.formats.image_headers import raster_header
+    from commonUtils.ui.pyside.raster import raster_image
+
     if len(content) > MAX_IMAGE_INPUT:
         raise ValueError('Paste an image file smaller than 16 MiB.')
-    data = qt.QByteArray(content)
-    buffer = qt.QBuffer(data)
-    buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
-    reader = qt.QImageReader(buffer)
-    # Raster formats only; do not interpret SVG or other document references.
-    if bytes(reader.format()).lower() not in (b'png', b'jpeg', b'webp', b'tiff', b'bmp', b'gif'):
-        raise ValueError('The copied file is not a supported raster image. Copy a PNG/JPEG screenshot or image pixels.')
-    size = reader.size()
-    if not size.isValid() or size.width() * size.height() > 64 * 1024 * 1024:
+    try:
+        header = raster_header(content, max_bytes=MAX_IMAGE_INPUT)
+    except ValueError as error:
+        raise ValueError('The copied file is not a supported raster image. Copy a PNG/JPEG screenshot or image pixels.') from error
+    if header.width < 1 or header.height < 1 or header.width * header.height > 64 * 1024 * 1024:
         raise ValueError('The copied image dimensions are invalid or too large.')
-    reader.setAutoTransform(True)
-    image = reader.read()
+    image = raster_image(content, pixel_limit=64 * 1024 * 1024)
     if image.isNull():
         raise ValueError('The copied image file could not be decoded. Copy the screenshot pixels or save it again.')
     return image

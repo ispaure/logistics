@@ -13,6 +13,7 @@ from services.mobile_prompts import Action, ChoicePrompt, Role
 from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
 
 from services.documents.collection_drive import collection_path
+from services.operation_status import OperationStatus
 from services.transfer_notices import finish_transfer_notice, start_transfer_notice
 from services.folders.labels import encrypted_copy_label
 import asyncio
@@ -245,7 +246,7 @@ class MirrorUI(TransferReviewUI):
         model = progress_model(self.state)
         if self.state.display_revoked and not self.transfer_busy:
             model.update(phase='idle', message='No transfer is running.')
-        if self.mirror_store().error:
+        if self.mirror_store().error and not self.transfer_busy and not self.state.display_revoked:
             model.update(phase='failed', message=self.mirror_store().error)
         self.transfer_status_label.text = import_hint(self.transfer_message)
         self.transfer_files.text = 'Files\n' + f"{model['files']:,}" + (f" / {model['total_files']:,}" if model['total_files'] else '')
@@ -454,6 +455,9 @@ class MirrorUI(TransferReviewUI):
     def publish_mirror_progress(self, epoch, values):
         if not self.active_host or epoch != getattr(self, 'transfer_epoch', None) or not self.transfer_busy:
             return
+        cancel = getattr(self, '_transfer_cancel', None)
+        if (cancel is not None and cancel.is_set()) or getattr(getattr(self, 'state', None), 'display_revoked', False):
+            return
         previous = getattr(self, 'transfer_message', None)
         snapshot = transfer_progress(values)
         self._transfer_progress_snapshot = (epoch, snapshot)
@@ -507,12 +511,20 @@ class MirrorUI(TransferReviewUI):
             review()
             return
         if getattr(self, 'transfer_busy', False):
-            if self._transfer_cancel is not None:
-                self._transfer_cancel.set()
+            if self._transfer_cancel is None or self._transfer_cancel.is_set():
+                return
+            self._transfer_cancel.set()
+            self.transfer_percentage = None
             if self.cloud_client is not None:
                 self.cloud_client.cancel()
             self.transfer_message = 'Stopping transfer… Files already copied, replaced or deleted will stay changed.'
             self.transfer_status_label.text = import_hint(self.transfer_message)
+            self.cloud_status.value = self.transfer_message
+            for bar in (self.transfer_progress, getattr(self, 'cloud_transfer_progress', None)):
+                if bar is not None and bar.max is not None:
+                    bar.max = None
+                    bar.start()
+            self.refresh_transfer_status()
             if hasattr(self, '_progress_surface') or hasattr(self, '_transfers_overview'):
                 self.render_transfer_summary()
 
@@ -613,7 +625,7 @@ class TransferExecutionPresentation:
         surfaces = (getattr(owner, '_progress_surface', None), getattr(owner, '_transfers_overview', None))
         observed = owner.rclone_ui.transfer_foreground() and any(
             surface is not None and not surface.closed and surface.visible() for surface in surfaces)
-        outcome = {'complete': 'success', 'conflict': 'failure', 'failed': 'failure'}.get(state.result, state.result)
+        outcome = OperationStatus(state.result).notice_outcome
         completion, self.completion = getattr(self, 'completion', None), None
         notice = finish_transfer_notice(completion, outcome, observed=observed, details='Transfers',
                                         locked=state.display_revoked) if completion is not None else None
@@ -637,9 +649,12 @@ class TransferExecutionPresentation:
         owner.render_transfer_summary()
         if notice is not None:
             epoch = state.epoch
+            client = owner.cloud_client
+            generation = getattr(client, 'generation', None)
 
             def details():
-                if owner.active_host and owner.state.epoch == epoch:
+                if (client is not None and self.current(client, generation) and owner.state.epoch == epoch
+                        and not owner.state.display_revoked):
                     owner.show_transfers(detail=True)
 
             owner.rclone_ui.publish_transfer_notice(notice, details)

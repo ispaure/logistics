@@ -28,8 +28,8 @@ class ViewFiles:
         self.requests = self.total = 0
         self._pages = self._sized_index = None
 
-    def page_index(self, cancelled, *, metadata=False):
-        """Discover Markdown files inside this library and this render."""
+    def page_index(self, cancelled, *, metadata=False, vault=False):
+        """Discover pages and, for scripts, the visible vault file tree."""
         def page(path, size=None):
             relative = PurePosixPath(path).relative_to(self.library.root or '.').as_posix()
             file = dict(path=relative, folder=posixpath.dirname(relative),
@@ -37,18 +37,18 @@ class ViewFiles:
             if size is not None:
                 file['size'] = size
             return dict(file=file)
-        pages, folders, visited = [], [self.library.root], set()
+        pages, folders, visited, entries = [], [self.library.root], set(), []
         count = 0
         with document_operation(self.library.provider, cancelled):
             discover_metadata = getattr(self.library.provider, 'note_file_entries', None)
             discover = getattr(self.library.provider, 'note_file_paths', None)
-            if metadata and callable(discover_metadata):
+            if not vault and metadata and callable(discover_metadata):
                 entries = discover_metadata(self.library.root, cancelled=cancelled)
                 if len(entries) > 10000:
                     raise ValueError('Data view page discovery exceeds 10,000 entries.')
                 pages = [page(self.library.contained(row['path']), row['size']) for row in entries]
                 folders = []
-            elif callable(discover) and not metadata:
+            elif not vault and callable(discover) and not metadata:
                 paths = discover(self.library.root, cancelled=cancelled)
                 if len(paths) > 10000:
                     raise ValueError('Data view page discovery exceeds 10,000 entries.')
@@ -72,13 +72,19 @@ class ViewFiles:
                     path = self.library.contained(row['path'])
                     if posixpath.dirname(path) != folder:
                         raise ValueError('Invalid data view folder entry.')
+                    if vault:
+                        relative = PurePosixPath(path).relative_to(self.library.root or '.').as_posix()
+                        entries.append(dict(path=relative, directory=row['directory'], size=row.get('size')))
                     if row['directory']:
                         folders.append(path)
                     elif PurePosixPath(path).suffix.lower() in MARKDOWN:
                         pages.append(page(path, row['size'] if metadata else None))
-        value = self.counted(dict(current=page(self.note), pages=sorted(pages, key=lambda row: row['file']['path'])))
+        value = dict(current=page(self.note), pages=sorted(pages, key=lambda row: row['file']['path']))
+        if vault:
+            value['entries'] = sorted(entries, key=lambda row: row['path'])
+        self.counted(value)
         if metadata:
-            self._sized_index = value
+            self._sized_index = {key: value[key] for key in ('current', 'pages')}
         return value
 
     def counted(self, value):
@@ -180,6 +186,8 @@ class ViewFiles:
             kind = message.get('kind')
             if kind == 'index':
                 return dict(id=identity, value=self.page_index(cancelled, metadata=bool(message.get('metadata'))))
+            if kind == 'vault':
+                return dict(id=identity, value=self.page_index(cancelled, metadata=True, vault=True))
             if kind == 'pages':
                 return dict(id=identity, value=self.counted(self.pages(cancelled).wire_index()))
             if kind == 'query':

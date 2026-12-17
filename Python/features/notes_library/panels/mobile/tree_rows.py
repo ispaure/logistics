@@ -22,11 +22,15 @@ class NativeTreeRows:
         self.epoch = 0
         self.closed = False
         self.tasks = set()
+        self.menu_blocks = []
+        self.row_popup = None
         actions = any(owner.library.supports(action) for action in ('rename', 'delete'))
         self.native_list = list_factory(on_select=self.select,
             primary_action='Actions for' if actions else None, on_primary_action=self.context,
             style=Pack(flex=1))
         self.native_list.tree_actions = self
+        if self.native_list.factory.DetailedList.__module__.startswith('toga_iOS.'):
+            self.native_list.menu_provider = self.menu_items
         self.status = toga.Label('')
         self.widget = toga.Box(children=[self.native_list],
                                style=Pack(direction=COLUMN, flex=1))
@@ -53,7 +57,7 @@ class NativeTreeRows:
     @property
     def drag_token(self):
         drag = getattr(self.owner, 'file_drag', None)
-        return drag.token if drag is not None and self.owner.library.supports('rename') else None
+        return drag.token if drag is not None else None
 
     def active(self):
         if (self.closed or not self.owner.valid() or getattr(self.owner, 'rows', None) is not self
@@ -80,6 +84,7 @@ class NativeTreeRows:
 
     def add(self, *records):
         """Publish one complete lightweight source; native cells bind on demand."""
+        self.dismiss_row_popup()
         self.end_drag()
         self.epoch += 1
         self.native_list.updating = True
@@ -142,11 +147,36 @@ class NativeTreeRows:
 
     def context(self, widget, row, **kwargs):
         if self.current(row):
-            self.spawn(self.actions(row))
+            self.spawn(self.actions(row, anchor=kwargs.get('anchor')))
 
-    async def actions(self, row):
-        if self.current(row):
+    async def native_commands(self, row):
+        commands = await self.owner.row_file_commands(row.path, current=lambda: self.current(row))
+        return [(label, run) for label, _, run in commands]
+
+    async def menu_items(self, row):
+        commands = await self.native_commands(row)
+        self.menu_blocks.clear()
+        return self.owner.host.presentation.NativeMenu.row_items(commands, lambda run: self.spawn(run()), self.menu_blocks)
+
+    async def actions(self, row, *, anchor=None):
+        if not self.current(row):
+            return
+        if anchor is None:
             await self.owner.file_actions(row.path)
+            return
+        commands = await self.native_commands(row)
+        native = anchor()
+        if commands and self.current(row) and native is not None and native.isShown():
+            self.dismiss_row_popup()
+            self.row_popup = self.owner.host.presentation.NativeMenu.show_row_popup(
+                native, commands, lambda run: self.spawn(run()))
+
+    def dismiss_row_popup(self):
+        if self.row_popup is not None:
+            popup, _ = self.row_popup
+            popup.dismiss()
+            popup.setOnMenuItemClickListener(None)
+            self.row_popup = None
 
     def start_drag(self, row):
         return bool(self.current(row) and not getattr(row, 'member', False) and self.drag_token
@@ -165,6 +195,8 @@ class NativeTreeRows:
             drag.end()
 
     def clear(self):
+        self.dismiss_row_popup()
+        self.menu_blocks.clear()
         self.epoch += 1
         self.native_list.clear()
         self.message('')

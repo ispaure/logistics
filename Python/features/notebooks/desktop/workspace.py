@@ -40,6 +40,8 @@ _windows = []
 
 
 class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
+    idle = qt.Signal()
+
     def __init__(self, parent=None, *, root=None, library=True):
         super().__init__(parent)
         location = root or Path(qt.QStandardPaths.writableLocation(qt.QStandardPaths.StandardLocation.AppLocalDataLocation)) / 'notebooks'
@@ -234,10 +236,12 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
         from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
         self.web.setPage(page)
+        from ui_toolkit.qt.documents.native_pinch import web_native_pinch
+        self.web.native_pinch = web_native_pinch(self.web, 'notebookNativeZoom')
         self.web.installEventFilter(self)
         page.command.connect(lambda action: self.deliver(page, action))
         page.loadFinished.connect(self.refresh_appearance)
-        page.loadFinished.connect(self.install_gesture_filter)
+        page.loadFinished.connect(self.install_focus_filter)
         page.seed_canvas(self.state())
         self.web.setHtml(editor_html(None, self.bridge.url, console_bridge=True, desktop=True,
                                     stylesheet=self.appearance_stylesheet()))
@@ -247,6 +251,7 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
         from commonUtils.ui.tasks.operation_progress import OperationProgress
         self.operation = OperationProgress(self)
         self.operation.completed.connect(self.saved)
+        self.operation.completed.connect(lambda *_: self.idle.emit())
         self.layout.addWidget(self.operation)
 
     def appearance_stylesheet(self):
@@ -292,7 +297,7 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
             self.web.page().runJavaScript('window.notebookAppearance && window.notebookAppearance('
                                          + json.dumps(self.appearance_stylesheet()) + ')')
 
-    def install_gesture_filter(self, *_):
+    def install_focus_filter(self, *_):
         if self.web is not None and self.web.focusProxy() is not None:
             self.web.focusProxy().installEventFilter(self)
 
@@ -300,19 +305,6 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
         if (event.type() == qt.QEvent.Type.FocusIn and self.web is not None
                 and receiver in (self.web, self.web.focusProxy())):
             self.web.page().runJavaScript('window.notebookRefreshCutout?.(' + json.dumps(self.cutout_state()) + ')')
-        if (event.type() == qt.QEvent.Type.NativeGesture and self.web is not None
-                and isinstance(receiver, qt.QWidget)
-                and (receiver is self.web or self.web.isAncestorOf(receiver))):
-            gesture = event.gestureType()
-            if gesture == qt.Qt.NativeGestureType.ZoomNativeGesture:
-                point = self.web.mapFromGlobal(event.globalPosition().toPoint())
-                self.web.page().runJavaScript('window.notebookNativeZoom && window.notebookNativeZoom('
-                    + json.dumps([1 + event.value(), point.x(), point.y()])[1:-1] + ')')
-                event.accept()
-                return True
-            if gesture in (qt.Qt.NativeGestureType.BeginNativeGesture, qt.Qt.NativeGestureType.EndNativeGesture):
-                event.accept()
-                return True
         return super().eventFilter(receiver, event)
 
     def deliver(self, page, action):
@@ -476,34 +468,46 @@ class NotebookWindow(qt.QMainWindow):
     def retire_private_content(self):
         self.centralWidget().dispose()
 
-    def closeEvent(self, event):
+    idle = qt.Signal()
+
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
         panel = self.centralWidget()
         if panel.busy:
-            event.ignore()
-            return
+            return CloseOutcome.PENDING
         if (getattr(getattr(panel, 'editor', None), 'checkpoint_unconfirmed', False)
                 and not (panel.document and panel.document.dirty)):
             show_error(self, 'Notebook recovery is unconfirmed',
                        'Your draft remains open. Use Save As before closing it.')
-            event.ignore()
-            return
+            return CloseOutcome.VETOED
         if panel.document and panel.document.dirty:
             answer = ask_to_save(self, 'Unsaved notebook changes', 'Save changes before closing?')
             if answer == CANCEL:
-                event.ignore()
-                return
+                return CloseOutcome.VETOED
             if answer == SAVE:
-                self.pending_close = panel.save_document()
+                return CloseOutcome.PENDING if panel.save_document() else CloseOutcome.VETOED
+        return CloseOutcome.ACCEPTED
+
+    def finish_close_decision(self):
+        panel = self.centralWidget()
+        if panel.document and panel.document.dirty:
+            try:
+                panel.document.discard()
+            except (OSError, ValueError, KeyError) as error:
+                show_error(self, 'Notebook could not close',
+                           'Could not discard the changes. Your draft remains open. ' + str(error))
+                return False
+        return True
+
+    def closeEvent(self, event):
+        from commonUtils.ui.document_host import CloseOutcome, close_is_approved
+        panel = self.centralWidget()
+        if not close_is_approved(self):
+            result = self.preflight_close()
+            if result is not CloseOutcome.ACCEPTED or not self.finish_close_decision():
+                self.pending_close = result is CloseOutcome.PENDING and panel.busy
                 event.ignore()
                 return
-            if answer == DISCARD:
-                try:
-                    panel.document.discard()
-                except (OSError, ValueError, KeyError) as error:
-                    event.ignore()
-                    show_error(self, 'Notebook could not close',
-                        'Could not discard the changes. Your draft remains open. ' + str(error))
-                    return
         panel.dispose()
         event.accept()
 
@@ -515,6 +519,7 @@ def open_workspace(parent=None, path=None, *, resource=None, document=None):
     window.setWindowTitle('Notebook')
     panel = NotebookWorkspace(window, library=resource is None and document is None)
     window.setCentralWidget(panel)
+    panel.idle.connect(window.idle)
     from .menus import NotebookMenus
     window.notebook_menus = NotebookMenus(window)
     window.resize(1000, 850)

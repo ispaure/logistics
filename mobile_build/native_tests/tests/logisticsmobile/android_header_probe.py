@@ -117,8 +117,10 @@ class AndroidHeaderProbe(DocumentationHeaderProbe):
                         native.getPaddingLeft(), native.getPaddingRight())
                 assert abs(scroll.horizontal_position - scroll.max_horizontal_position) <= 1, (
                     'Initial breadcrumb end', scroll.horizontal_position, scroll.max_horizontal_position)
-                controls = [owner.back_button, owner.forward_button, scroll, owner.edit, owner.reader_actions_button]
+                controls = [owner.back_button, owner.forward_button, scroll, owner.document_actions_button]
                 assert list(owner.secondary.children) == controls
+                assert list(owner.document_row.children) == [owner.edit, owner.contents_button,
+                                                             owner.find_button, owner.speech.button]
                 row_x, _, row_width, _ = self.native_rect(owner.secondary._impl.native)
                 rects = [self.native_rect(control._impl.native) for control in controls]
                 assert rects[0][0] >= row_x - 1
@@ -131,7 +133,7 @@ class AndroidHeaderProbe(DocumentationHeaderProbe):
                     'Breadcrumb viewport too narrow', rects)
                 label = self.native_host.adapter._reader_action_bar_title
                 assert label.getTypeface().isBold(), 'Notes title is not bold'
-                assert owner.reader_actions_button._impl._surface_roles[0] == 'transparent'
+                assert owner.document_actions_button._impl._surface_roles[0] == 'transparent'
                 titles = label.getParent()
                 density = label.getResources().getDisplayMetrics().density
                 margins = titles.getLayoutParams()
@@ -155,7 +157,7 @@ class AndroidHeaderProbe(DocumentationHeaderProbe):
                 assert abs(titles.getWidth() - available) <= 1, ('Unused title width', titles.getWidth(), available)
                 assert str(label.getText()) == name
                 await self.capture_header(evidence / ('notes-title-' + orientation + '.png'))
-                await self.touch_native(owner.reader_actions_button._impl.native)
+                await self.touch_native(owner.document_actions_button._impl.native)
                 popup = owner.reader_actions.menu.popup
                 assert popup is not None and popup.getMenu().size() > 0, 'Actions menu did not open'
                 await self.capture_header(evidence / ('notes-menu-' + orientation + '.png'))

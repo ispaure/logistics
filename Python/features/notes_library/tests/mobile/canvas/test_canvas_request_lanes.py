@@ -63,19 +63,25 @@ class CanvasLaneTests(unittest.TestCase):
         asyncio.run(run())
 
 
-    def test_page_turns_alone_save_on_leave_without_a_notice(self):
+    def test_board_edits_refresh_save_without_adding_a_notice(self):
         from features.notes_library.canvas.mobile import editor as host
         canvas = object.__new__(host.LibraryCanvas)
-        canvas.browser = SimpleNamespace(embedded=canvas, notice=SimpleNamespace(text=''), session=None)
+        updates = []
+        canvas.browser = SimpleNamespace(embedded=canvas, notice=SimpleNamespace(text=''),
+                                         session=SimpleNamespace(dirty=False),
+                                         refresh_save=lambda: updates.append((canvas.dirty, canvas.quiet)))
         canvas.active = lambda: True
         canvas.mark(True, True)
         self.assertTrue(canvas.autosave_on_leave)
         self.assertEqual(canvas.browser.notice.text, '')
         canvas.mark(True, False)
         self.assertFalse(canvas.autosave_on_leave)
-        self.assertEqual(canvas.browser.notice.text, 'Unsaved changes')
+        self.assertTrue(canvas.browser.session.dirty)
+        self.assertEqual(canvas.browser.notice.text, '')
         canvas.mark(False, True)
         self.assertFalse(canvas.autosave_on_leave)
+        self.assertFalse(canvas.browser.session.dirty)
+        self.assertEqual(updates, [(True, True), (True, False), (False, False)])
 
 
 if __name__ == '__main__':
@@ -143,34 +149,59 @@ class RailInsetTests(unittest.TestCase):
     def test_tool_row_centres_beside_the_rail_once_the_page_loads(self):
         """Layout reports the rail before the page loads; the board applies it at start."""
         from features.notes_library.canvas.mobile import editor as host
-        scripts, calls = [], []
+        calls = []
 
         async def run():
             canvas = object.__new__(host.LibraryCanvas)
             canvas.closed = canvas.ready = False
             canvas.edges = None
 
-            async def evaluate(code):
-                scripts.append(code)
-            canvas.web = SimpleNamespace(evaluate_javascript=evaluate)
+            async def call(name, *args):
+                calls.append((name, args))
+            canvas.call = call
             canvas.browser = SimpleNamespace(host=SimpleNamespace(loop=asyncio.get_running_loop()))
             # Before the board's page loads, nothing reaches the placeholder page.
             canvas.edge_insets((0, 86, 0, 21, 0, 0, False))
             await asyncio.sleep(0)
-            self.assertEqual(scripts, [])
-            self.assertEqual(canvas.edges, (0, 86, 21))
-            self.assertIn("'--edge-right','86px'", canvas.edge_script())
+            self.assertEqual(calls, [])
+            self.assertEqual(canvas.edges, (0, 86, 21, False))
             # Once ready, a changed rail reaches the page at once.
             canvas.ready = True
-            canvas.edge_insets((0, 90, 0, 21, 0, 0, False))
+            canvas.edge_insets((0, 90, 0, 21, 0, 0, True))
             await asyncio.sleep(0)
-            self.assertEqual(len(scripts), 1)
-            self.assertIn("'--edge-right','90px'", scripts[0])
+            self.assertEqual(calls, [('setControlInsets', (0, 90, 21, True))])
 
         asyncio.run(run())
 
     def test_start_sends_the_rail_before_the_tool_row_fits(self):
-        import inspect
         from features.notes_library.canvas.mobile import editor as host
-        source = inspect.getsource(host.LibraryCanvas.start_board)
-        self.assertLess(source.index('self.edge_script()'), source.index('self.call("start"'))
+
+        async def run():
+            canvas = object.__new__(host.LibraryCanvas)
+            canvas.serial = asyncio.Lock()
+            canvas.closed = canvas.ready = False
+            canvas.edges = canvas.focus_member = None
+            canvas.rail_opaque = False
+            canvas.snapshot, canvas.web = object(), SimpleNamespace(_impl=None)
+            canvas.path, canvas.token = 'Board.canvas', 'token'
+            canvas.source = SimpleNamespace(projection=lambda: 'board')
+            canvas.browser = SimpleNamespace(library=SimpleNamespace(writable=True),
+                host=SimpleNamespace(presentation=SimpleNamespace(document_control_insets=lambda web: (7, 86, 21))),
+                notice=SimpleNamespace(text=''))
+            canvas.active = lambda: True
+            canvas.paper_appearances = lambda: {}
+            canvas.pen_points = lambda: []
+            canvas.attach_pencil = lambda: None
+            canvas.attached = lambda: None
+
+            async def call(name, *args):
+                self.assertEqual(name, 'start')
+                self.assertEqual(args[-1]['controlInsets'], (7, 86, 21, False))
+                return True
+
+            canvas.call = call
+            with patch.object(host, 'editor_options', return_value={'pens': []}):
+                await canvas.start_board()
+            self.assertTrue(canvas.ready)
+
+        asyncio.run(run())

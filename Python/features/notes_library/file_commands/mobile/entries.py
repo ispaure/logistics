@@ -76,7 +76,7 @@ class EntryCommands:
             for path in (source, destination):
                 moving.callback(self.host.hold_document(self.provider, path, subtree=True))
             moving_open = bool(self.path and (self.path == source or self.path.startswith(source + '/')))
-            if moving_open and not await self.prepare_leave():
+            if self.embedded is not None and not await self.prepare_leave():
                 return False
             if not current_view():
                 return False
@@ -109,8 +109,9 @@ class EntryCommands:
             self.file_command_busy = False
 
     def _publish_entry_move(self, source, destination, *, cancelled):
-        change = self.library.move_with_change(source, destination, cancelled=cancelled)
-        mutation = MutationResult(change)
+        change = self.library.move_with_change(source, destination, cancelled=cancelled,
+                                               visible=self.host.folder_visible)
+        mutation = MutationResult(change, reference_errors=list(change.reference_errors))
         for before, after in change.reference_moves():
             try:
                 self.host.relocate_references(self.provider, before, after)
@@ -124,7 +125,8 @@ class EntryCommands:
             return False
 
         change = mutation.change
-        if moving_open:
+        reopen = moving_open or self.path in change.rewritten or bool(self.embedded and self.embedded.dirty)
+        if reopen:
             self.document.retire_editor()
         self.history, self.history_index = change.history(self.history, self.history_index)
         self.document.positions = change.positions(self.positions)
@@ -140,7 +142,7 @@ class EntryCommands:
             if not self.valid():
                 return False
 
-        if moving_open:
+        if reopen and self.path is not None:
             await self._open_note(self.path, remember=False)
         if not self.valid():
             return False
@@ -148,6 +150,6 @@ class EntryCommands:
             self.sidebar.show(side)
         self.refresh_library_indexes()
         self.refresh_reader_actions()
-        self.notice.text = ('Moved ' + PurePosixPath(change.destination).name
-                            + ('; some saved references could not be updated.' if mutation.reference_errors else ''))
+        self.notice.text = ' '.join(['Moved ' + PurePosixPath(change.destination).name + '.',
+                                     *dict.fromkeys(mutation.reference_errors)])
         return True

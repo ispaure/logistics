@@ -63,8 +63,15 @@ def edit_metadata(context):
     return edit_metadata(context)
 
 
+def comic_compression_available(context=None):
+    from commonUtils.formats.image_conversion import webp_available
+    from feature_registry.application import registry
+    return registry.is_feature_enabled('images') and webp_available()
+
+
 def compress_comics(context):
-    return context.controller._compress(context.paths)
+    if comic_compression_available():
+        return context.controller._compress(context.paths)
 
 
 def can_encrypt(context):
@@ -119,9 +126,11 @@ def _comic_library_actions(entry: FolderEntry) -> list[UIAction]:
                  description='Open the series replacement dialog.'),
         UIAction(name='Move CBZ into Individual Folders…', workflow_id='debug_comics_individual_folders',
                  description='Open the CBZ organization dialog.'),
-        UIAction(name='Compress CBZ…', workflow_id='debug_comics_compress_cbz', workflow_data=folder_path,
-                 description='Open the CBZ compression dialog with this folder pre-selected.'),
     ])
+    if comic_compression_available():
+        ui_actions.append(UIAction(name='Compress CBZ…', workflow_id='debug_comics_compress_cbz',
+                                   workflow_data=folder_path,
+                                   description='Open the CBZ compression dialog with this folder pre-selected.'))
     return ui_actions
 
 
@@ -148,7 +157,8 @@ def _open_individual_folders(data=None, parent=None):
 
 
 def _open_compress_cbz(data=None, parent=None):
-    return _open_dialog('CompressCbzDialog', data, parent)
+    if comic_compression_available():
+        return _open_dialog('CompressCbzDialog', data, parent)
 
 
 _library_windows = []
@@ -190,7 +200,7 @@ def initialize():
 def declare() -> Feature:
     from .comics.archive.browser_support import folder_fields
     return Feature(
-        id='reading', label=LABEL, requires=('images',), initialize=initialize,
+        id='reading', label=LABEL, optional_requires=('images',), initialize=initialize,
         document_launchers=[
             DocumentLauncherContribution('epub', 'EPUB Reader', launch_epub, 'epub', 30,
                                          description='Read EPUB books and resume your progress.'),

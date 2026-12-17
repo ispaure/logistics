@@ -18,7 +18,6 @@ from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.core.documents import document_kind
 from ...core.documents import NEURAL_VIEW_TITLE
 from commonUtils.ui.native.adaptive import allocated_width
 
@@ -184,29 +183,29 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
                 self.forward_button,
                 self.up_button,
                 toga.Box(style=Pack(flex=1)),
-                self.edit,
-                self.speech.button,
             ],
             style=Pack(direction=ROW),
         )
-        if not self.library.writable:
-            self.toolbar.remove(self.edit)
+        host.presentation.surface(self.toolbar, radius=0, background='alternate', outlined=False)
         self.view = toga.Box(
             children=[self.toolbar, self.notice, self.sidebar.view],
             style=Pack(direction=COLUMN, flex=1),
         )
         self.view._keyboard_actions_required = True
-        self.reader_actions_button = self.host.presentation.icon_button(
+        self.document_actions_button = self.host.presentation.icon_button(
             "more", "Note actions"
         )
+        self.contents_button = self.host.presentation.icon_button(
+            'contents', 'Contents', on_press=self.show_markdown_contents)
+        self.find_button = self.host.presentation.icon_button(
+            'find', 'Find in this page', on_press=self.find_in_markdown)
         # The checkmark: its own pinned button in the system bar, shown by the
         # shared save rule (refresh_save) where the library does not save itself.
         self.save_button = self.host.presentation.icon_button(
             "save", "Save document", on_press=self.save_shown_document
         )
         self.toolbar.remove(self.up_button)
-        self.toolbar.remove(self.speech.button)
-        self.toolbar.add(self.reader_actions_button, self.links_button)
+        self.toolbar.add(self.links_button)
         self.close_button = self.host.presentation.icon_button(
             "close", "Close Notes Library", on_press=self.close
         )
@@ -228,19 +227,9 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
         )
         from services.documents.storage import display_path
         self.view._document_path = lambda: display_path(self.provider, self.path or self.root) if self.valid() else None
-        self.view._native_reader_buttons = lambda: [
-            self.back_button,
-            self.forward_button,
-            *(
-                [self.edit if self.library.writable else self.speech.button]
-                if self.path and document_kind(self.path) == 'markdown'
-                else []
-            ),
-            self.reader_actions_button,
-            self.links_button,
-        ]
-        self.secondary = toga.Box(style=Pack(direction=ROW, gap=4, margin_left=8, margin_right=8))
-        for button in (self.back_button, self.forward_button, self.edit, self.reader_actions_button):
+        self.secondary = host.presentation.surface(toga.Box(style=Pack(direction=ROW, gap=4)),
+                                                   radius=0, background='alternate', outlined=False)
+        for button in (self.back_button, self.forward_button, self.document_actions_button):
             if button.parent is not None:
                 button.parent.remove(button)
             self.secondary.add(button)
@@ -258,8 +247,11 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
         # Keep the library identity between its pane controls, including when
         # UIKit moves the remaining reader actions to a vertical edge.
         self.view._notes_title_controls = (self.close_button, self.menu, self.links_button)
+        self.view._notes_header_rows = (self.secondary,)
         self.view._native_reader_title_size = FILENAME_SIZE
         if host.apple:
+            for button in self.view._notes_title_controls:
+                button.style.height = COMPACT_BUTTON_HEIGHT
             self.view._document_title_controls = (self.menu, self.links_button)
             self.view._document_title_parent = self.article
         # When the article reaches the display edge, the Files pane beside it
@@ -267,6 +259,7 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
         self.view._reader_bottom_extension = self.sidebar.extend_files_bottom
         self.view._native_reader_buttons = self.native_note_buttons
         self.sidebar.on_change = self.refresh_chrome
+        self.sidebar.canvas_document = lambda: self.embedded
         welcome_body = toga.Box(style=Pack(direction=COLUMN, flex=1, margin=24,
                                           align_items=CENTER, justify_content=CENTER))
         # The empty-library actions exceed a compact landscape viewport. Keep
@@ -372,6 +365,7 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
         self.refresh_reader_actions()
         self.sidebar.show_detail()
         self.refresh_chrome()
+        self.file_drag.document_drop.attach()
         self.host.render()
 
 
@@ -418,8 +412,9 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
 
 
     def show_page_search(self, widget=None, **kwargs):
-        if self.valid() and self.path is not None:
+        if self.valid() and self.web.parent is self.article:
             self.sidebar.show_detail()
+            self.page_search.insertion_index = list(self.article.children).index(self.web)
             self.page_search.show()
 
     def dispose(self):

@@ -151,20 +151,33 @@ def safe_geometry(app):
     if sys.platform != 'ios':
         from android.graphics import Rect
         from java import jarray, jint
-        native = app.body.children[0]._impl.native
+        view = app.body.children[0]
+        native = view._impl.native
+        decor = app._impl.native.getWindow().getDecorView()
         viewport = Rect()
-        app._impl.native.getWindow().getDecorView().getWindowVisibleDisplayFrame(viewport)
+        decor.getWindowVisibleDisplayFrame(viewport)
         position = jarray(jint)(2)
         native.getLocationOnScreen(position)
         result = dict(x=int(position[0]), y=int(position[1]),
                       view_width=int(native.getWidth()), view_height=int(native.getHeight()),
                       safe_left=viewport.left, safe_right=viewport.right,
                       safe_top=viewport.top, safe_bottom=viewport.bottom)
+        bottom = viewport.bottom
+        if hasattr(view, '_android_route_margin'):
+            from java import jclass
+            from mobile.documents.area import SYSTEM_CHROME, _android_keyboard
+            # The Android document area pads its content while its viewport
+            # reaches beneath the gesture bar. Keep the keyboard boundary.
+            if not _android_keyboard(native):
+                decor.getLocationOnScreen(position)
+                bottom = min(bottom + jclass(SYSTEM_CHROME).bottomInset(native),
+                             int(position[1]) + decor.getHeight())
+                result['document_bottom'] = bottom
         assert result['view_width'] > 0 and result['view_height'] > 0, result
         assert result['x'] >= viewport.left - 1, result
         assert result['x'] + result['view_width'] <= viewport.right + 1, result
         assert result['y'] >= viewport.top - 1, result
-        assert result['y'] + result['view_height'] <= viewport.bottom + 1, result
+        assert result['y'] + result['view_height'] <= bottom + 1, result
         return result
     view = app.body.children[0]
     container = view._impl.container
@@ -225,8 +238,8 @@ def safe_geometry(app):
             assert 0 <= title_rect.origin.y <= 44, result
         else:
             assert 4 <= title_gap - outer_top <= 8, result
-        if getattr(reader, '_epub_reader', False):
-            # The Duo EPUB page starts directly after the in-content title.
+        if notes_header is not None or getattr(reader, '_epub_reader', False):
+            # Notes breadcrumbs and Duo EPUB pages meet their title row.
             assert 0 <= content_gap <= 2, result
         else:
             assert 4 <= content_gap <= 8, result

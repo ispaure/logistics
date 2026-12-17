@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field, asdict
 from fnmatch import fnmatchcase
 import json
@@ -17,8 +18,10 @@ import time
 from pathlib import Path
 from uuid import uuid4
 from commonUtils.persistence import atomic_write_bytes
+from commonUtils.persistence.locking import file_lock
 from commonUtils.runtime.streams import read_up_to
 from services.personal_preferences import preferences_path
+from .layout_checkpoint import editor_columns, project_topology
 
 MAX_WORKSPACE_BYTES = 4 * 1024 * 1024
 
@@ -125,6 +128,8 @@ class Project:
             raise ValueError('Invalid project layout')
         if data.get('python_interpreter') is not None and not isinstance(data['python_interpreter'], str):
             raise ValueError('Invalid interpreter')
+        if 'topology' in data.get('layout', {}):
+            editor_columns(data['layout'])
         return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
 
 
@@ -134,6 +139,8 @@ class ProjectStore:
         self.projects = {}
         self.open_ids = []
         self.active_id = None
+        self.topology = None
+        self.restore_detached = True
         self.error = None
         self.original = None
         try:
@@ -144,7 +151,7 @@ class ProjectStore:
                     raise ValueError('IDE workspace exceeds 4 MiB')
             if self.original is not None:
                 data = json.loads(self.original)
-                if not isinstance(data, dict) or data.get('version') != 1:
+                if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] not in (1, 2):
                     raise ValueError('Unsupported IDE workspace version')
                 if not isinstance(data['projects'], list):
                     raise ValueError('Invalid IDE project list')
@@ -158,11 +165,17 @@ class ProjectStore:
                 active_id = data.get('active_id')
                 if active_id is not None and not isinstance(active_id, str):
                     raise ValueError('Invalid active project identifier')
+                if data['version'] == 2:
+                    project_topology(data['topology'], open_ids)
+                    if set(open_ids) - by_id.keys() or type(data['restore_detached']) is not bool:
+                        raise ValueError('Invalid IDE workspace settings')
+                    self.topology = data['topology']
+                    self.restore_detached = data['restore_detached']
                 # Publish only after the complete checkpoint has been validated.
                 self.projects = by_id
                 self.open_ids = list(dict.fromkeys(p for p in open_ids if p in by_id))
                 self.active_id = active_id
-        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
             self.error = str(error)
 
     def save(self):
@@ -175,10 +188,26 @@ class ProjectStore:
                     current = read_up_to(stream, MAX_WORKSPACE_BYTES + 1)
             if current != self.original:
                 raise OSError('IDE workspace changed in another instance. Restart to load it.')
-        content = json.dumps(dict(version=1, projects=[asdict(p) for p in self.projects.values()],
-                                  open_ids=self.open_ids, active_id=self.active_id), indent=2).encode()
+        payload = dict(version=1, projects=[asdict(p) for p in self.projects.values()],
+                       open_ids=self.open_ids, active_id=self.active_id)
+        if self.topology is not None:
+            project_topology(self.topology, self.open_ids)
+            for project in self.projects.values():
+                if 'topology' in project.layout:
+                    editor_columns(project.layout)
+            payload.update(version=2, topology=self.topology, restore_detached=self.restore_detached)
+        content = json.dumps(payload, indent=2).encode()
         if len(content) > MAX_WORKSPACE_BYTES:
             raise ValueError('IDE workspace exceeds 4 MiB')
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_bytes(self.path, content, validate=validate)
-        self.original = content
+        # All IDE pages publish v2. Serialize cooperating page writers across
+        # processes while continuing to check for edits by older applications.
+        lock = file_lock(self.path.with_name(self.path.name + '.lock')) if self.topology is not None else nullcontext(True)
+        with lock as acquired:
+            if not acquired:
+                raise OSError('Another instance is saving the IDE workspace.')
+            if content == self.original:
+                validate()
+                return
+            atomic_write_bytes(self.path, content, validate=validate)
+            self.original = content

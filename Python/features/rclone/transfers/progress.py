@@ -17,6 +17,7 @@ import json
 import math
 import re
 from commonUtils.ui.tasks.process_runner import ProcessUpdate
+from services.operation_status import OperationStatus
 
 
 def _number(value):
@@ -38,10 +39,14 @@ class RcloneProgressParser:
         done, total = self.metrics.get('bytes'), self.metrics.get('total_bytes')
         basis = 'bytes'
         if not total:
-            done = (self.metrics.get('checks') or 0) + (self.metrics.get('files') or 0)
-            total = (self.metrics.get('total_checks') or 0) + (self.metrics.get('total_files') or 0)
+            pairs = [(self.metrics.get(key), self.metrics.get('total_' + key)) for key in ('checks', 'files')]
+            reported = [(n, maximum) for n, maximum in pairs if n is not None or maximum is not None]
+            if reported and all(n is not None and maximum is not None and n <= maximum for n, maximum in reported):
+                done, total = map(sum, zip(*reported))
+            else:
+                done = total = 0
             basis = 'items'
-        if done is None:
+        if not OperationStatus('transfer', done, total).measured:
             total = 0
         self.metrics['progress_basis'] = basis
         return ProcessUpdate(done or 0, total or 0, message, state, self.attempt, dict(self.metrics))

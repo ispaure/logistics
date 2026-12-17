@@ -11,7 +11,7 @@ app = qt.QApplication.instance() or qt.QApplication([])
 
 class ImageViewTests(unittest.TestCase):
     def view(self, **options):
-        from features.images.viewer.desktop.image_view import ImageView
+        from ui_toolkit.qt.documents.image_view import ImageView
         view = ImageView(**options)
         self.addCleanup(view.deleteLater)
         view.resize(220, 170)

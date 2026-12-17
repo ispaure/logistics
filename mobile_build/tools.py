@@ -106,6 +106,11 @@ APP_MODULES, DOCUMENT_MODULES = load_source_modules(Path(__file__).resolve().par
 # Explicit local-development supplements to the shared mobile allowlist.
 # Release staging still requires every member to be committed.
 SHARED_REQUIRED_MODULES = (
+    # Canvas cards rendered by the web surface on both desktop and mobile.
+    'ui/card_graph/__init__.py',
+    'ui/card_graph/canvas.js',
+    'ui/card_graph/geometry.py',
+    'ui/card_graph/web.py',
     # Shared native acceptance mechanisms (also used by separate QA bundles).
     'testing/__init__.py',
     'testing/settings.py',
@@ -133,7 +138,9 @@ SHARED_REQUIRED_MODULES = (
     'formats/code_syntax.py',
     'formats/code_language.py',
     'runtime/choices.py',
+    'runtime/smooth_zoom.py',
     'formats/image_headers.py',
+    'formats/image_frames.py',
     'formats/markdown/__init__.py',
     'formats/markdown/file.py',
     'formats/markdown/editing.py',
@@ -184,6 +191,8 @@ SHARED_REQUIRED_MODULES = (
     'ui/native/bars.py',
     'ui/native/panning_title.py',
     'ui/native/ios/ScrollingTitle.m',
+    'ui/native/ios/RasterView.m',
+    'ui/native/apple_raster.py',
     'ui/native/android/io/github/ispaure/commonutils/TitleMotion.java',
     'ui/native/chrome.py',
     'ui/native/code_input.py',

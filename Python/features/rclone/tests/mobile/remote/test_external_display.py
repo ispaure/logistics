@@ -284,12 +284,12 @@ class ExternalDisplayTests(unittest.TestCase):
     def test_ios_connection_dispatches_native_visibility_selector(self):
         output = ExternalComicDisplay(NS())
         window, controller, picture = Mock(), Mock(), Mock()
-        classes = {name: Mock() for name in ('UIWindow', 'UIViewController', 'UIImageView', 'UIColor')}
+        classes = {name: Mock() for name in ('UIWindow', 'UIViewController', 'UIColor')}
         classes['UIWindow'].alloc.return_value.initWithFrame.return_value = window
         classes['UIViewController'].alloc.return_value.init.return_value = controller
-        classes['UIImageView'].alloc.return_value.init.return_value = picture
         scene = NS(session=NS(persistentIdentifier='tv'), coordinateSpace=NS(bounds=object()))
-        with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=classes.__getitem__)}):
+        with (patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=classes.__getitem__)}),
+              patch('services.documents.raster.mobile.presentation.apple_picture', return_value=picture)):
             self.assertIs(output.connect_ios(scene), window)
         window.setHidden.assert_called_once_with(False)
         self.assertIs(window.rootViewController, controller)

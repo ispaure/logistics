@@ -247,11 +247,12 @@ def copy(library, source, target=None, *, cancelled=lambda: False):
 
 
 class LibraryFolderProvider:
-    """A folder-only browser projection rooted at one Notes Library."""
-    def __init__(self, library, *, exclude=None):
+    """The picker projection rooted at one Notes Library."""
+    def __init__(self, library, *, exclude=None, files=None, visible=None):
         self.library = library
         self.root = library.provider.root / library.root
         self.exclude = library.contained(exclude) if exclude is not None else None
+        self.files, self.visible = files, visible
 
     def __getattr__(self, name):
         return getattr(self.library.provider, name)
@@ -270,8 +271,7 @@ class LibraryFolderProvider:
             full = self.library.contained('/'.join(part for part in (self.library.root, str(path)) if part))
         if self.exclude is not None and (full == self.exclude or full.startswith(self.exclude + '/')):
             raise ValueError('Choose a folder outside the item being moved.')
-        value = posixpath.relpath(full, self.library.root or '.')
-        return '' if value == '.' else value
+        return '' if full == self.library.root else posixpath.relpath(full, self.library.root or '.')
 
     def library_path(self, path):
         return self.library.contained('/'.join(part for part in (self.library.root, self.relative(path)) if part))
@@ -286,7 +286,9 @@ class LibraryFolderProvider:
         rows = self.library.folders(self.library_path(path), cancelled=cancelled)
         result = []
         for row in rows:
-            if row['directory']:
+            if self.visible is not None and not self.visible(row['path'], directory=row['directory']):
+                continue
+            if row['directory'] or (self.files is not None and self.files(row['path'])):
                 try:
                     relative = self.relative(self.library.provider.root / row['path'])
                 except ValueError:

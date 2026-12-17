@@ -89,10 +89,11 @@ def notes_host(app):
         source_tab(button, selected)
         accessible_name(button, button.text + (' selected' if selected else ''))
 
-    def folder_browser(*, open_folder, navigate):
-        """Use supplied folder snapshots without storage indexing."""
+    def folder_browser(*, open_folder, navigate, selected=None):
+        """Use supplied library snapshots without starting a separate index."""
         browser = FileBrowser(
-            open_folder=open_folder, navigate=navigate, contextual_selection=False, preview=False, inline_search=True,
+            open_folder=open_folder, navigate=navigate, selected=selected, contextual_selection=False,
+            preview=False, inline_search=True,
         )
         browser.local_search = None
         browser.resource_search = None
@@ -120,7 +121,7 @@ def notes_host(app):
         from ...files.item_commands import row_actions
         provider = owner.provider
         root = owner.root if provider.private else str((provider.root / owner.root).resolve())
-        return row_actions(app, provider, row, anchor=owner.reader_actions_button,
+        return row_actions(app, provider, row, anchor=owner.document_actions_button,
                            opener=dict(kind='notes', root=root), favourite=True)
 
     def reserve_document(provider, path, **options):
@@ -170,6 +171,8 @@ def notes_host(app):
                 and not editor.busy and editor.mode_generation == mode and surface in editor.view.children,
                 folder=folder, **inputs)
 
+    from commonUtils.ui.native.documents import pick_document
+
     return NotesHost(
         library_browser=lambda host, provider, root, destination: hosted_notes_library_browser(
             app, provider, root, destination, host=host),
@@ -196,6 +199,7 @@ def notes_host(app):
         confirm=partial(_confirm_save, app),
         choose_type=partial(_choose_type, app),
         add_attachment=add_attachment,
+        pick_attachment=partial(pick_document, app),
         choose_pdf_paper=partial(_choose_pdf_paper, app),
         drawer_host=notes_drawer_host(app),
         storage=storage,

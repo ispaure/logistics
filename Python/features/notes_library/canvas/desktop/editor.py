@@ -1,5 +1,6 @@
 """Desktop Notes Library adapter for the shared infinite canvas."""
 
+from dataclasses import replace
 from services.documents.keymap import qt_keys
 import json
 from uuid import uuid4
@@ -28,7 +29,7 @@ def desktop_pens():
 
     return FilePens(board_pens_path(preferences_path()))
 from ..runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
-from ..surface import canvas_html, script
+from ..surface import board_file_actions, canvas_html, script
 
 _WEBENGINE_TYPES = QtQuick, QtQuickWidgets
 
@@ -144,6 +145,8 @@ class LibraryCanvasEditor(qt.QWidget):
         from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
         self.web.setPage(page)
+        from ui_toolkit.qt.documents.native_pinch import web_native_pinch
+        self.web.native_pinch = web_native_pinch(self.web, 'boardNativeZoom')
         # Right-click shows the same selection commands as the menus.
         self.web.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
         self.web.customContextMenuRequested.connect(self.context_menu)
@@ -208,7 +211,7 @@ class LibraryCanvasEditor(qt.QWidget):
 
     def commands(self):
         """The canvas's menu and shortcut commands (see ui_toolkit.qt.menus.commands)."""
-        from ui_toolkit.qt.menus.commands import Command
+        from ui_toolkit.qt.menus.commands import Command, commands_from
         ready = lambda: self.ready and not self.busy
         editable = lambda: ready() and self.writable
         state = lambda key: bool(self.page_state.get(key))
@@ -237,11 +240,10 @@ class LibraryCanvasEditor(qt.QWidget):
             Command("jump", "Jump to Card…", run("jump"), "View", qt_keys('features.notes_library.canvas', 'jump'), ready, group="find"),
         ]
         if self.board:
+            import_files, promote = commands_from(board_file_actions(run))
             commands += [
-                Command("import", "Import Files into Board…", run("import"), "File", qt_keys('features.notes_library.canvas', 'import'), editable,
-                        group="board"),
-                Command("promote", "Move to Library…", run("promote"), "File", None,
-                        lambda: editable() and state("embedded"), group="board", context=True),
+                replace(import_files, enabled=editable, shortcut=qt_keys('features.notes_library.canvas', 'import')),
+                replace(promote, enabled=lambda: editable() and state("embedded"), context=True),
                 Command("note", "Note", run("add", "note"), "Insert", None, editable, group="board"),
                 Command("upload", "Files from Computer…", run("add", "upload"), "Insert", None, editable,
                         group="board"),
@@ -542,6 +544,8 @@ class LibraryCanvasEditor(qt.QWidget):
                         self.library_changed(args[1])
                     elif action == "linked":
                         self.library_changed(args[0])
+                    elif action == "pickedAttachment" and args[1] and not args[2]:
+                        self.library_changed(args[1])
             self.next_query(slow=slow)
         self.idle.emit()
 

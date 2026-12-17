@@ -245,7 +245,7 @@
     "features.reading.comics.reader.reading_state",
     "features.reading.comics.archive.sanitization",
     "features.reading.comics.metadata.selection",
-    "features.images.viewer.validation",
+    "services.documents.raster.validation",
     "features.lm.conversations.records",
     "features.lm.generation.orchestration",
     "features.lm.conversations.session",
@@ -703,36 +703,6 @@
       "scope": "Repository.delete",
       "operation": "raw-call:shutil.rmtree",
       "reason": "Validated ordinary recovery identity cleanup after document deletion; private resources have no recovery repository."
-    },
-    {
-      "module": "features.images.processing.image_files",
-      "scope": "ImageFile.compress",
-      "operation": "raw-call:os.replace",
-      "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
-    },
-    {
-      "module": "features.images.processing.image_files",
-      "scope": "ImageFile.compress.allocate_output",
-      "operation": "raw-method:unlink",
-      "reason": "Standalone image compression registers cleanup only after exclusively creating its sibling staging file. The callback removes only the owned candidate and is disarmed on publication or handoff."
-    },
-    {
-      "module": "features.images.processing.image_files",
-      "scope": "ImageFile.compress.allocate_output",
-      "operation": "raw-method:open",
-      "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
-    },
-    {
-      "module": "features.images.processing.image_files",
-      "scope": "compress_image",
-      "operation": "raw-call:os.replace",
-      "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
-    },
-    {
-      "module": "features.images.processing.image_files",
-      "scope": "compress_image",
-      "operation": "raw-method:unlink",
-      "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
     },
     {
       "module": "features.notes_library.files.operations",

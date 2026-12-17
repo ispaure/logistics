@@ -460,6 +460,10 @@ class DataViewTests(QtTestCase):
                          'item.createEl("span",{text:"Removed child"}); item.textContent="First";'
                          'ordered.createEl("li",{text:"Second"});\n' + FOLDER_INDEX +
                          '\n' + FILE_SIZES +
+                         '\nconst folder = app.vault.getRoot().children.find(entry => entry.children);'
+                         'const file = app.vault.getFiles().find(entry => entry.extension === "canvas");'
+                         'if (file.parent === folder && folder.parent.path === "/" && folder.children.includes(file))'
+                         'dv.header(2, dv.fileLink(file.path, false, file.basename));'
                          '\ndv.paragraph("After tree");\n```\n')
         web.setHtml(worker_policy(markdown_preview(plan.render())))
         self.wait_until(lambda: loaded, timeout=10)
@@ -476,10 +480,12 @@ class DataViewTests(QtTestCase):
             return bool(state['requests']) or state['done']
         self.wait_until(requested, timeout=10)
         request = states[-1]['requests'][0]
-        self.assertEqual(request['kind'], 'index')
+        self.assertEqual(request['kind'], 'vault')
         index = dict(current=dict(file=dict(path='Home.md', folder='', name='Home')),
-                     pages=[dict(file=dict(path='Mobile.md', folder='', name='Mobile', size=2048))])
-        self.assertTrue(request['metadata'])
+                     pages=[dict(file=dict(path='Mobile.md', folder='', name='Mobile', size=2048))],
+                     entries=[dict(path='Folder', directory=True),
+                              dict(path='Folder/Board.canvas', directory=False, size=8),
+                              dict(path='Mobile.md', directory=False, size=2048)])
         evaluate('window.logisticsDataView.reply(' + javascript(dict(id=request['id'], value=index)) + ')')
         self.wait_until(requested, timeout=10)
         request = states[-1]['requests'][0]
@@ -493,6 +499,7 @@ class DataViewTests(QtTestCase):
         self.assertIn('| Mobile |', states[-1]['results'][0])
         self.assertIn('- [Mobile](<Mobile.md>)', states[-1]['results'][0])
         self.assertIn('| [Mobile](<Mobile.md>) | 2\\.0 KB |', states[-1]['results'][0])
+        self.assertIn('## [Board](<Folder/Board.canvas>)', states[-1]['results'][0])
         result = states[-1]['results'][0]
         self.assertIn('1. First\n2. Second', result)
         self.assertNotIn('Old text', result)

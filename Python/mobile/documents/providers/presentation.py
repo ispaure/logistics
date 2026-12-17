@@ -277,7 +277,7 @@ def _mount_reader(self, view, controls, comic, neighbors):
     else:
         view.fit_button = icon_button('fit', 'Fit image', on_press=self.fit_private_page)
         if image:
-            from features.images.viewer.mobile.navigation import install
+            from mobile.documents.providers.image_navigation import install
             from ...reading.page_animation import capture_replacement_slide, finish_replacement_slide
             from ...reading.reader_controls import file_navigation_button
             view.image_file_buttons = install(self, view, icon_button=file_navigation_button,

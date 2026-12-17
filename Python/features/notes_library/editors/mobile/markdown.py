@@ -20,6 +20,13 @@ from services.documents.authoring.markdown_editor import FormattedMarkdownInput,
 class LibraryMarkdown(LibraryText):
     kind = 'markdown'
 
+    def document_actions(self):
+        from services.editor_controls import Control
+        return [Control('formatted', 'Formatted editing', run=self.choose_mode),
+                Control('source', 'Source editing', run=lambda: self.choose_mode(False)),
+                Control('properties', 'Properties', run=self.show_properties),
+                Control('edit-yaml', 'Edit YAML…', run=self.edit_yaml)]
+
     @classmethod
     def preparation_inputs(cls, library, path):
         from ...core.extensions import property_types
@@ -127,6 +134,7 @@ class LibraryMarkdown(LibraryText):
             self.view.add(surface)
             if not formatted and finding:
                 self.view.insert(0, self.finder.box)
+            self.library.file_drag.document_drop.attach()
             return True
         except ValueError as error:
             if current():

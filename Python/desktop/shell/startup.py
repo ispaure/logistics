@@ -39,6 +39,12 @@ def main() -> int:
     app = pyside.initialize_q_app()
     from desktop.shell.keyboard_shortcuts import install as install_keyboard_shortcuts
     install_keyboard_shortcuts(app)
+    from commonUtils.ui.pyside.raster import install_raster_decoder
+    from commonUtils.ui.readers.reader_chrome import install_document_tool_palette
+    from services.appearance_palette import LIGHT, DARK
+    from services.documents.raster.qt import decode_qt
+    install_raster_decoder(decode_qt)
+    install_document_tool_palette(app, LIGHT['window'], DARK['window'])
     configure(presenter=present_diagnostic)
     initialize_settings()
     # Move per-location data left by older versions into Location Data.

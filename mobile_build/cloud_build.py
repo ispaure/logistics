@@ -256,7 +256,8 @@ def ios(project=None, *, include_watch=False):
         for sdk, variant in [('iphonesimulator', 'simulator'), ('iphoneos', 'device')]:
             settings[f'OTHER_LDFLAGS[sdk={sdk}*]'] = ['$(inherited)',
                 f'-Wl,-force_load,$(SRCROOT)/Support/liblogisticscloud-{variant}.a',
-                '-Wl,-u,_LogisticsCloud', '-Wl,-u,_LogisticsCloudFree', '-Wl,-export_dynamic',
+                '-Wl,-u,_LogisticsCloud', '-Wl,-u,_LogisticsCloudFree',
+                '-Wl,-u,_LogisticsRasterRGBA', '-Wl,-export_dynamic',
                 '-framework', 'CoreFoundation', '-framework', 'Security',
                 '-framework', 'AVFoundation', '-framework', 'Photos', '-framework', 'PhotosUI',
                 '-framework', 'ImageIO', '-framework', 'CoreGraphics', '-lresolv']

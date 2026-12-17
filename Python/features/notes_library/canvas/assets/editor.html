@@ -3,47 +3,60 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <style>/*CANVAS_STYLE*/</style><title>Notes Library Canvas</title></head>
 <body>
-<header id="bar" class="ec-dock"><nav id="tools" class="ec-row" aria-label="Canvas tools">
+<header id="bar" class="ec-dock"><nav id="tools" class="ec-row ec-tools" aria-label="Canvas tools">
 <span id="history" class="group editTool" role="group" aria-label="Edit history"><button id="undo" class="editTool" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5L3.5 8.5 7 12"/><path d="M3.5 8.5H12a4.5 4.5 0 010 9h-2"/></svg></button><button id="redo" class="editTool" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 5l3.5 3.5L13 12"/><path d="M16.5 8.5H8a4.5 4.5 0 000 9h2"/></svg></button><span class="divider"></span></span>
 <span id="add" class="group" role="group" aria-label="Add to canvas">
+<span class="tool-group ec-group" role="group" aria-label="Writing cards">
 <button id="addNote" class="boardTool" title="Add a note stored in this board"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5z"/><path d="M8 7h4M8 10h4M8 13h2"/></svg><span>Note</span></button>
 <button id="addText" title="Add a text card"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M10 5v11M7 16h6"/></svg><span>Text</span></button>
 <button id="addHeading" class="boardTool" title="Add a heading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v12M12 4v12M4 10h8M15 8l2-1v9"/></svg><span>Heading</span></button>
 <button id="addTodo" class="boardTool" title="Add a to-do list"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1"/><path d="M4 6.5l1.2 1.2L7.5 5M11 6.5h6M3 12h5v5H3zM11 14.5h6"/></svg><span>To-do</span></button>
 <button id="addTable" class="boardTool" title="Add a table"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1"/><path d="M3 8h14M3 12h14M10 4v12"/></svg><span>Table</span></button>
+<button class="addCategory" aria-label="Writing cards" aria-haspopup="menu" title="Writing cards" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h8M7 5v10m-3 0h6m3-6 2.5 2.5L18 9"/></svg></button>
 <span class="divider boardTool"></span>
+</span><span class="tool-group ec-group" role="group" aria-label="Files and links">
 <button id="addFile" title="Add a vault file"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11.5 2.5V6H15"/></svg><span>File</span></button>
 <button id="addLink" title="Add a web link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5l3-3"/><path d="M9.5 6.5l1.2-1.2a3 3 0 014.2 4.2l-1.2 1.2M10.5 13.5l-1.2 1.2a3 3 0 01-4.2-4.2l1.2-1.2"/></svg><span>Link</span></button>
-<button id="addUpload" class="boardTool" title="Embed images or files in this board"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3M6 7l4-4 4 4"/><path d="M3.5 12v4.5h13V12"/></svg><span>Upload</span></button>
+<button id="addUpload" class="boardTool" title="Upload files"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3M6 7l4-4 4 4"/><path d="M3.5 12v4.5h13V12"/></svg><span>Upload</span></button>
 <input id="uploadInput" type="file" multiple hidden>
+<button class="addCategory" aria-label="Files and links" aria-haspopup="menu" title="Files and links" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h4l2 2h8v8H3zm9 5 2 2 2-2"/></svg></button>
 <span class="divider"></span>
+</span><span class="tool-group ec-group" role="group" aria-label="Board structure">
 <button id="addBoard" class="boardTool" title="Add a board inside this one"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="11" height="9" rx="1.5"/><path d="M6 16h11V7"/></svg><span>Board</span></button>
 <button id="addColumn" class="boardTool" title="Add a column that stacks cards"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="14" rx="1"/><rect x="11" y="3" width="6" height="9" rx="1"/></svg><span>Column</span></button>
 <button id="addGroup" title="Add a group"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2" stroke-dasharray="3 2"/></svg><span>Group</span></button>
 <button id="addSwatch" class="boardTool" title="Add a color swatch"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="1.5"/><path d="M4 12h12"/></svg><span>Color</span></button>
+<button class="addCategory" aria-label="Board layout" aria-haspopup="menu" title="Board layout" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="6" height="10" rx="1"/><rect x="11" y="4" width="6" height="5" rx="1"/><path d="m12 12 2 2 2-2"/></svg></button>
 <button id="addMore" title="Add… (more card types)" aria-label="Add" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+</span>
 </span>
 <span class="divider boardTool"></span><button id="draw" class="boardTool" aria-pressed="false" title="Draw on the board (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"/><path d="M11.5 5.5l3 3"/></svg><span>Draw</span></button>
 <span class="spacer"></span><button id="save" class="editTool" title="Save canvas (Ctrl+S)" aria-label="Save canvas"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h10l3 3v11H4z"/><path d="M7 3v4h6V3M7 17v-5h7v5"/></svg><span>Save</span></button>
+<span id="mobileEditingTools" class="group" role="group" aria-label="Drawing and editing" hidden></span>
 </nav></header>
 <main id="stage"><div id="boardLoading" role="status" aria-label="Loading board"><span class="spinner"></span></div><canvas tabindex="0" aria-label="Canvas. Use Jump to navigate cards, Enter to edit, and arrow keys to move a selected card."></canvas>
 <nav id="trail" class="ec-controls" aria-label="Parent boards" hidden></nav>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="context" class="floating" role="toolbar" aria-label="Options" hidden>
-<span id="inkTools" role="group" aria-label="Drawing tools" hidden><button id="inkPen" class="ink-mode" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="inkPanel" title="Pen: tap again for brush, color and width"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="ink-dot" aria-hidden="true"></span><span>Pen</span></button><span id="inkPresets" role="group" aria-label="Saved pens"></span><span class="divider"></span><button id="inkErase" class="ink-mode" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="eraserPanel" title="Eraser (E): tap again for its kind and size"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 16h8M3.5 11.5l7-7 5 5-6.5 6.5H8z"/><path d="M7 8l5 5"/></svg><span>Eraser</span></button><button id="inkSelect" class="ink-mode" aria-pressed="false" title="Lasso: circle strokes to move them (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4c4.4 0 7 1.8 7 4.2S14.4 12.5 10 12.5 3 10.6 3 8.2 5.6 4 10 4z" stroke-dasharray="2.5 2"/><path d="M6.5 11.5c-1 1.2-1 3 .5 3.8 1.2.6 2.6 0 2.8-1.2"/></svg><span>Lasso</span></button></span>
+<span id="inkTools" role="group" aria-label="Drawing tools" hidden>
+<button id="inkPoint" class="ink-mode" aria-label="Point and pan" aria-pressed="true" title="Point and pan"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="pointer-arrow" d="M5 3l11 9-5 .5-2.5 4.5z"/><path class="pointer-finger" d="M7 10V5a1.5 1.5 0 0 1 3 0v5l1-1a1.5 1.5 0 0 1 2 .4 1.5 1.5 0 0 1 2 1 1.5 1.5 0 0 1 2 1.4v1.4a4 4 0 0 1-4 4h-2.5a4 4 0 0 1-3-1.4L4.4 12a1.4 1.4 0 0 1 2-1.9L7 11"/></svg></button>
+<button id="inkPen" class="ink-mode" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="inkPanel" title="Pen: tap again for brush, color and width"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="ink-dot" aria-hidden="true"></span><span>Pen</span></button><span id="inkPresets" role="group" aria-label="Saved pens"></span><span class="divider"></span><button id="inkErase" class="ink-mode" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="eraserPanel" title="Eraser (E): tap again for its kind and size"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 16h8M3.5 11.5l7-7 5 5-6.5 6.5H8z"/><path d="M7 8l5 5"/></svg><span>Eraser</span></button><button id="inkSelect" class="ink-mode" aria-pressed="false" title="Lasso: circle strokes to move them (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4c4.4 0 7 1.8 7 4.2S14.4 12.5 10 12.5 3 10.6 3 8.2 5.6 4 10 4z" stroke-dasharray="2.5 2"/><path d="M6.5 11.5c-1 1.2-1 3 .5 3.8 1.2.6 2.6 0 2.8-1.2"/></svg><span>Lasso</span></button></span>
 </div>
-<div id="inkPanel" class="ink-panel ec-controls" role="dialog" aria-label="Brush, color and width" hidden>
+<div id="inkPanel" class="ink-panel ec-panel ec-controls" role="dialog" aria-label="Brush, color and width" hidden>
+<div class="ink-panel-scroll">
 <h3>Brush</h3><div id="inkBrushes" class="ink-brushes" role="group" aria-label="Brush"></div>
 <h3>Ink color</h3><div id="inkColors" class="ink-swatches" role="group" aria-label="Ink color"></div>
-<h3>Stroke width</h3><div id="inkWidths" class="ink-widths" role="group" aria-label="Stroke width"></div>
+<h3>Stroke width</h3><div class="ink-width-row"><div id="inkWidths" class="ink-widths" role="group" aria-label="Stroke width"></div><div class="ink-sample" aria-hidden="true"><svg viewBox="0 0 64 30"><path id="inkSample" d="M4 22c10-10 15-11 22-6s13 7 20 0 10-8 14-6" fill="none" stroke-linecap="round"/></svg></div></div>
 </div>
-<div id="eraserPanel" class="ink-panel ec-controls" role="dialog" aria-label="Eraser" hidden>
+</div>
+<div id="eraserPanel" class="ink-panel ec-panel ec-controls" role="dialog" aria-label="Eraser" hidden>
 <h3>Eraser</h3><div id="inkEraserKinds" class="ink-choices" role="group" aria-label="Eraser type"></div>
 <h3>Size</h3><div id="inkEraserSizes" class="ink-widths" role="group" aria-label="Eraser size"></div>
 </div>
-<div id="viewbar" class="zoom-controls ec-float ec-view" role="group" aria-label="View">
-<button id="jump" title="Jump to a card">Jump</button><button id="fit" title="Fit canvas (Shift+1)">Fit</button>
-<span class="divider"></span><button id="less" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="more" aria-label="Zoom in" title="Zoom in">+</button>
-</div></main>
-<dialog id="panel" class="ec-controls"><form id="form"><h2></h2><div id="fields"></div><div id="buttons"></div></form></dialog>
+</main>
+<footer id="viewbar" class="ec-footer" aria-label="Canvas navigation and zoom">
+<button id="jump" title="Jump to a card" aria-haspopup="dialog">Jump to Card</button>
+<span class="ec-group" role="group" aria-label="Zoom"><button id="less" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom" title="Reset zoom" aria-label="Reset zoom">100%</button><button id="more" aria-label="Zoom in" title="Zoom in">+</button><button id="fit" title="Fit canvas (Shift+1)">Fit Canvas</button></span>
+</footer>
+<dialog id="panel" class="ec-dialog ec-controls" aria-labelledby="panelTitle"><form id="form"><h2 id="panelTitle"></h2><div id="fields"></div><div id="buttons"></div><input id="settingUpload" type="file" hidden></form></dialog>
 <script>/*CANVAS_SCRIPT*/</script></body></html>

@@ -8,11 +8,10 @@ import toga
 from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
-from features.notes_library.core.documents import MARKDOWN
 from ...core.documents import NEURAL_VIEW_ENTRY, NEURAL_VIEW_TITLE
 from ...core.breadcrumbs import breadcrumb_folders
-from ...better_canvas.members import is_board_path
-from .header_layout import refresh_library_chrome
+from ...better_canvas.members import is_board_path, split_board_path
+from .header_layout import markdown_controls, refresh_library_chrome
 from ...panels.mobile.tree_projection import (
     underline_folder_link,
 )
@@ -59,16 +58,7 @@ class BrowserHeader:
         refresh_library_chrome(self)
 
     def native_note_buttons(self):
-        """Keep panel controls in the title bar and document actions below it.
-
-        Every format shares the same title row. Embedded notebooks expose their
-        commands through the Note actions menu and the canvas toolbar row, so
-        extra title buttons never push the row out of the Duo top band.
-
-        Where UIKit draws a vertical side bar (the iPhone Duo's rail), Edit/View and
-        ⋯ Note actions move from the breadcrumb row to that rail, as a document's own
-        buttons do; other layouts keep them beside the breadcrumbs.
-        """
+        """Put ⋯ in the Duo rail and keep Markdown editing in its own row."""
         save = [self.save_button] if getattr(self, '_save_shown', False) else []
         room = getattr(self.view, '_native_reader_room', None)
         rail = bool(self.host.apple and room is not None and room[1])
@@ -78,14 +68,9 @@ class BrowserHeader:
             import asyncio
             asyncio.get_event_loop().call_soon(self.refresh_chrome)
         if rail:
-            return [*self.rail_note_buttons(), *save]
+            actions = [] if self.neural_view_showing else [self.document_actions_button]
+            return [*actions, *save]
         return ([] if self.host.apple else [self.links_button]) + save
-
-    def rail_note_buttons(self):
-        """Edit/View (where it applies) and ⋯, for the Duo's side rail."""
-        from .header_layout import edit_applies
-        neural_view = getattr(self, 'neural_view_showing', False)
-        return [*([self.edit] if edit_applies(self) else []), *([] if neural_view else [self.reader_actions_button])]
 
     def save_shown(self):
         """Whether the document in front shows the Save checkmark, by the
@@ -126,7 +111,7 @@ class BrowserHeader:
     def refresh_breadcrumbs(self):
         if self.neural_view_showing:
             # The Neural view has no folder trail; its title stands alone.
-            key = (NEURAL_VIEW_ENTRY, self._breadcrumb_width)
+            key = (NEURAL_VIEW_ENTRY,)
             if key != self._breadcrumb_key:
                 self._breadcrumb_key = key
                 self.breadcrumb_scroll.cancel_pending_end()
@@ -145,7 +130,7 @@ class BrowserHeader:
         entries = [(PurePosixPath(folder).name,
                     folder if is_board_path(folder) else self.folder_pages.get(folder), folder)
                    for folder in folders]
-        key = (self.path, tuple(entries), self._breadcrumb_width)
+        key = (self.path, tuple(entries))
         if key == self._breadcrumb_key:
             self.breadcrumb_scroll.retry_end(self.host.loop,
                 valid=lambda: self._breadcrumb_key == key and self.valid())
@@ -222,59 +207,51 @@ class BrowserHeader:
         else:
             self.speech.show(widget, **kwargs)
 
+    async def show_markdown_contents(self, widget=None, **kwargs):
+        from ...editors.mobile.tools import show_contents
+        return await show_contents(self)
+
+    async def find_in_markdown(self, widget=None, **kwargs):
+        if self.editing and getattr(self.embedded, 'kind', None) == 'markdown':
+            return await self.embedded.show_find()
+        self.show_page_search()
+
     def refresh_reader_actions(self):
-        """Fill ⋯ Note actions in sections, the same order as a document's own ⋯:
-        this document's commands, saving, the file, then the library and closing."""
+        """Fill the document's ⋯ with its contributions and the shared host actions."""
+        from services.editor_controls import document_actions, document_action_sections
+
+        def action_rows(controls):
+            return [(control.label, control.run) for control in controls
+                    if control.visible and control.enabled and control.run is not None]
+
         if hasattr(self, "reader_actions"):
             self.reader_actions.dispose()
-        document, saving, file, library, closing = [], [], [], [], []
-        if self.selected_path is not None and self.library.supports('rename'):
-            file.extend([("Rename selected…", lambda: self.manage_entry(move=True)),
-                         ("Move selected…", self.move_selected)])
-        if self.selected_path is not None:
-            parent = posixpath.dirname(self.selected_path)
+        controls = document_actions(self.embedded)
+        document = action_rows(control for control in controls if control.group != 'saving')
+        saving, files, library, closing = [], [], [], []
+        if self.path is not None and not self.neural_view_showing and split_board_path(self.path)[1] is None:
+            parent = posixpath.dirname(self.path)
             row = next((item for item in self.folders.get(parent, ())
-                        if item['path'] == self.selected_path), None)
-            if row is None and self.selected_path == self.path:
-                row = dict(path=self.selected_path, directory=False)
-            if row is not None:
-                file.extend(self.host.file_actions(self, row))
+                        if item['path'] == self.path), None)
+            organise, removal = self.file_mutations(self.path)
+            extra = self.host.file_actions(self, row or dict(path=self.path, directory=False))
+            files = [action_rows(organise), *self.host.file_sections(extra), action_rows(removal)]
+        kind = getattr(self.embedded, 'kind', None)
         if self.embedded is not None:
-            kind = getattr(self.embedded, 'kind', None)
-            if self.library.writable and kind != 'file':
+            if self.library.writable and kind != 'file' and getattr(self.embedded, 'writable', True):
                 saving.append(('Save', self.embedded.save))
+            saving.extend(action_rows(control for control in controls if control.group == 'saving'))
             if kind == 'notebook':
-                document.extend(self.embedded.notebook_commands())
                 if self.embedded.writable:
                     saving.append(('✓ Save and Close', self.save_and_close_notebook))
                 else:
                     closing.append(('Close document', self.close))
-            if kind == 'markdown':
-                document.extend([('Formatted editing', self.embedded.choose_mode),
-                    ('Source editing', lambda: self.embedded.choose_mode(False)),
-                    ('Find / replace…', self.embedded.show_find),
-                    ('Properties', self.embedded.show_properties),
-                    ('Edit YAML…', self.embedded.edit_yaml)])
-            elif kind == 'text':
-                document.append(('Find / replace…', self.embedded.show_find))
-            elif kind == 'canvas':
-                document.extend(self.embedded.canvas_commands())
-        if (self.path is not None and PurePosixPath(self.path).suffix.lower() == '.pdf'
-                and self.host.choose_pdf_paper is not None):
-            document.append(('Appearance…', self.host.choose_pdf_paper))
-        if self.path is not None and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
-            from ...editors.mobile.tools import show_contents
-            async def contents(widget=None, **kwargs):
-                return await show_contents(self)
-            document.append(('Contents', contents))
+        markdown = markdown_controls(self)
+        if markdown:
             if self.host.add_attachment is not None:
                 from services.documents.authoring.media_attachments import LABEL
                 document.append((LABEL, lambda: self.host.add_attachment(self)))
-        if self.path is not None and not self.editing and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
-            document.append(("Find in this page…", self.show_page_search))
-            speech = self.playlist_panel.speech
-            active = speech is not None and speech.active
-            document.append(('Playlist read aloud' if active else 'Read aloud…', self.show_read_aloud))
+        if markdown and not self.editing:
             async def add_to_playlist(widget=None, path=self.path, **kwargs):
                 await self.playlist_panel.add_note(path)
             document.append(('Add to playlist…', add_to_playlist))
@@ -283,8 +260,8 @@ class BrowserHeader:
         from ...mobile.settings_form import show_library_settings
         async def library_settings(widget=None, **kwargs):
             return await show_library_settings(self)
-        library.append(('Library settings…', library_settings))
-        groups = [document, saving, *self.host.file_sections(file), library, closing]
+        library.append(('Library Settings…', library_settings))
+        groups = document_action_sections(document=document, saving=saving, files=files, library=library, closing=closing)
         self.reader_actions = self.host.commands(
-            self.reader_actions_button, [], self.browse_parent, groups=groups
+            self.document_actions_button, [], self.browse_parent, groups=groups
         )

@@ -29,6 +29,7 @@ def library_identity(provider, root):
 
 
 class NotesLibraryPage(DocumentsPage):
+    detached_close_shortcut = False  # The library owns Ctrl+Shift+W.
     detached_title = 'Notes Library: {title}'
     retain_when_disabled = True
 
@@ -62,8 +63,7 @@ class NotesLibraryPage(DocumentsPage):
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         from desktop.documents.catalog import reopen
-        with self.creation_scope(workspace):
-            return reopen(row, self.window())
+        return self.launch_document(workspace, lambda parent: reopen(row, parent))
 
     def open_folder(self, workspace, path):
         """Open a local folder dropped on the start view."""
@@ -103,7 +103,9 @@ class NotesLibraryPage(DocumentsPage):
         from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
-        window = self.window()
+        if not isValid(workspace) or workspace.closing:
+            return None
+        window = workspace.window()
         location = qt.QFileDialog.getExistingDirectory(window, 'Choose where to create the library')
         if not location:
             return None
@@ -123,17 +125,19 @@ class NotesLibraryPage(DocumentsPage):
         from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
+        return self.launch_document(workspace, self._choose_library_resource)
+
+    def _choose_library_resource(self, parent):
         from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-        choice = choose_editor_resource(self.window(), 'folder')
+        choice = choose_editor_resource(parent, 'folder')
         if choice is None:
             return None
         try:
             provider, root = choice.provider, choice.path
             label = Path(root).name or provider.root.name or 'Notes Library'
-            with self.creation_scope(workspace):
-                return self.open_library(lambda: provider, label, root=root)
+            return self.open_library(lambda: provider, label, root=root)
         except (OSError, ValueError, PermissionError) as error:
-            show_error(self, 'Open Library', str(error))
+            show_error(parent, 'Open Library', str(error))
         finally:
             choice.close()
 
@@ -145,7 +149,11 @@ class NotesLibraryPage(DocumentsPage):
             raise ValueError('Enable Notes Library to open a library.')
         from commonUtils.ui.resources.picker import ResourceTaskDialog
         from commonUtils.runtime.operations import check_cancelled
-        loading = ResourceTaskDialog(self.window(), 'Opening Notes Library')
+        origin = self._creation_workspace
+        destination = origin.workspace(self) if origin is not None else self.workspace
+        if destination is None:
+            return None
+        loading = ResourceTaskDialog(destination.window(), 'Opening Notes Library')
         prepared = []
         def prepare(report, cancelled):
             provider = factory()
@@ -182,6 +190,9 @@ class NotesLibraryPage(DocumentsPage):
         if self.closing or not registry.is_feature_enabled('notes_library'):
             lease()
             raise ValueError('Notes Library is closing or disabled. Reopen it after closing finishes.')
+        if origin is not None and origin.workspace(self) is None:
+            lease()
+            return None
         for window, record in tuple(self.records.items()):
             if (isValid(window) and not record['closed'] and not window.locked and not window.closing
                     and getattr(window, 'library_session_identity', None) == identity):
@@ -191,8 +202,7 @@ class NotesLibraryPage(DocumentsPage):
                     close_document(window)
                     continue
                 lease()
-                self.present(window)
-                return window
+                return window if self.present(window) else None
         # Hold the prepared provider until the library's asynchronous acquisition.
         def release():
             nonlocal lease
@@ -207,8 +217,11 @@ class NotesLibraryPage(DocumentsPage):
                     release()
             window.idle.connect(acquired)
             window.destroyed.connect(release)
-            self.present(window)
-            return window
+            if self.present(window):
+                return window
+            release()
+            window.close()
+            return None
         except BaseException:
             release()
             raise

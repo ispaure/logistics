@@ -27,7 +27,8 @@ class PenPanelTests(QtTestCase):
         loaded = []
         self.page.loadFinished.connect(loaded.append)
         self.page.setHtml(canvas_html("/* test palette */:root{--window:#ffffff;--text:#111111;"
-                                      "--surface:#f4f4f4;--control_border:#999999;--border:#dddddd}"))
+                                      "--surface:#f4f4f4;--alternate:#eff1f6;--hover:#dde2ed;--accent:#325492;"
+                                      "--control_border:#999999;--border:#dddddd}"))
         self.wait_until(lambda: bool(loaded), timeout=10, message="Canvas page loads")
         self.js("board.send = function (request) { this.requests.push(request); }; 1")
         self.js("document.querySelector('canvas').style.cssText = 'width:400px;height:800px';"
@@ -105,11 +106,46 @@ class PenPanelTests(QtTestCase):
         self.assertIs(self.js("$('eraserPanel').hidden"), True)
 
     def test_saved_pens_show_their_nib_and_color(self):
+        self.assertIs(self.js("INK_ICONS.glyphs.addPen.includes($('inkPresets').lastElementChild.querySelector('path').getAttribute('d'))"), True)
         self.js("ink.tool = 17; ink.color = 0; renderInkTools(); $('inkPresets').lastElementChild.click(); 1")
         self.assertEqual(self.js("ink.presets.length"), 1)
         pen = "$('inkPresets').firstElementChild"
         self.assertIs(self.js(f"!!{pen}.querySelector('svg path') && !!{pen}.querySelector('.ink-dot')"), True)
         self.assertEqual(self.js(f"{pen}.getAttribute('aria-label')"), "Pen: Fineliner, medium")
+
+    def test_fineliner_uses_one_rounded_stroke_at_low_zoom_and_keeps_dots(self):
+        self.assertIs(self.js("""(() => {
+            const surface = document.createElement('canvas');
+            const context = surface.getContext('2d', {willReadFrequently: true});
+            context.scale(.28, .28);
+            const stroke = {tool: 17, color: 0, points: [40, 40, 8, 80, 44, 8, 440, 80, 8]};
+            paintStroke(context, stroke, false);
+            const alpha = context.getImageData(7, 0, 1, 12).data;
+            const dot = {tool: 17, color: 0, points: [240, 120, 16, 240, 120, 16]};
+            const dotGeometry = inkGeometry(strokeTriples(dot), 'fineliner');
+            paintStroke(context, dot, false);
+            return savedInkGeometry.get(stroke).width === 2 && alpha.some((v, i) => i % 4 === 3 && v > 0)
+                && dotGeometry.width === undefined && context.getImageData(16, 8, 2, 2).data.some(v => v > 0);
+        })()"""), True)
+
+    def test_first_tap_after_a_touch_hold_with_no_click_reaches_the_brush(self):
+        self.js("window.brush = $('inkPen');"
+                "window.touch = type => brush.dispatchEvent(new PointerEvent(type, {pointerType:'touch',"
+                "pointerId:1, isPrimary:true, button:0, bubbles:true}));"
+                "touch('pointerdown'); 1")
+        self.wait_until(lambda: not self.js("$('inkPanel').hidden"), message="The touch hold opens brush options")
+        self.js("touch('pointerup'); touch('pointerdown'); touch('pointerup');"
+                "brush.dispatchEvent(new MouseEvent('click', {detail:1, bubbles:true})); 1")
+        self.assertIs(self.js("$('inkPanel').hidden"), True)
+        self.assertIs(self.js("ink.active"), True)
+
+    def test_pencil_palette_opens_for_the_selected_saved_brush_and_keeps_keyboard_focus(self):
+        self.js("$('inkPresets').lastElementChild.click(); $('inkErase').click();"
+                "board.pencilAction('showColorPalette'); 1")
+        self.assertIs(self.js("!$('inkPanel').hidden && !ink.erasing"), True)
+        self.assertEqual(self.js("$('inkPresets').firstElementChild.getAttribute('aria-expanded')"), "true")
+        self.js("let color = $('inkColors').children[1]; color.focus(); color.click(); 1")
+        self.assertEqual(self.js("document.activeElement.getAttribute('aria-label')"), "Color 2")
 
     def test_three_brushes_at_most_and_a_board_saves_its_pens(self):
         self.assertIs(self.js("board.dirty()"), False)
@@ -129,8 +165,8 @@ class PenPanelTests(QtTestCase):
     def test_the_drawing_options_float_without_moving_the_board_or_trail(self):
         trail = [dict(title="Home", path="Home.bettercanvas"), dict(title="Trip", path="Trip.bettercanvas")]
         # Narrow enough that the drawing tools float in their own bar.
-        self.js(f"document.body.style.width = '220px'; board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true,"
-                f" 'test', true, {{container: true, trail: {json.dumps(trail)}}}); 1")
+        self.assertIs(self.js(f"document.body.style.width = '156px'; board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true,"
+                             f" 'test', false, {{container: true, trail: {json.dumps(trail)}}})"), True)
         place = "[Math.round($('trail').getBoundingClientRect().top), board.camera.x, board.camera.y, board.camera.z].join()"
         before = self.js(place)
         # A page without a view draws no frames, so run what its resize observers run.
@@ -141,7 +177,7 @@ class PenPanelTests(QtTestCase):
         self.js("setDrawing(false); placeContext(); 1")
         self.assertEqual(self.js(place), before)
 
-    def test_wide_rows_hide_draw_and_a_second_press_returns_to_pointing(self):
+    def test_working_and_saved_brushes_select_then_open_their_options(self):
         self.js("setDrawing(false); document.body.style.width = '1200px'; fitTools(); 1")
         self.assertIs(self.js("ink.inline && !$('inkTools').hidden && $('context').hidden"), True)
         self.assertEqual(self.js("getComputedStyle($('draw')).display"), 'none', 'The tools replace Draw')
@@ -151,20 +187,62 @@ class PenPanelTests(QtTestCase):
         self.js("$('inkPen').click(); 1")
         self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "true|inkPen|true")
         self.js("$('inkPen').click(); 1")
-        self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "false||true")
-        # Holding (or right-clicking) the pen opens its options and chooses it.
-        self.js("$('inkPen').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true})); 1")
         self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "true|inkPen|false")
-        self.js("setDrawing(false); 1")
-        # A saved pen also goes back to pointing on a second press.
-        self.js("ink.presets = [{id: 'p1', brush: ['fineliner', '#d33', 3]}]; renderPens(); "
-                "$('inkPresets').querySelector('button').click(); 1")
-        self.assertEqual(self.js("[ink.active, ink.pen].join()"), "true,p1")
-        self.js("$('inkPresets').querySelector('button').click(); 1")
+        self.js("$('inkPoint').click(); 1")
         self.assertIs(self.js("ink.active"), False)
-        # Too narrow: Draw comes back and the tools float in their own bar while drawing.
-        self.js("document.body.style.width = '220px'; fitTools(); 1")
-        self.assertIs(self.js("!ink.inline && getComputedStyle($('draw')).display !== 'none'"), True)
+        self.assertEqual(self.js("$('inkPoint').getAttribute('aria-pressed')"), "true")
+        self.assertIs(self.js("$('inkPanel').hidden"), True)
+        self.js("ink.presets = [{id: 'p1', brush: [17, 0, 3]}, {id: 'p2', brush: [18, 13, 1]}]; renderPens(); 1")
+        self.assertIs(self.js("[...$('inkPresets').children].every(b => getComputedStyle(b).borderWidth === '0px'"
+                              " && getComputedStyle(b).boxShadow === 'none')"), True)
+        self.js("$('inkPresets').firstElementChild.click(); 1")
+        self.assertEqual(self.js("[ink.active, ink.pen, ink.tool, $('inkPanel').hidden].join()"), "true,p1,17,true")
+        self.assertEqual(self.js("$('inkPresets').firstElementChild.getAttribute('aria-pressed')"), "true")
+        self.assertNotEqual(self.js("getComputedStyle($('inkPresets').firstElementChild).boxShadow"), "none")
+        self.assertEqual(self.js("getComputedStyle($('inkPresets').lastElementChild).boxShadow"), "none")
+        self.js("$('inkPresets').firstElementChild.click(); 1")
+        self.assertIs(self.js("$('inkPanel').hidden"), False)
+        self.assertEqual(self.js("$('inkPresets').firstElementChild.getAttribute('aria-expanded')"), "true")
+        self.assertEqual(self.js("$('inkPen').getAttribute('aria-expanded')"), "false")
+        self.js("$('inkBrushes').children[2].click(); 1")
+        self.assertEqual(self.js("ink.presets[0].brush[0]"), self.js("ink.tool"))
+        self.js("$('inkPen').click(); 1")
+        self.assertEqual(self.js("[ink.tool, $('inkPanel').hidden].join()"), "15,true")
+        self.assertEqual(self.js(lit), "inkPen")
+
+    def test_mobile_tools_use_group_menus_only_when_needed_and_keep_history_with_ink(self):
+        self.js("Object.defineProperty(shortBoardViewport, 'matches', {value: false});"
+                "Object.defineProperty(landscapeBoardViewport, 'matches', {value: false});"
+                "document.body.style.width = '951px'; board.setControlInsets(0, 86, 21, true); fitMobileCardActions(); 1")
+        self.assertIs(self.js("$('addMore').hidden && cardGroups.every(g => g.trigger.hidden &&"
+                              "g.items.every(b => b.getClientRects().length))"), True)
+        self.assertIs(self.js("$('undo').getBoundingClientRect().top === $('inkPen').getBoundingClientRect().top"), True)
+        self.js("$('inkPresets').lastElementChild.click(); document.body.style.width = '466px'; fitMobileCardActions(); fitTools(); 1")
+        self.assertIs(self.js("$('undo').getBoundingClientRect().top === $('inkPen').getBoundingClientRect().top"), True)
+        self.js("document.body.style.width = '376px'; fitMobileCardActions(); fitTools(); 1")
+        self.assertIs(self.js("$('addMore').hidden && cardGroups.some(g => !g.trigger.hidden) &&"
+                              "$('addText').getClientRects().length > 0"), True)
+        self.js("cardGroups.find(g => !g.trigger.hidden).trigger.click(); 1")
+        self.assertIs(self.js("!cardmenu.hidden && cardmenu.offsetTop >= 4 &&"
+                              "cardmenu.getBoundingClientRect().right <= 290"), True)
+        self.assertIs(self.js("[...cardmenu.children].some(b => b.textContent === 'Board')"), True)
+        self.assertIs(self.js("ink.inline && $('inkPresets').lastElementChild.getAttribute('aria-label') === 'Save this pen'"
+                              " && $('context').hidden"), True)
+        self.assertEqual(self.js("getComputedStyle($('bar')).backgroundColor"), "rgb(239, 241, 246)")
+        self.assertIs(self.js("$('bar').offsetWidth === 376"), True)
+        self.assertIn("86px 100%", self.js("getComputedStyle($('bar')).backgroundSize"))
+        self.assertIn("86px 100%", self.js("getComputedStyle($('stage'), '::after').backgroundSize"))
+        self.assertIn("rgb(255, 255, 255), rgb(255, 255, 255)",
+                      self.js("getComputedStyle($('stage'), '::after').backgroundImage"))
+
+    def test_remove_pen_menu_stays_below_the_whole_toolbar(self):
+        self.js("document.body.style.width = '760px'; fitMobileCardActions();"
+                "$('inkPresets').lastElementChild.click(); fitTools();"
+                "$('inkPresets').firstElementChild.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true})); 1")
+        self.assertIs(self.js("!cardmenu.hidden && cardmenu.offsetTop >= 4"), True)
+        self.assertEqual(self.js("cardmenu.firstElementChild.textContent"), 'Remove pen')
+        self.js("cardmenu.firstElementChild.click(); 1")
+        self.assertEqual(self.js("ink.presets.length"), 0)
 
     def test_a_plain_canvas_shares_the_device_pens(self):
         self.js(f"board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true, 'test', true, {{}}); setDrawing(true);"

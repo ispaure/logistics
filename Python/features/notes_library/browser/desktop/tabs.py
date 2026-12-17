@@ -12,7 +12,9 @@ __status__ = "Production"
 from pathlib import PurePosixPath
 from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.workspaces.scoped_groups import ScopedGroups
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
+from commonUtils.ui.workspaces.tab_commands import add_tab_action, focus_tab_page, populate_scoped_menu
 from .window import NotesLibraryWindow
 from ...document.desktop.pane import NotesDocumentPane
 from ...core.documents import NEURAL_VIEW_ENTRY, entry_name
@@ -22,14 +24,14 @@ class LibraryTabs(qt.QStackedWidget):
     def __init__(self, owner, label):
         super().__init__()
         self.owner, self.label = owner, label
-        self.documents, self.groups = {}, []
-        self.retaining_groups = False
+        self.documents = {}
         self.splitter = qt.QSplitter()
-        self.splitter.setChildrenCollapsible(False)
         self.addWidget(owner.welcome)
         self.addWidget(self.splitter)
-        self.active_group = self.add_group()
-        qt.QApplication.instance().focusChanged.connect(self.focus_changed)
+        self.group_controller = ScopedGroups(self.splitter, self._library_group, self._active_document_changed,
+                                             movable=self._movable, transferred=self._transferred)
+        self.groups = self.group_controller.groups
+        self.add_group()
         self.setCurrentWidget(owner.welcome)
 
     @property
@@ -37,14 +39,16 @@ class LibraryTabs(qt.QStackedWidget):
         child = self.active_group.currentWidget() if self.active_group in self.groups else None
         return child if child in self.documents else None
 
-    def focus_changed(self, before, after):
-        if after is None:
-            return
-        for child, record in self.documents.items():
-            if after is child or child.isAncestorOf(after):
-                if self.active_group is not record['group']:
-                    self.activate(record['group'])
-                return
+    @property
+    def active_group(self):
+        return self.group_controller.active
+
+    def _movable(self, child):
+        return (child in self.documents and not (child.closing or child.locked or child.pending_close
+                                                 or self.owner.closing or self.owner.locked))
+
+    def _transferred(self, child, group):
+        self.documents[child]['group'] = group
 
     def parent_folder(self, child):
         if child.index < 0 or child.closing or self.path(child) == NEURAL_VIEW_ENTRY:
@@ -56,33 +60,50 @@ class LibraryTabs(qt.QStackedWidget):
         self.owner.reveal_folder('' if parent == '.' else parent)
 
     def add_group(self, position=None):
+        return self.group_controller.add(position)
+
+    def _library_group(self):
         group = qt.QTabWidget()
         group.setDocumentMode(True)
         group.setMinimumWidth(240)
-        group.setTabBar(ScopedTabBar(group, self.splitter, lambda: self.groups, self.move, self.can_move))
+        group.setTabBar(ScopedTabBar(group, self.splitter, lambda: self.groups, self.move, self.can_move,
+                                     external_drop=self.drop_file, focus_page=self.focus_page))
         group.setTabsClosable(True)
         group.tabCloseRequested.connect(lambda index: self.close_tab(group.widget(index), frame=True))
-        group.currentChanged.connect(lambda index: self.activate(group))
         group.tabBar().setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
         group.tabBar().customContextMenuRequested.connect(lambda point: self.menu(group, point))
-        position = len(self.groups) if position is None else position
-        self.groups.insert(position, group)
-        self.splitter.insertWidget(position, group)
-        self.splitter.setSizes([1] * len(self.groups))
         return group
 
     def path(self, child):
         return child.history[child.index] if child.index >= 0 else self.documents[child]['path']
 
     def activate(self, group):
-        if group not in self.groups:
-            return
-        self.active_group = group
+        self.group_controller.activate(group)
+
+    def _active_document_changed(self, group):
         child = group.currentWidget()
         if child in self.documents and not child.closing:
             self.owner.activate_document(child)
 
-    def open(self, path, *, fragment='', remember=True, index=None, replace=False):
+    def drop_file(self, event, group, position, commit):
+        from ui_toolkit.qt.documents.file_drops import LIBRARY_PATHS, library_token, read_drop
+        owner = self.owner
+        if (owner.library is None or owner.locked or owner.closing or owner.progress.busy
+                or event.source() is not owner.tree or not event.mimeData().hasFormat(LIBRARY_PATHS)):
+            return False
+        files = read_drop(event.mimeData())
+        if files is None or files.library != library_token(owner) or len(files.entries) != 1:
+            return False
+        path, directory = files.entries[0]
+        if directory:
+            return False
+        if commit:
+            owner.open_note(path, new_tab=True, group=group, position=position)
+        return True
+
+    def open(self, path, *, fragment='', remember=True, index=None, replace=False, group=None, position=None):
+        if group is not None and group not in self.groups:
+            return None
         if replace and self.current is not None:
             child = self.current
             if child.progress.busy or child.closing:
@@ -96,10 +117,17 @@ class LibraryTabs(qt.QStackedWidget):
             return child
         for child in self.documents:
             if not child.closing and self.path(child) == path:
+                moved = False
+                if group is not None:
+                    old_group = self.documents[child]['group']
+                    if old_group is group and position is not None and old_group.indexOf(child) < position:
+                        position -= 1
+                    moved = self.group_controller.move(child, group, 'tabs', position, select=True)
                 group = self.documents[child]['group']
-                self.active_group = group
-                group.setCurrentWidget(child)
-                self.owner.activate_document(child, remember=remember, index=index)
+                if not moved:
+                    with self.group_controller.changing_layout():
+                        group.setCurrentWidget(child)
+                    self.activate(group)
                 if fragment:
                     child.viewer.browser.scrollToAnchor(fragment)
                 return child
@@ -111,7 +139,7 @@ class LibraryTabs(qt.QStackedWidget):
         child.viewer.new_action.triggered.connect(self.owner.new_note)
         if getattr(self.owner, 'edit_created', None) == path:
             child.edit_created, self.owner.edit_created = path, None
-        group = self.active_group
+        group = group if group is not None else self.active_group
         self.documents[child] = dict(group=group, path=path,
                                      pending=(path, fragment, remember, index))
         child.idle.connect(lambda child=child: self.ready(child))
@@ -121,12 +149,35 @@ class LibraryTabs(qt.QStackedWidget):
         # waiting on them closes once they land.
         child.document_saved.connect(lambda: qt.QTimer.singleShot(
             0, self.owner, lambda: self.owner.close() if isValid(self.owner) and self.owner.pending_close else None))
+        child.closed.connect(lambda child=child: self.detach(child))
         child.destroyed.connect(lambda obj=None, child=child: self.detach(child))
-        group.addTab(child, entry_name(path))
+        child.viewer.editor.document().modificationChanged.connect(
+            lambda dirty: self.update_tab_details(child, dirty=dirty))
+        self.update_tab_details(child)
+        group.insertTab(group.count() if position is None else position, child, entry_name(path))
         group.setCurrentWidget(child)
         self.setCurrentWidget(self.splitter)
         child.show()
         return child
+
+    def update_tab_details(self, child, *, dirty=None):
+        record = self.documents.get(child)
+        if record is None:
+            return
+        if child.locked:
+            return
+        path = record['path']
+        provider = self.owner.provider
+        # Keep private identities inside their library's virtual namespace.
+        identity = path if getattr(provider, 'private', False) else provider.root / path
+        child.setProperty('workspace_tab_tooltip', str(identity))
+        if dirty is not None:
+            child.setProperty('workspace_tab_dirty', dirty)
+        group = record['group']
+        index = group.indexOf(child)
+        if index >= 0:
+            group.setTabText(index, entry_name(path))
+            group.tabBar().refresh_tab_details(index)
 
     def refresh_connections(self, *, exclude=None):
         for child in self.documents:
@@ -149,8 +200,7 @@ class LibraryTabs(qt.QStackedWidget):
             return
         if child.index >= 0 and not child.closing:
             record['path'] = self.path(child)
-            group = record['group']
-            group.setTabText(group.indexOf(child), entry_name(record['path']))
+            self.update_tab_details(child)
         if child is self.current and not child.closing:
             self.owner.activate_document(child)
         if child.progress._result[1]:
@@ -161,35 +211,35 @@ class LibraryTabs(qt.QStackedWidget):
 
     def detach(self, child):
         record = self.documents.pop(child, None)
-        if record is not None and isValid(child.operation_footer):
+        if record is not None and isValid(child.operation_footer) and isValid(self.owner.operation_footer):
             self.owner.operation_footer.layout().removeWidget(child.operation_footer)
             child.operation_footer.hide()
             child.operation_footer.deleteLater()
         if record is None or not isValid(self) or not isValid(self.owner) or not isValid(self.owner.up):
             return
         group = record['group']
-        if isValid(group):
-            index = group.indexOf(child) if isValid(child) else -1
-            if index >= 0:
-                group.removeTab(index)
-        self.trim_groups()
+        if not isValid(child):
+            # QObject.destroyed can precede QStackedWidget removing its page.
+            qt.QTimer.singleShot(0, self, self._finish_detach)
+            return
+        with self.group_controller.changing_layout():
+            if isValid(group) and group.indexOf(child) >= 0:
+                group.removeTab(group.indexOf(child))
+        self._finish_detach()
+
+    def _finish_detach(self):
+        if not isValid(self.owner) or not isValid(self.owner.up):
+            return
+        with self.group_controller.changing_layout():
+            self.trim_groups()
         if not self.documents and not self.owner.closing:
             self.owner.clear_document()
             self.setCurrentWidget(self.owner.welcome)
-        elif self.documents and not self.retaining_groups:
+        elif self.documents:
             self.activate(self.active_group)
 
     def trim_groups(self):
-        if self.retaining_groups:
-            return
-        for group in list(self.groups):
-            if isValid(group) and not group.count() and len(self.groups) > 1:
-                self.groups.remove(group)
-                if self.active_group is group:
-                    self.active_group = self.groups[0]
-                group.hide()
-                group.setParent(None)
-                group.deleteLater()
+        self.group_controller.prune()
 
     def close_tab(self, child, *, approved=False, frame=False):
         """``frame`` is a user close: show the closed note in Files afterwards."""
@@ -200,8 +250,8 @@ class LibraryTabs(qt.QStackedWidget):
             child.closing = True
         if not child.prepare_close():
             return False
-        child.close()
-        self.detach(child)
+        if not child.close():
+            return False
         if frame and isValid(self.owner) and not self.owner.closing:
             self.owner.frame_note(path)
         return True
@@ -213,46 +263,53 @@ class LibraryTabs(qt.QStackedWidget):
                 ready = False
         return ready
 
-    def can_leave(self):
-        return all(child.closing or child.can_leave_document() for child in list(self.documents))
+    def can_leave(self, *, defer_discard=False):
+        return all(child.closing or child.can_leave_document(defer_discard=defer_discard) for child in list(self.documents))
 
     def can_move(self, child, target, placement, index):
-        return (child in self.documents and target in self.groups
-                and (placement == 'tabs' or len(self.groups) < 3)
-                and not (placement != 'tabs' and target.count() == 1 and target.widget(0) is child))
+        return self.group_controller.can_move(child, target, placement, index)
 
     def move(self, child, target, placement='tabs', index=None):
-        if not self.can_move(child, target, placement, index):
-            return False
-        source = self.documents[child]['group']
-        if placement != 'tabs':
-            position = self.groups.index(target) + (placement == 'right')
-            target = self.add_group(position)
-        old_index = source.indexOf(child)
-        title = source.tabText(old_index)
-        source.removeTab(old_index)
-        target.insertTab(target.count() if index is None else min(index, target.count()), child, title)
-        self.documents[child]['group'] = target
-        self.active_group = target
-        target.setCurrentWidget(child)
-        self.trim_groups()
-        self.owner.activate_document(child)
-        return True
+        return self.group_controller.move(child, target, placement, index)
+
+    def focus_page(self, child, reason):
+        if child not in self.documents or child.locked or child.closing:
+            return
+        page = child.document_stack.currentWidget()
+        editor = getattr(page, 'editor', None)
+        if isinstance(editor, qt.QWidget) and editor.isVisibleTo(page) and editor.isEnabled():
+            editor.setFocus(reason)
+        else:
+            focus_tab_page(page, reason)
+
+    def close_active_tab(self):
+        child = self.current
+        return self.close_tab(child) if child is not None else False
 
     def menu(self, group, point):
-        child = group.widget(group.tabBar().tabAt(point))
-        if child is None:
+        bar = group.tabBar()
+        child = group.widget(bar.tabAt(point))
+        if child not in self.documents:
             return
-        menu = qt.QMenu(self)
-        for placement in ('left', 'right'):
-            action = menu.addAction('Move to new ' + placement + ' group',
-                                    lambda checked=False, placement=placement: self.move(child, group, placement))
-            action.setEnabled(self.can_move(child, group, placement, None))
-        for number, target in enumerate(self.groups, 1):
-            if target is not group:
-                menu.addAction('Move to group ' + str(number), lambda checked=False, target=target: self.move(child, target))
-        menu.addAction('Close tab', lambda: self.close_tab(child, frame=True))
-        menu.exec(group.tabBar().mapToGlobal(point))
+        menu = qt.QMenu(bar)
+        populate_scoped_menu(menu, self.group_controller, child,
+                             lambda tab: self.close_tab(tab, frame=True),
+                             closable=lambda tab: tab in self.documents and not tab.closing, merge=True)
+        def local_note_path():
+            if (child not in self.documents or child.locked or child.closing or child.index < 0
+                    or self.path(child) == NEURAL_VIEW_ENTRY):
+                return None
+            from ui_toolkit.qt.documents.tab_paths import local_tab_path
+            return local_tab_path(self.path(child), child.provider)
+
+        if local_note_path() is not None:
+            from ui_toolkit.qt.documents.tab_paths import copy_local_path
+            add_tab_action(menu, 'Reveal in Browser',
+                           lambda: local_note_path() and self.parent_folder(child))
+            add_tab_action(menu, 'Copy Path', lambda: copy_local_path(local_note_path()))
+        menu.exec(bar.mapToGlobal(point))
+        if isValid(menu):
+            menu.deleteLater()
 
     def remap(self, change):
         for child in list(self.documents):
@@ -267,8 +324,7 @@ class LibraryTabs(qt.QStackedWidget):
             child.positions = change.positions(child.positions)
             path = change.remap(current)
             self.documents[child]['path'] = path
-            group = self.documents[child]['group']
-            group.setTabText(group.indexOf(child), entry_name(path))
+            self.update_tab_details(child)
             child.back.setEnabled(index > 0)
             child.forward.setEnabled(0 <= index < len(child.history) - 1)
             if path != current and not child.progress.busy:
@@ -303,7 +359,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         from ...neural_view.desktop.page import current_neural_view
         return current_neural_view(self) if self.document_tabs is not None else None
 
-    def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False, new_tab=False):
+    def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False, new_tab=False,
+                  group=None, position=None):
         if self.document_tabs is None:
             return super().open_note(path, remember=remember, fragment=fragment, index=index, resolve_link=resolve_link)
         if self.progress.busy or self.library is None or self.locked or self.closing:
@@ -321,7 +378,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         if is_video_file(path):
             document = self.document_tabs.current
             return (document if document is not None else self).open_video_file(path)
-        return self.document_tabs.open(path, fragment=fragment, remember=remember, index=index, replace=not new_tab)
+        return self.document_tabs.open(path, fragment=fragment, remember=remember, index=index, replace=not new_tab,
+                                       group=group, position=position)
 
     def activate_document(self, child, *, remember=True, index=None):
         for document in self.document_tabs.documents:
@@ -362,8 +420,21 @@ class TabbedNotesLibrary(NotesLibraryWindow):
             return super().document_saving
         return any(child.document_saving for child in self.document_tabs.documents if not child.closing)
 
-    def can_leave_document(self):
-        return super().can_leave_document() if self.document_tabs is None else self.document_tabs.can_leave()
+    def can_leave_document(self, *, defer_discard=False):
+        if self.document_tabs is None:
+            return super().can_leave_document(defer_discard=defer_discard)
+        return self.document_tabs.can_leave(defer_discard=defer_discard)
+
+    def cancel_close_decision(self):
+        super().cancel_close_decision()
+        if self.document_tabs is not None:
+            for child in self.document_tabs.documents:
+                child.cancel_close_decision()
+
+    def finish_close_decision(self):
+        if self.document_tabs is None:
+            return super().finish_close_decision()
+        return all(child.finish_close_decision() for child in self.document_tabs.documents)
 
     def defer_after_save(self, callback):
         if self.document_tabs is None:

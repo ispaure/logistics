@@ -55,6 +55,7 @@ class MobileCanvasEditingTests(QtTestCase):
         # Requests stay in the page: a mobile board would navigate to wake its host.
         self.js("board.send = function (request) { this.requests.push(request); }; 1")
         self.js("board.surface.setPointerCapture = () => {};"
+                "document.body.style.width = '400px';"
                 "document.querySelector('canvas').style.cssText = 'width:400px;height:800px';"
                 "board.pageCounts.set('Plan.pdf', 4);"
                 f"board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true, 'test', true, {{container: true}});"
@@ -152,3 +153,149 @@ class MobileCanvasEditingTests(QtTestCase):
         self.js("board.mobile = false; 1")
         self.open_editor("t")
         self.assertIs(self.js("doneEditing.hidden"), True)
+
+    def test_a_board_tap_or_zoom_restores_the_mobile_view_controls(self):
+        self.assertIs(self.js("$('viewbar').hidden"), False)
+        self.js("board.viewControls.hide(); tap('touch', 2, 2); 1")
+        self.assertIs(self.js("$('viewbar').hidden"), False)
+        self.js("board.viewControls.hide(); board.zoom(1.5); 1")
+        self.assertIs(self.js("$('viewbar').hidden"), False)
+
+    def test_mobile_board_edit_leaves_the_canvas_notice_empty(self):
+        self.js("board.editRows([['t', {...board.model.nodes.get('t'), x: 25}]]); 1")
+        self.assertIs(self.js("board.dirty() && $('notice').textContent === ''"), True)
+        self.js("board.tell('Document unavailable'); 1")
+        self.assertEqual(self.js("$('notice').textContent"), 'Document unavailable')
+
+    def test_mobile_board_width_change_keeps_the_world_center_and_zoom(self):
+        self.js("canvas.style.width = '300px'; boardResized(); 1")
+        self.assertEqual(json.loads(self.camera()), {'x': -30, 'y': 20, 'z': .5})
+
+    def test_short_board_groups_cards_and_keeps_drawing_and_history_available(self):
+        self.js("Object.defineProperty(shortBoardViewport, 'matches', {value: true}); fitMobileCardActions(); 1")
+        self.assertEqual(self.js("cardGroups.filter(group => !group.trigger.hidden).length"), 3)
+        self.assertIs(self.js("['undo', 'redo', 'inkPen', 'inkErase', 'inkSelect'].every(id => !$(id).hidden)"), True)
+        self.js("cardGroups.find(group => group.trigger.title === 'Writing cards').trigger.click(); 1")
+        self.assertIs(self.js("!cardmenu.hidden && [...cardmenu.children].some(button => button.textContent === 'Text')"), True)
+
+    def test_wide_landscape_reserves_room_for_drawing_and_history(self):
+        self.js("Object.defineProperty(shortBoardViewport, 'matches', {value: false});"
+                "Object.defineProperty(landscapeBoardViewport, 'matches', {value: true});"
+                "document.body.style.width = '951px'; board.setControlInsets(0, 86, 0); fitTools(); 1")
+        self.assertIs(self.js("cardGroups.some(group => !group.trigger.hidden) && "
+                              "$('add').offsetTop === $('mobileEditingTools').offsetTop"), True)
+
+    def test_split_insets_fit_the_tools_before_the_canvas_can_reflow(self):
+        result = self.js("""(() => {
+            Object.defineProperty(shortBoardViewport, 'matches', {value: false});
+            Object.defineProperty(landscapeBoardViewport, 'matches', {value: true});
+            document.body.style.width = '951px';
+            $('save').hidden = true;
+            ink.presets = [{id:'one',brush:[17,0,2]}, {id:'two',brush:[15,0,2]}];
+            renderInkTools();
+            board.setControlInsets(0, 84, 0);
+            const top = $('stage').getBoundingClientRect().top;
+            return [320, 0, 320, 0].every(left => {
+                board.setControlInsets(0, 84, 0, false, left);
+                return $('stage').getBoundingClientRect().top === top;
+            });
+        })()""")
+        self.assertIs(result, True)
+
+    def test_button_dialogs_stay_between_system_rails(self):
+        from PySide6.QtWebEngineWidgets import QWebEngineView
+
+        view = QWebEngineView()
+        self.addCleanup(view.close)
+        view.setPage(self.page)
+        view.resize(466, 678)
+        view.show()
+        self.wait_until(lambda: self.js("innerWidth") == 466, message="Canvas uses the phone-width viewport")
+        self.js("board.setControlInsets(72, 86, 0); menu('Choose a vault file'); 1")
+        self.assertIs(self.js("""(() => {
+            const rect = $('panel').getBoundingClientRect();
+            return rect.left >= 72 && rect.right <= innerWidth - 86;
+        })()"""), True)
+
+    def test_jump_picker_done_dismisses_the_input_and_keeps_results_available(self):
+        self.js("jump(); 1")
+        self.assertEqual(self.js("document.activeElement.enterKeyHint"), 'done')
+        self.js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true})); 1")
+        self.assertIs(self.js("$('panel').open && document.activeElement.tagName !== 'INPUT'"), True)
+
+    def test_group_background_picker_keeps_draft_and_does_not_create_a_card(self):
+        result = self.js("""(() => {
+            board.mobile = false;
+            const id = board.addNode('group', {label: 'Room'});
+            const count = board.model.rows.nodes.length;
+            cardSettings(board.model.nodes.get(id));
+            const name = board.draft.inputs.find(([key]) => key === 'label')[1];
+            name.value = 'Kitchen'; name.oninput();
+            $('fields').querySelector('.attachment-buttons button').click();
+            const request = board.requests.at(-1);
+            board.files(request.serial, [{name:'Designs', path:'Designs', directory:true}]);
+            $('filesList').querySelector('button').click();
+            const child = board.requests.at(-1);
+            board.files(request.serial, [{name:'stale.png', path:'stale.png'}]);
+            board.files(child.serial, [{name:'Room.png', path:'Designs/Room.png'}]);
+            $('filesList').querySelector('button').click();
+            if (board.applyDraft() || board.model.nodes.get(id).background)
+                return false;
+            $('buttons').lastElementChild.click();
+            board.applyDraft();
+            const group = board.model.nodes.get(id);
+            return request.imagesOnly && child.path === 'Designs' && group.label === 'Kitchen' &&
+                group.background === 'Designs/Room.png' && board.model.rows.nodes.length === count;
+        })()""")
+        self.assertIs(result, True)
+
+    def test_mobile_vault_picker_applies_only_the_native_confirmed_file(self):
+        result = self.js("""(() => {
+            const id = board.addNode('group', {label: 'Room', background: 'Old/Sky.png'});
+            cardSettings(board.model.nodes.get(id));
+            $('fields').querySelector('.attachment-buttons button').click();
+            const request = board.requests.at(-1);
+            if (board.applyDraft()) return false;
+            board.vaultFilePicked(request.serial + 1, 'Stale.png');
+            board.vaultFilePicked(request.serial, 'New/Sky.png');
+            board.applyDraft();
+            return request.op === 'pickVaultFile' && request.imagesOnly && request.initial === 'Old/Sky.png' &&
+                board.model.nodes.get(id).background === 'New/Sky.png';
+        })()""")
+        self.assertIs(result, True)
+
+    def test_mobile_background_import_requests_the_native_image_picker(self):
+        result = self.js("""(() => {
+            const id = board.addNode('group', {label: 'Room'});
+            cardSettings(board.model.nodes.get(id));
+            const importButton = $('fields').querySelectorAll('.attachment-buttons button')[1];
+            importButton.click();
+            const request = board.requests.at(-1);
+            board.pickedAttachment(request.serial, '', false, '');
+            importButton.click();
+            const retry = board.requests.at(-1);
+            board.pickedAttachment(retry.serial, 'assets/sky.png', true, '');
+            board.applyDraft();
+            const group = board.model.nodes.get(id);
+            return request.op === 'pickAttachment' && request.target === 'background' &&
+                retry.serial !== request.serial && group.background === 'assets/sky.png' &&
+                group.backgroundSource === 'board';
+        })()""")
+        self.assertIs(result, True)
+
+    def test_kanban_edits_in_its_original_card_bounds(self):
+        result = self.js("""(() => {
+            openKanban(board.model.nodes.get('p'), {lanes: ['One','Two','Three'].map(title => ({title, cards: []})), writable: true});
+            const {box, panel} = inPlace, lanes = box.querySelector('.klanes');
+            return !panel && box.style.width === '240px' && box.style.height === '320px' &&
+                lanes.children.length === 3 && lanes.scrollWidth > lanes.clientWidth;
+        })()""")
+        self.assertIs(result, True)
+
+    def test_jump_search_field_fits_above_a_landscape_keyboard(self):
+        self.js("jump(); fakeViewport.height = 140; placeDialog(); 1")
+        self.assertIs(self.js("""(() => {
+            const input = document.activeElement.getBoundingClientRect();
+            const fields = $('fields').getBoundingClientRect();
+            return input.top >= fields.top && input.bottom <= fields.bottom;
+        })()"""), True)

@@ -428,29 +428,83 @@ SCRIPT = r'''
             return Number.isNaN(date.getTime()) ? null : date;
         }
 
+        function vaultView(index) {
+            const root = {path: '/', name: '/', children: []};
+            Object.defineProperty(root, 'parent', {value: null});
+            const folders = new Map([['', root]]), files = [], markdown = [];
+            const notes = new Set(index.pages.map(page => page.file.path));
+            for (const entry of index.entries) {
+                const slash = entry.path.lastIndexOf('/');
+                const name = entry.path.slice(slash + 1);
+                const parent = folders.get(entry.path.slice(0, Math.max(0, slash)));
+                const item = {path: entry.path, name};
+                Object.defineProperty(item, 'parent', {value: parent});
+                if (entry.directory) {
+                    item.children = [];
+                    folders.set(item.path, item);
+                } else {
+                    const dot = name.lastIndexOf('.');
+                    item.basename = dot > 0 ? name.slice(0, dot) : name;
+                    item.extension = dot > 0 ? name.slice(dot + 1) : '';
+                    item.stat = Object.freeze({size: entry.size});
+                    files.push(item);
+                    if (notes.has(item.path)) markdown.push(item);
+                }
+                Object.freeze(item);
+                parent.children.push(item);
+            }
+            for (const folder of folders.values()) Object.freeze(folder.children);
+            Object.freeze(root);
+            return Object.freeze({getFiles: () => files.slice(), getMarkdownFiles: () => markdown.slice(),
+                                  getRoot: () => root});
+        }
+
         async function run(scripts) {
             const results = [];
             let index;
-            try { index = await read('index', undefined, undefined, true); }
+            try { index = await read('vault'); }
             catch (error) {
                 postMessage({type: 'done', results: scripts.map(() => 'Data view error: ' + literal(error.message))});
                 return;
             }
             let pages = library(index);
-            const app = {vault: {getMarkdownFiles: () => index.pages.map(page => ({
-                path: page.file.path, basename: page.file.name,
-                name: page.file.path.split('/').pop(), extension: page.file.path.split('.').pop(),
-                stat: {size: page.file.size}
-            }))}};
+            const app = {vault: vaultView(index)};
             async function block(source, language) {
                 let output = [], depth = 0, nodes = 0, written = 0;
                 const cell = value => {
                     if (value instanceof Link)
-                        return render({tag: 'a', _text: value.display ?? value.fileName(), children: [], dataset: {}, href: value.path});
+                        return anchor(value.path, literal(value.display ?? value.fileName()), value.subpath);
                     if (Array.isArray(value) || isDataArray(value)) return Array.from(value, cell).join(', ');
                     if (value instanceof Date) return literal(formatDate(value));
+                    if (typeof value === 'string') return linkedText(value);
                     return literal(value);
                 };
+                function linkedText(value) {
+                    // Concatenating a Link with text produces [[path|label]].
+                    // Resolve those references and escape every surrounding character normally.
+                    let result = '', offset = 0;
+                    for (const match of value.matchAll(/(?<![\\!])\[\[([^\[\]|#]*)(?:#([^\[\]|]+))?(?:\|([^\[\]]*))?\]\]/g)) {
+                        const [, name, section, label] = match;
+                        if (!name.trim() && !section) continue;
+                        const path = pages.resolve(name);
+                        if (!path) continue;
+                        result += literal(value.slice(offset, match.index));
+                        result += anchor(path, literal(label || new Link(path).fileName()), section);
+                        offset = match.index + match[0].length;
+                    }
+                    return result + literal(value.slice(offset));
+                }
+                function anchor(path, content, section) {
+                    // Only library paths become links. Authored HTML remains literal.
+                    if (!path || /[\\\x00-\x1f]/.test(path) || /^(?:\/|[a-z][a-z0-9+.-]*:)/i.test(path)
+                            || path.split('/').some(part => part.startsWith('.')))
+                        throw Error('Data view links require paths inside this Notes Library.');
+                    const base = index.current.file.folder.split('/').filter(Boolean);
+                    const parts = path.split('/');
+                    while (base.length && parts.length && base[0] === parts[0]) { base.shift(); parts.shift(); }
+                    const target = [...base.map(() => '..'), ...parts].map(encodeURIComponent).join('/');
+                    return '[' + content + '](<' + target + (section ? '#' + encodeURIComponent(section) : '') + '>)';
+                }
                 function emit(value) {
                     written += value.length;
                     if (emitted + written > 524288) throw Error('Data view output exceeds its limit.');
@@ -490,18 +544,8 @@ SCRIPT = r'''
                             + '\n' + nested.map(child => render(child, indent + 4)).join('');
                     }
                     const children = node.children.map(child => render(child, indent)).join('');
-                    if (node.tag === 'a') {
-                        const path = node.dataset.href || node.href;
-                        // Only library paths become links. Authored HTML remains literal.
-                        if (!path || /[\\\x00-\x1f]/.test(path) || /^(?:\/|[a-z][a-z0-9+.-]*:)/i.test(path)
-                                || path.split('/').some(part => part.startsWith('.')))
-                            throw Error('Data view links require paths inside this Notes Library.');
-                        const base = index.current.file.folder.split('/').filter(Boolean);
-                        const parts = path.split('/');
-                        while (base.length && parts.length && base[0] === parts[0]) { base.shift(); parts.shift(); }
-                        const target = [...base.map(() => '..'), ...parts].map(encodeURIComponent).join('/');
-                        return '[' + content + children + '](<' + target + '>)';
-                    }
+                    if (node.tag === 'a')
+                        return anchor(node.dataset.href || node.href, content + children);
                     if (/^h[1-6]$/.test(node.tag)) return '#'.repeat(Number(node.tag[1])) + ' ' + content + children + '\n\n';
                     if (node.tag === 'strong' || node.tag === 'b') return content || children ? '**' + content + children + '**' : '';
                     if (node.tag === 'em' || node.tag === 'i') return content || children ? '*' + content + children + '*' : '';

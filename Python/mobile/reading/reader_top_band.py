@@ -11,6 +11,8 @@ __status__ = "Production"
 
 import weakref
 
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
+
 NOTEBOOK_TOOLBAR_CLEARANCE = (48, 352)
 # UIKit's horizontal notebook toolbar sits seven points below the center of
 # the unfolded portrait status band (48pt in the measured 82pt band).
@@ -111,6 +113,8 @@ def restore(view, *, preserve_content=False):
     for button in state['buttons']:
         if button.parent is not None:
             button.parent.remove(button)
+    for button, (left, right) in zip(state['buttons'], state['notes_margins']):
+        button.style.margin_left, button.style.margin_right = left, right
     previous = state['previous_header']
     if getattr(view, '_notes_title_controls', ()) and previous is not None:
         close, files, links = state['buttons']
@@ -194,14 +198,15 @@ def project(app, view, destination, controller):
                 groups.append([])
     spaced = {index for index in range(leading_count + 1, len(groups))
               if groups[index - 1][-1] not in gap_after}
-    row_height = max(48, *(height for width, height in sizes)) + 12
+    minimum_height = COMPACT_BUTTON_HEIGHT if notes_controls else 48
+    row_height = max(minimum_height, *(height for width, height in sizes)) + 12
     width = float(native.bounds.size.width)
     regions = system_occlusions(controller)
     geometry = free_top_band(regions, width,
                              float(native_value(window.safeAreaInsets).top),
                              sum(size[0] for size in sizes) + 44 + 32 + (len(gap_after) + len(spaced)) * CONTROL_GAP,
                              row_height=row_height,
-                             content_gap=0 if getattr(view, '_epub_reader', False) else 8,
+                             content_gap=0 if notes_controls or getattr(view, '_epub_reader', False) else 8,
                              center_offset=0 if getattr(view, '_notebook_dom_toolbar_contract', None)
                              == NOTEBOOK_TOOLBAR_CLEARANCE else NATIVE_TOOLBAR_CENTER_OFFSET)
     if geometry is None:
@@ -250,6 +255,13 @@ def project(app, view, destination, controller):
     # Native/window safe-area insets are never made negative or rewritten.
     header = toga.Box(children=[row], style=Pack(direction=COLUMN, height=geometry['reserve'],
         margin_top=-margins[0], margin_right=-margins[1], margin_left=-margins[2]))
+    notes_margins = ()
+    if notes_controls:
+        from ..ui.appearance.surfaces import surface
+        surface(header, radius=0, background='alternate', outlined=False)
+        notes_margins = tuple((button.style.margin_left, button.style.margin_right) for button in buttons)
+        for button in buttons:
+            button.style.margin_left = button.style.margin_right = 0
     from ..platform.ios.reader_chrome import content_control
     from ..platform.ios.toolbar import inline_action_group
     for button in buttons:
@@ -281,7 +293,8 @@ def project(app, view, destination, controller):
     controller_key = pointer.value if pointer is not None else id(controller)
     view._reader_top_band_state = dict(header=header, previous_header=previous,
         signature=signature, buttons=buttons, geometry=geometry, controller=controller,
-        controller_key=controller_key, owner_app=weakref.ref(app), notebook_candidate=candidate_token)
+        controller_key=controller_key, owner_app=weakref.ref(app), notebook_candidate=candidate_token,
+        notes_margins=notes_margins)
     app._reader_top_band_view = weakref.ref(view)
     navigation = app.native_host.adapter.navigation_for(destination)
     if not bool(navigation.isNavigationBarHidden()):

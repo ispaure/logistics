@@ -340,6 +340,14 @@ def show_tablets(app):
     owner = app.__dict__.get('_remarkable_settings')
     if owner is None:
         owner = app.__dict__['_remarkable_settings'] = TabletSettingsPage(app)
-    owner.status.text = ''
-    app.show_view(owner.view, destination='settings', route='remarkable-settings', title='reMarkable')
-    app.loop.create_task(owner.load())
+    if getattr(owner, 'opening', None) is not None and not owner.opening.done():
+        return
+    generation = app.navigation_generation
+
+    async def open_page():
+        owner.status.text = ''
+        await owner.load()
+        if app.active_host and generation == app.navigation_generation:
+            app.show_view(owner.view, destination='settings', route='remarkable-settings', title='reMarkable')
+
+    owner.opening = app.loop.create_task(open_page())

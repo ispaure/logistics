@@ -12,10 +12,12 @@ __status__ = "Production"
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import sys
-from weakref import WeakSet
+from weakref import WeakSet, ref
 from commonUtils.ui import pyside as qt
-from commonUtils.ui.document_host import show_document, register_document_host, document_is_open, close_document, request_document_close, CloseOutcome
+from commonUtils.ui.document_host import (show_document, register_document_host, document_is_open, close_document,
+                                          preflight_document_close, request_document_close, approved_close, CloseOutcome)
 from shiboken6 import isValid
+from commonUtils.ui.workspaces.tab_commands import CLOSE_TAB
 from commonUtils.ui.workspaces.workspace import Workspace, WorkspaceDock
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 
@@ -23,16 +25,19 @@ from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 class DocumentPane(qt.QWidget):
     """Keep the original reader/editor as the authority for closing its document."""
     title_changed = qt.Signal(str)
+    idle = qt.Signal()
+    owns_dock_retirement = True
 
     def __init__(self, window):
         super().__init__()
         self.document = window
         from desktop.browser.location_context import document_title, location_catalog
-        self.view_title = document_title(window)
+        self.view_title = document_title(window, include_modified=False)
         location_catalog().changed.connect(self.refresh_title)
         idle = getattr(window, 'idle', None)
         if idle is not None:
             idle.connect(self.refresh_title)
+            idle.connect(self.idle)
         if getattr(window, 'document_editor_id', None) == 'text':
             self.setProperty('workspace_show_icon', True)
             self.setWindowIcon(window.windowIcon())
@@ -64,7 +69,7 @@ class DocumentPane(qt.QWidget):
 
     def refresh_title(self):
         from desktop.browser.location_context import document_title
-        self.view_title = document_title(self.document)
+        self.view_title = document_title(self.document, include_modified=False)
         self.storage_location.refresh()
         self._publish_location()
         try:
@@ -75,16 +80,51 @@ class DocumentPane(qt.QWidget):
         self.title_changed.emit(self.view_title)
 
     def _publish_location(self):
+        from desktop.browser.location_context import document_location, document_modified, tab_location
+
+        path, provider = document_location(self.document)
         text = self.storage_location.text
-        # Without a document path, a hosted browser's own location still applies.
-        self.setProperty('workspace_tab_tooltip', text or None)
+        identity = tab_location(path, provider) if path else ''
+        self.setProperty('workspace_tab_tooltip', '\n'.join(filter(None, (identity, text))) or None)
+        self.setProperty('workspace_tab_dirty', document_modified(self.document))
         self.setAccessibleDescription(('Storage location: ' + text) if text else '')
 
-    def prepare_close(self):
-        close_document(self.document)
-        # DocumentsPage retires the dock after the original close handler accepts
-        # or hides the document. A veto or running worker retains its owner.
-        return False
+    def workspace_tab_actions(self):
+        from desktop.browser.location_context import document_location
+        from ui_toolkit.qt.documents.tab_paths import local_tab_actions, local_tab_path
+        return local_tab_actions(lambda: local_tab_path(*document_location(self.document)), self)
+
+    @property
+    def needs_native_close_decision(self):
+        from commonUtils.ui.document_host import needs_native_close_decision
+        return needs_native_close_decision(self.document)
+
+    def preflight_close(self):
+        return preflight_document_close(self.document)
+
+    def close_revision(self):
+        revision = getattr(self.document, 'close_revision', None)
+        return revision() if revision else None
+
+    def cancel_close_decision(self):
+        cancel = getattr(self.document, 'cancel_close_decision', None)
+        if cancel:
+            cancel()
+
+    def finish_close_decision(self):
+        finish = getattr(self.document, 'finish_close_decision', None)
+        return finish() if finish else True
+
+    def commit_close(self):
+        with approved_close(self.document):
+            result = request_document_close(self.document)
+        record = self.page.records.get(self.document)
+        if record is not None:
+            record.pending = result is CloseOutcome.PENDING
+            record.drained = result is CloseOutcome.ACCEPTED
+            if result is CloseOutcome.ACCEPTED:
+                self.page.document_close_finished(self.document, True)
+        return result
 
 
 class DocumentWorkspace(Workspace):
@@ -95,6 +135,7 @@ class DocumentWorkspace(Workspace):
                                                 detached_title=page.detached_title),
                          new_view=page.new_document_chooser, setup_container=page.setup_workspace)
         self.close_action.setEnabled(False)  # Keep each reader/editor's own close shortcut.
+        self.close_container_shortcut = page.detached_close_shortcut
         page.setup_workspace(self)
 
 
@@ -106,6 +147,9 @@ class DocumentRecord:
     detached: bool = False
     closed: bool = False
     close_event: object = None
+    pending: bool = False
+    drained: bool = False
+    retirement: object = None
 
     def __getitem__(self, name):
         # Existing workspace probes use record lookups.
@@ -117,7 +161,27 @@ class DocumentRecord:
         return name in self.__dataclass_fields__ and name != 'close_event'
 
 
+class _DocumentOrigin:
+    """Resolve the live dock on use, including after a modal or worker returns."""
+
+    def __init__(self, owner):
+        self.owner = ref(owner) if owner is not None else lambda: None
+
+    def workspace(self, page):
+        owner = self.owner()
+        if owner is None or not isValid(owner) or not isValid(page) or page.closing:
+            return None
+        if isinstance(owner, WorkspaceDock):
+            record = page.records.get(getattr(owner.widget(), "document", None))
+            if record is None or record.closed or record.dock is not owner or owner not in owner.workspace.docks:
+                return None
+            owner = owner.workspace
+        if isinstance(owner, Workspace) and not owner.closing:
+            return owner
+
+
 class DocumentsPage(qt.QWidget):
+    detached_close_shortcut = True
     detached_title = 'Documents: {title}'
     record_type = DocumentRecord
     changed = qt.Signal()
@@ -161,13 +225,23 @@ class DocumentsPage(qt.QWidget):
                     yield window, title, tab, record.detached
 
     def present(self, window, *, detached=False, allow_new_tabs=True):
-        destination = self._creation_workspace or self.workspace
+        origin = self._creation_workspace
+        destination = origin.workspace(self) if origin else self.workspace
+        if destination is None or destination.closing or self.closing:
+            return False
         record = self.records.get(window)
-        if self._creation_workspace is None and record and record.detached and not record.closed:
+        if origin is None and record and record.dock and record.dock.is_detached and not record.closed:
             dock = record.dock
             dock.window().showNormal() if dock.window().isMinimized() else dock.window().show()
-            dock.raise_(); dock.workspace._activate(dock); dock.window().raise_(); dock.window().activateWindow()
-            return
+            dock.workspace.activate_tab(dock); dock.window().raise_(); dock.window().activateWindow()
+            return True
+        if not detached and (record is None or record.dock is None):
+            if destination.policy.max_tabs is not None and len(destination.docks) >= destination.policy.max_tabs:
+                return False
+        if record is not None and record.dock is not None:
+            if record.dock.workspace is not destination or record.dock.isFloating():
+                if not destination.adopt(record.dock, force=True):
+                    return False
         if record is None:
             native_menu = window.menuBar().isNativeMenuBar() if isinstance(window, qt.QMainWindow) else None
             record = self.records[window] = self.record_type(native_menu=native_menu)
@@ -189,7 +263,10 @@ class DocumentsPage(qt.QWidget):
                                         if container in main.detached_windows else None)
             destination = container.workspace
             container.show()
-        record.closed = False
+        if record.closed and record.dock is not None:
+            record.dock.reopen()
+        record.retirement = None
+        record.closed = record.pending = record.drained = False
         record.detached = destination.is_detached
         if not destination.is_detached:
             self.activate()
@@ -199,21 +276,31 @@ class DocumentsPage(qt.QWidget):
                 if sys.platform == "darwin":
                     window.menuBar().hide()
             pane = destination.add_view(window)
+            if pane is None:
+                record.closed = True
+                destination._cleanup_empty_container()
+                return False
+            pane.page = self
             pane.title_changed.connect(self.changed)
             dock = next(item for item in destination.docks if item.widget() is pane)
             record.container, record.dock = pane, dock
             dock.tab_header.installEventFilter(self.workspace)
             dock.topLevelChanged.connect(lambda floating, view=window: self._docking_changed(view, floating))
             dock.owner_changed.connect(lambda owner, view=window: self._owner_changed(view, owner))
-        elif record.dock.workspace is not destination or record.dock.isFloating():
-            destination.adopt(record.dock, force=True)
-        record.dock.show(); record.dock.raise_()
-        record.dock.workspace._activate(record.dock)
+        record.dock.show()
+        record.dock.workspace.activate_tab(record.dock)
         window.show()
         from commonUtils.ui.workspaces.workspace_menus import sync_native_menus
         sync_native_menus(record.dock.window(), window)
         record.dock.widget().refresh_title()
         self.changed.emit()
+        owner = origin.owner() if origin is not None else None
+        if isinstance(owner, WorkspaceDock) and isValid(owner) and owner.workspace is destination:
+            chooser = owner.widget().document
+            if chooser is not window and getattr(chooser, '_document_chooser', False):
+                origin.owner = ref(record.dock)
+                close_document(chooser)
+        return True
 
     def _docking_changed(self, window, floating):
         record = self.records.get(window)
@@ -245,34 +332,43 @@ class DocumentsPage(qt.QWidget):
     def _make_chooser(self, workspace, window=None):
         from ..shell.landing import DocumentChooser
         chooser = DocumentChooser()
-        chooser.document_requested.connect(lambda key, new: self._choose_document(workspace, window, key, new))
+        origin = window if window is not None else workspace
+        chooser.document_requested.connect(lambda key, new: self._choose_document(origin, key, new))
         chooser.set_document_launchers(self.document_launchers())
         self._choosers.add(chooser)
         return chooser
 
     def setup_workspace(self, workspace):
         # Keep the empty dock as the drag target while showing useful launch cards.
-        old = workspace._drop_target.widget()
-        workspace._drop_target.setWidget(self._make_chooser(workspace))
-        if old is not None:
-            old.deleteLater()
+        workspace.set_empty_content(self._make_chooser(workspace))
 
     def new_document_chooser(self, workspace):
+        def show_chooser(window):
+            with self.creation_scope(workspace):
+                if self.present(window):
+                    window.centralWidget().setFocus(qt.Qt.FocusReason.ShortcutFocusReason)
+                    return window
+            return None
+
         for window, record in self.records.items():
             dock = record.dock
             if getattr(window, '_document_chooser', False) and not record.closed and dock is not None and dock.workspace is workspace:
-                with self.creation_scope(workspace):
-                    self.present(window)
-                return window
+                return show_chooser(window)
         window = qt.QMainWindow()
         window._document_chooser = True
         window.setWindowTitle('New / Open Document')
-        window.setCentralWidget(self._make_chooser(workspace, window))
-        with self.creation_scope(workspace):
-            self.present(window)
-        return window
+        chooser = self._make_chooser(workspace, window)
+        chooser.setFocusPolicy(qt.Qt.FocusPolicy.StrongFocus)
+        window.setCentralWidget(chooser)
+        close = window.addAction(CLOSE_TAB, lambda: close_document(window))
+        close.setShortcut(qt.QKeySequence(qt.QKeySequence.StandardKey.Close))
+        close.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        visible = show_chooser(window)
+        if visible is None:
+            window.deleteLater()
+        return visible
 
-    def _choose_document(self, workspace, chooser_window, key, new):
+    def _choose_document(self, origin, key, new):
         launcher = self.document_launchers().get(key)
         if launcher is None:
             self._refresh_choosers()
@@ -280,37 +376,39 @@ class DocumentsPage(qt.QWidget):
         callback = launcher.new_document if new else launcher.open_document
         if callback is None:
             return
-        self.launch_document(workspace, callback)
-        # A cancelled file picker leaves the chooser in place. Successful opens
-        # activate their document in the same container before retiring this tab.
-        view = workspace.active_view if isValid(workspace) else None
-        if chooser_window is not None and view is not None and view.document is not chooser_window:
-            close_document(chooser_window)
+        return self.launch_document(origin, callback)
 
-    def launch_document(self, workspace, callback):
-        if self.closing or not isValid(workspace) or workspace._closing:
-            return None
-        with self.creation_scope(workspace):
+    def launch_document(self, origin, callback):
+        with self.creation_scope(origin) as available:
+            if not available:
+                return None
+            workspace = self._creation_workspace.workspace(self)
             parent = workspace.window()
-            # Dialogs belong to their originating window; shared editor services
-            # outlive an emptied detached container and stay with this page.
             parent.document_service_owner = self
             return callback(parent)
 
-    @contextmanager
     def creation_scope(self, origin):
+        # Capture at submission. A moved chooser/document follows its dock,
+        # and a closed one cannot designate a new host for a late completion.
         if isinstance(origin, Workspace):
-            workspace = origin
+            token = _DocumentOrigin(origin)
+        elif origin in self.records:
+            token = _DocumentOrigin(self.records[origin].dock)
+        elif origin is not None and (not isValid(origin) or getattr(origin, "_document_chooser", False)):
+            token = _DocumentOrigin(None)
+        elif self._creation_workspace is not None:
+            token = self._creation_workspace
         else:
-            record = self.records.get(origin)
-            dock = record.dock if record else None
-            workspace = dock.workspace if dock is not None and isValid(dock) else self.workspace
-        if not isValid(workspace) or workspace._closing:
-            workspace = self.workspace
+            owner = getattr(origin, 'workspace', None)
+            token = _DocumentOrigin(owner if isinstance(owner, Workspace) else self.workspace)
+        return self._use_origin(token)
+
+    @contextmanager
+    def _use_origin(self, token):
         previous = self._creation_workspace
-        self._creation_workspace = workspace
+        self._creation_workspace = token
         try:
-            yield
+            yield token.workspace(self) is not None
         finally:
             self._creation_workspace = previous
 
@@ -340,19 +438,29 @@ class DocumentsPage(qt.QWidget):
         self.workspace.detach_active()
 
     def attach(self, window):
-        self.records[window].detached = False
-        self.present(window)
+        with self.creation_scope(self.workspace):
+            return self.present(window)
 
     def close_tab(self, index):
         attached = [dock for dock in self.workspace.docks if not dock.isFloating()]
         if 0 <= index < len(attached):
             attached[index].close()
 
+    def document_idle(self, window):
+        record = self.records.get(window)
+        if record is not None and record.container is not None:
+            record.container.idle.emit()
+            self.idle.emit()
+
     def document_close_finished(self, window, accepted):
         """A rejected close must not turn a subsequent docking hide into retirement."""
         record = self.records.get(window)
-        if not accepted and record is not None:
+        if record is not None:
             record.close_event = None
+            if accepted:
+                record.drained = True
+                record.pending = False
+                self._accept_close(window, record)
 
     def eventFilter(self, watched, event):
         record = self.records.get(watched)
@@ -366,19 +474,23 @@ class DocumentsPage(qt.QWidget):
 
                 qt.QTimer.singleShot(0, self, expire_close_event)
             elif event.type() == qt.QEvent.Type.Hide and record.close_event is not None:
-                self._accept_close(watched, record)
+                if record.dock is not None and not record.dock.workspace.transferring:
+                    self._accept_close(watched, record)
         return super().eventFilter(watched, event)
 
     def _accept_close(self, window, record):
         record.closed = True
         record.close_event = None
-        qt.QTimer.singleShot(0, self, lambda: self._retire(window))
+        if not record.pending and record.dock is not None:
+            # The generation changes on reopen or on another accepted close.
+            generation = record.retirement = object()
+            qt.QTimer.singleShot(0, self, lambda: self._retire(window, generation))
 
-    def _retire(self, window):
+    def _retire(self, window, generation):
         if not isValid(self) or not isValid(self.workspace):
             return
         record = self.records.get(window)
-        if record is not None and record.closed:
+        if record is not None and record.closed and not record.pending and record.retirement is generation:
             self._unembed(window)
             self.changed.emit()
 
@@ -399,12 +511,17 @@ class DocumentsPage(qt.QWidget):
         self.changed.emit(); self.idle.emit()
 
     def prepare_close(self):
-        ready = True
-        self.close_veto = False
-        for window in tuple(self.records):
-            if not isValid(window):
-                continue
-            outcome = request_document_close(window)
-            ready = ready and outcome is CloseOutcome.ACCEPTED
-            self.close_veto |= outcome is CloseOutcome.VETOED
+        result = self.workspace.request_window_close(shutdown=True)
+        self.close_veto = result is CloseOutcome.VETOED
+        ready = result is CloseOutcome.ACCEPTED
+        # A reader may hide its tab as it cancels work. The page retains that
+        # reader after removing its dock and includes it in application shutdown.
+        for window, record in tuple(self.records.items()):
+            if (record.closed and not record.drained and record.dock is None and isValid(window)
+                    and (hasattr(window, 'request_close') or hasattr(window, 'prepare_close'))):
+                result = request_document_close(window)
+                record.pending = result is CloseOutcome.PENDING
+                record.drained = result is CloseOutcome.ACCEPTED
+                ready &= result is CloseOutcome.ACCEPTED
+                self.close_veto |= result is CloseOutcome.VETOED
         return ready

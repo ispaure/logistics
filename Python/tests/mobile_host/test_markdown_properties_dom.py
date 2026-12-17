@@ -122,6 +122,16 @@ class MarkdownPropertiesDOMTests(QtTestCase):
                       '<div class=\\"md-prop-rows\\"></div></details>", "Bad edit")')
         self.assertEqual(self.evaluate('return document.querySelector(".md-prop-error").textContent'), 'Bad edit')
 
+    def test_a_large_yaml_value_keeps_the_next_row_visible(self):
+        yaml = ''.join(f'  key{i}: value\n' for i in range(40))
+        self.load('---\nconfig:\n' + yaml + 'other: true\n---\nBody\n')
+        self.view.resize(330, 540)
+        self.assertTrue(self.evaluate('''
+            const value = document.querySelector('.md-prop-yaml');
+            const next = document.querySelector('.md-prop[data-name="other"]');
+            return value.scrollHeight > value.clientHeight && next.getBoundingClientRect().bottom < 300;
+        '''))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -134,6 +134,16 @@ class ToolbarTests(TestCase):
         button._impl.native.menu = NS(children=['refreshed-menu'])
         self.assertIs(bar_item(button).menu, button._impl.native.menu)
 
+    def test_replacing_a_button_menu_updates_the_existing_rail_item(self):
+        from mobile.ui.action_menu import set_apple_button_menu
+        button = Button('more', 'Note actions')
+        button._impl.native.menu = NS(children=['previous settings action'])
+        item = bar_item(button)
+        updated = NS(children=['current settings action'])
+        set_apple_button_menu(button, updated)
+        self.assertIs(item.menu, updated)
+        self.assertIs(button._impl.native.menu, updated)
+
     def test_file_arrows_share_one_glass_group_and_remain_disabled_items(self):
         buttons = [Button(icon, icon) for icon in ('previous_comic', 'next_comic', 'more')]
         for button in buttons[:2]:

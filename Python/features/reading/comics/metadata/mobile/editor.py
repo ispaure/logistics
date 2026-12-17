@@ -16,6 +16,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from inspect import isawaitable
 import textwrap
 
 import toga
@@ -23,6 +24,7 @@ from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, NONE, PACK, ROW
 
 from commonUtils.ui.native.appearance import accessible_name
+from commonUtils.ui.native.forms import borderless_field, disclosure
 from commonUtils.ui.native.multi_pane import MultiPaneGeometry
 from services.mobile_sizes import BUTTON_HEIGHT
 
@@ -32,9 +34,11 @@ from ..edit_state import MetadataEditState
 
 SUGGESTION_LIMIT = 5
 MIXED_NOTE = 'Different in each comic'
-KEEP_EACH = 'Keep each comic’s value'
+KEEP_EACH = 'Mixed (keep existing values)'
 NOT_SET = 'Not set'
 SMALL_HEIGHT = 36
+CATEGORY_ICONS = {'Title & series': 'books', 'Credits': 'group', 'Publication': 'archive',
+                  'Story': 'view', 'Genre & rating': 'favourite', 'Notes': 'compose'}
 
 
 def _show(widget, visible):
@@ -91,6 +95,8 @@ class _TextControl:
         else:
             self.input = toga.TextInput(value=value, placeholder=placeholder, on_change=self.typed,
                                         style=Pack(height=BUTTON_HEIGHT))
+        borderless_field(self.input)
+        accessible_name(self.input, groups.label(row.name))
         self.list = _SuggestionList(suggestions, self.chosen) if suggestions else None
         self.box = toga.Box(children=[self.input, *([self.list.box] if self.list else [])],
                             style=Pack(direction=COLUMN))
@@ -138,6 +144,7 @@ class _ChoiceControl:
             options.insert(0, (KEEP_EACH, None))
         self.options = dict(options)
         self.select = toga.Selection(items=list(self.options), on_change=self.picked, style=Pack(height=BUTTON_HEIGHT))
+        accessible_name(self.select, groups.label(field))
         self.set(value)
         self.box = self.select
 
@@ -172,22 +179,21 @@ class _ListControl:
         self.rows = toga.Box(style=Pack(direction=COLUMN))
         self.entry = toga.TextInput(placeholder='Add ' + groups.label(row.name).lower(), on_change=self.typed,
                                     on_confirm=self.add_typed, style=Pack(flex=1, height=BUTTON_HEIGHT))
-        self.add = toga.Button('Add', on_press=self.add_typed, style=Pack(height=BUTTON_HEIGHT, margin_left=8))
+        borderless_field(self.entry)
+        self.add = row.editor.icon('add', 'Add ' + groups.label(row.name).lower(), self.add_typed, fallback='+')
         self.list = _SuggestionList(suggestions, self.add_value)
-        self.note = toga.Label('Adding values replaces them in every comic.', style=Pack(margin_top=4))
-        _show(self.note, row.entry.mixed)
+        self.note = toga.Label('Adding values replaces each comic’s current list.', style=Pack(margin_top=4, font_size=12))
         self.box = toga.Box(children=[self.rows, toga.Box(children=[self.entry, self.add],
                                                           style=Pack(direction=ROW, align_items=CENTER)),
-                                      self.list.box, self.note], style=Pack(direction=COLUMN))
+                                      self.list.box], style=Pack(direction=COLUMN))
         self._draw()
 
     def _draw(self):
         for child in list(self.rows.children):
             self.rows.remove(child)
         for value in self.values:
-            remove = toga.Button('Remove', on_press=lambda *args, value=value, **kw: self.remove(value),
-                                 style=Pack(height=SMALL_HEIGHT, margin_left=8))
-            accessible_name(remove, f'Remove {value}')
+            remove = self.row.editor.icon('close', f'Remove {value}',
+                lambda *args, value=value, **kw: self.remove(value), fallback='×')
             self.rows.add(toga.Box(children=[toga.Label(value, style=Pack(flex=1)), remove],
                                    style=Pack(direction=ROW, align_items=CENTER, margin_bottom=4)))
 
@@ -246,32 +252,43 @@ class _FieldRow:
                 suggestions = list(dict.fromkeys([*groups.FORMATS, *suggestions]))
             self.control = _TextControl(self, value, multiline=kind == 'multiline',
                                         suggestions=suggestions if kind == 'value' else ())
-        self.marker = toga.Label('', style=Pack(margin_left=8))
-        self.clear = toga.Button('Clear in all', on_press=lambda *args, **kw: editor.clear(name),
-                                 style=Pack(height=SMALL_HEIGHT, margin_left=8))
-        self.undo = toga.Button('Undo', on_press=lambda *args, **kw: editor.undo(name),
-                                style=Pack(height=SMALL_HEIGHT, margin_left=8))
-        header = toga.Box(children=[toga.Label(groups.label(name), style=Pack(flex=1, font_weight='bold')),
-                                    self.marker, self.clear, self.undo],
-                          style=Pack(direction=ROW, align_items=CENTER, margin_bottom=4))
-        self.box = toga.Box(children=[header, self.control.box], style=Pack(direction=COLUMN, margin_bottom=16))
+        self.label = toga.Label(groups.label(name), style=Pack(flex=1, font_weight='bold', font_size=15))
+        self.marker = toga.Label('', style=Pack(margin_left=6, font_size=12))
+        self.clear = editor.icon('close', f'Clear {groups.label(name)} in all comics',
+                                 lambda *args, **kw: editor.clear(name), fallback='×')
+        self.undo = editor.icon('reset', f'Revert {groups.label(name)}',
+                                lambda *args, **kw: editor.undo(name), fallback='↶')
+        self.actions = toga.Box(style=Pack(direction=ROW, align_items=CENTER))
+        header = toga.Box(children=[self.label, self.marker, self.actions],
+                          style=Pack(direction=ROW, align_items=CENTER, height=BUTTON_HEIGHT))
+        header.style.margin_left = 8
+        self.control.box.style.update(margin_left=8, margin_right=8, margin_bottom=8)
+        self.box = toga.Box(children=[header, self.control.box], style=Pack(direction=COLUMN, margin_bottom=10))
+        if editor.presentation is not None:
+            editor.presentation.surface(self.box, radius=8, background='surface', eink_outlined=False)
         self.refresh()
 
     def edited(self, value):
-        entry = self.entry
-        if entry.mixed and value == '':
-            # Emptying a mixed field keeps each comic's value; Clear in all clears them.
-            entry.pending = None
-        else:
-            entry.edit(value)
+        self.entry.edit(value)
         self.editor.field_changed(self.name)
 
     def refresh(self):
         entry = self.entry
         cleared = entry.changed and entry.pending == ''
-        self.marker.text = ('Cleared' if cleared else 'Edited') if entry.changed else ('Mixed' if entry.mixed else '')
-        _show(self.undo, entry.changed)
-        _show(self.clear, entry.mixed and not cleared)
+        self.label.text = groups.label(self.name) + (' *' if entry.changed else '')
+        self.marker.text = ('Will clear' if cleared else 'Edited') if entry.changed else ('Mixed' if entry.mixed else '')
+        if isinstance(self.control, _ListControl):
+            note = self.control.note
+            if entry.mixed and not entry.changed and note.parent is None:
+                self.control.box.add(note)
+            elif entry.changed:
+                _detach(note)
+        # A mixed value has no single string to delete, so it needs a clear action.
+        buttons = ([self.clear] if entry.mixed and not cleared else []) + ([self.undo] if entry.changed else [])
+        if list(self.actions.children) != buttons:
+            for button in list(self.actions.children):
+                self.actions.remove(button)
+            self.actions.add(*buttons)
 
 
 class FieldAccess:
@@ -302,31 +319,61 @@ class MetadataEditor:
 
     ``reload()`` (optional) returns fresh snapshots after a save, so the editor shows what was written.
     """
-    def __init__(self, snapshots, *, save, back, choices=None, cancel=None, reload=None, back_label='Back',
-                 destination='', actions=(), width=640, height=800):
+    def __init__(self, snapshots, *, save, back, choices=None, cancel=None, reload=None,
+                 destination='', presentation=None, confirm_discard=None, title=None, storage_status='',
+                 storage_kinds=(), toolbar_changed=None, width=640, height=800):
         self.save, self.back, self.cancel, self.reload = save, back, cancel, reload
-        self.back_label, self.destination = back_label, destination
+        self.presentation, self.destination = presentation, destination
+        self.confirm_discard = confirm_discard
+        self.toolbar_changed = toolbar_changed
+        self.title = title or ('Edit comic metadata' if len(snapshots) == 1 else f'Edit {len(snapshots)} comics')
         self.state = MetadataEditState()
         self.fields, self.baseline = {}, {}
-        self.busy = self.disposed = self.syncing = False
+        self.busy = self.disposed = self.syncing = self.leaving = False
         self.choices = groups.merged_suggestions(choices, snapshots)
         self.page = None
+        self.review_category = None
         self.wide = None
         self.width, self.height = width, height
-        self.status = toga.Label('', style=Pack(margin_bottom=6))
-        self.review_button = toga.Button('Review changes', on_press=self.review, style=Pack(flex=1, height=BUTTON_HEIGHT))
-        self.back_button = toga.Button(back_label, on_press=self.leave, style=Pack(height=BUTTON_HEIGHT, margin_right=8))
-        # Host decisions such as discarding the document stay below the editor's own buttons.
-        self.actions = [toga.Button(title, on_press=handler, style=Pack(height=SMALL_HEIGHT, margin_top=6))
-                        for title, handler in actions]
-        bar = toga.Box(children=[self.status, toga.Box(children=[self.back_button, self.review_button],
-                                                       style=Pack(direction=ROW)), *self.actions],
-                       style=Pack(direction=COLUMN, margin=12))
+        self.status = toga.Label('', style=Pack(margin_left=16, margin_right=16, font_size=13))
+        self.heading = toga.Label('Categories', style=Pack(flex=1, font_weight='bold', font_size=18))
+        self.review_button = self.icon('view', 'Review changes', self.commit, fallback='Review')
+        if self.presentation is None:
+            self.review_button.style.width = 84
+        self.action_mode = None
+        self.back_button = self.icon('back', 'Back', self.leave, fallback='‹')
+        self.toolbar = toga.Box(style=Pack(direction=ROW, align_items=CENTER,
+                                          margin_left=12, margin_right=12, gap=8))
+        self.header = toga.Box(style=Pack(direction=COLUMN))
         self.body = toga.Box(style=Pack(direction=ROW, flex=1))
-        self.view = toga.Box(children=[self.body, bar], style=Pack(direction=COLUMN, flex=1))
+        self.view = toga.Box(children=[self.header, self.body], style=Pack(direction=COLUMN, flex=1))
         self.view.metadata_editor = self
+        self.view._panel_back = self.leave
+        self.apple = type(self.view._impl).__module__.startswith('toga_iOS.')
+        if self.apple:
+            self.view._ios_toolbar_document_title = True
+            self.view._ios_toolbar_title = self.title
+            self.view._document_storage_status = storage_status
+            self.view._document_storage_kinds = storage_kinds
+            self.view._ios_toolbar_leading = [self.back_button]
+            self.view._ios_toolbar_buttons = lambda: [self.review_button] if self.action_mode else []
+            self.view._ios_toolbar_replaces_back = True
+        else:
+            self.toolbar.add(self.back_button, self.heading)
+            self.header.add(self.toolbar)
+        if self.presentation is not None:
+            self.presentation.surface(self.view, radius=0, background='settings_background', eink_outlined=False)
         self.reset(snapshots)
         self.resize(width, height)
+
+    def icon(self, icon, label, action, *, fallback):
+        if self.presentation is not None:
+            button = self.presentation.icon_button(icon, label, on_press=action)
+            return self.presentation.surface(button, radius=8, background='transparent',
+                                             foreground='accent', eink_outlined=False)
+        button = toga.Button(fallback, on_press=action, style=Pack(width=BUTTON_HEIGHT, height=BUTTON_HEIGHT))
+        accessible_name(button, label)
+        return button
 
     # --- State ----------------------------------------------------------------------------------------------------
 
@@ -376,7 +423,7 @@ class MetadataEditor:
 
     def clear(self, name):
         row = self._row(name)
-        row.entry.pending = ''
+        row.entry.edit('')
         with self.sync():
             row.control.set('')
         self.field_changed(name)
@@ -392,15 +439,15 @@ class MetadataEditor:
     # --- Layout ---------------------------------------------------------------------------------------------------
 
     def resize(self, width, height, fold=None):
-        self.width, self.height = width, height
-        geometry = MultiPaneGeometry.measure(width, height, fold)
+        self.width, self.height, self.fold = width, height, fold
+        geometry = MultiPaneGeometry.measure(width, height, fold, sidebar_fraction=.28, sidebar_range=(216, 288))
+        self.detail_width = geometry.detail_width
         wide = geometry.wide and not geometry.stacked
-        self.sidebar_width = geometry.sidebar_width
         if wide != self.wide:
             self.wide = wide
             self._mount()
-        elif wide:
-            self.sidebar.style.width = self.sidebar_width
+        if wide:
+            self.sidebar.style.update(width=geometry.sidebar_width, margin_right=geometry.gap_x)
 
     def _mount(self):
         for child in list(self.body.children):
@@ -410,11 +457,8 @@ class MetadataEditor:
                 scroll.content = None
         self.detail = toga.ScrollContainer(horizontal=False, style=Pack(flex=1))
         if self.wide:
-            self.sidebar = toga.ScrollContainer(horizontal=False, content=self.menu,
-                                                style=Pack(width=self.sidebar_width))
+            self.sidebar = toga.ScrollContainer(horizontal=False, content=self.menu)
             self.body.add(self.sidebar, self.detail)
-            if self.page is None:
-                self.page = self.groups[0][0]
         else:
             self.sidebar = None
             self.body.add(self.detail)
@@ -425,12 +469,19 @@ class MetadataEditor:
         rows = []
         for title, fields in self.groups:
             button = list_button(toga.Button(title, on_press=lambda *args, title=title, **kw: self.open(title),
-                                             style=Pack(flex=1, height=52)))
-            marker = toga.Label('', style=Pack(width=64, margin_left=8, text_align='right'))
+                                              style=Pack(flex=1, height=52, font_size=15)))
+            if self.presentation is not None:
+                self.presentation.leading_icons(button, [(CATEGORY_ICONS.get(title, 'contents'), '')])
+                self.presentation.surface(button, background='transparent', foreground='text', eink_outlined=False)
+                disclosure(button, apple_color=self.presentation.apple_color)
+            marker = toga.Label('', style=Pack(margin_right=8, text_align='right', font_size=12))
             self.category_rows[title] = (button, marker)
-            rows.append(toga.Box(children=[button, marker], style=Pack(direction=ROW, align_items=CENTER)))
+            row = button._category_row = toga.Box(children=[button], style=Pack(direction=ROW, align_items=CENTER))
+            if self.presentation is not None:
+                self.presentation.surface(row, radius=8, background='surface', eink_outlined=False)
+            rows.append(row)
         self._refresh_markers()
-        return toga.Box(children=rows, style=Pack(direction=COLUMN, margin=12))
+        return toga.Box(children=rows, style=Pack(direction=COLUMN, margin=12, gap=2))
 
     def _refresh_markers(self):
         for title, fields in self.groups:
@@ -438,7 +489,13 @@ class MetadataEditor:
                 continue
             edited = sum(self.state.fields[name].changed for name in fields)
             mixed = any(self.state.fields[name].mixed for name in fields)
-            self.category_rows[title][1].text = ('Edited' if edited else ('Mixed' if mixed else ''))
+            button, marker = self.category_rows[title]
+            marker.text = f'{edited} edited' if edited else 'Mixed' if mixed else ''
+            if marker.text and marker.parent is None:
+                button._category_row.add(marker)
+            elif not marker.text:
+                _detach(marker)
+            accessible_name(button, f'{title}, {marker.text}' if marker.text else title)
 
     def _row(self, name):
         if name not in self.rows:
@@ -447,38 +504,66 @@ class MetadataEditor:
 
     def _category_page(self, title):
         if title not in self.pages:
-            children = []
-            if not self.wide:
-                children.append(toga.Button('All categories', on_press=lambda *args, **kw: self.open(None),
-                                            style=Pack(height=SMALL_HEIGHT, margin_bottom=8)))
-            children.append(toga.Label(title, style=Pack(font_weight='bold', font_size=17, margin_bottom=12)))
-            children += [self._row(name).box for name in dict(self.groups)[title]]
-            self.pages[title] = toga.Box(children=children, style=Pack(direction=COLUMN, margin=12))
+            rows = [self._row(name).box for name in dict(self.groups)[title]]
+            self.pages[title] = toga.Box(children=rows, style=Pack(direction=COLUMN, margin=16))
         return self.pages[title]
 
     def open(self, title):
         if self.busy or self.disposed:
             return
-        self._show(title if title is not None or not self.wide else self.groups[0][0])
+        if self.page == 'review':
+            self.review_category = title
+            self._show_review()
+            return
+        self._show(title)
 
     def _show(self, page):
+        if page is None and self.wide and self.groups:
+            page = self.groups[0][0]
         self.page = page
+        self.heading.text = 'Review changes' if page == 'review' else page or 'Categories'
+        if self.apple:
+            show_heading = page is not None and not self.wide
+            if show_heading and self.toolbar.parent is None:
+                self.toolbar.add(self.heading)
+                self.header.insert(0, self.toolbar)
+            elif not show_heading and self.toolbar.parent is not None:
+                _detach(self.toolbar)
+                _detach(self.heading)
+        self._refresh_status()
         if page == 'review':
             self._show_review()
             return
+        self._select_category(page)
         if page is None:
-            content = self.menu
+            content = self.menu if not self.wide else toga.Box()
         else:
-            # A narrow page rebuilds with its own back button; its fields stay.
-            if self.wide is not getattr(self, '_pages_wide', None):
-                for built in self.pages.values():
-                    for child in list(built.children):
-                        built.remove(child)
-                self.pages, self._pages_wide = {}, self.wide
             content = self._category_page(page)
         self._present(content)
-        for title, (button, marker) in self.category_rows.items():
-            button.enabled = not (self.wide and title == page) and not self.busy
+
+    def _select_category(self, page, reviewing=None):
+        if self.sidebar is not None:
+            show_sidebar = reviewing is None or len(reviewing) > 1
+            if show_sidebar and self.sidebar.parent is None:
+                self.body.insert(0, self.sidebar)
+            elif not show_sidebar:
+                _detach(self.sidebar)
+        rows = []
+        for title, (button, _) in self.category_rows.items():
+            if reviewing is not None and title not in reviewing:
+                continue
+            rows.append(button._category_row)
+            selected = self.wide and title == page
+            if self.presentation is not None:
+                self.presentation.surface(button._category_row, radius=8,
+                                          background='hover' if selected else 'surface',
+                                          eink_outlined=False, eink_selected=selected)
+            if self.apple:
+                button._impl.native.accessibilityTraits = (1 | 4) if selected else 1
+        if list(self.menu.children) != rows:
+            for row in list(self.menu.children):
+                self.menu.remove(row)
+            self.menu.add(*rows)
 
     def _present(self, content):
         if self.detail.content is content:
@@ -486,22 +571,38 @@ class MetadataEditor:
         self.detail.content = None
         _detach(content)
         self.detail.content = content
+        self.detail.vertical_position = 0
 
     def _refresh_status(self, message=None):
-        changed = len(self.state.changes())
-        self.review_button.text = f'Review changes ({changed})' if changed else 'Review changes'
-        self.review_button.enabled = bool(changed) and not self.busy
+        mode = ('save' if self.page == 'review' else 'view') if self.state.changes() else None
+        self.review_button.enabled = mode is not None and not self.busy
+        if mode != self.action_mode:
+            self.action_mode = mode
+            label = 'Save' if mode == 'save' else 'Review changes'
+            if mode is not None and self.presentation is not None:
+                self.presentation.apply_icon(self.review_button, mode, label, preserve_layout=True)
+            elif mode is not None:
+                self.review_button.text = 'Save' if mode == 'save' else 'Review'
+                accessible_name(self.review_button, label)
+            if self.apple:
+                if self.toolbar_changed is not None and self.view.parent is not None:
+                    self.toolbar_changed()
+            elif mode is None:
+                _detach(self.review_button)
+            elif self.review_button.parent is None:
+                self.toolbar.add(self.review_button)
         if message is not None:
             self.status.text = textwrap.fill(message, max(30, int(self.width // 8)))
-        elif not self.status.text and self.count > 1:
-            self.status.text = f'Editing {self.count} comics.'
+        if self.status.text and self.status.parent is None:
+            self.header.add(self.status)
 
     # --- Review and save ------------------------------------------------------------------------------------------
 
     def review(self, widget=None, **kwargs):
         if self.busy or self.disposed or not self.state.changes():
             return
-        self._return_page = self.page if self.page != 'review' else getattr(self, '_return_page', None)
+        if self.page != 'review':
+            self._return_page = self.review_category = self.page
         self._show('review')
 
     def _show_review(self):
@@ -509,34 +610,57 @@ class MetadataEditor:
         if not changes:
             self._show(getattr(self, '_return_page', None))
             return
-        where = {name: title for title, fields in self.groups for name in fields}
-        children = [toga.Label('Review changes', style=Pack(font_weight='bold', font_size=17, margin_bottom=4))]
-        target = 'this comic' if self.count == 1 else f'{self.count} comics'
-        children.append(toga.Label(textwrap.fill(self.destination or f'These changes are written to {target}.',
-                                                 max(30, int(self.width // 8))), style=Pack(margin_bottom=12)))
-        for name, value in changes.items():
-            entry = self.state.fields[name]
-            before = MIXED_NOTE.lower() if entry.mixed else (_short(entry.baseline) or 'empty')
-            after = _short(value) or 'empty'
-            undo = toga.Button('Undo', on_press=lambda *args, name=name, **kw: self.undo(name),
-                               style=Pack(height=SMALL_HEIGHT))
-            children.append(toga.Box(children=[
-                toga.Box(children=[toga.Label(f'{where.get(name, "Other")} · {groups.label(name)}',
-                                              style=Pack(flex=1, font_weight='bold')), undo],
-                         style=Pack(direction=ROW, align_items=CENTER)),
-                toga.Label('Before: ' + before), toga.Label('After: ' + after)],
-                style=Pack(direction=COLUMN, margin_bottom=12)))
-        self.save_button = toga.Button('Save' if self.count == 1 else f'Save to {self.count} comics',
-                                       on_press=self.save_changes, style=Pack(height=BUTTON_HEIGHT, margin_bottom=8))
-        self.keep_button = toga.Button('Keep editing', on_press=lambda *args, **kw: self._show(self._return_page),
-                                       style=Pack(height=BUTTON_HEIGHT, margin_bottom=8))
-        children += [self.save_button, self.keep_button]
-        if self.cancel is not None:
-            self.stop_button = toga.Button('Stop after current comic', on_press=self.cancel,
-                                           style=Pack(height=BUTTON_HEIGHT))
-            _show(self.stop_button, self.busy)
-            children.append(self.stop_button)
-        self._present(toga.Box(children=children, style=Pack(direction=COLUMN, margin=12)))
+        edited = {title: [name for name in fields if name in changes] for title, fields in self.groups}
+        edited = {title: fields for title, fields in edited.items() if fields}
+        if self.review_category not in edited:
+            self.review_category = next(iter(edited))
+        self._select_category(self.review_category, reviewing=edited)
+        children = []
+        if self.wide:
+            title = f'Review · {self.review_category}' if self.apple else self.review_category
+            children.append(toga.Label(title, style=Pack(font_size=18, font_weight='bold', margin_bottom=8)))
+        target = 'this comic' if self.count == 1 else f'all {self.count} comics'
+        notice = self.destination or f'These changes are written to {target}.'
+        if self.wide and len(edited) > 1:
+            notice += ' The checkmark saves all categories.'
+        width = self.detail_width if self.wide and len(edited) > 1 else self.width
+        children.append(toga.Label(textwrap.fill(notice, max(30, int((width - 32) // 10))),
+                                   style=Pack(font_size=14, margin_bottom=12)))
+        for title, fields in edited.items():
+            if self.wide and title != self.review_category:
+                continue
+            if not self.wide:
+                children.append(toga.Label(title, style=Pack(font_weight='bold', margin_bottom=6)))
+            children.extend(self._review_card(name, changes[name]) for name in fields)
+        if self.cancel is not None and self.busy:
+            children.insert(0, toga.Button('Stop after current comic', on_press=self.cancel,
+                                          style=Pack(height=BUTTON_HEIGHT)))
+        self._present(toga.Box(children=children, style=Pack(direction=COLUMN, margin=16)))
+
+    def _review_card(self, name, value):
+        entry = self.state.fields[name]
+        before = MIXED_NOTE.lower() if entry.mixed else (_short(entry.baseline) or 'empty')
+        after = _short(value) or 'empty'
+        undo = self.icon('reset', f'Revert {groups.label(name)}', lambda *args, **kw: self.undo(name), fallback='↶')
+        undo.enabled = not self.busy
+        previous = toga.Label('Before: ' + before, style=Pack(font_size=14, margin_left=10, margin_right=10))
+        proposed = toga.Label('After: ' + after, style=Pack(font_size=14, margin_left=10, margin_right=10,
+                                                         margin_top=4, margin_bottom=10))
+        card = toga.Box(children=[
+            toga.Box(children=[toga.Label(groups.label(name), style=Pack(flex=1, font_weight='bold')), undo],
+                     style=Pack(direction=ROW, align_items=CENTER, margin_left=10, margin_right=4)),
+            previous, proposed], style=Pack(direction=COLUMN, margin_bottom=8))
+        if self.presentation is not None:
+            self.presentation.surface(card, radius=8, background='surface', eink_outlined=False)
+            self.presentation.surface(previous, radius=0, background='transparent', foreground='muted',
+                                      eink_outlined=False)
+        return card
+
+    async def commit(self, widget=None, **kwargs):
+        if self.page == 'review':
+            await self.save_changes()
+        else:
+            self.review()
 
     def enable(self, enabled):
         for row in self.rows.values():
@@ -545,6 +669,9 @@ class MetadataEditor:
         for button, _ in self.category_rows.values():
             button.enabled = enabled
         self.back_button.enabled = enabled
+        native_back = getattr(self.back_button, '_ios_action_item', None)
+        if native_back is not None:
+            native_back.enabled = enabled
         self.review_button.enabled = enabled and bool(self.state.changes())
 
     async def save_changes(self, widget=None, **kwargs):
@@ -554,9 +681,7 @@ class MetadataEditor:
         self.busy = True
         self.enable(False)
         if self.page == 'review':
-            self.save_button.enabled = self.keep_button.enabled = False
-            if self.cancel is not None:
-                _show(self.stop_button, True)
+            self._show_review()
         saved = False
         try:
             message = await self.save(changes)
@@ -573,7 +698,7 @@ class MetadataEditor:
                 self.reset(snapshots)
                 self.wide = None
                 self.page = getattr(self, '_return_page', None)
-                self.resize(self.width, self.height)
+                self.resize(self.width, self.height, self.fold)
         self.enable(True)
         self._refresh_status(message)
         if self.page == 'review':
@@ -584,10 +709,27 @@ class MetadataEditor:
         return [{name: changes.get(name, entry.originals[index]) for name, entry in self.state.fields.items()}
                 for index in range(self.count)]
 
-    def leave(self, widget=None, **kwargs):
-        if self.busy:
-            return None
-        return self.back(widget, **kwargs)
+    async def leave(self, widget=None, **kwargs):
+        if self.busy or self.disposed or self.leaving:
+            return
+        if self.page == 'review':
+            self._show(self._return_page)
+            return
+        if not self.wide and self.page is not None:
+            self._show(None)
+            return
+        self.leaving = True
+        try:
+            if self.changes():
+                if self.confirm_discard is None or not await self.confirm_discard():
+                    return
+                for name in self.changes():
+                    self.undo(name)
+            result = self.back(widget, **kwargs)
+            if isawaitable(result):
+                await result
+        finally:
+            self.leaving = False
 
     def dispose(self, message='Private batch closed. Reopen the folder to edit again.'):
         """Forget every value; a private batch leaves nothing readable behind."""
@@ -602,6 +744,12 @@ class MetadataEditor:
         self.choices = {}
         self.state.fields.clear()
         self.status.text = ''
+        self.title = 'Edit comic metadata'
+        if self.apple:
+            self.view._ios_toolbar_title = self.title
+            self.view._document_storage_status = ''
+            self.view._document_storage_kinds = ()
+            self.action_mode = None
         for child in list(self.view.children):
             self.view.remove(child)
         self.view.add(toga.Label(message, style=Pack(margin=12)))
@@ -617,12 +765,23 @@ def metadata_editor(snapshots, *, app=None, key='editor', **kwargs):
         size = app.main_window.size
         kwargs.setdefault('width', size.width)
         kwargs.setdefault('height', size.height)
+        kwargs.setdefault('presentation', getattr(app, 'presentation', None))
+        kwargs.setdefault('toolbar_changed', getattr(getattr(app, 'adaptive', None), 'render', None))
+
+        async def discard():
+            from services.mobile_prompts import confirm
+            return await confirm(app.main_window, 'Discard metadata edits?',
+                                 'Your changes to comic metadata will be lost.', destructive_label='Discard',
+                                 valid=lambda: not editor.disposed and getattr(app, 'active_host', True))
+
+        kwargs.setdefault('confirm_discard', discard)
     editor = MetadataEditor(snapshots, **kwargs)
     editor.view.dispose_metadata = editor.dispose
     follow = getattr(app, 'follow_layout', None)
     if follow is not None:
         def reflow(editor, frame):
             if not editor.disposed:
-                editor.resize(frame.width, app.main_window.size.height)
+                fold = editor.presentation.fold_division(editor.view) if editor.presentation is not None else None
+                editor.resize(frame.width, app.main_window.size.height, fold)
         editor.subscription = follow(('comic-metadata', key), editor, reflow)
     return editor.view

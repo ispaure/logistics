@@ -22,6 +22,18 @@ from feature_registry.registry import FeatureRegistry
 
 
 class NotebookDesktopTests(unittest.TestCase):
+    def close_window(self, panel, event):
+        from commonUtils.ui import pyside as qt
+        from features.notebooks.desktop.workspace import NotebookWindow
+        app = qt.QApplication.instance() or qt.QApplication([])
+        window = NotebookWindow()
+        try:
+            with patch.object(window, 'centralWidget', return_value=panel):
+                window.closeEvent(event)
+        finally:
+            window.deleteLater()
+            app.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
+
     def test_feature_contributes_document_launcher_and_browser_activation(self):
         runtime = FeatureRegistry(feature_loader=lambda: [notebooks])
         self.assertEqual(runtime.get_pages(), [])
@@ -95,7 +107,7 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.documents.notebook import Notebook
         from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.ink.commands import Editor
-        from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         from commonUtils.ui import pyside as qt
         document = NotebookDocument(Notebook.new())
         editor = Editor(document.book, document.checkpoint)
@@ -109,9 +121,8 @@ class NotebookDesktopTests(unittest.TestCase):
         self.assertEqual(document.book.name, 'Draft')
         self.assertTrue(document.dirty)
         event = Mock()
-        window = NS(centralWidget=lambda: panel)
         with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Cancel) as prompt:
-            NotebookWindow.closeEvent(window, event)
+            self.close_window(panel, event)
         prompt.assert_called_once()
         event.ignore.assert_called_once()
         panel.dispose.assert_not_called()
@@ -124,7 +135,6 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
         from features.notebooks.documents.recovery import Repository
         from features.notebooks.documents.storage import NotebookDocument
-        from features.notebooks.desktop.workspace import NotebookWindow
         from services.documents.storage import local_document_resource
 
         for conflict in (False, True):
@@ -143,11 +153,10 @@ class NotebookDesktopTests(unittest.TestCase):
                         Editor(newer, lambda book: repository.save(document.key, book)).apply(
                             dict(op='rename', name='Other window'))
                     panel = NS(document=document, editor=editor, busy=False, dispose=Mock())
-                    window = NS(centralWidget=lambda: panel)
                     event = Mock()
                     with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Discard), \
                             patch.object(qt.QMessageBox, 'warning') as warning:
-                        NotebookWindow.closeEvent(window, event)
+                        self.close_window(panel, event)
                     self.assertEqual(path.read_bytes(), saved)
                     self.assertEqual(repository.open(unrelated).name, 'Unrelated')
                     if conflict:
@@ -170,23 +179,22 @@ class NotebookDesktopTests(unittest.TestCase):
     def test_untouched_new_draft_closes_without_save_prompt(self):
         from features.notebooks.documents.notebook import Notebook
         from features.notebooks.documents.storage import NotebookDocument
-        from features.notebooks.desktop.workspace import NotebookWindow
         from commonUtils.ui import pyside as qt
         panel = NS(document=NotebookDocument(Notebook.new()), busy=False, dispose=Mock())
         event = Mock()
         with patch.object(qt.QMessageBox, 'question') as prompt:
-            NotebookWindow.closeEvent(NS(centralWidget=lambda: panel), event)
+            self.close_window(panel, event)
         prompt.assert_not_called()
         panel.dispose.assert_called_once()
         event.accept.assert_called_once()
 
     def test_unconfirmed_library_checkpoint_blocks_close_and_navigation(self):
-        from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         from commonUtils.ui import pyside as qt
         panel = NS(document=None, editor=NS(checkpoint_unconfirmed=True), busy=False, dispose=Mock())
         event = Mock()
         with patch.object(qt.QMessageBox, 'warning') as warning:
-            NotebookWindow.closeEvent(NS(centralWidget=lambda: panel), event)
+            self.close_window(panel, event)
             self.assertFalse(NotebookWorkspace.can_leave(panel))
         self.assertEqual(warning.call_count, 2)
         event.ignore.assert_called_once()

@@ -10,11 +10,16 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from urllib.parse import urlsplit
+from pathlib import PurePosixPath
 from commonUtils.runtime.operations import check_cancelled
+from ..core.documents import MARKDOWN, CANVAS
 
 
 def outgoing_connections(library, current, *, cancelled=lambda: False, visible=lambda path, **kw: True):
     """Resolve only this note's targets; never read other document bodies."""
+    suffix = PurePosixPath(current).suffix.lower()
+    if suffix not in MARKDOWN and suffix not in CANVAS:
+        return dict(outgoing=[], unresolved=[], words=0, characters=0)
     note = library.connection_index.note(library, current, cancelled=cancelled)
     outgoing, unresolved = set(), set()
     for target in note['targets']:
@@ -26,6 +31,18 @@ def outgoing_connections(library, current, *, cancelled=lambda: False, visible=l
         except ValueError:
             if not urlsplit(target).scheme:
                 unresolved.add(target)
+    if note.get('file_targets'):
+        from ..canvas.json_canvas import canvas_file
+        from .catalog import allowed
+        for target in note['file_targets']:
+            check_cancelled(cancelled)
+            try:
+                resolved = canvas_file(library, target, visible=lambda path, **_: allowed(library, path, visible),
+                                       cancelled=cancelled)
+            except ValueError:
+                continue
+            if resolved != current:
+                outgoing.add(resolved)
     return dict(outgoing=sorted(outgoing), unresolved=sorted(unresolved),
                 words=note['words'], characters=note['characters'])
 

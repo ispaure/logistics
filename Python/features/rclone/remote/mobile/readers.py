@@ -88,4 +88,4 @@ class RemoteReaders:
 
 
 # Compatibility import for existing remote-reader callers.
-from features.images.viewer.document import ImageReader as RemoteImageReader
+from services.documents.raster.document import ImageReader as RemoteImageReader

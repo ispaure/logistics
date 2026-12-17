@@ -12,6 +12,8 @@ __status__ = "Production"
 from pathlib import PurePosixPath
 from time import monotonic
 
+from services.operation_status import OperationStatus
+
 PAGE_SIZE = 30
 KINDS = ('all', 'add', 'replace', 'delete', 'cleanup')
 
@@ -76,6 +78,29 @@ def removal_counts(values):
     return ', '.join(counts) or 'Not reported'
 
 
+def transfer_status(values):
+    """Choose counts from the active phase only, for every transfer control."""
+    activity = values.get('phase', '')
+    if activity in ('Sync complete; verifying local copy', 'Verifying the local copy…'):
+        return OperationStatus('verify', values.get('verified_bytes'), values.get('verification_total'))
+    if activity in ('Inspecting local transfer storage', 'Discovering / checking files',
+                    'Checking / finishing sync', 'Removing destination entries'):
+        return OperationStatus('transfer' if activity == 'Removing destination entries' else 'scan')
+    if activity == 'Transferring' or values.get('done') or values.get('total_files'):
+        if values.get('total'):
+            return OperationStatus('transfer', values.get('done'), values['total'])
+        return OperationStatus('transfer', values.get('files'), values.get('total_files'))
+    return OperationStatus('scan')
+
+
+def transfer_percentage(status):
+    percentage = status.percentage
+    if percentage is not None and status.phase == 'transfer':
+        # The copy can finish before the destination has been verified.
+        return min(99, percentage)
+    return percentage
+
+
 def progress_model(state):
     if state.display_revoked:
         return dict(mode='progress', operation='Pull', source='—', destination='—', workspace='Transfer',
@@ -88,31 +113,30 @@ def progress_model(state):
     removing = activity == 'Removing destination entries'
     result = state.result
     if state.busy:
-        phase = ('verify' if activity in ('Sync complete; verifying local copy', 'Verifying the local copy…')
-                 else 'transfer' if removing or activity == 'Transferring' or values.get('done', 0) > 0 else 'scan')
+        status = transfer_status(values)
         if state.cancel is not None and state.cancel.is_set():
-            phase = 'stopping'
+            status = OperationStatus('stopping')
     else:
-        phase = result if result in ('complete', 'failed', 'cancelled', 'conflict') else 'idle'
+        status = OperationStatus(result if result in ('complete', 'failed', 'cancelled', 'conflict') else 'idle')
+    phase = status.phase
     elapsed = max(0, int((state.finished_at or monotonic()) - state.started_at)) if state.started_at else 0
     source, destination = state.endpoints or ('—', '—')
     operation = state.operation.capitalize() if state.operation in ('push', 'pull') else 'Download'
-    percentage = state.percentage if phase == 'transfer' else 100 if phase == 'complete' else None
+    percentage = transfer_percentage(status)
     verified_bytes = values.get('verified_bytes')
     verification_total = values.get('verification_total')
-    if phase == 'verify' and verification_total and verified_bytes is not None:
-        percentage = max(0, min(100, 100 * verified_bytes / verification_total))
-    transfer_status = 'Copying files…'
+    transfer_label = 'Copying files…'
     if removing:
-        transfer_status = 'Removing destination entries…'
+        transfer_label = 'Removing destination entries…'
     elif activity in ('Discovering / checking files', 'Checking / finishing sync'):
-        transfer_status = 'Finding and comparing more files…'
+        transfer_label = 'Finding and comparing more files…'
     return dict(mode='progress', operation=operation, source=source, destination=destination,
         workspace=workspace_name(source, destination, operation), phase=phase, busy=state.busy,
         message=state.message, status={'stopping': 'Stopping transfer…',
             'scan': ('Checking local files before syncing…' if values.get('phase') == 'Inspecting local transfer storage'
-                     else 'Finding and comparing files…' if values.get('phase') else 'Preparing transfer…'),
-            'verify': values.get('verification_status', 'Verifying the destination…')}.get(phase, transfer_status),
+                     else 'Finding and comparing more files…' if values.get('done') else
+                     'Finding and comparing files…' if values.get('phase') else 'Preparing transfer…'),
+            'verify': values.get('verification_status', 'Verifying the destination…')}.get(phase, transfer_label),
         percentage=percentage, done=values.get('done', 0), total=values.get('total', 0),
         verified_bytes=verified_bytes if phase == 'verify' else None,
         verification_total=verification_total if phase == 'verify' else None,

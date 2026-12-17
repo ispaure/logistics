@@ -16,11 +16,21 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 import toga
-from mobile.documents.document_title_bar import install_document_location, mount_apple_title
+from mobile.documents.document_title_bar import install_document_location, mount_apple_title, storage_identity
 from mobile.reading.reader_controls import ReadingFrame
 
 
 class DocumentLocationTests(unittest.TestCase):
+    def test_storage_uses_the_reader_provider_behind_the_download_catalog(self):
+        catalog = NS(offline=True)
+        for provider, expected in (
+                (NS(), ('On-device', False, False)),
+                (NS(private=True), ('On-device · Unlocked · Encrypted Copy · 🕵️ Session-Only', False, True)),
+                (NS(remote_storage=True, encrypted=True), ('Cloud · Unlocked · (Read-Only)', True, True))):
+            with self.subTest(provider=provider):
+                reader = NS(source=NS(provider=provider))
+                self.assertEqual(storage_identity(catalog, reader), expected)
+
     def test_notebook_title_follows_duo_posture_and_native_bar(self):
         from mobile.documents.document_title_bar import side_title_reader
         view = toga.Box()
@@ -123,7 +133,8 @@ class DocumentLocationTests(unittest.TestCase):
 
     def test_side_header_reserves_title_height_after_bar_compression(self):
         from mobile.documents.document_title_bar import place_title_in_header
-        host = Mock()
+        from unittest.mock import NonCallableMock
+        host = NonCallableMock()
         header = NS(style=NS(height=0), _impl=NS(native=host))
         title = Mock()
         title.bounds.size.height = 0
@@ -221,7 +232,7 @@ class DocumentLocationTests(unittest.TestCase):
                 self.assertIs(view.children[0], header)
                 self.assertGreaterEqual(header._title_content.style.height, 48)
                 self.assertIs(controller.navigationItem.titleView, header._empty_bar_title)
-                place.assert_called_with(header, view._document_title_view, '')
+                place.assert_called_with(header, view._document_title_view, '', center_label=False)
             self.assertEqual(make.call_args.args[0], 'A long library name')
 
     def test_notes_title_uses_split_pane_width_and_returns_close_to_native_rail(self):
@@ -244,7 +255,10 @@ class DocumentLocationTests(unittest.TestCase):
             self.assertIs(pane.children[0], header)
             self.assertEqual(view._document_title_controls, (close, files, links))
             self.assertEqual(list(header.children), [close, files, header._title_content, links])
-            self.assertEqual(header.style.margin_left, 4)
+            self.assertEqual(header.style.margin_left, 0)
+            self.assertEqual(close.style.margin_left, 4)
+            self.assertEqual(links.style.margin_right, 4)
+            self.assertEqual(header._title_content.style.margin_left, 4)
             self.assertEqual(make.call_args.args[3], 274)
 
             edge.return_value = 2
@@ -252,7 +266,10 @@ class DocumentLocationTests(unittest.TestCase):
             self.assertEqual(view._document_title_controls, (files, links))
             self.assertEqual(list(header.children), [files, header._title_content, links])
             self.assertIsNone(close.parent)
-            self.assertEqual(header.style.margin_left, 8)
+            self.assertEqual(header.style.margin_left, 0)
+            self.assertEqual(files.style.margin_left, 8)
+            self.assertEqual(links.style.margin_right, 8)
+            self.assertEqual(header._title_content.style.margin_left, 8)
             self.assertEqual(make.call_args.args[3], 310)
 
             edge.return_value = 0

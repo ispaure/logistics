@@ -79,7 +79,9 @@ class FindFilesTests(QtTestCase):
                 self.assertIsNone(dialog.search_future)
                 self.assertEqual(dialog.jobs, [])
                 self.assertTrue(dialog.search_cancel.is_set())
-                dialog.changed()
+                self.assertTrue(dialog.retry_button.isVisible())
+                dialog.retry_button.click()
+                self.assertEqual(dialog.close_button.text(), 'Cancel search')
                 dialog.debounce.stop()
                 dialog.start_search()
                 self.wait_until(lambda: dialog.results.topLevelItemCount() == 1
@@ -116,6 +118,59 @@ class FindFilesTests(QtTestCase):
             finally:
                 release.set()
                 self.wait_until(lambda: dialog.search_future is None and dialog.preview_future is None)
+
+    def test_first_hit_is_published_before_the_file_walk_finishes(self):
+        later = self.root / 'later'
+        later.mkdir()
+        other = later / 'second.py'
+        other.write_text('old again\n')
+        expected = search_files([self.root], [], 'old')
+        published = []
+
+        def walk(*args, **kwargs):
+            yield str(self.root), [later.name], [self.path.name]
+            self.assertEqual(published, [expected.hits[0]])
+            yield str(later), [], [other.name]
+
+        with patch('commonUtils.search.files.os.walk', side_effect=walk):
+            result = search_files([self.root], [], 'old', on_first_hit=published.append)
+
+        self.assertEqual(result, expected)
+        self.assertEqual(published, [expected.hits[0]])
+
+    def test_finished_worker_settles_and_late_cancelled_result_is_ignored(self):
+        from commonUtils.search.files import SearchResult
+        from features.ide.search.desktop import find_files
+
+        hit = search_files([self.root], [], 'old').hits[0]
+        finished, stale, replacement = Future(), Future(), Future()
+        finished.set_result(SearchResult((hit,), 1, False))
+        replacement.set_result(SearchResult((), 0, False))
+        self.assertTrue(stale.set_running_or_notify_cancel())
+        self.workspace.find_project()
+        dialog = self.workspace.project_find
+        with patch.object(find_files._executor, 'submit', side_effect=[finished, stale, replacement]) as submit:
+            # Finish with no preview job so the retirement assertion identifies
+            # the search poll rather than a selected row's unrelated preview.
+            with patch.object(dialog, 'start_preview'):
+                dialog.query.setText('old')
+                self.wait_until(lambda: dialog.summary.text() == '1 matches in 1 files'
+                                and not dialog.poll.isActive())
+                self.assertTrue(dialog.open_button.isEnabled())
+                dialog.query.setText('old again')
+                self.wait_until(lambda: dialog.search_future is stale)
+                old_cancel = dialog.search_cancel
+                dialog.close()
+                self.assertTrue(old_cancel.is_set())
+                self.workspace.find_project()
+                dialog.query.setText('missing')
+                submit.call_args.kwargs['on_first_hit'](hit)
+                stale.set_result(SearchResult((hit,), 1, False))
+                self.wait_until(lambda: dialog.summary.text() == '0 matches in 0 files'
+                                and not dialog.poll.isActive())
+        self.assertEqual(dialog.results.topLevelItemCount(), 0)
+        self.assertEqual(dialog.jobs, [])
+        self.assertFalse(dialog.debounce.isActive())
 
     def test_project_patterns_prune_files_and_subtrees_in_nested_scopes(self):
         bundle = self.root / 'Example.dSYM' / 'Contents'

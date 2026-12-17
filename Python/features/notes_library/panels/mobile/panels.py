@@ -170,6 +170,8 @@ class LibraryPanels(SearchPanel, CalendarPanel, FolderExpansion, FileActions):
                 for button in row.children:
                     if hasattr(button, 'tree_path'):
                         self.release_file_hold(button)
+                    if getattr(button, '_notes_row_menu', None) is not None:
+                        button._notes_row_menu.dispose()
             state['_row_cache'].clear()
             if getattr(state['rows'], 'recycled', False):
                 state['rows'].dispose()

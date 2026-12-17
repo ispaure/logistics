@@ -309,13 +309,36 @@ class FileOperations:
             message="Reloading from disk…",
         )
 
+    def close_revision(self):
+        return tuple((document, document.editor.document().revision()) for document in self.documents)
+
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome, current_document_host
+        from commonUtils.ui.resources.lifecycle import operations_for
+        if operations_for(self).busy or self.task.busy or self._queue:
+            return CloseOutcome.PENDING
+        host = current_document_host(self)
+        if getattr(self, '_suspend_requested', False) or host is not None and host.closing:
+            ready = self.service.session.ensure_current(self)
+            if ready is not None:
+                return CloseOutcome.ACCEPTED if ready else CloseOutcome.PENDING
+        for document in reversed(self.documents):
+            if document.modified:
+                answer = ask_to_save(self, "Unsaved text changes", f"Save changes to {document.title}?")
+                if answer == CANCEL:
+                    return CloseOutcome.VETOED
+                if answer == SAVE:
+                    return CloseOutcome.PENDING if self.save_document(document) else CloseOutcome.VETOED
+        return CloseOutcome.ACCEPTED
+
     def close_tab(self, index, *, after=None):
+        from commonUtils.ui.document_host import close_is_approved
         if self.task.busy or self._queue:
             return False
         document = self.document_stack.widget(index)
         if document is None:
             return True
-        if document.modified:
+        if document.modified and not close_is_approved(self):
             self.document_stack.setCurrentIndex(index)
             answer = ask_to_save(
                 self, "Unsaved text changes", f"Save changes to {document.title}?"

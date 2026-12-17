@@ -621,7 +621,9 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         if self.book_busy or self.book_reader is None:
             return
         if getattr(self, 'book_metadata_fields', None) and hasattr(self, 'book_metadata_view'):
-            self.show_view(self.book_metadata_view, reader_route='metadata', title='Edit metadata')
+            editor = getattr(self.book_metadata_view, 'metadata_editor', None)
+            self.show_view(self.book_metadata_view, reader_route='metadata',
+                           title=editor.title if editor is not None else 'Edit metadata')
             return
         if self.book_record['kind'] != 'epub':
             self._show_comic_metadata()
@@ -646,14 +648,18 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         from features.reading.comics.metadata.mobile.form_values import values
         catalog = self.manager.catalog
         choices = catalog.metadata_index.suggestions() if getattr(catalog, 'metadata_ready', False) else {}
+        reader_view = getattr(self, 'library_view', None)
         view = metadata_editor([values(self.book_reader.document)], app=self.app, key=('reader', id(self)),
-                               save=self._save_comic_metadata, back=self.show_library, back_label='Return to reading',
+                               save=self._save_comic_metadata, back=self.show_library,
                                reload=lambda: [values(self.book_reader.document)], choices=choices,
+                               title=getattr(getattr(self, 'session', None), 'title', None),
+                               storage_status=getattr(reader_view, '_document_storage_status', 'On-device'),
+                               storage_kinds=getattr(reader_view, '_document_storage_kinds', ()),
                                destination='Saved to the imported copy. The file it came from is unchanged.')
         editor = view.metadata_editor
         self.book_metadata_view, self.book_metadata_status = view, editor.status
         self.book_metadata_fields, self.book_metadata_initial = editor.fields, editor.baseline
-        self.show_view(view, reader_route='metadata', title='Edit metadata')
+        self.show_view(view, reader_route='metadata', title=editor.title)
 
     async def _save_comic_metadata(self, changes):
         pending = getattr(self, '_epub_location_task', None)

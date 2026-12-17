@@ -55,6 +55,19 @@ class MobilePreferencesTests(unittest.TestCase):
         preferences.save(disabled_features='["text_editor"]')
         self.assertEqual(Preferences(self.root).values['disabled_features'], '["text_editor"]')
 
+    def test_board_pens_and_pointer_mode_round_trip(self):
+        from features.notes_library.better_canvas.pens import PreferencePens
+        from features.notes_library.config.app_settings import PEN_POINTS
+
+        preferences = Preferences(self.root)
+        self.assertEqual(preferences.values[PEN_POINTS], 'false')
+        pen = {'id': 'example', 'brush': [17, 0, 2]}
+        PreferencePens(preferences).save([pen])
+        preferences.save(**{PEN_POINTS: 'true'})
+        restored = Preferences(self.root)
+        self.assertEqual(PreferencePens(restored).load(), [pen])
+        self.assertEqual(restored.values[PEN_POINTS], 'true')
+
     def test_only_chosen_values_are_stored_and_reset_removes_them(self):
         preferences = Preferences(self.root)
         preferences.save(text_font_size=DEFAULTS['text_font_size'])

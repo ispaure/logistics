@@ -38,7 +38,7 @@ class TransferExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.state.complete)
         self.assertIsNone(self.state.cancel)
         self.assertEqual(self.state.epoch, 2)
-        self.assertTrue(self.state.message.startswith('100%'))
+        self.assertEqual(self.state.message, 'Pull sync complete.')
         self.view.finished.assert_called_once_with()
 
     async def test_two_requests_waiting_for_restore_admit_only_one_writer(self):

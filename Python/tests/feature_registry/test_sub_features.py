@@ -206,6 +206,17 @@ class SubFeatureDiscoveryTests(unittest.TestCase):
         self.assertEqual([item.__name__ for item in modules],
                          [f'{self.package}.library.subfeatures.boards', f'{self.package}.library.subfeatures.tables'])
 
+    def test_discovery_reads_packages_with_only_bytecode_in_an_archive(self):
+        from io import BytesIO
+        from zipfile import Path as ArchivePath, ZipFile
+
+        with ZipFile(BytesIO(), 'w') as archive:
+            for name in ('boards/__init__.pyc', '_retired/__init__.pyc', 'notes/README.md'):
+                archive.writestr('library/subfeatures/' + name, b'')
+            with patch.object(sub_features, 'files', return_value=ArchivePath(archive)):
+                self.assertEqual(sub_features.discover('library'), ['library.boards'])
+                self.assertEqual(sub_features.discover('unpackaged'), [])
+
     def test_an_underscored_sub_feature_contributes_nothing(self):
         folder = self.root / 'library' / 'subfeatures'
         (folder / 'tables').rename(folder / '_tables')

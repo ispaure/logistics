@@ -257,11 +257,13 @@ class NotesLibrary:
     def move(self, source, destination, *, cancelled=lambda: False):
         return self.move_with_change(source, destination, cancelled=cancelled).destination
 
-    def move_with_change(self, source, destination, *, cancelled=lambda: False):
+    def move_with_change(self, source, destination, *, cancelled=lambda: False, visible=None):
         """Publish the move and return the paths needed to reconcile open notes."""
+        from dataclasses import replace
         from commonUtils.persistence.publication import mutation_lock
         from services.documents.storage import move_document_resource
         from .path_changes import PathChange
+        from ..links.relocation import inventory, repair_references
 
         if not self.supports('rename'):
             raise ValueError('This Notes Library cannot move notes.')
@@ -271,8 +273,14 @@ class NotesLibrary:
         if destination == source or destination.startswith(source + '/'):
             raise ValueError('Choose a different destination outside the selected folder.')
         old_name, new_name = PurePosixPath(source).name, PurePosixPath(destination).name
-        with mutation_lock:
-            with document_operation(self.provider, cancelled):
+        warnings = []
+        with document_operation(self.provider, cancelled):
+            try:
+                before = inventory(self, visible=visible, cancelled=cancelled)
+            except (OSError, ValueError):
+                before = None
+                warnings.append('Could not scan the library for links.')
+            with mutation_lock:
                 directory = self.entry(source)['directory']
                 if not directory and PurePosixPath(destination).suffix.lower() != PurePosixPath(source).suffix.lower():
                     raise ValueError('Keep the document filename extension.')
@@ -280,21 +288,25 @@ class NotesLibrary:
                         if directory and old_name != new_name else None)
                 if note is None:
                     move_document_resource(self.provider, source, destination, cancelled=cancelled)
-                    return PathChange(source, destination)
-                renamed_note = posixpath.join(source, new_name + '.md')
-                move_document_resource(self.provider, note, renamed_note, cancelled=cancelled)
-
-            # The note rename has committed. Finish or restore it even if the
-            # caller cancels while the pair is being published.
-            try:
-                move_document_resource(self.provider, source, destination)
-            except Exception:
-                try:
-                    move_document_resource(self.provider, renamed_note, note)
-                except Exception as error:
-                    raise OSError('Folder rename failed and its landing note could not be restored. Refresh the folder to check its contents.') from error
-                raise
-        return PathChange(source, destination, landing_note=(note, posixpath.join(destination, new_name + '.md')))
+                    change = PathChange(source, destination)
+                else:
+                    renamed_note = posixpath.join(source, new_name + '.md')
+                    move_document_resource(self.provider, note, renamed_note, cancelled=cancelled)
+                    # Finish or restore both paths once the first rename commits.
+                    try:
+                        move_document_resource(self.provider, source, destination)
+                    except Exception:
+                        try:
+                            move_document_resource(self.provider, renamed_note, note)
+                        except Exception as error:
+                            raise OSError('Folder rename failed and its landing note could not be restored. Refresh the folder to check its contents.') from error
+                        raise
+                    change = PathChange(source, destination, landing_note=(note, posixpath.join(destination, new_name + '.md')))
+            rewritten, skipped = repair_references(before, change, cancelled=cancelled) if before else ((), 0)
+        if skipped:
+            warnings.append(f'Could not check or update links in {skipped} files.')
+        self.connection_index.invalidate()
+        return replace(change, rewritten=rewritten, reference_errors=tuple(warnings))
 
     def _document_media(self, path, *, cancelled=lambda: False):
         from commonUtils.runtime.operations import check_cancelled

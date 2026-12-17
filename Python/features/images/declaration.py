@@ -10,11 +10,16 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from feature_registry.contributions import DebugActionContribution, DocumentLauncherContribution, Feature, WorkflowContribution
-from commonUtils.ui.features import BrowserExtension, SelectionAction, FileType, FileActivation
 from commonUtils.filesystem.directories import Directory
+from commonUtils.ui.features import BrowserExtension, FileActivation, FileType, SelectionAction
+
+def _can_compress(context):
+    from commonUtils.formats.image_conversion import webp_available
+    return webp_available()
+
 
 def _open_compress(context):
-    from features.images.processing.desktop.dialogs import ImageCompressDialog
+    from .processing.desktop.dialogs import ImageCompressDialog
     dialog = ImageCompressDialog(initial_path=context.paths, parent=context.host or context.browser)
     try:
         return dialog.exec()
@@ -41,11 +46,15 @@ def launch(parent):
 
 
 def declare() -> Feature:
+    from services.documents.raster.pipeline import IMAGE_EXTENSIONS
     return Feature(id='images', label='Image Tools',
-        file_types=[FileType('features.images.viewer.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
+        file_types=[FileType('features.images.viewer.file_type:ImageFile', extensions=tuple(sorted(ext[1:] for ext in IMAGE_EXTENSIONS)))],
         document_launchers=[DocumentLauncherContribution('images', 'Image Viewer', launch, 'image', 46,
             description='View images and navigate neighboring files in the same folder.')],
-        browser=BrowserExtension(activation=[FileActivation('features.images.viewer.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress, order=60)]),
+        browser=BrowserExtension(
+            activation=[FileActivation('features.images.viewer.file_type:ImageFile', _open_image)],
+            actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress,
+                                     is_available=_can_compress, order=60)]),
         debug_actions=[
             DebugActionContribution(
                 name='JPG EXIF - Set Comments…',

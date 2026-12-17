@@ -275,6 +275,15 @@ class PrivateMarkdownWindow(ProgressMarkdownWindow):
         viewer.document_title.clear()
         del blockers
 
+    def preflight_close(self):
+        from commonUtils.ui.document_host import CloseOutcome
+        if self.viewer.storage.operation.busy:
+            return CloseOutcome.PENDING
+        if getattr(getattr(self, '_private_view_guard', None), 'locked', False):
+            return CloseOutcome.ACCEPTED
+        result = super().preflight_close()
+        return CloseOutcome.PENDING if self.viewer.storage.operation.busy else result
+
     def closeEvent(self, event):
         storage = self.viewer.storage
         if storage.operation.busy:

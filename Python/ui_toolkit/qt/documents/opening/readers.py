@@ -49,7 +49,10 @@ def choose_reader_document(parent, kind, *, current=None, open_local=None):
 def open_reader_choice(choice, parent, kind, *, password=None):
     """Retain the selected provider until loading or the resulting reader retires."""
     path = choice.provider.root / choice.path
-    dialog = ResourceTaskDialog(parent, 'Opening private document')
+    from commonUtils.ui.document_host import document_creation_scope
+    origin = document_creation_scope(parent)
+    host = getattr(parent, 'document_service_owner', None)
+    dialog = ResourceTaskDialog(host.window() if host is not None else parent, 'Opening private document')
     operation = dialog.operation
     opened = []
     def read(report, cancelled):
@@ -57,8 +60,18 @@ def open_reader_choice(choice, parent, kind, *, password=None):
         with scope(cancelled) if scope else nullcontext():
             if kind == 'pdf':
                 from services.documents.pdf.document import read_pdf
-                with choice.provider.open(path) as stream:
-                    return read_pdf(stream)
+                from commonUtils.runtime.operations import check_cancelled
+                from commonUtils.runtime.streams.progress import reading_stream
+                from services.operation_status import OperationStatus
+
+                def reading(done, total):
+                    check_cancelled(cancelled)
+                    status = OperationStatus.reading(done, total)
+                    report(done or 0, total if status.measured else 0, status.reading_label)
+
+                with choice.provider.open(path) as stream, reading_stream(
+                        stream, total=getattr(stream, 'size', None), progress=reading) as measured:
+                    return read_pdf(measured)
             if kind == 'epub':
                 from features.reading.epub.package import EPUBBook
                 return EPUBBook(path, source=choice.provider, password=password)
@@ -66,17 +79,21 @@ def open_reader_choice(choice, parent, kind, *, password=None):
             from features.reading.comics.reader.pages import ComicPages
             return ComicPages(path, ComicDocument(path, source=choice.provider, password=password))
     def done(document, error):
+        with origin as available:
+            finish(document, error, available)
+
+    def finish(document, error, available):
         transferred = False
         window = None
         try:
             owner = getattr(parent, 'document_service_owner', None)
-            if operation.cancelled.is_set() or getattr(owner, 'closing', False):
+            if available is False or operation.cancelled.is_set() or getattr(owner, 'closing', False):
                 return
             if error:
                 from services.documents.zip_passwords import is_password_error
                 if is_password_error(error):
                     from ui_toolkit.qt.documents.archive_password import ask_password
-                    retry = ask_password(path, error, parent, source=choice.provider)
+                    retry = ask_password(path, error, dialog, source=choice.provider)
                     if retry is not None:
                         window = open_reader_choice(choice, parent, kind, password=retry)
                         if window is not None:
@@ -86,49 +103,45 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                     if getattr(choice.provider, 'remote_storage', False):
                         from features.rclone.remote.policy import LOCAL_COPY_MESSAGE
                         error = error + '\n\n' + LOCAL_COPY_MESSAGE
-                    show_error(parent, 'Open', error)
+                    show_error(dialog, 'Open', error)
                 return
-            if kind == 'pdf':
-                from features.reading.pdf.reader.desktop.window import PDFWindow
+            def bind_choice(reader):
+                nonlocal transferred
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
-                window = PDFWindow(str(path), document, annotation_provider=choice.provider, annotation_path=choice.path)
-                protect_private_view(window, choice.provider)
-                window.destroyed.connect(lambda: choice.close())
-                retain(window)
+                reader.destroyed.connect(lambda: choice.close())
                 transferred = True
-                opened.append(window)
-            elif kind == 'epub':
-                from features.reading.epub.reader.desktop.reader import BookWindow
-                window = BookWindow(document)
-                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
-                protect_private_view(window, choice.provider)
-                window.destroyed.connect(lambda: choice.close())
-                retain(window)
-                transferred = True
-                opened.append(window)
-            else:
+                protect_private_view(reader, choice.provider)
+
+            if kind == 'comic':
                 from features.reading.comics.reader.desktop.opening import open_reader
-                window = open_reader(document)
-                from ui_toolkit.qt.documents.protection.private_views import protect_private_view
-                protect_private_view(window, choice.provider)
+                window = open_reader(document, prepare_window=bind_choice)
+            else:
+                if kind == 'pdf':
+                    from features.reading.pdf.reader.desktop.window import PDFWindow
+                    window = PDFWindow(str(path), document, annotation_provider=choice.provider, annotation_path=choice.path)
+                else:
+                    from features.reading.epub.reader.desktop.reader import BookWindow
+                    window = BookWindow(document)
+                bind_choice(window)
+                window = retain(window)
+            if window is not None:
                 opened.append(window)
-                if window.pages is document:
-                    window.destroyed.connect(lambda: choice.close())
-                    transferred = True
         except Exception as error:
-            if window is not None and not transferred:
+            if window is not None:
                 window.close()
-            show_error(parent, 'Open', str(error))
+            show_error(dialog, 'Open', str(error))
         finally:
             if not transferred:
                 choice.close()
             dialog.accept()
             dialog.deleteLater()
-            if getattr(parent, 'closing', False) or getattr(getattr(parent, 'document_service_owner', None), 'closing', False):
-                from commonUtils.ui.document_host import close_document
-                close_document(parent)
-            elif hasattr(parent, 'idle'):
-                parent.idle.emit()
+            from shiboken6 import isValid
+            if parent is not None and isValid(parent):
+                if getattr(parent, 'closing', False) or getattr(owner, 'closing', False):
+                    from commonUtils.ui.document_host import close_document
+                    close_document(parent)
+                elif hasattr(parent, 'idle'):
+                    parent.idle.emit()
     operation.completed.connect(done)
     operation.start(read, message='Opening private document…')
     dialog.exec()

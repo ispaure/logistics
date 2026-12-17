@@ -14,8 +14,7 @@ __status__ = "Production"
 from commonUtils import ui
 from commonUtils.ui import pyside
 
-from features.images.processing import actions as image_actions
-from features.images.processing import image_files as processing
+from services import image_tools as image_actions
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 
@@ -23,7 +22,7 @@ class ImageCompressDialog(ToolDialog):
     def __init__(self, initial_path=None, parent=None):
         super().__init__(
             'Batch Compress Images to WEBP',
-            'Compress supported images to WEBP using the existing Images pipeline.',
+            'Compress images in the selected folders to WebP.',
             'Batch Compress',
             True,
             parent
@@ -119,7 +118,11 @@ class ImageCompressDialog(ToolDialog):
         return widget
 
     def _execute(self):
-        if not processing.validate_compression_options(
+        from commonUtils.formats.image_conversion import webp_available
+        if not webp_available():
+            self.summary.setText('WebP compression requires Pillow with WebP support.')
+            return
+        if not image_actions.validate_compression_options(
                 self.always_keep.isChecked(), self.preserve_originals.isChecked()):
             ui.display_msg_box_ok(self.windowTitle(), self.preserve_originals.toolTip())
             return

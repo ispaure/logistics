@@ -38,15 +38,16 @@ class LibraryConnections:
         self.links_button.setAccessibleName('Backlinks and outgoing links')
         self.links_button.setCheckable(True)
         self.links_button.clicked.connect(self.toggle_links)
-        self.viewer.navigation_toolbar.addWidget(self.links_button)
+        self.document_controls.addWidget(self.links_button)
 
     def toggle_links(self, checked=None):
         visible = self.links_panel.isHidden() if checked is None else checked
         self.links_button.setChecked(visible)
-        self.links_panel.setVisible(visible and self.document_stack.currentWidget() is self.viewer)
-        if visible and self.document_stack.currentWidget() is self.viewer:
-            left = self.split.sizes()[0]
-            self.split.setSizes([left, max(300, self.split.width() - left - 260), 260])
+        path = self.document_path()
+        self.links_panel.setVisible(visible and path is not None)
+        if visible and path is not None:
+            side = self.split.sizes()[:-2]
+            self.split.setSizes([*side, max(300, self.split.width() - sum(side) - 260), 260])
             self.refresh_connections()
         else:
             self.cancel_connections()
@@ -82,17 +83,13 @@ class LibraryConnections:
         # Hidden tabs still own their current note and may finish a read/save.
         # Use the panel preference rather than ancestor visibility to avoid
         # retaining another note's results until the next user interaction.
-        if (not self.links_button.isChecked() or self.document_stack.currentWidget() is not self.viewer
-                or self.library is None or self.locked):
+        path = self.document_path()
+        if not self.links_button.isChecked() or path is None or self.locked:
             return
         self.cancel_connections()
         self.links_tree.clear()
         self.backlinks_tree.clear()
-        if self.storage.path is None:
-            self.links_tree.addTopLevelItem(qt.QTreeWidgetItem(['Open a Markdown note to see its connections.']))
-            return
         library = self.library
-        path = self.storage.path.relative_to(self.provider.root.resolve()).as_posix()
         self.links_tree.addTopLevelItem(qt.QTreeWidgetItem(['Loading outgoing links…']))
         self.backlinks_tree.addTopLevelItem(qt.QTreeWidgetItem(['Finding backlinks…']))
         self.connections_source = library, path
@@ -112,7 +109,10 @@ class LibraryConnections:
                 self.backlinks_tree.addTopLevelItem(qt.QTreeWidgetItem(['Connections unavailable.']))
             return
         keys = [('outgoing', 'Outgoing links'), ('unresolved', 'Unresolved links')] if self.connections_phase == 'outgoing' else [('incoming', 'Backlinks')]
-        if self.connections_phase == 'outgoing':
+        from ...core.documents import MARKDOWN
+        from pathlib import PurePosixPath
+        if (self.connections_phase == 'outgoing'
+                and PurePosixPath(self.connections_source[1]).suffix.lower() in MARKDOWN):
             tree.addTopLevelItem(qt.QTreeWidgetItem([
                 f"{result['words']:,} words · {result['characters']:,} characters"]))
         for key, label in keys:

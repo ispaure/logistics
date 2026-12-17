@@ -24,7 +24,7 @@ from books_fixture import make_book, png_page
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.libraries.imported_books import LibraryStore
 from features.reading.epub.reader.mobile.content import chapter_html
-from features.images.viewer.validation import image_dimensions
+from services.documents.raster.validation import image_dimensions
 
 
 WEBP = base64.b64decode('UklGRhwAAABXRUJQVlA4TA8AAAAvAYAAEAcQ/Y8CBiKi/wEA')

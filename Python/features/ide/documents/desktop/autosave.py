@@ -47,7 +47,8 @@ class AutoSave(qt.QObject):
             self.timer.start()
 
     def focus_changed(self, old, new):
-        if self.workspace.project.autosave != 'focus_change' or old is None:
+        if (old is None or self.workspace.project.autosave != 'focus_change'
+                or not self.buffer.text.isModified()):
             return
         views = self.buffer.views
         if any(v is old or v.isAncestorOf(old) for v in views) and not any(

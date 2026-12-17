@@ -17,7 +17,7 @@ import base64
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 import toga
 
 from commonUtils.runtime.resources.local import LocalFiles
@@ -407,23 +407,40 @@ class ReaderLifecycleTests(TestCase):
             await self.wait_closed(resumed)
         self.run_async(exercise())
 
-    def test_metadata_back_returns_to_document_and_reopening_keeps_draft(self):
+    def test_metadata_back_returns_to_categories_and_confirms_discard_before_leaving(self):
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
         _, comic = make_books(self.root)
-        self.run_async(open_legacy_import(self.app, comic))
-        owner = self.app.readers.active
-        owner.show_book_metadata()
-        owner.book_metadata_fields['Title'].value = 'Keep this metadata draft'
-        self.assertTrue(self.app.routes.back())
-        self.assertIs(self.app.body.children[0], owner.library_view)
-        self.assertIn(owner.session.id, self.app.workspace.sessions)
-        self.assertFalse(getattr(self.app, '_document_close_tasks', {}))
-        owner.show_book_metadata()
-        self.assertEqual(owner.book_metadata_fields['Title'].value, 'Keep this metadata draft')
-        self.assertTrue(self.app.routes.system_back())
-        self.assertIs(self.app.body.children[0], owner.library_view)
-        self.app.request_reader_close(owner.session.id)
-        self.run_async(self.answer_close('discard'))
+
+        async def exercise():
+            await open_legacy_import(self.app, comic)
+            owner = self.app.readers.active
+            owner.show_book_metadata()
+            view = self.app.body.children[0]
+            editor = view.metadata_editor
+            editor.resize(390, 800)
+            self.assertFalse(editor.wide)
+
+            async def back(action):
+                self.assertTrue(action())
+                await self.app.routes.back_task
+
+            editor.open('Title & series')
+            owner.book_metadata_fields['Title'].value = 'Keep this metadata draft'
+            await back(self.app.routes.back)
+            self.assertIsNone(editor.page)
+            self.assertIs(self.app.body.children[0], view)
+            self.assertEqual(editor.changes(), {'Title': 'Keep this metadata draft'})
+            with patch.object(editor, 'confirm_discard', new=AsyncMock(side_effect=[False, True])) as confirm:
+                await back(self.app.routes.system_back)
+                self.assertIs(self.app.body.children[0], view)
+                await back(self.app.routes.system_back)
+                self.assertEqual(confirm.await_count, 2)
+            self.assertIs(self.app.body.children[0], owner.library_view)
+            self.assertIn(owner.session.id, self.app.workspace.sessions)
+            self.assertFalse(getattr(self.app, '_document_close_tasks', {}))
+            self.assertFalse(editor.changes())
+
+        self.run_async(exercise())
 
     def test_imported_metadata_draft_prompts_before_close(self):
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books

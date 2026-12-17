@@ -14,6 +14,7 @@ from services.mobile_sizes import BUTTON_HEIGHT
 import json
 from traceback import extract_tb
 import weakref
+from ..icons import ADD_PEN_LINES
 from .brush_presets import PREFERENCE, TOOLBAR_PRESET_LIMIT, read_presets
 
 TOOLS = ('pen', 'erase', 'select', 'images', 'undo', 'redo')
@@ -112,10 +113,11 @@ class NativeDrawingTools:
         from commonUtils.ui.native.icons import IconRenderer, IconSpec
         names = PRESET_TOOLS if hasattr(panel, '_brush_presets_sent') else TOOLS
         surface = panel.app.presentation.surface
-        renderer = IconRenderer({name: IconSpec(symbol, fallback, ()) for name, symbol, fallback in (
+        icons = {name: IconSpec(symbol, fallback, ()) for name, symbol, fallback in (
             ('pen', 'pencil.tip', '✎'), ('erase', 'eraser', '▱'), ('select', 'lasso', '◌'), ('images', 'photo', '▣'),
-            ('undo', 'arrow.uturn.backward', '↶'), ('redo', 'arrow.uturn.forward', '↷'),
-            ('add-preset', 'plus', '+'))})
+            ('undo', 'arrow.uturn.backward', '↶'), ('redo', 'arrow.uturn.forward', '↷'))}
+        icons['add-preset'] = IconSpec('', '✎+', ADD_PEN_LINES, apple_vector=True)
+        renderer = IconRenderer(icons)
         self.header, self.web = header, panel.web
         self.controller = controller
         if before is None:

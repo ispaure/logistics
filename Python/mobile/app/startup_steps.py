@@ -20,7 +20,8 @@ class ApplicationStartup:
     """Prepare storage, preferences, documents, navigation and the main window at launch."""
 
     def startup(self):
-        if type(self._impl).__module__.startswith('toga_iOS.'):
+        backend = type(self._impl).__module__
+        if backend.startswith('toga_iOS.'):
             from ..platform.ios.cycle_collection import (
                 bind_ios_timer_ownership,
                 bind_ui_cycle_collection,
@@ -32,7 +33,7 @@ class ApplicationStartup:
         from ..ui.appearance.backend_install import install_appearance
         install_appearance(self)
         self._startup_in_progress = True
-        native = type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
+        native = backend.startswith(('toga_iOS.', 'toga_android.'))
         try:
             if native and getattr(self, 'window_id', 'primary') == 'primary':
                 self._async_startup = True
@@ -156,6 +157,12 @@ class ApplicationStartup:
             preferences = models['preferences'] if models is not None else Preferences(root)
         owner.require_startup_claim(identity)
         self.preferences = preferences
+        backend = type(self._impl).__module__
+        if primary is self and backend.startswith(('toga_iOS.', 'toga_android.')):
+            from services.documents.raster.pipeline import apply_mobile_preferences
+            from services.documents.raster.mobile.presentation import install
+            apply_mobile_preferences(preferences.values)
+            install(backend)
         # Sub-feature slots follow the saved switches from the first document on.
         from services.mobile_features import publish_sub_features
         publish_sub_features(self.preferences)

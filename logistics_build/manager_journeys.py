@@ -280,10 +280,14 @@ class _JourneyBuilder:
             label='Upload to ' + label, section='delivery',
             resources={'provider.destination:' + provider + ':Logistics': 1})
         self.phases.append(upload)
-        identity = (str(values['testflight.app_id']) + ' · ' + values['testflight.external_group']
-                    if provider == 'testflight' else
-                    values['google_play.package_name'] + ' · ' + values['google_play.track'] + ' track'
-                    if provider == 'google-play' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
+        if provider == 'testflight':
+            groups = [values['testflight.external_group']]
+            if internal := values.get('testflight.internal_group', '').strip():
+                groups.append(internal)
+            identity = str(values['testflight.app_id']) + ' · ' + ' and '.join(groups)
+        else:
+            identity = (values['google_play.package_name'] + ' · ' + values['google_play.track'] + ' track'
+                        if provider == 'google-play' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
         self.evidence[provider] = dict(identity=provider + ' · app ' + identity + ' · version ' + source['app_version'],
                                       steps=[upload.id], platforms=platforms)
 

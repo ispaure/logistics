@@ -96,6 +96,14 @@ function checkTouchNavigation(sources) {
   reset();pair();finger('pointermove',2,250);endPair();
   check(Math.abs(width-2586.2)<.001&&!commands.length,'obvious pinch zooms even with one finger stationary');
 
+  reset();$('finger').checked=true;
+  finger('pointerdown',1,100);finger('pointermove',1,115);
+  check(run('active===1'),'the first finger starts an ink preview');
+  finger('pointerdown',2,200);finger('pointermove',2,270);endPair();
+  check(width>2000&&!commands.length&&run('active===null'),'a second finger cancels the preview and zooms');
+  finger('pointerdown',1,100);finger('pointerup',1,115);
+  check(commands[0]?.op==='stroke','the next single finger can draw again');
+
   reset();fitSpace={width:2650,height:1000};
   pair();finger('pointermove',2,250);paintFrame();
   check(width===2650&&snapped(),'pinch within five percent snaps exactly to page width');

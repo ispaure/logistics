@@ -145,13 +145,16 @@ class MarkdownSpeechTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_vault_playback_pause_navigation_and_late_dom_result(self):
+        from features.notes_library.browser.mobile.header_layout import document_row
+
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             speech = owner.speech
             with patch('features.reading.speech.mobile.view.NativeSpeech', Engine):
                 self.assertNotIn(speech.button, owner.toolbar.children)
-                dict(owner.reader_actions.actions)['Read aloud…']()
+                self.assertIn(speech.button, document_row(owner).children)
+                speech.button.on_press()
                 panel = speech.panel
                 await panel.ready_task
                 with patch.object(owner.web, 'evaluate_javascript', return_value=self.javascript_result('Home\nA readable note.')):

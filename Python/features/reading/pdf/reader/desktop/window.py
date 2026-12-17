@@ -184,6 +184,8 @@ class PDFWindow(qt.QMainWindow):
         if message:
             self.statusBar().showMessage(message)
 
+    close_without_veto = True
+
     def closeEvent(self, event):
         self.position_timer.stop()
         self._position_ready = False

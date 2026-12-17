@@ -34,7 +34,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 def editor_runtime():
     # Load the HTML builder without importing/initializing the Toga backend.
     owner = Path(__file__).parents[2] / 'services/documents/authoring'
-    namespace = dict(escape=escape, json=json, re=re, uuid4=uuid4,
+    namespace = dict(__package__='services.documents.authoring', escape=escape, json=json, re=re, uuid4=uuid4,
                      MarkdownIt=MarkdownIt, live_markdown_script=live_markdown_script, formatting_svg=formatting_svg)
     for filename, name in [('markdown_script.py', 'SCRIPT'), ('markdown_live_script.py', 'LIVE_SCRIPT'),
                            ('markdown_style.py', 'EDITOR_CSS')]:

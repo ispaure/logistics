@@ -58,7 +58,7 @@ class TextEditorView:
         self.line_count = toga.Label('1 line', style=Pack(margin=8))
         self.edit_mode = toga.Selection(items=['Formatted', 'Source'], on_change=self.mode_changed,
             style=Pack(flex=1, height=BUTTON_HEIGHT))
-        self.status = toga.Label('', style=Pack(font_size=12, margin_top=4))
+        self.status = toga.Label('', style=Pack(font_size=12))
         self.recovery_notice = toga.Label('', style=Pack(font_size=12))
         # Import/Export are commands in the shared ⋯ menu (action_items below). These two
         # buttons are never mounted: managed_documents uses them as busy flags only.
@@ -107,8 +107,10 @@ class TextEditorView:
             self.save_button if self.document is not None and self.shows_save() else
             self.preview_button if self.session is not None and self.session.kind == 'markdown' else self.find_button,
             self.actions_button]
-        self.source_tools = toga.Box(children=[self.language_choice, self.line_count], style=Pack(direction=ROW))
-        box.add(self.source_tools)
+        from commonUtils.ui.native.presentation import document_tool_row
+        source_bar, self.source_tools = document_tool_row()
+        self.source_tools.add(self.language_choice, self.line_count)
+        box.add(source_bar)
         # Host rows sit above the document; the source or formatted editor fills
         # the document area below them (services/documents/mobile_views.py).
         box.add(self.status)

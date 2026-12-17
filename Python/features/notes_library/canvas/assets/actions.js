@@ -226,7 +226,9 @@ cardbar.setAttribute('role', 'toolbar');
 cardbar.setAttribute('aria-label', 'Card actions');
 cardbar.hidden = true;
 const cardmenu = document.createElement('div');
+let cardMenuAnchor = null;
 cardmenu.id = 'cardmenu';
+cardmenu.className = 'ec-panel';
 cardmenu.setAttribute('role', 'menu');
 cardmenu.hidden = true;
 document.getElementById('stage').append(cardbar, cardmenu);
@@ -286,7 +288,10 @@ function openCardMenu(items, anchor) {
         const b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('role', 'menuitem');
-        b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + (ACTION_ICONS[item.icon] || '') + '</svg>';
+        if (item.glyph)
+            b.append(item.glyph.cloneNode(true));
+        else
+            b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + (ACTION_ICONS[item.icon] || '') + '</svg>';
         b.append(item.label);
         b.onclick = ev => {
             ev.stopPropagation();
@@ -295,16 +300,28 @@ function openCardMenu(items, anchor) {
         };
         cardmenu.append(b);
     }
+    cardMenuAnchor = anchor;
     cardmenu.hidden = false;
-    const r = anchor.getBoundingClientRect(), stage = document.getElementById('stage').getBoundingClientRect();
-    cardmenu.style.left = Math.max(4, Math.min(r.left - stage.left, stage.width - cardmenu.offsetWidth - 4)) + 'px';
+    placeCardMenu();
+    cardmenu.querySelector('button')?.focus({preventScroll: true});
+}
+function placeCardMenu() {
+    if (cardmenu.hidden)
+        return;
+    if (!cardMenuAnchor?.getClientRects().length)
+        return closeCardMenu();
+    const r = cardMenuAnchor.getBoundingClientRect(), stage = document.getElementById('stage').getBoundingClientRect();
+    const safe = document.getElementById('tools').getBoundingClientRect();
+    const left = Math.max(safe.left + 4, Math.min(r.left, safe.right - cardmenu.offsetWidth - 4));
+    cardmenu.style.left = left - stage.left + 'px';
     // Below the button, or above it when the menu would run off the bottom.
     const below = r.bottom - stage.top + 4;
-    cardmenu.style.top = (below + cardmenu.offsetHeight > stage.height - 4 ?
-        Math.max(4, r.top - stage.top - cardmenu.offsetHeight - 4) : below) + 'px';
-    cardmenu.querySelector('button')?.focus();
+    const top = below + cardmenu.offsetHeight > stage.height - 4 ?
+        r.top - stage.top - cardmenu.offsetHeight - 4 : below;
+    cardmenu.style.top = Math.max(4, top) + 'px';
 }
 function closeCardMenu() {
+    cardMenuAnchor = null;
     cardmenu.hidden = true;
 }
 document.addEventListener('pointerdown', ev => {
@@ -331,14 +348,15 @@ function placeCardBar() {
     if (busy || !box)
         return;
     const {x, y, z} = board.camera, w = cardbar.offsetWidth, h = cardbar.offsetHeight;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const stage = canvas.getBoundingClientRect(), safe = document.getElementById('tools').getBoundingClientRect();
+    const height = canvas.clientHeight;
     // Clear of the drawing options floating at the top while Draw is on.
     const context = document.getElementById('context'), above = context.hidden ? 4 : context.offsetTop + context.offsetHeight + 4;
     let left = x + (box.left + box.width / 2) * z - w / 2;
     let top = y + box.top * z - h - 8;
     if (top < above)
         top = y + (box.top + box.height) * z + 8;
-    left = Math.max(4, Math.min(left, width - w - 4));
+    left = Math.max(safe.left - stage.left + 4, Math.min(left, safe.right - stage.left - w - 4));
     top = Math.max(above, Math.min(top, height - h - 4));
     cardbar.style.left = left + 'px';
     cardbar.style.top = top + 'px';

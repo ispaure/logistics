@@ -63,7 +63,7 @@ mode with an independent implementation. Blocks run in a disposable browser work
 with no network, DOM or write access; the host answers its read requests (page
 index, note metadata, queries, `dv.io.load`, `dv.view`). Both kinds of block render
 through the same list, table and note-link output, and errors show inline as
-`Data view error: …`.
+`Data view error: …`. Wikilinks in displayed string values link to notes when they resolve within the library, including `dv.fileLink()` values joined with labels or indentation.
 
 ### Query language (`dataview` blocks)
 
@@ -133,7 +133,10 @@ display)`, `sectionLink`, `blockLink`, `array`, `isArray`, `compare`, `equal`, `
 (ISO text, `today`, `now`, `tomorrow`, `yesterday`, a link's day), `list`, `table`,
 `header`, `paragraph`, `span`, `el` (`p`, `div`, `span`, `h1`–`h6`, `strong`/`b`,
 `em`/`i`, lists and links), `container.createEl`, `io.load`, `view` and
-`app.vault.getMarkdownFiles()`. Lists and table cells show links as note links, arrays
+`app.vault.getMarkdownFiles()`. `app.vault.getFiles()` includes other visible library
+files such as boards and bases. `app.vault.getRoot()` exposes the folder tree through
+`children`. File and folder paths are relative to the open library, and `parent`
+points to the containing folder. Lists and table cells show links as note links, arrays
 comma-separated and dates as `MMMM dd, yyyy`.
 
 Known gaps: dates are JavaScript `Date` objects rather than Luxon values (no

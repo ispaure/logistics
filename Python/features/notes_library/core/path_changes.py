@@ -18,6 +18,8 @@ class PathChange:
     destination: str | None = None
     deleted: str | None = None
     landing_note: tuple[str, str] | None = None
+    rewritten: tuple[str, ...] = ()
+    reference_errors: tuple[str, ...] = ()
 
     def removes(self, path):
         return bool(path is not None and self.deleted is not None and

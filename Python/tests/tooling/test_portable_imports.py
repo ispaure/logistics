@@ -88,7 +88,7 @@ class PortableImportTests(unittest.TestCase):
 
     def test_notes_library_registration_and_model_are_independent_of_editor_and_gui(self):
         result = self.probe(['features.notes_library', 'features.notes_library.core.library'],
-                            forbidden=('features.text_editor',), allow_feature_declarations=True, checks='''
+                            forbidden=('features.text_editor', 'features.images'), allow_feature_declarations=True, checks='''
 from features.notes_library import register
 from features.notes_library.core.library import NotesLibrary
 feature = register()
@@ -111,12 +111,15 @@ with TemporaryDirectory() as root:
     def test_provider_adapters_import_without_presentation_and_read_private_text(self):
         result = self.probe([
             'services.documents.readers', 'services.documents.archive_access',
-            'services.documents.preparation', 'features.images.viewer.validation',
-            'features.reading.epub.reader.mobile.content', 'features.rclone.localcrypt.mobile.copies'], checks='''
+            'services.documents.preparation', 'services.documents.raster.validation',
+            'services.documents.raster.pipeline', 'commonUtils.formats.image_conversion',
+            'commonUtils.integrations.wrappers.piexifWrapper',
+            'features.reading.epub.reader.mobile.content', 'features.rclone.localcrypt.mobile.copies'],
+            forbidden=('features.images', 'PIL', 'piexif'), checks='''
 from services.documents.readers import PrivateReader
 from services.documents.archive_access import NativeArchiveAccess
 from services.documents.preparation import prepare_editor
-from features.images.viewer.validation import image_dimensions
+from services.documents.raster.validation import image_dimensions
 from features.reading.epub.reader.mobile.content import chapter_html
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
 reader = PrivateReader('hello.txt', b'hello')

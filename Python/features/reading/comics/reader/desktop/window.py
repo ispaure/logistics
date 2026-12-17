@@ -468,11 +468,13 @@ class ComicReaderWindow(qt.QMainWindow):
             if window.busy:
                 window.operation.wait()
 
+    close_without_veto = True
+
     def request_close(self):
         from commonUtils.ui.document_host import CloseOutcome, close_document
         accepted = close_document(self)
         pending = self.busy or self.page_cache.busy or any(window.busy for window in self.metadata_windows)
-        if pending:
+        if pending or (self.closing and not accepted):
             return CloseOutcome.PENDING
         return CloseOutcome.ACCEPTED if accepted else CloseOutcome.VETOED
 

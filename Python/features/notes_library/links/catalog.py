@@ -308,7 +308,7 @@ class Catalog:
         library = self.library
         suffix = PurePosixPath(path).suffix.lower()
         note = {}
-        if suffix in MARKDOWN or (self.include_embeds and suffix in CANVAS):
+        if suffix in MARKDOWN or suffix in CANVAS:
             note = library.connection_index.note(
                 library, path, entry=entry, cancelled=cancelled
             )

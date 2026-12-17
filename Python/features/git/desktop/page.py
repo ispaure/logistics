@@ -41,8 +41,8 @@ class GitPage(qt.QWidget):
             view = workspace.docks[0].widget()
         if view is None:
             view = workspace.add_view()
-        if not view.busy and not view.closing:
-            return popup_launch_menu(self.launch_menu(view), self)
+        if view is not None and not view.busy and not view.closing:
+            return popup_launch_menu(self.launch_menu(view), workspace)
 
     def launch_menu(self, view):
         """The shared "+" layout: Open, Init, Clone, then remembered repositories."""
@@ -62,17 +62,27 @@ class GitPage(qt.QWidget):
     def _create_view(self, path):
         view = RepositoryView(preferences=self.preferences, restore_last=False)
         view.working_file_opener = lambda path: bool(self.working_file_opener and self.working_file_opener(path))
-        view.repository_opener = lambda path: self.open_repository(path, self._owner(view))
+        def open_from_view(path):
+            dock = self._dock(view)
+            if dock is not None:
+                return self.open_repository(path, dock.workspace)
+        view.repository_opener = open_from_view
         view.menu_controls.menus['File'].addSeparator()
-        view.menu_controls.add('File', 'Close Repository Tab', lambda: self._owner(view).close_active())
+        view.menu_controls.add('File', 'Close Repository Tab', lambda: self.close_view(view))
+        from ui_toolkit.qt.documents.tab_paths import local_tab_actions, local_tab_path
+        view.workspace_tab_actions = lambda: local_tab_actions(lambda: local_tab_path(view.path), view)
         view.idle.connect(self.idle)
         view.feature_settings_requested.connect(self.feature_settings_requested)
         if path is not None:
             view.open_repository(path)
         return view
 
-    def _owner(self, view):
-        return next((dock.workspace for dock in self.workspace.all_docks if dock.widget() is view), self.workspace)
+    def _dock(self, view):
+        return next((dock for dock in self.workspace.all_docks if dock.widget() is view), None)
+
+    def close_view(self, view):
+        dock = self._dock(view)
+        return dock.close() if dock is not None else False
 
     def open_repository(self, path, destination=None):
         path = Path(path).expanduser().resolve()
@@ -80,8 +90,8 @@ class GitPage(qt.QWidget):
         for dock in destination.docks:
             view = dock.widget()
             if view.path == path or view.requested_path == path:
-                dock.show(); dock.raise_()
-                destination._activate(dock)
+                dock.show()
+                destination.activate_tab(dock)
                 if view.path is None and not view.busy:
                     view.open_repository(path)
                 return view
@@ -92,7 +102,8 @@ class GitPage(qt.QWidget):
         return destination.add_view(path)
 
     def can_close(self):
-        return all(dock.widget().can_close() for dock in self.workspace.all_docks)
+        from commonUtils.ui.document_host import CloseOutcome
+        return self.workspace.preflight_close() is CloseOutcome.ACCEPTED
 
     def prepare_close(self):
         return self.workspace.prepare_close()

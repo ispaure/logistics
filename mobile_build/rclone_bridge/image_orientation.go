@@ -98,6 +98,9 @@ func imageOrientation(data []byte) int {
 			offset += 12 + size
 		}
 	}
+	if bytes.HasPrefix(data, []byte("II*\x00")) || bytes.HasPrefix(data, []byte("MM\x00*")) {
+		return tiff(data)
+	}
 	return 1
 }
 

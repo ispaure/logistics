@@ -15,6 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import json
 from pathlib import Path
+from contextlib import contextmanager
 from threading import Event
 import traceback
 
@@ -43,18 +44,25 @@ class LoadingCancelProbe(LogisticsMobile):
             from features.text_editor.documents.text_sessions import LocalTextCopies
             from .fixtures import capture_window
             path = self.private_root / 'Cancellation.txt'
-            path.write_text('Synthetic cancellation fixture')
+            path.write_bytes(b'x' * (256 * 1024))
             for destination in ('home', 'files', 'documents'):
                 started, release = Event(), Event()
-                class DelayedCopies(LocalTextCopies):
-                    def open(self, *args, **kwargs):
-                        started.set()
-                        if not release.wait(15):
-                            raise RuntimeError('Blocked reading fixture timed out')
-                        return super().open(*args, **kwargs)
+                class DelayedFiles(LocalFiles):
+                    @contextmanager
+                    def open(self, path):
+                        with super().open(path) as stream:
+                            class Reader:
+                                def read(self, size):
+                                    if stream.tell() == 65536:
+                                        started.set()
+                                        if not release.wait(15):
+                                            raise RuntimeError('Blocked reading fixture timed out')
+                                    return stream.read(size)
+                            yield Reader()
+
                 self.show_view(toga.Box(), destination=destination, root=True)
                 task = self.loop.create_task(self.open_crypt(
-                    copies=DelayedCopies(LocalFiles(path.parent)), key=path.name))
+                    copies=LocalTextCopies(DelayedFiles(path.parent)), key=path.name))
                 try:
                     assert await asyncio.to_thread(started.wait, 10)
                     self.adaptive.render()
@@ -65,9 +73,19 @@ class LoadingCancelProbe(LogisticsMobile):
                     # returning to an already retained list. Exercise that path.
                     if primary is not None:
                         primary.delegate = None
-                    for owner in self.provider_sessions().controllers.values():
-                        if owner._crypt_cancel is not None:
-                            owner.cancel_cloud()
+                    reporter = self._file_loading['progress']
+                    for _ in range(50):
+                        if reporter.label.text == 'Reading 25%':
+                            break
+                        await asyncio.sleep(.05)
+                    measured = reporter.label.text
+                    assert measured == 'Reading 25%', measured
+                    assert reporter.cancel_button.enabled
+                    reporter.cancel_button.on_press()
+                    reporter.cancel_button.on_press()
+                    assert not reporter.cancel_button.enabled and reporter.cancel_event.is_set()
+                    stopping = reporter.label.text
+                    assert stopping == 'Cancelling…'
                     release.set()
                     try:
                         assert not await task
@@ -77,7 +95,7 @@ class LoadingCancelProbe(LogisticsMobile):
                     adapter = self.native_host.adapter
                     hidden = (adapter.tabs_hidden() if hasattr(adapter, 'navigation') else
                               adapter.impl.native_navigationview.getVisibility() == 8)
-                    sample = dict(destination=destination, hidden=hidden,
+                    sample = dict(destination=destination, reading=measured, stopping=stopping, hidden=hidden,
                                   document_tabs_hidden=self._document_tabs_hidden,
                                   in_detail=self.adaptive.in_detail,
                                   routes=list(self.native_host.state.routes[destination]))

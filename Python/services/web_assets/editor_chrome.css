@@ -4,13 +4,26 @@
    The row classes set only the look; each page keeps its own layout, spacing and show/hide rules.
    ec-dock: a docked container; ec-row: a docked top row; ec-tray: a docked bottom tray (above the keyboard). */
 .ec-dock,.ec-row,.ec-tray{background:transparent;border:0;box-shadow:none}
+.ec-tools{display:flex;align-items:center;justify-content:safe center}
+.ec-tools :is(button,summary) svg{width:var(--ec-tool-icon-size);height:var(--ec-tool-icon-size)}
 .ec-group[hidden],.ec-view[hidden]{display:none}
+.ec-action-overflowed{display:none!important}
 .ec-group{display:flex;align-items:center;flex:none}
+.ec-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:safe center;max-width:100%;min-width:0}
+.ec-wrap>.ec-group{max-width:100%;flex-wrap:wrap;justify-content:center}
+.ec-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none;gap:6px 14px;padding:2px 12px;font-size:11px}
+.ec-footer>button,.ec-footer .ec-group>button{min-height:24px;padding:2px 6px}
 .ec-divider{flex:none;width:1px;height:18px;margin:0 3px;background:var(--control_border,var(--border,#8886))}
 .ec-spacer{flex:1 1 8px}
 .ec-float{border:1px solid var(--control_border,var(--border,#8886));border-radius:10px;background:var(--surface,Canvas);box-shadow:0 2px 10px #0002}
+.ec-panel,.ec-dialog{box-sizing:border-box;border:1px solid var(--control_border,var(--border,GrayText));border-radius:var(--ec-panel-radius,12px);background:var(--surface,Canvas);color:var(--text,CanvasText);box-shadow:0 6px 24px #0003}
+.ec-dialog{max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;padding:16px}
+.ec-dialog::backdrop{background:#0005}
 /* The view pill floats over the document at the bottom centre, clear of side rails and the Home indicator. */
 .ec-view{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);bottom:max(8px,calc(var(--edge-bottom,40px) / 4));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:2px;padding:3px;white-space:nowrap}
+.ec-view.ec-wrap{width:max-content;max-width:calc(100% - var(--edge-left,0px) - var(--edge-right,0px) - 16px);justify-content:center}
+.ec-view-fading{opacity:0;pointer-events:none;transition:opacity 180ms ease-out}
+@media(prefers-reduced-motion:reduce){.ec-view-fading{transition:none}}
 /* Commands in a docked row are plain words or glyphs that are buttons: no tile or outline, a tint on hover,
    and the selection fill only while a toggle is on. A command that commits something keeps its outline (ec-commit).
    Direct children only, so groups and popups inside a row keep their own rules. */

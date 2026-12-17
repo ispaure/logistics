@@ -676,6 +676,133 @@ class BrowserWindowTests(QtTestCase):
         self.assertFalse(original.closing)
         self.assertFalse(original.file_browser.stopping)
 
+    def test_narrow_file_browser_preserves_split_intent(self):
+        from commonUtils.persistence.workspace_topology import groups
+        from commonUtils.ui.workspaces.workspace_checkpoint import capture
+        from commonUtils.ui.workspaces.workspace_layout import intended_layout, minimum_width
+
+        window = self.window([])
+        ws = window.workspace
+        window.resize(1320, 680)
+        first, = ws.docks
+        folder = self.root / 'notes'
+        folder.mkdir()
+        for number in range(120):
+            (folder / f'{number:03}.txt').write_text('fixture')
+        second_view = ws.add_view(self.root)
+        second = ws.active_dock
+        self.assertTrue(ws.adopt(second, placement='right', anchor=first))
+        browser = second_view.file_browser
+        browser.navigate(folder)
+        self.wait(window)
+        item = folder / '075.txt'
+        self.wait_until(lambda: browser.model.index(str(item)).isValid())
+        index = browser.sort_model.mapFromSource(browser.model.index(str(item)))
+        self.assertTrue(index.isValid())
+        browser.tree.setCurrentIndex(index)
+        browser.tree.scrollTo(index, qt.QAbstractItemView.ScrollHint.PositionAtCenter)
+        self.app.processEvents()
+        scroll = browser.tree.verticalScrollBar().value()
+        self.assertGreater(scroll, 0)
+        history = list(browser.navigation.history)
+        browser.tree.setFocus()
+        window.activateWindow()
+        self.app.processEvents()
+        focus = window.focusWidget()
+        tree = intended_layout(ws)
+        need = minimum_width(ws, tree)
+        identity = {first.widget(): ('1' * 32, 'a' * 32), second_view: ('2' * 32, 'b' * 32)}
+        before = capture(ws, identity.get)
+        changes = []
+        ws.tabs_changed.connect(lambda: changes.append(True))
+
+        window.resize(need - 2, 680)
+        self.wait_until(lambda: second in ws.tabifiedDockWidgets(first))
+        self.assertFalse(ws.allows_placement((second,), 'right', first))
+        self.assertFalse(ws.adopt(second, placement='right', anchor=first))
+        window.resize(need + 10, 680)
+        self.app.processEvents()
+        self.assertIn(second, ws.tabifiedDockWidgets(first))
+        during = capture(ws, identity.get)
+        self.assertEqual(list(groups(before['windows'][0]['tree'])), list(groups(during['windows'][0]['tree'])))
+        self.assertEqual(changes, [])
+        self.assertIs(ws.active_view, second_view)
+        self.assertEqual(browser.navigation.directory, folder)
+        self.assertEqual(browser.navigation.history, history)
+        self.assertEqual(browser.selected_objects()[0].path, item)
+        self.assertEqual(browser.tree.verticalScrollBar().value(), scroll)
+        if focus is browser.tree:
+            self.assertIs(window.focusWidget(), focus)
+
+        self.assertTrue(ws.activate_tab(first))
+        window.resize(1320, 680)
+        self.wait_until(lambda: not ws.tabifiedDockWidgets(first))
+        self.assertLess(first.x(), second.x())
+        self.assertIs(ws.active_dock, first)
+        self.assertEqual(browser.tree.verticalScrollBar().value(), scroll)
+
+    def test_narrow_file_browser_tab_edits_and_toolbar_overflow(self):
+        window = self.window([])
+        ws = window.workspace
+        window.resize(1320, 680)
+        first, = ws.docks
+        ws.add_view(self.root)
+        second = ws.active_dock
+        self.assertTrue(ws.adopt(second, placement='right', anchor=first))
+        window.resize(900, 680)
+        self.wait_until(lambda: second in ws.tabifiedDockWidgets(first))
+        window.resize(430, 680)
+        self.app.processEvents()
+        self.assertEqual(window.width(), 430)
+        toolbar = window.file_browser.compact_toolbar
+        self.assertTrue(toolbar.more.isVisible())
+        self.assertTrue(window.file_browser.search_button.isVisible())
+        toolbar.more.menu().aboutToShow.emit()
+        next(action for action in toolbar.more.menu().actions() if action.text() == 'Tiles view').trigger()
+        self.assertEqual(window.file_browser.view_selector.currentIndex(), 1)
+        self.assertEqual(window.file_browser.navigation.directory, self.root)
+        self.assertGreaterEqual(window.file_browser.navigation.breadcrumbs.width(), 100)
+
+        ws.activate_tab(first)
+        ws.add_view(self.root)
+        new = ws.active_dock
+        self.app.processEvents()
+        bar = next(bar for bar in ws.findChildren(qt.QTabBar)
+                   if bar.parent() is ws and bar.count() == 3 and bar.isVisible())
+        self.assertTrue(bar.workspace_plus.isVisible())
+        self.assertTrue(bar.rect().contains(bar.workspace_plus.geometry()))
+        detached = ws.detach_dock(second)
+        self.assertIsNotNone(detached)
+        self.assertTrue(ws.adopt(second, anchor=new))
+        self.wait_until(lambda: second in ws.tabifiedDockWidgets(first))
+        new.close()
+        self.wait_until(lambda: new not in ws.docks)
+        window.resize(1320, 680)
+        self.app.processEvents()
+        # The right group disappeared when its last tab detached. Returning it
+        # to the surviving group is an explicit new placement.
+        self.assertIn(second, ws.tabifiedDockWidgets(first))
+        second.close()
+        self.wait_until(lambda: len(ws.docks) == 1)
+        self.assertFalse(ws.can_close_tab(first))
+
+    def test_browser_menu_acts_on_its_moved_view_after_another_tab_is_selected(self):
+        window = self.window([])
+        main = window.workspace
+        first = main.active_dock
+        main.add_view(self.root)
+        self.wait(window)
+        floating = main.detach_dock(first)
+        menus = first.widget().header_menus
+        menus.new_tab()
+        other = floating.workspace.active_dock
+        self.assertIsNot(other, first)
+        self.assertTrue(floating.dock_to_main())
+        menus.close_tab()
+        self.assertNotIn(first, main.docks)
+        self.assertIn(other, main.docks)
+        self.wait(window)
+
     def test_detached_plus_and_index_status_belong_to_the_local_container(self):
         window = self.window([])
         original = window.workspace.active_dock

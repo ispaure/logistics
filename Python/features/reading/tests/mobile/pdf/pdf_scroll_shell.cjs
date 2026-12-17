@@ -12,6 +12,9 @@ class Element {
         this.dataset = {};
         this.listeners = new Map();
         this.hidden = true;
+        const classes = new Set();
+        this.classList = {add: name => classes.add(name), remove: name => classes.delete(name),
+            contains: name => classes.has(name)};
     }
     append(child) {
         child.parent = this;
@@ -32,9 +35,12 @@ class Element {
     setAttribute(name, value) {
         this[name] = value;
     }
+    querySelector() {
+        return null;
+    }
 }
 
-const scroll = new Element(), pages = new Element(), lens = new Element();
+const scroll = new Element(), pages = new Element(), lens = new Element(), zoombar = new Element();
 for (let i = 0; i < 2; i++) lens.append(new Element());
 Object.assign(scroll, {clientWidth: 0, clientHeight: 0, scrollTop: 0, scrollLeft: 0});
 const window = {};
@@ -44,12 +50,35 @@ const systemPaper = new Element();
 systemPaper.matches = true;
 const document = {
     body,
-    getElementById: id => ({scroll, pages, lens})[id],
+    getElementById: id => ({scroll, pages, lens, zoombar})[id],
     createElement: () => new Element(),
 };
 const matchMedia = () => systemPaper;
-runInNewContext(readFileSync(0, 'utf8'), {window, document, matchMedia, setTimeout, clearTimeout});
+const timers = new Map();
+let nextTimer = 0;
+runInNewContext(readFileSync(0, 'utf8'), {window, document, matchMedia,
+    setTimeout(fn, delay) { timers.set(++nextTimer, {fn, delay}); return nextTimer; },
+    clearTimeout: key => timers.delete(key)});
 const pdf = window.pdf;
+
+function runTimer(delay) {
+    const [key, timer] = [...timers].find(([, timer]) => timer.delay === delay);
+    timers.delete(key);
+    timer.fn();
+}
+
+assert.equal(zoombar.hidden, true);
+pdf.zoomControls(true);
+assert.equal(zoombar.hidden, false);
+runTimer(3000);
+assert.equal(zoombar.classList.contains('ec-view-fading'), true);
+assert.equal(zoombar.hidden, false);
+runTimer(180);
+assert.equal(zoombar.hidden, true);
+scroll.emit('click');
+assert.equal(zoombar.hidden, false);
+pdf.zoomControls(false);
+pdf.clear(0);
 
 // Paper: the shell starts on System, which follows the dark app here.
 assert.equal(classes.has('dark-paper'), true);

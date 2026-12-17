@@ -218,7 +218,10 @@ class NativeTransferFallback(TransferHistorySections, toga.Box):
             self.render_progress_summary(model, phase)
             active_files = model.get('active_files', ())
             playing = model.get('playing_files', {})
-            rows = tuple((str(row.get('name', '')), row.get('size', 0) > 0, playing.get(row.get('name')))
+            from services.operation_status import OperationStatus
+            rows = tuple((str(row.get('name', '')),
+                          OperationStatus('transfer', row.get('bytes'), row.get('size')).measured,
+                          playing.get(row.get('name')))
                          for row in active_files)
             self.render_finished(model)
             if presentation['show_stop']:
@@ -299,7 +302,7 @@ class NativeTransferFallback(TransferHistorySections, toga.Box):
                 if getattr(detail, '_settings_source_text', detail.text) != caption:
                     detail.text = caption
                 if bar is not None:
-                    progress = max(0, min(100, 100 * done / total))
+                    progress = 100 * done / total
                     if bar.value != progress:
                         bar.value = progress
         # Keep controls stable as progress or partial review results arrive.
@@ -437,7 +440,7 @@ class NativeTransferFallback(TransferHistorySections, toga.Box):
                     self.presentation.surface(label, radius=0, background='transparent',
                                               foreground='accent' if current else 'muted',
                                               eink_outlined=False)
-        show_bar = bool(model.get('busy')) or phase == 'complete'
+        show_bar = bool(model.get('busy'))
         controls = [self.title, self.status]
         if stage is not None:
             controls.insert(0, self.stages)

@@ -204,6 +204,8 @@ class LibraryDocuments(MarkdownOpening, DataViews, EmbeddedEditors):
 
 
     def retire_editor(self):
+        if hasattr(self.browser, 'file_drag'):
+            self.browser.file_drag.document_drop.detach()
         if self.embedded is not None:
             formatted = getattr(self.embedded, 'formatted', None)
             if formatted is not None and self.path is not None:

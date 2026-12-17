@@ -30,7 +30,8 @@ def editor_chrome_css():
     css = data.decode('utf-8')
     if not css.startswith(EDITOR_CHROME_MARKER):
         raise ValueError('The editor chrome stylesheet has no marker.')
-    return css
+    from commonUtils.ui.readers.layout import READER_LAYOUT
+    return css + f'\n:root{{--ec-tool-icon-size:{READER_LAYOUT.document_icon_extent}px}}\n'
 
 
 @lru_cache(maxsize=None)
@@ -46,6 +47,30 @@ def smooth_zoom_script():
     if count != 1:
         raise ValueError('The smooth zoom script has no constants marker.')
     return script
+
+
+@lru_cache(maxsize=1)
+def view_controls_script():
+    data = get_data(__package__, 'view_controls.js')
+    if data is None:
+        raise ValueError('The packaged view controls script could not be loaded.')
+    return data.decode('utf-8')
+
+
+@lru_cache(maxsize=1)
+def action_toolbar_script():
+    data = get_data(__package__, 'action_toolbar.js')
+    if data is None:
+        raise ValueError('The packaged action toolbar script could not be loaded.')
+    return data.decode('utf-8')
+
+
+@lru_cache(maxsize=1)
+def editor_panels_script():
+    data = get_data(__package__, 'editor_panels.js')
+    if data is None:
+        raise ValueError('The packaged editor panels script could not be loaded.')
+    return data.decode('utf-8')
 
 
 @lru_cache(maxsize=None)

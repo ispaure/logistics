@@ -12,7 +12,8 @@ class DocumentSaving:
         if result is not None:
             result.close()
 
-    def can_leave_document(self):
+    def can_leave_document(self, *, defer_discard=False):
+        self._close_discard = None
         preview = getattr(self, 'file_preview', None)
         if preview is not None and self.document_stack.currentWidget() is preview:
             return True
@@ -40,12 +41,27 @@ class DocumentSaving:
             if answer == SAVE:
                 self.canvas.save_document()
                 return False
-            try:
-                self.canvas.document.discard()
-            except (OSError, ValueError, KeyError) as error:
-                show_error(self, 'Notebook could not close',
-                    'Could not discard the changes. Your draft remains open. ' + str(error))
-                return False
+            if defer_discard:
+                self._close_discard = self.canvas.document
+                return True
+            return self._discard_document(self.canvas.document)
+        return True
+
+    def cancel_close_decision(self):
+        self._close_discard = None
+
+    def finish_close_decision(self):
+        document = getattr(self, '_close_discard', None)
+        self._close_discard = None
+        return document is None or self._discard_document(document)
+
+    def _discard_document(self, document):
+        try:
+            document.discard()
+        except (OSError, ValueError, KeyError) as error:
+            show_error(self, 'Notebook could not close',
+                'Could not discard the changes. Your draft remains open. ' + str(error))
+            return False
         return True
 
     def defer_after_save(self, callback):

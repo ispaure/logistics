@@ -9,6 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.operation_status import OperationStatus
+
+
 def surface_presentation(model):
     phase = model.get('phase', 'idle')
     busy = bool(model.get('busy'))
@@ -35,6 +38,6 @@ def surface_presentation(model):
         'show_native_approve': complete_review or approve,
         'skip_review': bool(model.get('can_early')) and not complete_review,
         'show_stop': busy,
-        'stop_enabled': busy and phase != 'stopping',
+        'stop_enabled': busy and OperationStatus(phase).can_cancel,
         'show_native_continue': phase != 'idle',
     }
