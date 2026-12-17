@@ -33,7 +33,8 @@ class StandaloneSaveTests(QtTestCase):
         with self.temporary_directory() as directory:
             root = Path(directory)
             window = EditorWindow(history_path=root / 'recent.json', preferences_path=root / 'preferences.ini')
-            top = window.centralWidget().layout().itemAt(0).layout()
+            top = window.save_button.parentWidget().layout()
+            self.assertIs(window.centralWidget().layout().itemAt(0).widget(), window.save_button.parentWidget())
             self.assertIs(self.last_widget(top), window.save_button)
             self.assertIs(window.save_button.defaultAction(), window.actions['save'])
 

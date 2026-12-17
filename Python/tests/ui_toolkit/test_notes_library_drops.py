@@ -706,6 +706,9 @@ class _Owner:
     def valid(self):
         return True
 
+    def refresh_library_indexes(self, path):
+        pass
+
     async def open_editor(self):
         self.embedded = _Markdown()
         return True
@@ -716,9 +719,10 @@ class MobileDropTests(TestCase):
 
     def run_drop(self, owner, source, x=40.0, y=60.0):
         import asyncio
-        from features.notes_library.document.mobile.drops import DocumentDrop
-        drag = type('Drag', (), {'source': source, 'token': 'token'})()
-        return asyncio.run(DocumentDrop(owner, drag).run(source, x, y))
+        from features.notes_library.document.mobile.drops import DocumentDrop, open_document
+        document = open_document(owner)
+        items = [(source, owner.library.entry(source)['directory'])]
+        return asyncio.run(DocumentDrop(owner, None).deliver(document, items, x, y))
 
     def library(self, directory):
         root = Path(directory)

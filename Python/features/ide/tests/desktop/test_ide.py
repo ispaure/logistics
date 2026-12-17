@@ -415,7 +415,11 @@ class WorkspaceTests(WorkspaceFixture):
             group = view.active_group
             for index in range(group.count()):
                 self.assertFalse(group.tabIcon(index).isNull())
-                self.assertIsNone(group.tabBar().tabButton(index, qt.QTabBar.ButtonPosition.LeftSide))
+                # The left side holds at most the spacer that keeps the title centred.
+                left = group.tabBar().tabButton(index, qt.QTabBar.ButtonPosition.LeftSide)
+                if left is not None:
+                    self.assertNotIsInstance(left, qt.QAbstractButton)
+                    self.assertTrue(left.testAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents))
                 button = group.tabBar().tabButton(index, qt.QTabBar.ButtonPosition.RightSide)
                 self.assertIsInstance(button, qt.QToolButton)
                 self.assertFalse(button.icon().isNull())

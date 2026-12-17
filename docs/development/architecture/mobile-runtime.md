@@ -405,7 +405,7 @@ installs the app's `TogaWebView` subclass before any WebView exists. Its
 - Retired and closed private views are ignored. `retire_webview` drops the
   kept page and the hook.
 
-`Python/tests/documents/test_webview_content_recovery.py` covers these rules. Real
+`mobile_build/tests/documents/test_webview_content_recovery.py` covers these rules. Real
 process termination needs on-device evidence.
 
 ## Native startup progress

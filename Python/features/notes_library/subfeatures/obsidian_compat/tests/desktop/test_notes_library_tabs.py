@@ -273,8 +273,10 @@ class NotesLibraryTabTests(QtTestCase):
             owner.move_entry('B.md', 'Renamed.md')
             self.wait_until(lambda: not owner.progress.busy and not second.progress.busy
                             and not first.connections_progress.busy)
-            self.assertEqual(first.links_tree.topLevelItem(1).text(0), 'Outgoing links (0)')
-            self.assertEqual(first.links_tree.topLevelItem(2).child(0).text(0), 'B.md')
+            # The move repairs A's link, and A's Links panel follows it.
+            self.assertEqual((root / 'A.md').read_text(), '# A\n[B](./Renamed.md)')
+            self.assertEqual(first.links_tree.topLevelItem(1).text(0), 'Outgoing links (1)')
+            self.assertEqual(first.links_tree.topLevelItem(1).child(0).text(0), 'Renamed.md')
             owner.close()
 
     def test_saved_links_refresh_backlinks_in_another_split_group(self):
@@ -886,6 +888,28 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertFalse(owner.up.isEnabled())
             graph.actions('[{"kind": "panel", "path": "settings"}]')
             self.assertEqual([b.isChecked() for b in graph.controls.panels.values()], [False, True])
+            # Count, notices, the selection and the view buttons share the window's bottom row.
+            row = graph.footer
+            self.assertTrue(owner.operation_footer.isAncestorOf(row))
+            self.assertTrue(row.isVisible())
+            self.assertEqual([b.text() for b in graph.view_controls.values()], ['−', '+', 'Fit'])
+            self.assertLessEqual(row.mapTo(owner, qt.QPoint()).x(), owner.split.mapTo(owner, qt.QPoint()).x())
+            self.wait_until(lambda: graph.page.loadFinished and graph.ready, timeout=15)
+            result = []
+            graph.page.runJavaScript(
+                "getComputedStyle(document.querySelector('footer')).display + '/' + "
+                "getComputedStyle(document.getElementById('notice')).display", 0, result.append)
+            self.wait_until(lambda: bool(result), timeout=5)
+            self.assertEqual(result[0], 'none/none')
+            graph.actions('[{"kind": "count", "path": "2 nodes · 0 links"}, {"kind": "notice", "path": ""}]')
+            self.assertEqual(graph.status.text(), '2 nodes · 0 links')
+            graph.actions('[{"kind": "notice", "path": "Refreshing library…"}]')
+            self.assertEqual(graph.status.text(), 'Refreshing library…')
+            graph.actions('[{"kind": "selection", "path": "B.md", "title": "B.md", "open": true}]')
+            self.assertTrue(graph.selection.isVisibleTo(row))
+            self.assertTrue(graph.open_button.isVisibleTo(row))
+            graph.actions('[{"kind": "selection", "path": "", "title": "", "open": false}]')
+            self.assertFalse(graph.open_button.isVisibleTo(row))
             # Opening a file from the Neural view adds it after the Neural view.
             first.open_note('B.md')
             self.wait_until(lambda: not first.progress.busy and first.index == 2)
