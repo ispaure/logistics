@@ -62,7 +62,7 @@ def first_module(*names):
         except ModuleNotFoundError:
             pass
 # The worktree keeps comic archives under archive/; older baselines at the feature root.
-archive_package = first_module('features.reading.comics.archive.cbz', 'features.reading.cbz').rsplit('.', 1)[0]
+archive_package = first_module('features.reading.comics.archive.cbz', 'features.comics.archive.cbz', 'features.comics.cbz').rsplit('.', 1)[0]
 cbz = importlib.import_module(archive_package + '.cbz')
 
 path, output, password, keep, baseline = sys.argv[1:]
@@ -70,7 +70,8 @@ path, output, password, keep, baseline = sys.argv[1:]
 zip_module = next((name for name in ('commonUtils.zipUtils', 'commonUtils.archives.legacy')
                    if importlib.util.find_spec(name) is not None), None)
 zipUtils = importlib.import_module(zip_module) if zip_module else None
-from commonUtils.formats.zipType import ZIPFile
+zipUtils = zipUtils if hasattr(zipUtils, "unzip_file") else None  # skip a stray empty package
+ZIPFile = None if zipUtils else importlib.import_module("commonUtils.formats.zipType").ZIPFile
 path, output = Path(path), Path(output)
 password = None if password == '-' else password
 keep = keep == '1'
