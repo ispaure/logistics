@@ -25,6 +25,7 @@ from PIL import Image
 from build_manager.android_emulators import AndroidEmulator
 from build_manager.retention import lease, remove_tree
 from logistics_build.build_retention import owned_scratch, scratch, scratch_location
+from mobile_build.build_support.video_build import ANDROID_VLC_DEPENDENCY
 from mobile_build.deployment import manager_settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,7 +65,7 @@ def project_files(project, fixture_name='VideoPipQAActivity', *, config_changes=
         sourceSets.main.java.srcDir(""" + json.dumps(str(native)) + """)
     }
     dependencies {
-        implementation 'org.videolan.android:libvlc-all:3.7.5'
+        implementation '""" + ANDROID_VLC_DEPENDENCY + """'
         implementation 'androidx.appcompat:appcompat:1.7.1'
         implementation 'com.google.android.material:material:1.12.0'
         implementation 'androidx.constraintlayout:constraintlayout:1.1.3'

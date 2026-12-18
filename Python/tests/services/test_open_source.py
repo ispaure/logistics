@@ -42,7 +42,9 @@ class OpenSourceTests(unittest.TestCase):
         android = {entry['module'] + ':' + entry['version'] for entry in entries if 'module' in entry}
         config = tomllib.loads((ROOT.parent / 'mobile_build/pyproject.toml').read_text())
         self.assertEqual(android, set(config['tool']['briefcase']['app']['logisticsmobile']['android']['build_gradle_dependencies']))
-        from mobile_build.build_support.video_build import VLC_REVISION
+        from mobile_build.build_support.video_build import ANDROID_VLC_DEPENDENCY, VLC_REVISION
+        # Briefcase declares LibVLC itself; keep that pin on the shared commonUtils version.
+        self.assertIn(ANDROID_VLC_DEPENDENCY, android)
         self.assertEqual(next(entry['version'] for entry in entries if entry['name'] == 'VLCKit'), VLC_REVISION)
         rclone = next(entry for entry in entries if entry['name'] == 'rclone')
         desktop = json.loads((ROOT / 'software_manifest.json').read_text())['rclone']
