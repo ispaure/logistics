@@ -15,8 +15,10 @@ __status__ = "Production"
 
 from dataclasses import dataclass
 from contextlib import contextmanager
+from html.entities import html5
 from pathlib import Path
 import posixpath
+import re
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, BadZipFile
@@ -54,6 +56,23 @@ def parse_xml(data):
         return ET.fromstring(data, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True)))
     except ET.ParseError as error:
         raise BookError(f'Invalid EPUB XML: {error}') from error
+
+
+def _entity(match):
+    name = match.group(1).decode('ascii')
+    if name in ('amp', 'lt', 'gt', 'quot', 'apos') or name + ';' not in html5:
+        return match.group(0)
+    return ''.join(f'&#{ord(char)};' for char in html5[name + ';']).encode('ascii')
+
+
+def parse_xhtml(data):
+    """Parse a content or navigation document (XHTML, NCX), resolving HTML named entities
+    (&nbsp;…) without fetching a DTD.
+
+    Older EPUBs declare the XHTML 1.1 DTD and use its entities, even in toc.ncx; reading
+    systems accept them, but a plain XML parser rejects every one after the five XML predefines.
+    """
+    return parse_xml(re.sub(rb'&([A-Za-z][A-Za-z0-9]+);', _entity, data))
 
 
 @dataclass(frozen=True)
@@ -127,7 +146,7 @@ class EPUBBook:
                 self.chapters = self._navigation(archive, spine)
                 self.section_offsets = {}
                 for target in {entry.path for entry in self.chapters if entry.fragment}:
-                    document = parse_xml(self._read(archive, target))
+                    document = parse_xhtml(self._read(archive, target))
                     body = next((node for node in document.iter()
                                  if isinstance(node.tag, str) and node.tag.rsplit('}', 1)[-1] == 'body'), document)
                     offsets, length = {}, 0
@@ -224,7 +243,7 @@ class EPUBBook:
                resolve_href(self.package_path, item.get('href', ''))[0] == path for item in self.manifest.values()):
             return path if path in self.members else None
         # Older books often identify a cover XHTML page instead of the image.
-        document = parse_xml(self.read(path))
+        document = parse_xhtml(self.read(path))
         image = next(iter(document.iter(f'{{{XHTML}}}img')), None)
         if image is not None:
             target, _ = resolve_href(path, image.get('src', ''))
@@ -237,7 +256,7 @@ class EPUBBook:
         nav = next((item for item in self.manifest.values() if 'nav' in item.get('properties', '').split()), None)
         if nav is not None:
             path, _ = resolve_href(self.package_path, nav.get('href', ''))
-            document = parse_xml(self._read(archive, path))
+            document = parse_xhtml(self._read(archive, path))
             toc = next((node for node in document.iter(f'{{{XHTML}}}nav')
                         if 'toc' in node.get(f'{{{EPUB}}}type', '').split()), None)
             if toc is not None:
@@ -254,7 +273,7 @@ class EPUBBook:
             ncx = self.manifest.get(spine.get('toc'))
             if ncx is not None:
                 path, _ = resolve_href(self.package_path, ncx.get('href', ''))
-                doc = parse_xml(self._read(archive, path))
+                doc = parse_xhtml(self._read(archive, path))
                 ns = {'n': 'http://www.daisy.org/z3986/2005/ncx/'}
                 def visit(point, depth=0):
                     content = point.find('n:content', ns)

@@ -56,6 +56,15 @@ class EPUBTests(unittest.TestCase):
         make_book(self.path, version='2.0', nav=False)
         book = EPUBBook(self.path)
         self.assertEqual(book.chapters[0].label, 'NCX first')
+        # Older toc.ncx files use HTML entities too.
+        with ZipFile(self.path) as source:
+            entries = [(info, source.read(info)) for info in source.infolist()]
+        with ZipFile(self.path, 'w') as target:
+            for info, data in entries:
+                if info.filename.endswith('.ncx'):
+                    data = data.replace(b'NCX first', b'NCX&nbsp;first', 1)
+                target.writestr(info, data)
+        self.assertEqual(EPUBBook(self.path).chapters[0].label, 'NCX\u00a0first')
         self.assertEqual(book.chapters[1].depth, 1)
 
     def test_resource_boundary(self):
@@ -71,6 +80,25 @@ class EPUBTests(unittest.TestCase):
         self.assertNotIn('danger()', html)
         self.assertNotIn('color:red', html)
         self.assertNotIn('ns0:', html)
+
+    def test_html_entities_in_navigation_and_sectioned_chapters_load(self):
+        # Older EPUBs use &nbsp; in chapters and the nav document. Loading the book
+        # measures sections inside the chapter, so it must accept them as the renderer does.
+        with ZipFile(self.path) as source:
+            entries = [(info, source.read(info)) for info in source.infolist()]
+        nav = next(info.filename for info, _ in entries if 'nav' in info.filename and info.filename.endswith('html'))
+        changed = []
+        with ZipFile(self.path, 'w') as target:
+            for info, data in entries:
+                if info.filename in ('OPS/Text/one.xhtml', nav):
+                    patched = data.replace(b'</body>', b'<p>Fin&nbsp;&mdash;&nbsp;suite</p></body>', 1)
+                    changed.append(patched != data)
+                    data = patched
+                target.writestr(info, data)
+        self.assertEqual(changed, [True, True])
+        book = EPUBBook(self.path)
+        self.assertEqual([chapter.fragment for chapter in book.chapters], ['', 'nested', ''])
+        self.assertIn(('OPS/Text/one.xhtml', 'nested'), book.section_offsets)
 
     def test_xhtml_named_entities_do_not_need_an_external_dtd(self):
         from types import SimpleNamespace
