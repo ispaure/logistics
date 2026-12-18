@@ -92,6 +92,13 @@ owning mobile deployment helpers for builds and local workflow validation.
 and pruning mechanics in `build_manager/retention.py`. Do not create another
 independent build/cache hierarchy to bypass this policy.
 
+Run Manager workflows so their runs land in `tmp/build-manager/runs/`: use
+`build-manager start --preset NAME`, or `build-manager run PLAN --project NAME`
+without `--output`. If a Manager version requires `--output`, name a fresh folder
+under `tmp/build-manager/runs/`. Never point `--output` at `tmp/evidence/`,
+`tmp/test-results/` or another ad hoc folder. Keep reviewed plan files and other
+ad hoc evidence in `tmp/evidence/<run-id>/`.
+
 For one-off probes, use `logistics_build.build_retention.scratch()` or
 `python -m logistics_build.build_retention --scratch COMMAND ...`; `{workspace}` in command
 arguments expands to its disposable path. Save concise evidence to ignored

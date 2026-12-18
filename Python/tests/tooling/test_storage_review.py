@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from build_manager.retention import delete_owned, durable_hold, owned_entries
+from build_manager.retention import delete_owned, durable_hold, has_keep_marker, owned_entries, protection_reason
 from logistics_build import build_retention as policy, storage_extras as extras
 
 
@@ -84,3 +84,41 @@ class StorageReviewTests(unittest.TestCase):
                 result = policy.storage_maintenance(Path(directory).resolve())
             self.assertEqual(result['status'], 'incomplete')
             self.assertIn('Xcode', result['warnings'][0])
+
+    def test_inventory_matches_owned_entries_without_measuring(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / 'owned'
+            for name in ('plain', 'pinned', 'held', 'linked-pin', 'dir-named-keep', 'foreign'):
+                (root / name / 'a/b').mkdir(parents=True)
+            (root / 'pinned/a/b/.keep').touch()
+            durable_hold(root / 'held', 'fixture')
+            (root / 'linked-pin/a/b/.keep').symlink_to(root / 'plain/a')  # A linked folder is not a pin.
+            (root / 'dir-named-keep/a/.keep').mkdir()
+            (root / 'plain/a/outside').symlink_to(root / 'pinned/a/b')  # Links are never followed.
+            spec = dict(root=root, eligible=lambda path: path.name != 'foreign')
+            for path in filter(Path.is_dir, root.iterdir()):
+                self.assertEqual(policy.keep_marker(path), has_keep_marker(path), path.name)
+                self.assertEqual(policy.inventory_protection(path), protection_reason(path), path.name)
+            with patch('build_manager.retention.allocated_bytes', side_effect=AssertionError('measured')):
+                rows = policy.inventory_entries(**spec)
+            expected = owned_entries(**spec)
+            self.assertEqual(rows, [{key: row[key] for key in ('name', 'path', 'protected')} for row in expected])
+            self.assertEqual({row['name']: bool(row['protected']) for row in rows},
+                             {'dir-named-keep': False, 'held': True, 'linked-pin': False, 'plain': False, 'pinned': True})
+
+    def test_inventory_reads_processes_and_pins_once_per_call_only(self):
+        with TemporaryDirectory() as directory:
+            snapshot = Path(directory).resolve() / 'snapshot'; snapshot.mkdir()
+            with patch.object(policy.subprocess, 'check_output', return_value='') as processes:
+                self.assertTrue(policy.cache_idle(snapshot) and policy.cache_idle(snapshot))
+                self.assertEqual(processes.call_count, 2)  # Cleanup and retention always read live state.
+                token = policy._INVENTORY_MEMO.set({})
+                try:
+                    self.assertTrue(policy.cache_idle(snapshot) and policy.cache_idle(snapshot))
+                    self.assertFalse(policy._pinned(snapshot))
+                    (snapshot / '.keep').touch()
+                    self.assertFalse(policy._pinned(snapshot))  # Memoized for this inventory call.
+                finally:
+                    policy._INVENTORY_MEMO.reset(token)
+                self.assertEqual(processes.call_count, 3)
+                self.assertTrue(policy._pinned(snapshot))

@@ -81,8 +81,13 @@ starting.
 
 From the manager checkout, use `list` to find the Logistics registration ID
 and `inputs --project REGISTRATION_ID` to confirm the hardware ID. Substitute
-the exact plan and step identities returned by the commands. Use a fresh output
-directory for each run.
+the exact plan and step identities returned by the commands. `run` without
+`--output` creates a fresh run folder under Logistics' `tmp/build-manager/runs/`,
+where History and storage cleanup find it, and prints its path; use that
+`RUN_DIRECTORY` for review and resume. Keep the reviewed plan and any other
+ad hoc evidence under Logistics' `tmp/evidence/RUN_ID/`; `LOGISTICS` below is
+the Logistics checkout path. A Manager without the default needs
+`--output LOGISTICS/tmp/build-manager/runs/RUN_ID-boox`.
 
 Use a fresh run identifier for `RUN_ID`.
 
@@ -93,12 +98,12 @@ Use a fresh run identifier for `RUN_ID`.
   --run-value 'devices.android=["HARDWARE_ID"]' \
   --run-value 'devices.android_connections={"HARDWARE_ID":"ADB_SERIAL"}' \
   --run-value devices.android_signing=beta \
-  --run-value devices.android_variant=debug --output tmp/evidence/RUN_ID/boox-plan.json
-.venv/bin/python -m build_manager.cli show-plan tmp/evidence/RUN_ID/boox-plan.json
-.venv/bin/python -m build_manager.cli run tmp/evidence/RUN_ID/boox-plan.json \
-  --output tmp/evidence/RUN_ID/boox-run --expect-identity PLAN_SHA256 --events --event-format compact
-.venv/bin/python -m build_manager.cli review tmp/evidence/RUN_ID/boox-run
-.venv/bin/python -m build_manager.cli resume tmp/evidence/RUN_ID/boox-run \
+  --run-value devices.android_variant=debug --output LOGISTICS/tmp/evidence/RUN_ID/boox-plan.json
+.venv/bin/python -m build_manager.cli show-plan LOGISTICS/tmp/evidence/RUN_ID/boox-plan.json
+.venv/bin/python -m build_manager.cli run LOGISTICS/tmp/evidence/RUN_ID/boox-plan.json --project REGISTRATION_ID \
+  --expect-identity PLAN_SHA256 --events --event-format compact
+.venv/bin/python -m build_manager.cli review RUN_DIRECTORY
+.venv/bin/python -m build_manager.cli resume RUN_DIRECTORY \
   --confirm --expect-identity PLAN_SHA256 --approval-identity STEP=REVIEW_SHA256
 ```
 

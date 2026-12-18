@@ -14,6 +14,7 @@ __status__ = "Production"
 
 import argparse
 from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,8 @@ import sys
 import tempfile
 
 from build_manager.locking import workspace_lock
-from build_manager.retention import lease, linked, prune, prune_cache_groups, remove_tree, explicitly_pinned, has_retention_protection, nested_workflow_hold_reason
+from build_manager.retention import lease, linked, prune, prune_cache_groups, remove_tree, explicitly_pinned, has_retention_protection, nested_workflow_hold_reason, protection_reason
+from commonUtils.filesystem.native_paths import native_path
 from logistics_build.device_workspace_paths import DEVICE_WORKSPACES, LEGACY_DEVICE_WORKSPACES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -279,11 +281,58 @@ def prune_device_workspaces(root, platform, *, apply=False):
     )
 
 
+# One storage_inventory call reads the process table and each snapshot's pins
+# once instead of once per candidate. Cleanup and retention never use this memo:
+# they recheck live state under their locks.
+_INVENTORY_MEMO = ContextVar('logistics_storage_inventory_memo', default=None)
+
+
+def _memoized(key, compute):
+    memo = _INVENTORY_MEMO.get()
+    if memo is None:
+        return compute()
+    if key not in memo:
+        try:
+            memo[key] = (True, compute())
+        except (OSError, subprocess.SubprocessError) as error:
+            memo[key] = (False, error)
+    ok, value = memo[key]
+    if not ok:
+        raise value
+    return value
+
+
+def _process_table():
+    return _memoized('processes', lambda: subprocess.check_output(
+        ['/bin/ps', '-Ao', 'command='], text=True, stderr=subprocess.DEVNULL, timeout=15))
+
+
+def keep_marker(path):
+    """Answer retention.has_keep_marker from directory entry types, without a stat per folder."""
+    pending = [os.fspath(native_path(Path(path)))]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                if entry.is_dir(follow_symlinks=False):
+                    # Symlinks are never entered; Windows junctions report as directories.
+                    if os.name != 'nt' or not linked(Path(entry.path)):
+                        pending.append(entry.path)
+                elif entry.name == '.keep' and not entry.is_dir():
+                    return True
+    return False
+
+
+def _pinned(path):
+    """explicitly_pinned, read once per inventory call."""
+    if _INVENTORY_MEMO.get() is None:
+        return explicitly_pinned(path)
+    return _memoized(('pinned', Path(path)), lambda: keep_marker(path))
+
+
 def cache_idle(path, *, xcode=False):
     """Non-manager native writers do not necessarily take our operation locks."""
     try:
-        processes = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True,
-                                            stderr=subprocess.DEVNULL, timeout=15)
+        processes = _process_table()
     except (OSError, subprocess.SubprocessError):
         return False
     for line in processes.splitlines():
@@ -313,7 +362,7 @@ def device_intermediates(root):
 def device_group_intermediates(group, spec, platform):
     for workspace in device_workspaces(spec):
         def eligible(path, workspace=workspace, platform=platform, owner=spec['eligible']):
-            if (path.name != 'build' or not owner(workspace) or explicitly_pinned(workspace)
+            if (path.name != 'build' or not owner(workspace) or _pinned(workspace)
                     or not cache_idle(workspace, xcode=platform == 'ios')):
                 return False
             prepared = workspace / 'prepared.json'
@@ -391,7 +440,7 @@ def _snapshot_intermediates(parent, expiring):
                          if path.name.isdigit() and not linked(path) and path.is_dir())
         for cache_root, names, xcode in specs:
             def eligible(path, names=names, snapshot=snapshot, xcode=xcode):
-                return (path.name in names and owned_snapshot(snapshot) and not explicitly_pinned(snapshot)
+                return (path.name in names and owned_snapshot(snapshot) and not _pinned(snapshot)
                         and cache_idle(snapshot, xcode=xcode))
 
             yield ('Snapshot build caches / ' + snapshot.name[:12] + ' / ' + cache_root.relative_to(snapshot).as_posix(),
@@ -646,10 +695,58 @@ def storage_groups(root=ROOT):
     return groups
 
 
+def inventory_protection(path):
+    """retention.protection_reason, scanning for .keep without a stat per folder."""
+    path = Path(path)
+    if os.path.lexists(path.parent / ('.' + path.name + '.manager-holds.json')):
+        return protection_reason(path)  # Workflow holds keep their own wording and checks.
+    try:
+        return 'Pinned by .keep' if _pinned(path) else ''
+    except OSError:
+        return 'Unreadable pin state; protected'
+
+
+def inventory_entries(root, *, eligible, lock_path=None, protection=None, ownership_files=()):
+    """List owned entries like retention.owned_entries, without measuring them.
+
+    The Manager measures and caches every reported directory in its own storage
+    index, so a per-entry tree walk here only repeats that work on each refresh.
+    Eligibility, locks and protection reasons are unchanged; delete_storage
+    still revalidates them live.
+    """
+    root = Path(root)
+    if not root.is_dir() or any(linked(p) for p in (root, *root.parents)):
+        return []
+    lock_path = lock_path or (lambda path: root / ('.' + path.name + '.retention.lock'))
+    rows = []
+    with workspace_lock(root / '.retention.lock'):
+        for path in sorted(root.iterdir()):
+            if linked(path) or not path.is_dir() or not eligible(path):
+                continue
+            reason = ''
+            try:
+                with workspace_lock(lock_path(path)):
+                    if (any(linked(part) for part in (path, *path.parents))
+                            or not path.is_dir() or not eligible(path)):
+                        continue
+                    reason = inventory_protection(path) or (protection(path) if protection else '')
+            except RuntimeError:
+                reason = 'In use by an active operation'
+            rows.append(dict(name=path.name, path=str(path), protected=reason))
+    return rows
+
+
 def storage_inventory(root=ROOT):
-    from build_manager.retention import owned_entries
+    token = _INVENTORY_MEMO.set({})
+    try:
+        return _storage_inventory(root)
+    finally:
+        _INVENTORY_MEMO.reset(token)
+
+
+def _storage_inventory(root):
     rows = [dict(row, group=group) for group, spec in storage_groups(root).items()
-            for row in owned_entries(**spec)]
+            for row in inventory_entries(**spec)]
     for row in rows:
         if row['group'].startswith(('Device build caches / ', 'Snapshot build caches / ')):
             platform = 'Android' if '/android/' in row['path'] or '/devices/android/' in row['path'] else 'iOS'

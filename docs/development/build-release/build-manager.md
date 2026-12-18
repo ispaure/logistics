@@ -20,7 +20,7 @@ The [journey adapter](build-manager-journeys.md) builds dependency graphs. The d
 
 ## Plan, result and source contracts
 
-Schema 1 binds source, backend, workspace and effects to ordered phases with structured argv, cwd, timeouts, environment overrides, dependencies and cleanup flags. Treat plans as trusted executable configuration. Inherit provider secrets through protected references/environment. Run a reviewed plan with `python -m build_manager PLAN.json --output NEW_DIRECTORY`; effects also require `--confirm`.
+Schema 1 binds source, backend, workspace and effects to ordered phases with structured argv, cwd, timeouts, environment overrides, dependencies and cleanup flags. Treat plans as trusted executable configuration. Inherit provider secrets through protected references/environment. Run a reviewed plan with `build-manager run PLAN.json --project NAME`; without `--output` the Manager creates the run in `tmp/build-manager/runs/`, where History and storage cleanup find it. Presets use `build-manager start --preset NAME`. A Manager that requires `--output` gets a fresh folder under `tmp/build-manager/runs/`. Effects also require `--confirm`.
 
 The executor publishes atomic `result.json`, redacted logs and artifact hashes. Failed dependencies skip consumers. Required skips and timeouts fail the result. Independent diagnostics and owned cleanup can still run. Older saved plans retain their original commands and approval requirements.
 
@@ -114,6 +114,12 @@ Xcode window protects Xcode caches and snapshots with generated Xcode projects.
 Android intermediates remain eligible while Xcode is open.
 Firebase removes its temporary aligned APK after the signing step. The signed
 package and its preparation receipt remain available for delivery.
+
+The `storage_inventory` action reports each owned entry with its protection
+reason but no size. The Manager measures and caches sizes in its own storage
+index. One inventory call reads the process table once and scans each tree for
+`.keep` pins once. `delete_storage` and retention still recheck ownership,
+locks, pins and native activity at removal time.
 
 The provider, snapshot, recipe and compiler budgets total 15 GiB. Minimum
 counts, pins and holds can take generated storage over that total. The
