@@ -25,7 +25,7 @@ from logistics_build.incoming_acceptance import MAIN_BUNDLE, QA_BUNDLE, SENDER_B
 
 class IncomingAcceptanceToolsTests(unittest.TestCase):
     def test_provider_checkpoint_ack_requires_exact_ready_file_while_held(self):
-        from mobile_build.validation.incoming_ios_tools import ProviderObservation
+        from mobile_build.validation.file_sharing.incoming.ios_provider import ProviderObservation
         with TemporaryDirectory() as directory:
             root = Path(directory)
             observer = ProviderObservation.__new__(ProviderObservation)
@@ -43,7 +43,7 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
                                     enumerate(('prepared', 'armed', 'requested'))])
             observer.telemetry.write_text(json.dumps(telemetry))
             ack = root / 'cancel-checkpoint.json'
-            with patch('mobile_build.validation.incoming_ios_tools._receiver_state', return_value=state):
+            with patch('mobile_build.validation.file_sharing.incoming.ios_provider.receiver_state', return_value=state):
                 observer.observe()
                 self.assertFalse(ack.exists())
                 state['queues']['share']['ready']['one.ready']['sha256'] = 'abcd'
@@ -56,13 +56,13 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
             ack.unlink()
             telemetry['events'].append(dict(event='released', uptime=3))
             observer.telemetry.write_text(json.dumps(telemetry))
-            with patch('mobile_build.validation.incoming_ios_tools._receiver_state') as snapshot:
+            with patch('mobile_build.validation.file_sharing.incoming.ios_provider.receiver_state') as snapshot:
                 observer.observe()
                 snapshot.assert_not_called()
             self.assertFalse(ack.exists())
 
     def test_provider_acceptance_rejects_early_load_fallback_and_cancel_before_action(self):
-        from mobile_build.validation.incoming_ios_tools import ProviderObservation
+        from mobile_build.validation.file_sharing.incoming.ios_provider import ProviderObservation
         with TemporaryDirectory() as directory:
             root = Path(directory)
             observer = ProviderObservation.__new__(ProviderObservation)
@@ -109,7 +109,7 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
                 observer.verify(xctest)
 
     def test_provider_observer_rebinds_after_xctest_replaces_source_data_container(self):
-        from mobile_build.validation.incoming_ios_tools import ProviderObservation
+        from mobile_build.validation.file_sharing.incoming.ios_provider import ProviderObservation
         with TemporaryDirectory() as directory:
             root = Path(directory)
             original, current = root / 'original/Documents', root / 'replacement/Documents'
@@ -118,8 +118,8 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
             evidence.parent.mkdir(parents=True)
             evidence.write_text(json.dumps(dict(schema=1, mode='cancel', events=[dict(event='prepared', uptime=1)])))
             fixtures = [dict(id=f'cancel-{name}', name=name) for name in ('first', 'second')]
-            with patch('mobile_build.validation.incoming_ios_tools._receiver_paths', return_value=()), \
-                 patch('mobile_build.validation.incoming_ios_tools._sender_documents', side_effect=[original, current]):
+            with patch('mobile_build.validation.file_sharing.incoming.ios_provider.receiver_paths', return_value=()), \
+                 patch('mobile_build.validation.file_sharing.incoming.ios_provider.sender_documents', side_effect=[original, current]):
                 observer = ProviderObservation('fixture-device', 'cancel', fixtures, {}, root, {})
                 observer.observe()
             self.assertEqual(observer.telemetry, evidence)
@@ -130,7 +130,7 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
             self.assertFalse((evidence.parent / 'cancel-checkpoint.json').exists())
 
     def test_window_proof_requires_readers_after_restart_and_one_main_publication(self):
-        from mobile_build.validation.incoming_ios_tools import CASES, verify_window_routing
+        from mobile_build.validation.file_sharing.incoming.ios_cases import CASES, verify_window_routing
         with TemporaryDirectory() as directory:
             root = Path(directory)
             log = root / 'files-open.log'

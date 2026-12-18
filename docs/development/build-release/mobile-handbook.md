@@ -92,7 +92,7 @@ Securely preserve `.device.json`, `.android-beta/`, `.testflight-auth.json` and 
 
 ## Mobile hardware input checks
 
-Use the `hardware-input` probe in `mobile_build.validation.document_storage_tools`
+Use the `hardware-input` probe in `mobile_build.validation.probe_runner`
 on Manager-owned disposable devices. Run it on iPhone, iPad, and Android
 with the tablet viewport. The probe generates its own files and pages. It
 checks native keyboard routing, clipboard protection, file selection moves,
@@ -109,7 +109,7 @@ Hosted native checks reuse one build across ordinary iPhone, iPad and Duo. Keep 
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-python -m mobile_build.validation.duo_pose_tools --app '/absolute/path/Logistics Mobile.app' \
+python -m mobile_build.validation.app_shell.duo_pose --app '/absolute/path/Logistics Mobile.app' \
   --device DUO_UDID --output tmp/evidence/RUN_ID/duo-outer-review
 ```
 

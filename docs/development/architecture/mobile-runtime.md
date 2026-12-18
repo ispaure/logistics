@@ -323,7 +323,7 @@ Use commonUtils' `READER_LAYOUT` for shared track, thumb and touch geometry.
 `reader_edges` consumes reported Android corners; iOS uses measured safe areas
 and remaining Home-indicator clearance. Preserve canvas space separately from
 touch targets. Native video receives transient layout metrics through its
-bridge. `document_storage_tools --probe viewer-layout` covers viewer controls
+bridge. `probe_runner --probe viewer-layout` covers viewer controls
 across formats and rotation on disposable profiles. Its iOS family matrix uses
 the runner's pinned simulator helper.
 

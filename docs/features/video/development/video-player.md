@@ -66,7 +66,7 @@ a replacement sample. Play resumes regular rendering. HDR uses tagged 10-bit
 samples. Lock, access revocation, stop or close retires the timer and buffers. Earlier iOS uses
 video-only VLC PiP. [Upstream Apple sample-buffer output](https://github.com/videolan/vlc/blob/master/modules/video_output/apple/VLCSampleBufferDisplay.m)
 
-Run the module `mobile_build.validation.video_android_pip_tools --output PATH`
+Run the module `mobile_build.validation.video.android_pip --output PATH`
 for real Android action dispatch and caption pixels on an owned emulator. The
 Build Manager preset **iOS Subtitle PiP checks** runs the seek and lock probe
 and the SDR and 10-bit PQ caption probes sequentially on disposable iPad

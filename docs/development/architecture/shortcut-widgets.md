@@ -34,6 +34,6 @@ the signed-in Xcode account via `--xcode-account`. Keep native Swift in the
 manifest and payload hashes.
 
 Run `python3 dev.py test mobile test_widget_build.py` for embedding and signing.
-`mobile_build.validation.widget_native` verifies native packaging and storage;
+`mobile_build.validation.app_shell.widgets` verifies native packaging and storage;
 `--device-build` compiles hardware targets. Paired delivery and refresh timing
 require device acceptance.

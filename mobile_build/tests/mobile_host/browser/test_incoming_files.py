@@ -28,7 +28,7 @@ from uuid import uuid4
 
 from mobile.system import incoming_files
 from mobile.system.incoming_files import consume, inbox_path, start_receiving, valid_name
-from mobile_build.validation import incoming_contract as contract
+from mobile_build.validation.file_sharing.incoming import fixture_layout as contract
 from services.documents.collection_drive import use_shared_local, _shared_local_roots
 
 

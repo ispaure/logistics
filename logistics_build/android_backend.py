@@ -89,7 +89,7 @@ def build(root, output):
         command([sys.executable,'-m','briefcase','create','android','--no-input'],mobile)
         command([sys.executable,'cloud_build.py','android'],mobile)
         command([sys.executable,'-m','briefcase','build','android','--test','--no-input'],mobile)
-    from mobile_build.validation.ui_tools import verify_prebuilt_android
+    from mobile_build.validation.native_suite.prebuilt_apps import verify_prebuilt_android
     os.chdir(mobile)
     verify_prebuilt_android(manager_source=source)
     key['sdk']=sdk_build_identity()
@@ -131,7 +131,8 @@ def main():
         from logistics_build.mobile_runtime import test
         return test(args.root, args.runtime_cache, record['serial'], args.result,
                     storage_root=os.environ.get('LOGISTICS_STORAGE_OWNER_ROOT'))
-    from mobile_build.validation.ui_tools import run, collect_owned_android_evidence
+    from mobile_build.validation.native_suite.evidence_retention import collect_owned_android_evidence
+    from mobile_build.validation.native_suite.runner import run
     logs = args.result.parent / ('native-attempt-' + uuid4().hex)
     logs.mkdir()
     print('Native Android evidence: ' + str(logs), flush=True)

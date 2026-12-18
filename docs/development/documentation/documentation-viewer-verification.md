@@ -39,7 +39,7 @@ also puts Actions there. Apple keeps Browse and Actions beside the title. The
 command row follows the article when the tree moves between overlay and pinned
 layouts.
 
-Use `document_storage_tools ios --probe documentation-header` and the
+Use `probe_runner ios --probe documentation-header` and the
 corresponding `android` command for native Help. The iOS `--family all` option
 covers iPhone, iPad and Duo poses. On Android, add `--android-tablet` for wide
 layout. The probe opens Settings → Help, rotates the app, measures titles and

@@ -165,7 +165,7 @@ class AndroidApkRetentionTests(unittest.TestCase):
         with patch.object(android_backend,'AndroidEmulator') as emulator, \
                 patch.object(android_backend.signal,'signal'),patch.object(android_backend.os,'chdir'), \
                 patch.dict(os.environ,{'ANDROID_HOME':str(self.root/'sdk')}),patch.object(sys,'argv',argv), \
-                patch('mobile_build.validation.ui_tools.run',side_effect=consume) as run:
+                patch('mobile_build.validation.native_suite.runner.run',side_effect=consume) as run:
             emulator.return_value.marker=marker
             android_backend.main()
             run.assert_called_once()

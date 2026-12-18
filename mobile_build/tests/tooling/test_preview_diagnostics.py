@@ -25,7 +25,7 @@ from mobile_build.native_tests.tests.logisticsmobile import preview_diagnostics 
 class PreviewDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
     async def test_host_copies_only_current_preview_diagnostics(self):
         import os
-        from mobile_build.validation import ui_tools
+        from mobile_build.validation.native_suite import report_verification
         with TemporaryDirectory() as directory:
             root = Path(directory)
             cache = root / 'Library/Caches'
@@ -33,12 +33,12 @@ class PreviewDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             evidence = cache / 'logistics-preview-diagnostics.json'
             evidence.write_text('{"probes": []}')
             logs = root / 'logs'
-            with patch.object(ui_tools.subprocess, 'run', return_value=SimpleNamespace(
+            with patch.object(report_verification.subprocess, 'run', return_value=SimpleNamespace(
                     returncode=0, stdout=str(root))):
-                self.assertIsNone(ui_tools.simulator_report('fixture-device', 1, diagnostics=logs))
+                self.assertIsNone(report_verification.read_simulator_report('fixture-device', 1, diagnostics=logs))
                 self.assertEqual((logs / 'ios-preview-diagnostics.json').read_text(), evidence.read_text())
                 os.utime(evidence, ns=(0, 0))
-                ui_tools.simulator_report('fixture-device', 1, diagnostics=logs)
+                report_verification.read_simulator_report('fixture-device', 1, diagnostics=logs)
             self.assertFalse((logs / 'ios-preview-diagnostics.json').exists())
 
     async def test_fresh_views_are_removed_on_success_and_failure(self):

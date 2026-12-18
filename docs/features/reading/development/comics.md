@@ -80,7 +80,7 @@ Run the focused Manager probe with disposable files and a disposable device.
 Use a fresh output directory and repeat with `android` for the shared route.
 
 ```sh
-python -m mobile_build.validation.document_storage_tools ios --probe reader-appearance \
+python -m mobile_build.validation.probe_runner ios --probe reader-appearance \
   --output tmp/evidence/RUN_ID/ios
 ```
 

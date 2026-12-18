@@ -23,6 +23,24 @@ Declare project inputs and gates through the manager API. Use its `native_comman
 | Host regressions | Each feature's `tests/mobile/`, plus `mobile_build/tests/` grouped by owner ([test folders](../testing/runner-reference.md#test-folders)) |
 | Contributor checks behind `dev.py` | `logistics_build/dev/` |
 
+### Native validation layout
+
+`mobile_build/validation/` holds the host-side drivers for native QA probes. Each driver builds or restages a disposable QA app, borrows a [shared simulator](build-manager.md#shared-simulators) from the Manager (or owns one outside it), leases an emulator, or uses an explicit physical Android device, then drives the probe through files in the app cache. It collects evidence and always cleans up. The drivers are grouped by area:
+
+| Package | Owns |
+| --- | --- |
+| `probe_runner/` | The shared build, run and observe driver for probe apps (`python -m mobile_build.validation.probe_runner PLATFORM --probe NAME`), its probe catalogue, expected evidence and the loader for a frozen revision's runner |
+| `native_suite/` | The native UI suite that CI runs by path (`validation/native_suite/runner.py`). Its report checks, prebuilt app checks, simulator selection, progress, stall and failure diagnostics, evidence retention and timing reports each have their own module |
+| `app_shell/` | App-wide checks: lifecycle, navigation, toolbars, lock screen, clipboard, drawers, widgets and Duo poses. `qa_app.py` drives a QA app on an emulator or simulator, and `staged_probe.py` launches a staged probe through the probe runner |
+| `file_sharing/` | File sharing acceptance. `incoming/` holds the sender builds, case tables, receiver checks and suites for Android and iOS; `outbound/` shares from the app to a generated receiver |
+| `documents/` | Document drag and drop, download recovery and reader resume |
+| `notes/` | Notes row performance, Markdown checks and the app review sample |
+| `notebooks/` | Notebook templates, image passwords, Pencil input and the reMarkable SSH workflow. `frozen_workspace.py` prepares a committed revision's workspace for these tools |
+| `video/` | Video probes, the player chrome, privacy, PiP, HDR, AirPlay remux and remote resume, with Objective-C checks in `video/native_checks/`. `android_qa_shell.py` builds and drives the Android QA shell they share |
+| `fixture_generators/` | Encrypted fixtures that probes stage, such as localcrypt folders and comics |
+
+Drivers that build from a committed revision pass `source_root=` to the probe runner instead of changing module state. A tool that loads an older revision's runner uses `probe_runner.frozen.load_frozen_probe_runner()`, which reads both this layout and the earlier single-module one.
+
 For plan review and delivery, use the [operator workflows](operator/workflows.md).
 Reconcile ambiguous attempt receipts before another provider write.
 
@@ -41,7 +59,7 @@ python3 dev.py test mobile test_native_report.py
 python3 dev.py test mobile 'test_reader_*.py'
 ```
 
-Run native `validation/ui_tools.py` from `mobile_build` with the prepared mobile interpreter. `deployment_paths` separates private settings and signing from generated workspaces.
+Run native `validation/native_suite/runner.py` from `mobile_build` with the prepared mobile interpreter. `deployment_paths` separates private settings and signing from generated workspaces.
 
 ## Signed local coverage in hosted releases
 

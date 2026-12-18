@@ -63,8 +63,8 @@ so a detected route change can invalidate its Play gesture before playback start
 `audio_hardware_probe.py` opens native read-aloud Settings and logs transitions.
 `video_hardware_probe.py` covers ordinary and protected audio plus a missing
 Wi-Fi waiver. Rebuild both native adapters and Python for those probes.
-`mobile_build.validation.video_native` exercises native compilation.
-`mobile_build.validation.video_probe_tools --audio-route-counters` measures
+`mobile_build.validation.video.adapter_compile` exercises native compilation.
+`mobile_build.validation.video.probe --audio-route-counters` measures
 scheduled route queries in a disposable Android emulator. Supply a local test
 APK from Build Manager and an output directory. The probe generates its own clip
 and passage.
@@ -77,7 +77,7 @@ available, run from root:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools ios \
+mobile_build/.venv/bin/python -m mobile_build.validation.probe_runner ios \
   --probe speech-playback --output tmp/evidence/RUN_ID/speech-playback
 ```
 

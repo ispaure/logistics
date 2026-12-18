@@ -449,7 +449,7 @@ class ManagerSuiteTests(unittest.TestCase):
                 return {'success': True}
 
             with patch.object(ios_backend,'AppleSimulators') as clients, patch.object(ios_backend.os,'chdir'), \
-                    patch('mobile_build.validation.ui_tools.run',side_effect=run):
+                    patch('mobile_build.validation.native_suite.runner.run',side_effect=run):
                 clients.return_value.create.return_value='owned-fixture-device'
                 attempts = []
                 for _ in range(2):
@@ -477,7 +477,7 @@ class ManagerSuiteTests(unittest.TestCase):
                 previous={'device':'previous-owned-uuid','name':'Build Manager previous-owned-token'}
                 lease.write_text(json.dumps(previous))
                 with patch.object(ios_backend,'AppleSimulators') as clients, patch.object(ios_backend.os,'chdir'), \
-                     patch('mobile_build.validation.ui_tools.run',return_value={'success':True}):
+                     patch('mobile_build.validation.native_suite.runner.run',return_value={'success':True}):
                     clients.return_value.create.return_value='new-owned-uuid'
                     if blocked:
                         clients.return_value.remove.side_effect=RuntimeError('verified cleanup blocked')
@@ -499,7 +499,7 @@ class ManagerSuiteTests(unittest.TestCase):
             result,lease=root/'result.json',root/'lease.json'
             timeout=subprocess.TimeoutExpired(['xcrun','simctl','bootstatus','owned-fixture-device','-b'],60,output=b'Boot phase',stderr=b'boot stderr')
             with patch.object(ios_backend,'AppleSimulators') as clients, \
-                    patch('mobile_build.validation.ui_tools.run') as launch:
+                    patch('mobile_build.validation.native_suite.runner.run') as launch:
                 client=clients.return_value;client.create.return_value='owned-fixture-device'
                 client.boot.side_effect=timeout
                 with self.assertRaises(subprocess.TimeoutExpired) as caught:

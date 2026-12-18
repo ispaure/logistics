@@ -41,7 +41,7 @@ def bundle_digest(root):
 
 
 def build(root, result, *, workspace=None):
-    from mobile_build.validation import ui_tools
+    from mobile_build.validation.native_suite.prebuilt_apps import verify_prebuilt_ios
     mobile = root / 'mobile_build'
     app = mobile / 'build/logisticsmobile/ios/xcode/build/Debug-iphonesimulator/Logistics Mobile.app'
     cache = mobile / 'build/manager-ios-cache.json'
@@ -71,9 +71,9 @@ def build(root, result, *, workspace=None):
         command([sys.executable, '-m', 'briefcase', 'build', 'iOS', '--test', '--no-input'], mobile)
     if workspace is None:
         os.chdir(mobile)
-        ui_tools.verify_prebuilt_ios(local=True)
+        verify_prebuilt_ios(local=True)
     else:
-        ui_tools.verify_prebuilt_ios(local=True, workspace=workspace, app=app)
+        verify_prebuilt_ios(local=True, workspace=workspace, app=app)
     record = dict(key=key, bundle_sha256=bundle_digest(app), reused=reused,
                   seconds=time.monotonic()-started, status='passed', app=str(app))
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -83,15 +83,19 @@ def build(root, result, *, workspace=None):
 
 
 def cleanup(lease):
+    """Remove the owned device a lease file names; a shared one is already back with the Manager."""
     if not lease.exists():
         return
-    record = json.loads(lease.read_text())
-    AppleSimulators().remove(record['device'], record['name'])
+    from logistics_build.simulator_leases import remove_recorded
+    remove_recorded(AppleSimulators(), json.loads(lease.read_text()))
     lease.unlink()
 
 
 def test(root, result, kind, model, runtime, lease):
-    from mobile_build.validation import ui_tools
+    from mobile_build.validation.native_suite import runner as native_runner
+    from mobile_build.validation.native_suite.evidence_retention import collect_leased_ios_evidence
+    from mobile_build.validation.native_suite.ios_simulators import boot_timeout_details
+    from logistics_build.simulator_leases import Simulator
     from uuid import uuid4
     # A failed prior teardown must never lose its UUID to a fresh lease.
     if lease.exists():
@@ -106,17 +110,21 @@ def test(root, result, kind, model, runtime, lease):
     record = dict(kind=kind, model=model, runtime=runtime, status='running', diagnostics=str(logs),
                   source=json.loads((root/'.manager-source.json').read_text())['source'])
     started = time.monotonic()
+    # Under the Manager this borrows a shared simulator, which it boots and resets;
+    # elsewhere it creates, boots and removes an owned one.
+    simulator = Simulator(client, name, model, runtime, purpose='Logistics native ' + kind)
     try:
-        device = client.create(name, model, runtime)
-        owner = dict(device=device, name=name)
-        lease.write_text(json.dumps(owner))
-        record['device'] = device
         boot = time.monotonic()
+        device = simulator.acquire()
+        name = simulator.name
+        owner = simulator.record()
+        lease.write_text(json.dumps(owner))
+        record.update(device=device, shared_simulator=simulator.shared)
         try:
-            client.boot(device, name=name)
+            simulator.boot()
         except subprocess.TimeoutExpired as error:
             try:
-                record['boot_timeout'] = ui_tools.boot_timeout_details(error, boot,
+                record['boot_timeout'] = boot_timeout_details(error, boot,
                     dict(device=device, name=name, model=model, runtime=runtime), lease)
             except Exception:
                 error.add_note('Owned boot timeout diagnostics could not be captured.')
@@ -125,9 +133,9 @@ def test(root, result, kind, model, runtime, lease):
         mobile = root/'mobile_build'
         os.chdir(mobile)
         launch = time.monotonic()
-        report = ui_tools.run('ios', device, local=True, no_update=True,
+        report = native_runner.run('ios', device, local=True, no_update=True,
                               require_duo=kind=='duo', require_independent_windows=kind=='ipad', logs=logs,
-                              evidence_collector=lambda selected, started_ns, logs: ui_tools.collect_leased_ios_evidence(
+                              evidence_collector=lambda selected, started_ns, logs: collect_leased_ios_evidence(
                                   client, lease, owner, selected, started_ns, logs))
         record.update(status='passed', native_seconds=time.monotonic()-launch, report=report)
     except BaseException as error:
@@ -136,8 +144,9 @@ def test(root, result, kind, model, runtime, lease):
     finally:
         teardown = time.monotonic()
         try:
-            cleanup(lease)
-            record['owned_simulator_removed'] = True
+            simulator.release()
+            lease.unlink(missing_ok=True)
+            record['shared_simulator_returned' if simulator.shared else 'owned_simulator_removed'] = True
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             record.update(status='failed', cleanup_error=str(error))
         record.update(teardown_seconds=time.monotonic()-teardown, seconds=time.monotonic()-started)

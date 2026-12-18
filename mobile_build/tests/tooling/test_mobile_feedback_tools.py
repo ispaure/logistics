@@ -18,7 +18,9 @@ import os
 import unittest
 from unittest.mock import AsyncMock, Mock, call, patch
 
-from mobile_build.validation import document_storage_tools as tools
+from mobile_build.validation.probe_runner import android as android_runner, cli, comic_guidance, ios as ios_runner
+from mobile_build.validation.probe_runner.evidence import expected_evidence
+from mobile_build.validation.probe_runner.probes import STORAGE_QA_BUNDLE
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -133,7 +135,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
                 patch.dict(os.environ, {'TOGA_DUMMY_HOME': directory}), \
                 patch.object(toga.App, 'app', toga.App.app):
             try:
-                # Same entry-point contract emitted by copy_payload. Use the
+                # Same entry-point contract emitted by stage_probe_app. Use the
                 # real app/startup and only replace the native platform backend.
                 exec('from mobile_build.native_tests.tests.logisticsmobile.comic_guidance_probe import main\n'
                      'main().main_loop()', {})
@@ -179,33 +181,33 @@ class MobileFeedbackToolsTests(unittest.TestCase):
                     b'run-as: package is not running\n', b'{"action":', b'\xff'):
             for android in (False, True):
                 with self.subTest(raw=raw, android=android):
-                    self.assertIsNone(tools.comic_guidance_action(raw, android=android))
+                    self.assertIsNone(comic_guidance.comic_guidance_action(raw, android=android))
 
     def test_comic_driver_accepts_only_supported_platform_actions(self):
         for android in (False, True):
-            self.assertEqual(tools.comic_guidance_action(b'{"action":"background"}', android=android),
+            self.assertEqual(comic_guidance.comic_guidance_action(b'{"action":"background"}', android=android),
                              'background')
         for action in ('reduce-motion-on', 'reduce-motion-off'):
-            raw = tools.json.dumps(dict(action=action)).encode()
-            self.assertEqual(tools.comic_guidance_action(raw, android=True), action)
+            raw = json.dumps(dict(action=action)).encode()
+            self.assertEqual(comic_guidance.comic_guidance_action(raw, android=True), action)
             with self.assertRaises(ValueError):
-                tools.comic_guidance_action(raw)
+                comic_guidance.comic_guidance_action(raw)
         for raw in (b'[]', b'null', b'{}', b'{"action":12}', b'{"action":"install"}'):
             for android in (False, True):
                 with self.subTest(raw=raw, android=android), self.assertRaises(ValueError):
-                    tools.comic_guidance_action(raw, android=android)
+                    comic_guidance.comic_guidance_action(raw, android=android)
 
     def test_comic_native_touch_requires_flat_finite_nonnegative_points(self):
         for action, points in (('native-tap', [0, 1.5]), ('native-swipe', [0, 1, 2.5, 3])):
             raw = json.dumps(dict(action=action, points=points)).encode()
-            self.assertEqual(tools.comic_guidance_action(raw), action)
+            self.assertEqual(comic_guidance.comic_guidance_action(raw), action)
             with self.assertRaises(ValueError):
-                tools.comic_guidance_action(raw, android=True)
+                comic_guidance.comic_guidance_action(raw, android=True)
             for invalid in (None, {}, '12', [], [1], [1, 2, 3], [[1, 2], [3, 4]],
                             [True, 2], [-1, 2], [float('nan'), 2], [float('inf'), 2],
                             [0, 1, 2, False], [0, 1, 2, -1], [0, 1, 2, float('inf')]):
                 with self.subTest(action=action, points=invalid), self.assertRaises(ValueError):
-                    tools.comic_guidance_action(json.dumps(dict(action=action, points=invalid)).encode())
+                    comic_guidance.comic_guidance_action(json.dumps(dict(action=action, points=invalid)).encode())
 
     def test_comic_scope_cli_rejects_wrong_probe_or_device_before_staging(self):
         cases = (
@@ -219,39 +221,38 @@ class MobileFeedbackToolsTests(unittest.TestCase):
             output = Path(directory) / 'evidence'
             for args in cases:
                 with self.subTest(args=args), \
-                        patch.object(tools.sys, 'argv', ['document_storage_tools', *args, '--output', str(output)]), \
-                        patch.object(tools.sys, 'stderr', new_callable=StringIO), \
-                        patch.object(tools, 'stage') as stage:
+                        patch.object(cli.sys, 'argv', ['probe_runner', *args, '--output', str(output)]), \
+                        patch.object(cli.sys, 'stderr', new_callable=StringIO), \
+                        patch.object(cli, 'stage') as stage:
                     with self.assertRaises(SystemExit) as error:
-                        tools.main()
+                        cli.main()
                     self.assertEqual(error.exception.code, 2)
                     stage.assert_not_called()
                     self.assertFalse(output.exists())
 
     def test_comic_scope_cli_routes_every_supported_scope(self):
         for platform in ('ios', 'android'):
-            scopes = tools.COMIC_SCOPES if platform == 'ios' else tuple(
-                scope for scope in tools.COMIC_SCOPES if scope not in ('windows', 'fold'))
+            scopes = comic_guidance.COMIC_SCOPES if platform == 'ios' else tuple(
+                scope for scope in comic_guidance.COMIC_SCOPES if scope not in ('windows', 'fold'))
             for scope in scopes:
                 with self.subTest(platform=platform, scope=scope), TemporaryDirectory() as directory:
                     root = Path(directory)
                     workspace = root / 'workspace'
                     workspace.mkdir()
-                    args = ['document_storage_tools', platform, '--probe', 'comic-guidance',
+                    args = ['probe_runner', platform, '--probe', 'comic-guidance',
                             '--comic-scope', scope, '--output', str(root / 'evidence')]
                     if scope == 'windows':
                         args += ['--family', 'iPad']
                     elif scope == 'fold':
                         args += ['--family', 'iPhone Duo', '--pose', 'partial', '--duoctl', str(root / 'duoctl')]
-                    with patch.object(tools.sys, 'argv', args), patch.dict(os.environ), \
-                            patch.object(tools, 'SOURCE', tools.SOURCE), \
-                            patch.object(tools.manager_settings, 'settings', return_value=({
+                    with patch.object(cli.sys, 'argv', args), patch.dict(os.environ), \
+                            patch.object(cli.manager_settings, 'settings', return_value=({
                                 'tools.xcode': 'xcode', 'tools.android_sdk': 'sdk', 'tools.java': 'java'}, None)), \
-                            patch.object(tools, 'scratch') as scratch, \
-                            patch.object(tools, 'stage', return_value={}), \
-                            patch.object(tools, 'run_ios') as ios, patch.object(tools, 'run_android') as android:
+                            patch.object(cli, 'scratch') as scratch, \
+                            patch.object(cli, 'stage', return_value={}), \
+                            patch.object(cli, 'run_ios') as ios, patch.object(cli, 'run_android') as android:
                         scratch.return_value.__enter__.return_value = workspace
-                        tools.main()
+                        cli.main()
                         selected, other = (ios, android) if platform == 'ios' else (android, ios)
                         selected.assert_called_once()
                         other.assert_not_called()
@@ -260,18 +261,18 @@ class MobileFeedbackToolsTests(unittest.TestCase):
     def test_comic_android_scope_uses_installed_app_stdin_marker(self):
         for scope in ('matrix', 'basic', 'lifecycle', 'library', 'readers', 'reduced-motion'):
             with self.subTest(scope=scope), TemporaryDirectory() as directory, \
-                    patch.object(tools.subprocess, 'run') as run:
+                    patch.object(comic_guidance.subprocess, 'run') as run:
                 emulator = Mock(adb=Path('/owned/adb'))
                 emulator.invoke.return_value = '0.0'
                 env = {'ANDROID_HOME': '/owned/sdk'}
-                tools.prepare_comic_android(emulator, 'owned-emulator', tools.BUNDLE, Path(directory), env, scope)
+                comic_guidance.prepare_comic_android(emulator, 'owned-emulator', STORAGE_QA_BUNDLE, Path(directory), env, scope)
                 run.assert_called_once_with(['/owned/adb', '-s', 'owned-emulator', 'shell', 'run-as',
-                    tools.BUNDLE, 'tee', 'cache/comic-guidance-scope'],
+                    STORAGE_QA_BUNDLE, 'tee', 'cache/comic-guidance-scope'],
                     input=('matrix' if scope == 'basic' else scope).encode(), env=env,
                     capture_output=True, check=True, timeout=15)
                 if scope == 'basic':
                     emulator.invoke.assert_any_call('-s', 'owned-emulator', 'shell', 'run-as',
-                        tools.BUNDLE, 'touch', 'cache/comic-guidance-basic')
+                        STORAGE_QA_BUNDLE, 'touch', 'cache/comic-guidance-basic')
                 if scope == 'reduced-motion':
                     emulator.invoke.assert_any_call('-s', 'owned-emulator', 'shell', 'settings',
                         'put', 'global', 'animator_duration_scale', '0')
@@ -290,10 +291,10 @@ class MobileFeedbackToolsTests(unittest.TestCase):
         client.invoke.side_effect = lambda *args, **kwargs: str(root / 'container') if args[0] == 'get_app_container' else '1'
         env = {'SIMCTL_CHILD_LOGISTICS_COMIC_GUIDANCE_BASIC': 'stale',
                'SIMCTL_CHILD_LOGISTICS_COMIC_GUIDANCE_SCOPE': 'stale'}
-        with patch.object(tools, 'AppleSimulators', return_value=client), \
-                patch.object(tools.subprocess, 'Popen') as launch, \
-                patch.object(tools.subprocess, 'run') as run:
-            tools.exercise_ios_app(root / 'QA.app', root / 'evidence', env,
+        with patch.object(ios_runner, 'AppleSimulators', return_value=client), \
+                patch.object(ios_runner.subprocess, 'Popen') as launch, \
+                patch.object(ios_runner.subprocess, 'run') as run:
+            ios_runner.exercise_ios_app(root / 'QA.app', root / 'evidence', env,
                 entry_point='tests.logisticsmobile.comic_guidance_probe', result_name='comic-guidance-result.json',
                 family=family, duoctl=duoctl, comic_scope=scope)
         return client, launch, run, cache, root / 'evidence'
@@ -322,7 +323,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
             with self.subTest(action=action), TemporaryDirectory() as directory:
                 _, _, run, cache, output = self.exercise_comic_ios(Path(directory),
                     request=dict(action=action, points=points), family='iPhone Duo', duoctl=Path('/reviewed/duoctl'))
-                command = [tools.sys.executable, '/reviewed/duoctl', '-d', 'owned-simulator',
+                command = [ios_runner.sys.executable, '/reviewed/duoctl', '-d', 'owned-simulator',
                            'tap' if action == 'native-tap' else 'swipe', *map(str, points)]
                 if action == 'native-swipe':
                     command += ['--duration', '.25']
@@ -334,7 +335,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
                 self.assertEqual(receipt, [dict(action=action, points=points, device='owned-simulator', completed=True)])
 
     def test_comic_diagnostics_retain_bitmap_thumbnail_and_lifecycle_evidence(self):
-        names = tools.diagnostics('tests.logisticsmobile.comic_guidance_probe')
+        names = expected_evidence('tests.logisticsmobile.comic_guidance_probe')
         expected = {f'comic-guidance-bitmap-{rtl}-{mask}-{direction}{suffix}.png'
             for rtl in ('ltr', 'rtl') for mask in ('00', '10', '01', '11') for direction in (-1, 1)
             for suffix in ('', '-thumbnail')}
@@ -350,13 +351,13 @@ class MobileFeedbackToolsTests(unittest.TestCase):
     def test_ios_runtime_on_android_is_rejected_before_qa_staging(self):
         with TemporaryDirectory() as directory:
             output = Path(directory) / 'evidence'
-            argv = ['document_storage_tools', 'android', '--ios-runtime',
+            argv = ['probe_runner', 'android', '--ios-runtime',
                     'com.apple.CoreSimulator.SimRuntime.iOS-27-1', '--output', str(output)]
-            with patch.object(tools.sys, 'argv', argv), \
-                    patch.object(tools.sys, 'stderr', new_callable=StringIO) as error_output, \
-                    patch.object(tools, 'stage') as stage:
+            with patch.object(cli.sys, 'argv', argv), \
+                    patch.object(cli.sys, 'stderr', new_callable=StringIO) as error_output, \
+                    patch.object(cli, 'stage') as stage:
                 with self.assertRaises(SystemExit) as error:
-                    tools.main()
+                    cli.main()
                 self.assertEqual(error.exception.code, 2)
                 self.assertIn('--ios-runtime requires iOS', error_output.getvalue())
                 stage.assert_not_called()
@@ -370,20 +371,20 @@ class MobileFeedbackToolsTests(unittest.TestCase):
                     "package: name='io.github.ispaure.logisticsstorageqa'\n"):
                 with self.subTest(metadata=metadata), \
                         patch('mobile_build.deployment.android_deploy.build_tools', return_value=root), \
-                        patch.object(tools.subprocess, 'check_output', return_value=metadata), \
-                        patch.object(tools, 'AndroidEmulator') as emulator:
+                        patch.object(android_runner.subprocess, 'check_output', return_value=metadata), \
+                        patch.object(android_runner, 'AndroidEmulator') as emulator:
                     with self.assertRaisesRegex(ValueError, 'Debug build.*isolated QA'):
-                        tools.exercise_android_app(root / 'input.apk', root, root / 'evidence', {}, {})
+                        android_runner.exercise_android_app(root / 'input.apk', root, root / 'evidence', {}, {})
                     emulator.assert_not_called()
 
     def test_mobile_feedback_rejects_explicit_android_device_before_staging(self):
         with TemporaryDirectory() as directory:
             output = Path(directory) / 'evidence'
-            argv = ['document_storage_tools', 'android', '--probe', 'mobile-feedback',
+            argv = ['probe_runner', 'android', '--probe', 'mobile-feedback',
                     '--device', 'physical-device', '--output', str(output)]
-            with patch.object(tools.sys, 'argv', argv), patch.object(tools, 'stage') as stage:
+            with patch.object(cli.sys, 'argv', argv), patch.object(cli, 'stage') as stage:
                 with self.assertRaises(SystemExit) as error:
-                    tools.main()
+                    cli.main()
                 self.assertEqual(error.exception.code, 2)
                 stage.assert_not_called()
                 self.assertFalse(output.exists())

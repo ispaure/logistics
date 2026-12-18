@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 from mobile_build.native_tests.tests.logisticsmobile.web_checks import wait_for_text, wait_for_transfer_surface, verify_native_transfer_fallback
 from mobile_build.native_tests.tests.logisticsmobile.navigation_trace import native_event
-from mobile_build.validation import ios_startup_recovery as recovery
+from mobile_build.validation.native_suite import ios_startup_recovery as recovery
 
 
 class NativeStartupRecoveryTests(unittest.TestCase):
@@ -41,8 +41,8 @@ class NativeStartupRecoveryTests(unittest.TestCase):
         self.report = dict(schema=1, suite='logistics-native-ui', target='ios',
             backend='toga_iOS.app', success=False, source=self.source,
             cases=['first'], expected_cases=list(self.cases))
-        self.tools = SimpleNamespace(contract=SimpleNamespace(CASES=self.cases),
-            simulator_report=Mock(return_value=self.report), verify_native_diagnostics=Mock(),
+        self.checks = SimpleNamespace(contract=SimpleNamespace(CASES=self.cases),
+            read_simulator_report=Mock(return_value=self.report), verify_native_diagnostics=Mock(),
             verify_prebuilt_ios=Mock())
         self.write_evidence()
 
@@ -73,8 +73,8 @@ class NativeStartupRecoveryTests(unittest.TestCase):
         return started
 
     def qualify(self):
-        return recovery.qualification(self.logs, self.device, 0, self.source,
-            self.tools.simulator_report, cpus=3, expected_cases=self.cases)
+        return recovery.find_starvation_proof(self.logs, self.device, 0, self.source,
+            self.checks.read_simulator_report, cpus=3, expected_cases=self.cases)
 
     def test_attempt_archive_keeps_both_rpc_receipt_and_service_stack(self):
         with TemporaryDirectory() as directory:
@@ -84,7 +84,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
             sample = logs / 'ios-screen-time-rpc-123.sample.txt'
             receipt.write_text('{"pid": 456, "status": "sampled"}')
             sample.write_text('Thread_789 DispatchQueue_1')
-            saved = recovery.preserve(logs, Path(directory) / 'attempt-1')
+            saved = recovery.preserve_attempt(logs, Path(directory) / 'attempt-1')
             self.assertEqual(set(saved), {receipt.name, sample.name})
             self.assertEqual((Path(directory) / 'attempt-1' / sample.name).read_text(), sample.read_text())
 
@@ -116,13 +116,13 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                       dict(web_process_pid=42), dict(provisional_process_pid=42),
                       dict(parent=False), dict(window=False), dict(loading=False), dict(progress=.4)):
             with self.subTest(state=state):
-                self.assertFalse(recovery.stalled_view(self.documentation_stall(**state)))
+                self.assertFalse(recovery.is_processless_webview_stall(self.documentation_stall(**state)))
         error = self.documentation_stall()
         for before, after in (('Retain the current help page.', 'Transfer details'),
                               ('last value=None', "last value='wrong article'"),
                               ('url=None', "url='about:blank'")):
             with self.subTest(change=after):
-                self.assertFalse(recovery.stalled_view(error.replace(before, after, 1)))
+                self.assertFalse(recovery.is_processless_webview_stall(error.replace(before, after, 1)))
 
     def test_documentation_stall_without_live_url_never_replays_a_live_original_process(self):
         first = RuntimeError('Native app UI run failed (232): original failure')
@@ -136,7 +136,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                 patch.object(recovery, 'process_absent', return_value=False) as absent:
             client.return_value.matching.return_value = dict(udid=self.device, state='Booted')
             with self.assertRaises(RuntimeError) as caught:
-                recovery.run(operation, self.device, tools=self.tools,
+                recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                              logs=self.logs, source_path=self.source_path)
         self.assertIs(caught.exception, first)
         absent.assert_called_once_with(900)
@@ -165,7 +165,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
         self.assertIsNone(self.qualify())
 
     def test_render_assertions_live_processes_and_detached_views_are_not_infrastructure(self):
-        self.assertFalse(recovery.stalled_view('AssertionError: wrong contents'))
+        self.assertFalse(recovery.is_processless_webview_stall('AssertionError: wrong contents'))
         for before, after in [("'web_process_pid': 0", "'web_process_pid': 42"),
                               ("'provisional_process_pid': 0", "'provisional_process_pid': 42"),
                               ("'parent': True", "'parent': False"),
@@ -173,7 +173,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                               ("'progress': 0.1", "'progress': 1.0"),
                               ('app-document://', 'https://')]:
             with self.subTest(change=after):
-                self.assertFalse(recovery.stalled_view(self.error.replace(before, after)))
+                self.assertFalse(recovery.is_processless_webview_stall(self.error.replace(before, after)))
 
     def test_complete_suite_is_repeated_once_and_both_attempts_are_retained(self):
         first = RuntimeError('Native app UI run failed (232): WebView did not render')
@@ -191,7 +191,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                 patch('build_manager.apple_simulators.AppleSimulators') as client, \
                 patch.object(recovery, 'process_absent', return_value=True), patch('builtins.print'):
             client.return_value.matching.return_value = dict(udid=self.device, state='Booted')
-            actual = recovery.run(operation, self.device, tools=self.tools,
+            actual = recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                 logs=self.logs, source_path=self.source_path)
         self.assertIs(actual, result)
         self.assertEqual(len(calls), 2)
@@ -211,10 +211,10 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                 patch.object(recovery, 'process_absent', return_value=True), patch('builtins.print'):
             client.return_value.matching.return_value = dict(udid=self.device, state='Booted')
             with self.assertRaisesRegex(RuntimeError, 'original failure'):
-                recovery.run(operation, self.device, tools=self.tools,
+                recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                     logs=self.logs, source_path=self.source_path)
             with self.assertRaisesRegex(RuntimeError, 'already admitted'):
-                recovery.run(operation, self.device, tools=self.tools,
+                recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                     logs=self.logs, source_path=self.source_path)
         self.assertEqual(len(calls), 2)  # a restarted controller admits no third execution
 
@@ -228,7 +228,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
             raise RuntimeError('Native app UI run failed (232): original failure')
         with patch.object(recovery.os, 'cpu_count', return_value=3):
             with self.assertRaisesRegex(RuntimeError, 'original failure'):
-                recovery.run(operation, self.device, tools=self.tools,
+                recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                     logs=self.logs, source_path=self.source_path)
         self.assertEqual(len(calls), 1)
 
@@ -243,7 +243,7 @@ class NativeStartupRecoveryTests(unittest.TestCase):
                 patch.object(recovery, 'process_absent', return_value=False):
             client.return_value.matching.return_value = dict(udid=self.device, state='Booted')
             with self.assertRaisesRegex(RuntimeError, 'original failure'):
-                recovery.run(operation, self.device, tools=self.tools,
+                recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                     logs=self.logs, source_path=self.source_path)
         self.assertEqual(len(calls), 1)
 
@@ -257,13 +257,13 @@ class NativeStartupRecoveryTests(unittest.TestCase):
     def test_missing_recovery_evidence_does_not_change_ordinary_run_outcomes(self):
         missing = self.root / 'not-prepared.json'
         operation = Mock(return_value={'success': True})
-        self.assertEqual(recovery.run(operation, self.device, tools=self.tools,
+        self.assertEqual(recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
             logs=self.logs, source_path=missing), {'success': True})
         operation.assert_called_once_with()
         error = RuntimeError('Native app UI run failed (232): original failure')
         operation = Mock(side_effect=error)
         with self.assertRaises(RuntimeError) as raised:
-            recovery.run(operation, self.device, tools=self.tools,
+            recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                 logs=self.logs, source_path=missing)
         self.assertIs(raised.exception, error)
         operation.assert_called_once_with()
@@ -276,26 +276,26 @@ class NativeStartupRecoveryTests(unittest.TestCase):
             self.source_path.write_text(json.dumps(dict(self.source, dirty=True)))
             raise RuntimeError('Native app UI run failed (232): original failure')
         with self.assertRaisesRegex(RuntimeError, 'original failure'):
-            recovery.run(operation, self.device, tools=self.tools,
+            recovery.run_with_starvation_recovery(operation, self.device, checks=self.checks,
                 logs=self.logs, source_path=self.source_path)
         self.assertEqual(len(calls), 1)
 
     def test_only_hosted_ios_prebuilt_acceptance_uses_startup_recovery(self):
-        from mobile_build.validation import ui_tools
-        with patch.object(ui_tools, '_run_once') as single, patch.object(recovery, 'run') as recover:
+        from mobile_build.validation.native_suite import runner as native_runner
+        with patch.object(native_runner, '_run_once') as single, patch.object(recovery, 'run_with_starvation_recovery') as recover:
             with patch.dict('os.environ', {'GITHUB_ACTIONS': 'true'}):
-                ui_tools.run('ios', self.device, no_update=True, logs=self.logs)
+                native_runner.run('ios', self.device, no_update=True, logs=self.logs)
                 recover.assert_called_once()
                 self.assertEqual(recover.call_args.kwargs['logs'], self.logs)
                 single.assert_not_called()
                 recover.reset_mock()
-                ui_tools.run('ios', self.device, local=True, no_update=True)
-                ui_tools.run('ios', self.device, no_update=False)
-                ui_tools.run('android', self.device, no_update=True)
+                native_runner.run('ios', self.device, local=True, no_update=True)
+                native_runner.run('ios', self.device, no_update=False)
+                native_runner.run('android', self.device, no_update=True)
                 self.assertEqual(single.call_count, 3)
                 recover.assert_not_called()
             with patch.dict('os.environ', {'GITHUB_ACTIONS': 'false'}):
-                ui_tools.run('ios', self.device, no_update=True)
+                native_runner.run('ios', self.device, no_update=True)
                 self.assertEqual(single.call_count, 4)
                 recover.assert_not_called()
 

@@ -21,7 +21,7 @@ from features.notes_library.subfeatures.obsidian_compat.plugins.dataview.file_ac
 from features.notes_library.subfeatures.obsidian_compat.plugins.dataview.blocks import view_plan
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import marked_library_root
-from mobile_build.validation.dataview_review import write_archive
+from mobile_build.validation.notes.app_review_sample import write_archive
 
 TEST_STAGE = TestStage.REGRESSION
 

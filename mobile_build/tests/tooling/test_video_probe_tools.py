@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from mobile_build.validation.video_probe_tools import inline_subtitle_fixtures, prepare
+from mobile_build.validation.video.probe import inline_subtitle_fixtures, prepare
 
 
 class VideoProbeRestagingTests(unittest.TestCase):
@@ -42,8 +42,8 @@ class VideoProbeRestagingTests(unittest.TestCase):
                 self.assertIn('copy', command)
                 Path(command[-1]).touch()
 
-            with patch('mobile_build.validation.video_probe_tools.idle_fixtures', side_effect=idle_fixtures), patch(
-                    'mobile_build.validation.video_probe_tools.subprocess.run', side_effect=mux) as remux:
+            with patch('mobile_build.validation.video.probe.idle_fixtures', side_effect=idle_fixtures), patch(
+                    'mobile_build.validation.video.probe.subprocess.run', side_effect=mux) as remux:
                 paths = inline_subtitle_fixtures(fixtures, workspace, android=True)
             self.assertEqual([path.name for path in paths],
                              ['bitmap.mkv', 'embedded.mkv', 'external.mkv', 'positioned.mkv', 'timeline.srt'])
@@ -51,17 +51,17 @@ class VideoProbeRestagingTests(unittest.TestCase):
             self.assertEqual(remux.call_count, 3)
 
     def test_release_apk_is_rejected_before_staging_or_starting_an_emulator(self):
-        from mobile_build.validation.video_probe_tools import run
+        from mobile_build.validation.video.probe import run_android_probe
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            with patch('mobile_build.validation.video_probe_tools.deployment_environment', return_value={}), \
-                    patch('mobile_build.validation.video_probe_tools.tools_environment', return_value=({}, None)), \
-                    patch('mobile_build.validation.video_probe_tools.build_tools', return_value=root), \
-                    patch('mobile_build.validation.video_probe_tools.subprocess.check_output', return_value=b'package: release\n'), \
-                    patch('mobile_build.validation.video_probe_tools.prepare') as stage, \
-                    patch('mobile_build.validation.video_probe_tools.AndroidEmulator') as emulator:
+            with patch('mobile_build.validation.video.probe.deployment_environment', return_value={}), \
+                    patch('mobile_build.validation.video.probe.tools_environment', return_value=({}, None)), \
+                    patch('mobile_build.validation.video.probe.build_tools', return_value=root), \
+                    patch('mobile_build.validation.video.probe.subprocess.check_output', return_value=b'package: release\n'), \
+                    patch('mobile_build.validation.video.probe.prepare') as stage, \
+                    patch('mobile_build.validation.video.probe.AndroidEmulator') as emulator:
                 with self.assertRaisesRegex(ValueError, 'Debug APK'):
-                    run(root / 'release.apk', root / 'evidence')
+                    run_android_probe(root / 'release.apk', root / 'evidence')
                 stage.assert_not_called()
                 emulator.assert_not_called()
 
@@ -90,8 +90,8 @@ class VideoProbeRestagingTests(unittest.TestCase):
                 (destination / 'logisticsmobile/__main__.py').write_text('production entrypoint')
                 (destination / 'source.json').write_text('{"fingerprint": "current"}')
 
-            with patch('mobile_build.validation.video_probe_tools.stage', side_effect=stage), patch(
-                    'mobile_build.validation.video_probe_tools.cloud_fixtures', return_value=fixture) as publish:
+            with patch('mobile_build.validation.video.probe.stage', side_effect=stage), patch(
+                    'mobile_build.validation.video.probe.cloud_fixtures', return_value=fixture) as publish:
                 tool = workspace / 'reviewed-rclone'
                 unsigned = prepare(original, workspace, cloud=True, rclone=tool)
                 publish.assert_called_once_with(workspace, rclone=tool)
@@ -111,7 +111,7 @@ class VideoProbeRestagingTests(unittest.TestCase):
 
 class PhysicalHDRReportTests(unittest.TestCase):
     def test_failed_or_incomplete_device_evidence_is_not_success(self):
-        from mobile_build.validation.video_hdr_device_tools import require_hdr_success
+        from mobile_build.validation.video.hdr_device import require_hdr_success
         transitions = [{'event': event} for event in ['playing', 'paused', 'resumed'] * 2]
         valid = dict(success=True, hdrActiveObserved=True, hdrTransitions=transitions)
         require_hdr_success(valid)
@@ -125,7 +125,7 @@ class PhysicalHDRReportTests(unittest.TestCase):
     def test_cleanup_failures_still_restore_normal_app(self):
         import subprocess
         from unittest.mock import Mock
-        from mobile_build.validation.video_hdr_device_tools import restore_after_probe
+        from mobile_build.validation.video.hdr_device import restore_after_probe
         success = subprocess.CompletedProcess(['device'], 0, 'ok', '')
         failed = subprocess.CompletedProcess(['device'], 1, '', 'cleanup failed')
         for failure in (subprocess.TimeoutExpired('cleanup', 180), OSError('disconnected'), failed):
@@ -143,7 +143,7 @@ class PhysicalHDRReportTests(unittest.TestCase):
     def test_restoration_failure_is_recorded_and_propagated(self):
         import subprocess
         from unittest.mock import Mock
-        from mobile_build.validation.video_hdr_device_tools import restore_after_probe
+        from mobile_build.validation.video.hdr_device import restore_after_probe
         success = subprocess.CompletedProcess(['device'], 0, 'ok', '')
         for failure in (subprocess.TimeoutExpired('restore', 180),
                         subprocess.CompletedProcess(['device'], 1, '', 'restore failed')):
@@ -160,7 +160,7 @@ class PhysicalHDRReportTests(unittest.TestCase):
     def test_successful_cleanup_and_restoration(self):
         import subprocess
         from unittest.mock import Mock
-        from mobile_build.validation.video_hdr_device_tools import restore_after_probe
+        from mobile_build.validation.video.hdr_device import restore_after_probe
         success = subprocess.CompletedProcess(['device'], 0, 'ok', '')
         with TemporaryDirectory() as directory:
             output = Path(directory)
@@ -173,7 +173,7 @@ class PhysicalHDRReportTests(unittest.TestCase):
     def test_interrupt_during_cleanup_still_attempts_restoration(self):
         import subprocess
         from unittest.mock import Mock
-        from mobile_build.validation.video_hdr_device_tools import restore_after_probe
+        from mobile_build.validation.video.hdr_device import restore_after_probe
         success = subprocess.CompletedProcess(['device'], 0, 'ok', '')
         with TemporaryDirectory() as directory:
             output = Path(directory)

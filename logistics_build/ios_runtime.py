@@ -75,6 +75,7 @@ def _test(root, cache, model, runtime, lease, output, run):
     output.unlink(missing_ok=True)
     record = dict(schema=1, status='running', success=False, target='ios', error='Core testbed did not complete.')
     started = time.monotonic()
+    simulator = None
     try:
         with workspace_lock(cache.parent / 'mobile-runtime.lock'):
             source(cache, pins())
@@ -89,17 +90,21 @@ def _test(root, cache, model, runtime, lease, output, run):
                 cache, testbed, framework(cache), payload,
                 ['mobile_runtime_smoke', '--target', 'ios', '--local-source-sha256', manifest['source_sha256']],
                 command=command, adapt=modernize)
+            from logistics_build.simulator_leases import Simulator
             client = AppleSimulators()
-            name = 'Build Manager core ' + uuid4().hex
-            device = client.create(name, model, runtime)
-            save_json(lease, dict(device=device, name=name))
-            record.update(device=device, model=model, runtime=runtime)
+            # Under the Manager a shared simulator it boots and resets; elsewhere an owned one.
+            simulator = Simulator(client, 'Build Manager core ' + uuid4().hex, model, runtime,
+                                  purpose='Logistics iOS core testbed')
+            device = simulator.acquire()
+            name = simulator.name
+            save_json(lease, simulator.record())
+            record.update(device=device, model=model, runtime=runtime, shared_simulator=simulator.shared)
             boot = time.monotonic()
             try:
-                client.boot(device, name=name)
+                simulator.boot()
             except subprocess.TimeoutExpired as error:
                 try:
-                    from mobile_build.validation.ui_tools import boot_timeout_details
+                    from mobile_build.validation.native_suite.ios_simulators import boot_timeout_details
                     record['boot_timeout'] = boot_timeout_details(error, boot,
                         dict(device=device, name=name, model=model, runtime=runtime), lease)
                 except Exception:
@@ -125,8 +130,11 @@ def _test(root, cache, model, runtime, lease, output, run):
         raise
     finally:
         try:
+            if simulator is not None:
+                simulator.release()
             cleanup(lease)
-            record['owned_simulator_removed'] = True
+            record['shared_simulator_returned' if simulator is not None and simulator.shared
+                   else 'owned_simulator_removed'] = True
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             record.update(status='failed', success=False, error='Owned cleanup failed: ' + str(error))
         record['seconds'] = time.monotonic() - started

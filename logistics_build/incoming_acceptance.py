@@ -187,10 +187,10 @@ def prepare(root, platform, output, environment=None):
                 apk = project / 'app/build/outputs/apk/debug/app-debug.apk'
                 record.update(status='built', apk=str(apk), identity=verify_android(project, apk, env))
             if platform == 'ios':
-                from mobile_build.validation.incoming_ios_tools import build_sender
+                from mobile_build.validation.file_sharing.incoming.ios_sender import build_sender
                 record['sender'] = build_sender(workspace, env, output)
             else:
-                from mobile_build.validation.incoming_android import build_sender
+                from mobile_build.validation.file_sharing.incoming.android_sender import build_sender
                 build_sender(workspace, env['ANDROID_HOME'], env['JAVA_HOME'], output)
                 record['sender'] = json.loads((output / 'sender-apk.json').read_text())
         except BaseException as error:
@@ -223,17 +223,29 @@ def cleanup(recipe):
     recipe.write_text(json.dumps(record, indent=2) + '\n')
 
 
+# Shared simulators this process borrowed, by UDID, until cleanup_ios gives them back.
+_BORROWED = {}
+
+
 def create_ios(client, workspace, role, model, runtime):
-    """Record a newly acquired UUID immediately, before boot or app actions."""
+    """Record a newly acquired UUID immediately, before boot or app actions.
+
+    Under the Build Manager the device is a shared one it lends already booted
+    (``shared`` in the record); elsewhere a new owned device.
+    """
+    from logistics_build.simulator_leases import Simulator
     workspace = Path(workspace)
     path = workspace / (role + '-lease.json')
     if role not in ('sender', 'iphone', 'ipad') or path.exists():
         raise ValueError('Choose a fresh supported incoming simulator lease.')
     workspace.mkdir(parents=True, exist_ok=True)
     family = 'ipad' if role == 'ipad' else 'iphone'
-    name = 'Build Manager ' + family + ' ' + uuid4().hex
-    device = client.create(name, model, runtime)
-    value = dict(device=device, name=name, role=role, model=model, runtime=runtime)
+    simulator = Simulator(client, 'Build Manager ' + family + ' ' + uuid4().hex, model, runtime,
+                          purpose='Logistics incoming sharing ' + role)
+    device = simulator.acquire()
+    if simulator.shared:
+        _BORROWED[device] = simulator
+    value = dict(simulator.record(), role=role, model=model, runtime=runtime)
     path.write_text(json.dumps(value, indent=2) + '\n')
     return value
 
@@ -250,6 +262,20 @@ def cleanup_ios(client, workspace, output):
         record = json.loads(path.read_text())
         device, name = record['device'], record['name']
         UUID(device)
+        if record.get('shared'):
+            # The Manager uninstalls every app and resets the device when it is given
+            # back, or by itself once the borrowing process has exited.
+            result = dict(record, removed=False, returned=False, uninstalled=[])
+            try:
+                borrowed = _BORROWED.pop(device, None)
+                if borrowed is not None:
+                    borrowed.release()
+                result.update(removed=True, returned=True)
+                path.rename(path.with_name(role + '-removed-lease.json'))
+            except Exception as error:
+                result['error'] = str(error)
+            outcomes.append(result)
+            continue
         family = 'ipad' if role == 'ipad' else 'iphone'
         if (record.get('role') != role or not re.fullmatch('Build Manager ' + family + r' [0-9a-f]{32}', name)):
             raise ValueError('Incoming simulator lease identity is invalid; refusing cleanup.')
@@ -312,8 +338,8 @@ def plan(project, target, source, snapshot, workspace, options, environment):
         if sys.platform != 'darwin':
             raise ValueError('Incoming iOS acceptance requires the local macOS host.')
         from build_manager.apple_simulators import AppleSimulators
-        from mobile_build.validation.incoming_ios_tools import ACCEPTANCE_CASES
-        from mobile_build.validation.ui_tools import select_ios_device
+        from mobile_build.validation.file_sharing.incoming.ios_cases import ACCEPTANCE_CASES
+        from mobile_build.validation.native_suite.ios_simulators import select_ios_device
         from mobile_build.select_ios_sdk import choose
         client = AppleSimulators(env)
         sdk = subprocess.check_output(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version'],
@@ -427,7 +453,7 @@ def main():
         record = json.loads(args.recipe.read_text())
         if args.platform == 'ios':
             from build_manager.apple_simulators import AppleSimulators
-            from mobile_build.validation.incoming_ios_tools import run_suite
+            from mobile_build.validation.file_sharing.incoming.ios_suite import run_suite
             if args.action == 'cleanup-devices':
                 from build_manager.locking import operation_lock_path, workspace_lock
                 with workspace_lock(operation_lock_path(args.workspace)):
@@ -438,7 +464,7 @@ def main():
                 run_suite(record, record['sender'], args.workspace, args.output,
                           profile=args.profile, model=args.model, runtime=args.runtime)
         else:
-            from mobile_build.validation.incoming_android import run_suite, cleanup as cleanup_android
+            from mobile_build.validation.file_sharing.incoming.android_suite import run_suite, cleanup as cleanup_android
             if args.action == 'cleanup-devices':
                 rows = cleanup_android(args.workspace, record['sender'], args.output, profile=args.profile)
                 (args.output / 'final-cleanup.json').write_text(json.dumps(rows, indent=2) + '\n')

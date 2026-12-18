@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import unittest
 
-from mobile_build.validation.document_storage_tools import lockscreen_capture_name
+from mobile_build.validation.probe_runner.probe_requests import lockscreen_capture_name
 
 
 class LockScreenProtocolTests(unittest.TestCase):

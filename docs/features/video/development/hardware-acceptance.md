@@ -7,7 +7,7 @@ Supply `video-fixtures/hardware.mp4` and the synthetic LocalCrypt fixture.
 Verify device Python and VLC frameworks, signatures and a working video screen
 before testing. Use the owning Build Manager and a leased scratch workspace.
 
-`mobile_build.validation.video_privacy_tools` supports `--context remote`,
+`mobile_build.validation.video.privacy` supports `--context remote`,
 `crypt` or `localcrypt` for injected checks. Physical accepted-route and Wi-Fi
 checks require working native signals and the required Wi-Fi entitlement.
 If identity is unavailable, verify the password challenge and record that scope.

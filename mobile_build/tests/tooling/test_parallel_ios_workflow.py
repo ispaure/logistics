@@ -287,7 +287,7 @@ class ParallelIOSWorkflowTests(unittest.TestCase):
         self.assertIn('"$selector" --owned', run)
         self.assertIn('      - name: Remove the owned native validation simulator\n        if: always()\n',
                       self.workflow['ios-ui'])
-        self.assertIn('run: python validation/ui_tools.py ios-cleanup', self.workflow['ios-ui'])
+        self.assertIn('run: python validation/native_suite/runner.py ios-cleanup', self.workflow['ios-ui'])
         fixture = '''import json, os, sys
 from pathlib import Path
 assert Path(os.environ['BRIEFCASE_HOME']).is_dir(), 'Briefcase home must exist on a fresh runner'
@@ -300,8 +300,8 @@ else:
         with TemporaryDirectory() as directory:
             root = Path(directory)
             evidence = Path('tmp/test-results/native-fixture')
-            (root / 'validation').mkdir()
-            (root / 'validation/ui_tools.py').write_text(fixture)
+            (root / 'validation/native_suite').mkdir(parents=True)
+            (root / 'validation/native_suite/runner.py').write_text(fixture)
             command = ('python() { ' + shlex.quote(sys.executable) + ' "$@"; }\n'
                        'defaults() { printf "%s\\n" "$*" > keyboard-setting.txt; }\n' + run)
             for device, selector, flags in (

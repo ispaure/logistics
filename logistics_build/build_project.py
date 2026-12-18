@@ -595,7 +595,7 @@ class LogisticsProject:
         if pattern:
             raise ValueError('Native iOS acceptance runs the canonical complete native plan; filename filters apply to host contracts.')
         from build_manager.apple_simulators import AppleSimulators
-        from mobile_build.validation.ui_tools import select_ios_device
+        from mobile_build.validation.native_suite.ios_simulators import select_ios_device
         env = dict(env)
         from logistics_build.environment_matrix import load as load_environments, runtime_id
         environments = load_environments(snapshot)

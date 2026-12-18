@@ -92,7 +92,7 @@ class NativeSuiteTimingsTests(unittest.TestCase):
 
 class TimingReportTests(unittest.TestCase):
     def test_report_and_crash_cache_use_same_non_overlapping_sort_order(self):
-        from mobile_build.validation.native_timing_report import summarize
+        from mobile_build.validation.native_suite.timing_report import summarize
         summary = dict(elapsed_s=8, note='Nested totals overlap', sections=[
             dict(name='rotation', self_s=2, elapsed_s=8),
             dict(name='request', self_s=6, elapsed_s=6)])

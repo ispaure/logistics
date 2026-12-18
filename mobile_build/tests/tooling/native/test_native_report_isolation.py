@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
-from mobile_build.validation import ui_tools
+from mobile_build.validation.native_suite import runner as native_runner
 
 
 class NativeReportIsolationTests(unittest.TestCase):
@@ -35,11 +35,11 @@ class NativeReportIsolationTests(unittest.TestCase):
             previous = Path.cwd()
             try:
                 os.chdir(root)
-                with patch.object(ui_tools.subprocess, 'Popen', return_value=Mock(wait=Mock(return_value=200))), patch.object(
-                        ui_tools, 'read_report', side_effect=ValueError('No current report')), patch.object(
-                        ui_tools, 'simulator_report', return_value=None):
+                with patch.object(native_runner.subprocess, 'Popen', return_value=Mock(wait=Mock(return_value=200))), patch.object(
+                        native_runner, 'read_logged_report', side_effect=ValueError('No current report')), patch.object(
+                        native_runner, 'read_simulator_report', return_value=None):
                     with self.assertRaisesRegex(RuntimeError, r'failed \(200\)'):
-                        ui_tools.run('ios', 'new-owned-device')
+                        native_runner.run('ios', 'new-owned-device')
             finally:
                 os.chdir(previous)
             self.assertTrue(all(not (logs / name).exists() for name in stale))

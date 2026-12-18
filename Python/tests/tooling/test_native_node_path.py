@@ -91,7 +91,7 @@ class NativeNodePathTests(unittest.TestCase):
         client=Mock();client.devices.return_value={'devices':{runtime:[device]}};client.toolchain.return_value={}
         with patch.dict(os.environ,PATH=str(self.ambient)),patch('logistics_build.build_project.sys.platform','darwin'), \
                 patch('build_manager.apple_simulators.AppleSimulators',return_value=client), \
-                patch('mobile_build.validation.ui_tools.select_ios_device',return_value='fixture'), \
+                patch('mobile_build.validation.native_suite.ios_simulators.select_ios_device',return_value='fixture'), \
                 patch('logistics_build.build_project.subprocess.check_output',return_value=self.settings['ios_sdk']+'\n'):
             plan=self.project.ios_simulator_plan({},self.snapshot,self.root/'ios',self.options,dict(self.selected),None,False,runtime_only=True)
         self.assert_tools(plan)

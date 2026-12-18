@@ -668,7 +668,7 @@ Path(sys.argv[1]).write_text(json.dumps(dict(storage=os.environ['COMMONUTILS_STO
             self.assertEqual(list(outside.iterdir()), [])
 
     def test_pinned_video_workspace_reuse_obeys_the_lease_in_both_roots(self):
-        from mobile_build.validation import video_android_pip_tools as pip
+        from mobile_build.validation.video import android_pip as pip
 
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()

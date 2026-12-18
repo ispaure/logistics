@@ -66,6 +66,8 @@ class SettingsAndStorageUITests(unittest.TestCase):
 
                 def __init__(self, root):
                     self.root = root
+                    # The Manager lists saved runs from the project's results folder.
+                    self.results_directory = root / 'tmp/build-manager/runs'
 
                 def storage_inventory(self):
                     return storage_inventory(self.root)

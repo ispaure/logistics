@@ -344,7 +344,7 @@ leaf callbacks discard work after host retirement.
 Keep the destination selector mounted while it owns the native picker input
 view, including temporary focus loss during listing. Filename entry can compact
 the rest of the form for a short viewport. Test portrait and landscape with
-`document_storage_tools --probe storage-selector`.
+`probe_runner --probe storage-selector`.
 
 ## Adaptive iOS toolbar actions
 
@@ -475,7 +475,7 @@ ignored output directory:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-mobile_build/.venv/bin/python -m mobile_build.validation.toolbar_conventions_tools \
+mobile_build/.venv/bin/python -m mobile_build.validation.app_shell.toolbar_audit \
   --app "/absolute/path/to/Logistics Mobile.app" --output tmp/evidence/RUN_ID/adaptive-shell \
   --family "iPhone Duo" --adaptive-shell
 ```

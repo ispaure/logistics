@@ -45,8 +45,8 @@ Complete [tooling readiness](operator/setup.md#project-tooling-readiness-and-rep
 With the test-mode app on an owned virtual device, run from `mobile_build`:
 
 ```sh
-python validation/navigation_tools.py --adb /path/to/android-sdk/platform-tools/adb --device emulator-5554
-python validation/navigation_tools.py --ios --device SIMULATOR_UUID --output logs/navigation/apple-lifecycle
+python validation/app_shell/navigation.py --adb /path/to/android-sdk/platform-tools/adb --device emulator-5554
+python validation/app_shell/navigation.py --ios --device SIMULATOR_UUID --output logs/navigation/apple-lifecycle
 ```
 
 Android verifies keyboard insets, resize, Activity recreation and process restoration, then resets size/density. Apple checks scene rotation, backgrounding and restoration. The test fixture owns its synthetic draft. Use independent suites for picker permissions, folds, iPad window independence and physical Boox behavior.

@@ -309,7 +309,7 @@ driver rejects Opus because it exercises the copy path only.
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video_airplay_remux --output tmp/evidence/RUN_ID/mkv-remux.json
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video.airplay_remux --output tmp/evidence/RUN_ID/mkv-remux.json
 ```
 
 The driver uses host FFmpeg and ffprobe with synthetic media. Only the JSON
@@ -446,15 +446,15 @@ The desktop fixtures under `Python/features/video/tests/desktop/fixtures/video/`
 MP4/MKV × AVC/HEVC × AAC/Opus with decoded picture/audio, pause, seek and
 captions. Custom encoder tests use FFmpeg. The mobile host covers credentials,
 mount/retirement, settings and native-source staging. Compile native adapters
-with `mobile_build.validation.video_native` for `android` or `ios` in the
+with `mobile_build.validation.video.adapter_compile` for `android` or `ios` in the
 project environment.
 
 Run the generated chaptered and chapterless clips through the normal mobile open path on owned disposable devices. Replace
 `RUN_ID` with a fresh run identifier.
 
 ```sh
-python -m mobile_build.validation.document_storage_tools ios --probe video-chapters --output tmp/evidence/RUN_ID/ios-chapters
-python -m mobile_build.validation.document_storage_tools android --probe video-chapters --output tmp/evidence/RUN_ID/android-chapters
+python -m mobile_build.validation.probe_runner ios --probe video-chapters --output tmp/evidence/RUN_ID/ios-chapters
+python -m mobile_build.validation.probe_runner android --probe video-chapters --output tmp/evidence/RUN_ID/android-chapters
 ```
 
 Both probes check marker positions, accessible chapter labels, skips while paused and playing, and clearing markers when the stream changes.
@@ -464,21 +464,21 @@ Use `video_probe_tools` with a current video-enabled package for native
 fullscreen, rotation and remote/crypt matrices. Its synthetic HTTPS/WebDAV
 fixture retains TLS and disposable trust. `video_chrome_tools` checks iOS menus,
 fade and geometry. `video_fold_probe.py` checks retained playback and hinge
-exclusion. `video_remote_resume_tools` checks a delayed MKV range at a saved
+exclusion. `video.remote_resume` checks a delayed MKV range at a saved
 seek. `video_privacy_tools` checks app switching, concealment, callback
 retirement and paused resume. For ordinary local iOS playback,
 `video_chrome_tools --background-audio` compares a foreground pause with three
 paused switches to Settings and back. Each explicit resume must advance the
 clock and deliver fresh pictures and audio beyond the first second.
-`video_android_audio_tail --background-resume` checks the same transition on
+`video.android_audio_tail --background-resume` checks the same transition on
 Android. When Android destroys VLC's inline surface in the background, the
 next explicit Play reopens the decoder at the held position and binds the
 surface again. Retained surfaces resume their existing input.
-`video_android_audio_tail --captions --startup-control` checks ordinary
+`video.android_audio_tail --captions --startup-control` checks ordinary
 startup before testing caption restoration and Replay. `--stereo-aac` changes
 only the audio tracks and `--avc-aac` changes both encodings while keeping the
 stream endpoints. `--vp8-aac` supplies a second software-decodable fixture.
-`video_android_audio_tail --wake-lease --avc-aac` and
+`video.android_audio_tail --wake-lease --avc-aac` and
 `video_chrome_tools --audio-tail` also check the native video wake request.
 They sample true picture output, a controlled buffering state, committed
 audio-only playback, seek and Replay, Pause, the background handler, and Close.

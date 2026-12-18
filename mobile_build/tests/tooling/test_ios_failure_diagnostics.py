@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-from mobile_build.validation import ios_failure_diagnostics as diagnostics
+from mobile_build.validation.native_suite import ios_failure_diagnostics as diagnostics
 
 
 class OriginalProcessTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class OriginalProcessTests(unittest.TestCase):
     def record(self, root, marker, identity):
         with patch.object(diagnostics, 'process_identity', return_value=identity), patch.object(
                 diagnostics.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='/owned/App.app\n')) as run:
-            diagnostics.record_process(root, marker)
+            diagnostics.record_original_process(root, marker)
             self.assertEqual(run.call_args.args[0], ['xcrun', 'simctl', 'get_app_container', 'owned', diagnostics.BUNDLE, 'app'])
 
     def test_live_original_sampled_once_and_ownership_unchanged(self):
@@ -43,8 +43,8 @@ class OriginalProcessTests(unittest.TestCase):
                 Path(command[-1]).write_text('original process stacks')
                 return SimpleNamespace(returncode=0)
             with patch.object(diagnostics, 'process_identity', return_value=identity), patch.object(diagnostics.subprocess,'run',side_effect=sample) as run:
-                self.assertTrue(diagnostics.sample_original(root)['sampled'])
-                self.assertFalse(diagnostics.sample_original(root)['sampled'])
+                self.assertTrue(diagnostics.sample_original_process(root)['sampled'])
+                self.assertFalse(diagnostics.sample_original_process(root)['sampled'])
                 run.assert_called_once()
             self.assertEqual((root/'ios-native-ui-owned.json').read_bytes(),owner)
 
@@ -53,7 +53,7 @@ class OriginalProcessTests(unittest.TestCase):
             with self.subTest(status=status),TemporaryDirectory() as directory:
                 root=Path(directory);marker,identity=self.fixture(root);self.record(root,marker,identity)
                 with patch.object(diagnostics,'process_identity',return_value=current),patch.object(diagnostics.subprocess,'run') as run:
-                    self.assertEqual(diagnostics.sample_original(root)['status'],status)
+                    self.assertEqual(diagnostics.sample_original_process(root)['status'],status)
                     run.assert_not_called()
 
     def test_foreign_source_and_unowned_device_cannot_establish_identity(self):
@@ -64,8 +64,8 @@ class OriginalProcessTests(unittest.TestCase):
                 if change=='owner':(root/'ios-native-ui-owned.json').unlink()
                 if change=='start':marker['started_ns']=1
                 with patch.object(diagnostics.subprocess,'run') as run:
-                    diagnostics.record_process(root,marker)
-                    self.assertFalse(diagnostics.sample_original(root)['sampled'])
+                    diagnostics.record_original_process(root,marker)
+                    self.assertFalse(diagnostics.sample_original_process(root)['sampled'])
                     run.assert_not_called()
 
     def test_later_startup_cannot_replace_original_identity(self):
@@ -73,7 +73,7 @@ class OriginalProcessTests(unittest.TestCase):
             root=Path(directory);marker,identity=self.fixture(root);self.record(root,marker,identity)
             before=(root/'ios-native-ui-process.json').read_bytes()
             with patch.object(diagnostics.subprocess,'run') as run:
-                diagnostics.record_process(root,dict(marker,pid=456))
+                diagnostics.record_original_process(root,dict(marker,pid=456))
                 run.assert_not_called()
             self.assertEqual((root/'ios-native-ui-process.json').read_bytes(),before)
 
@@ -81,7 +81,7 @@ class OriginalProcessTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root=Path(directory);self.fixture(root)
             with patch.object(diagnostics.subprocess,'run') as run:
-                self.assertEqual(diagnostics.sample_original(root)['status'],'identity-unverified')
+                self.assertEqual(diagnostics.sample_original_process(root)['status'],'identity-unverified')
                 run.assert_not_called()
 
     def test_process_identity_uses_executable_and_start_time(self):
@@ -93,19 +93,18 @@ class OriginalProcessTests(unittest.TestCase):
 
     def test_progress_binds_startup_marker_without_launch_or_restart(self):
         from threading import Event
-        from mobile_build.validation import ui_tools
+        from mobile_build.validation.native_suite import progress_monitor
         with TemporaryDirectory() as directory:
             root=Path(directory);marker,_=self.fixture(root)
             path=root/'ios-native-ui.log';path.write_text('LOGISTICS_NATIVE_PROCESS='+json.dumps(marker)+'\n')
             stopped=Event();stopped.set()
-            with patch.object(diagnostics,'record_process') as record,patch.object(ui_tools,'record_host_memory'),patch.object(ui_tools.subprocess,'run') as run:
-                ui_tools._progress(path,stopped)
+            with patch.object(diagnostics,'record_original_process') as record,patch.object(progress_monitor,'record_host_memory'),patch.object(diagnostics.subprocess,'run') as run:
+                progress_monitor.follow_native_log(path,stopped)
                 record.assert_called_once_with(root,marker)
                 run.assert_not_called()
 
     def test_dead_original_preserves_matching_fresh_ips_without_replay(self):
         import os
-        from mobile_build.validation import ui_tools
         with TemporaryDirectory() as directory:
             base=Path(directory);root=base/'logs';root.mkdir();marker,identity=self.fixture(root);self.record(root,marker,identity)
             reports=base/'Library/Logs/DiagnosticReports';reports.mkdir(parents=True)
@@ -118,20 +117,20 @@ class OriginalProcessTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0)
             previous=Path.cwd();os.chdir(base)
             try:
-                with patch.object(ui_tools,'simulator_report'),patch.object(ui_tools.Path,'home',return_value=base),patch.object(diagnostics,'process_identity',return_value=None),patch.object(ui_tools.subprocess,'run',side_effect=command):
-                    ui_tools.ios_diagnostics()
+                with patch.object(diagnostics,'read_simulator_report'),patch.object(diagnostics.Path,'home',return_value=base),patch.object(diagnostics,'process_identity',return_value=None),patch.object(diagnostics.subprocess,'run',side_effect=command):
+                    diagnostics.collect_ios_failure_diagnostics()
                 self.assertTrue((root/'original.ips').exists())
                 self.assertFalse((root/'other.ips').exists())
                 self.assertEqual(json.loads((root/'ios-original-process-diagnostics.json').read_text())['status'],'original-process-dead')
             finally:os.chdir(previous)
 
     def test_rotation_failure_cache_is_retained_read_only(self):
-        from mobile_build.validation import ui_tools
+        from mobile_build.validation.native_suite import report_verification
         with TemporaryDirectory() as directory:
             root=Path(directory);cache=root/'Library/Caches';cache.mkdir(parents=True)
             snapshot=cache/'logistics-native-ui-rotation-failure.json';snapshot.write_text('{"panel":"folder"}')
-            with patch.object(ui_tools.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=str(root))):
-                ui_tools.simulator_report('owned',1,diagnostics=root/'logs')
+            with patch.object(report_verification.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=str(root))):
+                report_verification.read_simulator_report('owned',1,diagnostics=root/'logs')
             self.assertEqual((root/'logs/ios-native-ui-rotation-failure.json').read_bytes(),snapshot.read_bytes())
 
     def test_invalid_owner_name_is_unavailable_without_process_inspection(self):
@@ -139,24 +138,24 @@ class OriginalProcessTests(unittest.TestCase):
             root=Path(directory);marker,_=self.fixture(root)
             (root/'ios-native-ui-owned.json').write_text(json.dumps(dict(device='owned',name=123)))
             with patch.object(diagnostics.subprocess,'run') as run:
-                diagnostics.record_process(root,marker)
-                self.assertFalse(diagnostics.sample_original(root)['sampled'])
+                diagnostics.record_original_process(root,marker)
+                self.assertFalse(diagnostics.sample_original_process(root)['sampled'])
                 run.assert_not_called()
 
     def test_broken_identity_observer_does_not_stop_later_checkpoints(self):
         from threading import Event
-        from mobile_build.validation import ui_tools
+        from mobile_build.validation.native_suite import progress_monitor
         with TemporaryDirectory() as directory:
             path=Path(directory)/'ios-native-ui.log'
             path.write_text('LOGISTICS_NATIVE_PROCESS={}\nLOGISTICS_NATIVE_CASE=native_hub\n')
             stopped=Event();stopped.set()
-            with patch.object(diagnostics,'record_process',side_effect=RuntimeError('observer')),patch.object(ui_tools,'record_host_memory'),patch.object(ui_tools,'log') as log:
-                ui_tools._progress(path,stopped)
+            with patch.object(diagnostics,'record_original_process',side_effect=RuntimeError('observer')),patch.object(progress_monitor,'record_host_memory'),patch.object(progress_monitor,'log') as log:
+                progress_monitor.follow_native_log(path,stopped)
             self.assertTrue(any(call.args[1:] == ('Native checkpoint','native_hub') for call in log.call_args_list))
 
     def test_corrupt_missing_or_partial_receipt_preserves_host_evidence_without_device_fallback(self):
         import os
-        from mobile_build.validation import ui_tools
+        from mobile_build.validation.native_suite import ios_simulators
         for raw in (None,'{','[]','{}'):
             with self.subTest(raw=raw),TemporaryDirectory() as directory:
                 base=Path(directory);logs=base/'logs';logs.mkdir()
@@ -169,8 +168,8 @@ class OriginalProcessTests(unittest.TestCase):
                     kwargs['stdout'].write('host evidence\n');return SimpleNamespace(returncode=0)
                 previous=Path.cwd();os.chdir(base)
                 try:
-                    with patch.object(ui_tools.Path,'home',return_value=base),patch.object(ui_tools,'ios_device',side_effect=AssertionError('No fallback')),patch.object(ui_tools.subprocess,'run',side_effect=command):
-                        ui_tools.ios_diagnostics()
+                    with patch.object(diagnostics.Path,'home',return_value=base),patch.object(ios_simulators,'find_available_ios_device',side_effect=AssertionError('No fallback')),patch.object(diagnostics.subprocess,'run',side_effect=command):
+                        diagnostics.collect_ios_failure_diagnostics()
                     self.assertEqual(json.loads((logs/'ios-original-process-diagnostics.json').read_text())['status'],'identity-unverified')
                     for name in ('host-memory.txt','host-vm.txt','host-webkit-processes.txt'):self.assertTrue((logs/name).exists())
                     self.assertFalse(any('launch' in argv for argv in commands))

@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from mobile_build.validation import notebook_template_tools as tools
+from mobile_build.validation.notebooks import templates as tools
 
 
 class NotebookAndroidShellTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class NotebookAndroidShellTests(unittest.TestCase):
             digest = sha256(apk.read_bytes()).hexdigest()
             (output / 'android-apk.json').write_text(json.dumps(dict(apk=str(apk), sha256=digest)))
             (output / 'source.json').write_text(json.dumps(dict(logistics_commit='frozen')))
-            tools.retain_palm_package(work, output)
+            tools.retain_fresh_qa_package(work, output)
             saved = output / 'notebook-palm.apk'
             try:
                 apk.unlink()
@@ -55,13 +55,13 @@ class NotebookAndroidShellTests(unittest.TestCase):
                 self.assertEqual(receipt['source']['logistics_commit'], 'frozen')
                 self.assertIn('build/classes/NotebookInput.class', receipt['native_class_hashes'])
                 self.assertIn('NotebookInput.java', receipt['native_source_hashes'])
-                self.assertEqual(receipt['compiled_payload'], tools.compiled_payload(saved))
+                self.assertEqual(receipt['compiled_payload'], tools.compiled_payload_hashes(saved))
                 self.assertTrue(receipt['read_only'])
                 self.assertIn('build/classes/ImageCanvasView$PageListener.class', receipt['native_class_hashes'])
                 self.assertIn('commonUtils/io/github/ispaure/commonutils/ImageCanvasView.java', receipt['native_source_hashes'])
                 # The same manager-owned package can retain a link-specific immutable receipt.
                 apk.write_bytes(saved.read_bytes())
-                tools.retain_palm_package(work, output, name='links')
+                tools.retain_fresh_qa_package(work, output, name='links')
                 link_package = output / 'notebook-links.apk'
                 try:
                     link_receipt = json.loads((output / 'android-shell.json').read_text())
@@ -95,10 +95,10 @@ class NotebookAndroidShellTests(unittest.TestCase):
                  patch.object(tools.subprocess, 'check_output', return_value='') as diff, \
                  patch.object(tools.subprocess, 'run', side_effect=run), \
                  patch('mobile_build.deployment.android_deploy.build_tools', return_value=root):
-                signed = tools.android_shell(receipt, root, root, root, {}, probe='notebook_calibration_probe')
+                signed = tools.restage_android_shell(receipt, root, root, root, {}, probe='notebook_calibration_probe')
             self.assertEqual(prepared, [dict(probe='notebook_calibration_probe')])
             self.assertEqual(diff.call_args.args[0][5:7], ['compiled', 'frozen'])
-            self.assertEqual(tools.compiled_payload(signed), tools.compiled_payload(apk))
+            self.assertEqual(tools.compiled_payload_hashes(signed), tools.compiled_payload_hashes(apk))
             report = json.loads((root / 'compiled-payload.json').read_text())
             self.assertTrue(report['unchanged'])
             self.assertEqual(set(report['entries']), {'classes.dex', 'lib/arm64-v8a/libpython.so'})
@@ -114,4 +114,4 @@ class NotebookAndroidShellTests(unittest.TestCase):
             (root / 'source.json').write_text(json.dumps(dict(source, logistics_commit='frozen')))
             with patch.object(tools.subprocess, 'check_output', return_value='Python/mobile/platform/android/java/Changed.java\n'), \
                  self.assertRaisesRegex(ValueError, 'compiled source changed'):
-                tools.android_shell(receipt, root, root, root, {})
+                tools.restage_android_shell(receipt, root, root, root, {})

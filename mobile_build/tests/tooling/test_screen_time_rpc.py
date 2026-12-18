@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location('screen_time_rpc', Path(__file__).resolve().parents[2] / 'validation/screen_time_rpc.py')
+spec = importlib.util.spec_from_file_location('screen_time_rpc', Path(__file__).resolve().parents[2] / 'validation/native_suite/screen_time_rpc_capture.py')
 rpc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rpc)
 DEVICE = '12345678-1234-1234-1234-123456789abc'
@@ -55,7 +55,7 @@ class ScreenTimeRPCDiagnosticsTests(unittest.TestCase):
     def test_captures_only_owned_simulator_service_and_retains_app_pid(self):
         with TemporaryDirectory() as directory:
             logs, calls, runner = self.fixture(directory)
-            result = rpc.capture(logs / 'ios-native-ui.log', EXE, 1234, runner=runner)
+            result = rpc.capture_screen_time_services(logs / 'ios-native-ui.log', EXE, 1234, run_command=runner)
             self.assertEqual(result['status'], 'sampled')
             self.assertTrue(result['thread_stacks_present'])
             self.assertEqual(result['pid'], 5678)
@@ -66,22 +66,22 @@ class ScreenTimeRPCDiagnosticsTests(unittest.TestCase):
     def test_missing_owner_never_invokes_process_tools(self):
         with TemporaryDirectory() as directory:
             calls = []
-            result = rpc.capture(Path(directory) / 'ios-native-ui.log', EXE, 1234,
-                                 runner=lambda *a, **k: calls.append(a))
+            result = rpc.capture_screen_time_services(Path(directory) / 'ios-native-ui.log', EXE, 1234,
+                                 run_command=lambda *a, **k: calls.append(a))
             self.assertEqual(result['status'], 'capture-error')
             self.assertEqual(calls, [])
 
     def test_unexpected_service_program_is_not_sampled(self):
         with TemporaryDirectory() as directory:
             logs, calls, runner = self.fixture(directory, program='/Applications/Unrelated')
-            result = rpc.capture(logs / 'ios-native-ui.log', EXE, 1234, runner=runner)
+            result = rpc.capture_screen_time_services(logs / 'ios-native-ui.log', EXE, 1234, run_command=runner)
             self.assertEqual(result['status'], 'capture-error')
             self.assertFalse(any(args[0] == 'sample' for args in calls))
 
     def test_sample_timeout_is_retained_as_diagnostic_failure(self):
         with TemporaryDirectory() as directory:
             logs, calls, runner = self.fixture(directory, sample_timeout=True)
-            result = rpc.capture(logs / 'ios-native-ui.log', EXE, 1234, runner=runner)
+            result = rpc.capture_screen_time_services(logs / 'ios-native-ui.log', EXE, 1234, run_command=runner)
             self.assertEqual(result['status'], 'capture-error')
             self.assertIn('TimeoutExpired', result['error'])
 
@@ -112,7 +112,7 @@ class ScreenTimeRPCDiagnosticsTests(unittest.TestCase):
                 if args[:4] == ['xcrun', 'simctl', 'list', 'runtimes']:
                     return subprocess.CompletedProcess(args, 0, json.dumps(dict(runtimes=[dict(identifier='runtime', version='27.0', buildversion='fixture-build')])), '')
                 return original(args, **kwargs)
-            result = rpc.capture(logs / 'ios-native-ui.log', EXE, 1234, runner=runner)
+            result = rpc.capture_screen_time_services(logs / 'ios-native-ui.log', EXE, 1234, run_command=runner)
             self.assertEqual(result['status'], 'sampled')
             self.assertEqual({row['pid'] for row in result['services'] if row['status'] == 'sampled'}, {5678, 6789, 7890})
             self.assertEqual(sum(args[0] == 'sample' for args in calls), 3)
@@ -127,7 +127,7 @@ class ScreenTimeRPCDiagnosticsTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             logs, calls, runner = self.fixture(directory)
             with patch.object(rpc.time, 'monotonic', side_effect=[0, 41]):
-                result = rpc.capture(logs / 'ios-native-ui.log', EXE, 1234, runner=runner)
+                result = rpc.capture_screen_time_services(logs / 'ios-native-ui.log', EXE, 1234, run_command=runner)
             self.assertEqual(result['status'], 'capture-error')
             self.assertIn('budget expired', result['error'])
             self.assertEqual(calls, [])

@@ -35,7 +35,7 @@ def plan(project, source, snapshot, workspace, options, environment, *, baseline
     for name, arguments in cases:
         output = results / name
         recovery = Path(build.workspace) / (name + '-simulator.json')
-        phases.append(Phase(name, (python, '-m', 'mobile_build.validation.video_chrome_tools',
+        phases.append(Phase(name, (python, '-m', 'mobile_build.validation.video.ios_chrome',
             '--framework', str(framework), '--output', str(output), '--model', 'iPad', '--runtime', runtime,
             '--recovery-lease', str(recovery), *arguments), compile_app.cwd, timeout=480,
             dependencies=(previous,), environment=env, resources={**resource, 'host.mobile-build': 1},

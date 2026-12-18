@@ -8,7 +8,7 @@ separate archive reads, decode and rendering.
 
 ## Run focused probes
 
-Use `mobile_build.validation.document_storage_tools` with `--probe filename-search`
+Use `mobile_build.validation.probe_runner` with `--probe filename-search`
 for matched native Local and LocalCrypt fixtures on a disposable device. The
 probe records first actionable match, completion, cancellation, rename and
 credential-lock behavior. Timing starts at the native query event. The receipt
@@ -17,7 +17,7 @@ keyboard work before the query event. Run `Python/tests/platform/benchmark_folde
 with a Manager scratch path and a separate evidence output path for desktop
 folder opening, navigation and rename.
 
-Run `mobile_build.validation.file_drag_ios` with `--output` under
+Run `mobile_build.validation.documents.drag_ios` with `--output` under
 `tmp/evidence/` to exercise real hold-and-drag gestures on an owned iPhone
 simulator. The probe verifies folder entry and checks that the file and folder
 contents survived the move in List and Tiles.

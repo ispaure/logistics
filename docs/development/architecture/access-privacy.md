@@ -126,6 +126,6 @@ navigation. Run from root with the mobile build environment:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools ios --output tmp/evidence/RUN_ID/lockscreen-ios
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools android --android-image 'system-images;android-35;google_apis;arm64-v8a' --output tmp/evidence/RUN_ID/lockscreen-android
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.app_shell.lockscreen ios --output tmp/evidence/RUN_ID/lockscreen-ios
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.app_shell.lockscreen android --android-image 'system-images;android-35;google_apis;arm64-v8a' --output tmp/evidence/RUN_ID/lockscreen-android
 ```

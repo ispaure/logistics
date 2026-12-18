@@ -66,7 +66,16 @@ For local validation choose **Current local manager edits (tests only)** or pass
 
 ## Sequential local iOS validation
 
-Choose **This Mac — iOS Simulators**. Install the configured SDK and iPhone/Duo runtimes; full delivery and multi-platform validation also require iPad independent-window proof. A standalone run may select iPad. The backend builds one test app per verified source/toolchain and runs separate disposable iPhone, Duo and optional iPad simulators in order. Each keeps its full inventory, rotations and family-specific checks. Cleanup deletes only the run's leased UUIDs. Retained bundle reuse verifies the staged manifest, test entry and full content/permissions digest.
+Choose **This Mac — iOS Simulators**. Install the configured SDK and iPhone/Duo runtimes; full delivery and multi-platform validation also require iPad independent-window proof. A standalone run may select iPad. The backend builds one test app per verified source/toolchain and runs the iPhone, Duo and optional iPad checks in order, each on its own simulator. Each keeps its full inventory, rotations and family-specific checks. Retained bundle reuse verifies the staged manifest, test entry and full content/permissions digest.
+
+### Shared simulators
+
+Under the Manager, Logistics borrows simulators from the Manager's shared pool instead of creating one per run. That covers the native, runtime and incoming-sharing phases and the iOS probes in `mobile_build/validation/`. `logistics_build/simulator_leases.py` runs `"$BUILD_MANAGER_CLI" simulator lease --hold` on the family's pinned model and runtime. The Manager lends a booted device for as long as the probe keeps the pipe open. Afterwards it uninstalls every app, resets the keychain and shuts the device down. If the probe dies, the pipe closes and the Manager still takes the device back.
+
+- Probes that change device-wide settings (appearance, content size, contrast, keyboard defaults, Duo poses, comic fixtures) ask for a fresh lease. It is erased before and after, so no other project inherits those settings.
+- Lease files record `shared: true`. Cleanup phases and storage recovery never delete a shared device. A result counts as cleaned up when its owned simulator was removed (`owned_simulator_removed`) or its shared one was returned (`shared_simulator_returned`).
+- On GitHub Actions, with `LOGISTICS_OWNED_SIMULATORS=1`, or without `BUILD_MANAGER_CLI`, each run creates, labels and removes its own simulator, as before. `runner.py ios-device --owned` and `ios-cleanup` remain the hosted path.
+- By hand, `python validation/native_suite/runner.py run ios [--family ipad|duo]` without `--device` borrows one when `BUILD_MANAGER_CLI` points at the Manager's `.venv/bin/build-manager`. Do not run Logistics on Xcode's default simulators. `runner.py ios-device` without `--owned` can still return one, so treat it as a last resort.
 
 ## Local Android native and runtime validation
 
@@ -82,7 +91,7 @@ For a dedicated Windows 11 ARM64 VM, select ARM64 Python in **Project settings**
 
 Reviewed tester delivery requires tooling, desktop UI, mobile host, full native and actual runtime acceptance before signed preparation. Verify source and dependency IDs, platform, case inventory, device families and teardown. `ios.runtime` uses a separate disposable iPhone testbed without Duo/iPad UI checks. Runtime adapters delegate compiler/setup to the pinned SDK and retain Logistics pins and gate verification in `mobile_runtime_tools.json`. Incoming-file suites use the actual system menus and disposable sender/receiver apps. See [incoming files](../architecture/mobile-file-storage.md#incoming-files-and-inbox).
 
-`python -m logistics_build.suite_structure --check` validates the captured structure before tests. Declared smoke phases run fresh before broad regression. A verified exact-input host receipt can satisfy the later phase. See [execution stages](../testing/testing.md#execution-stages-and-failure-policy). A focused native diagnostic can use `mobile_build.validation.document_storage_tools` with `--probe native-suite`.
+`python -m logistics_build.suite_structure --check` validates the captured structure before tests. Declared smoke phases run fresh before broad regression. A verified exact-input host receipt can satisfy the later phase. See [execution stages](../testing/testing.md#execution-stages-and-failure-policy). A focused native diagnostic can use `mobile_build.validation.probe_runner` with `--probe native-suite`.
 
 ## Independent mobile validation and shared resources
 

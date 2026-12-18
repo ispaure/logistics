@@ -64,7 +64,7 @@ python3 dev.py test desktop --exact-file Python/features/notes_library/tests/des
 
 The `canvas/json_canvas.py` source model preserves unknown JSON values, stable IDs, optional omissions and source stacking order. Only editable fields enter the WebView. A save merges those fields into the original JSON and publishes with the same `DocumentResource` that read the file. Viewport and selection live in the WebView. The two adapters retire the document, cancel queries and discard private state on close or revocation. [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/)
 
-`canvas/assets/` draws visible cards and connections. File previews use admitted vault-root paths, a bounded in-memory image cache and existing file services. The Canvas file picker and `.base` projection receive the host visibility predicate. The desktop and mobile JSON Canvas suites cover the normal open route, moves, history, external saves and lock. The focused `notes-workspace` probe runs Canvas, Bases and the Neural view in separate synthetic vaults. Its Canvas check exercises note previews, pinch, history, conflict retention and an edit to a board with 2,048 cards and 2,047 connections. Run it through `mobile_build.validation.document_storage_tools` with a disposable iOS simulator or an Android emulator with `--android-gpu host`.
+`canvas/assets/` draws visible cards and connections. File previews use admitted vault-root paths, a bounded in-memory image cache and existing file services. The Canvas file picker and `.base` projection receive the host visibility predicate. The desktop and mobile JSON Canvas suites cover the normal open route, moves, history, external saves and lock. The focused `notes-workspace` probe runs Canvas, Bases and the Neural view in separate synthetic vaults. Its Canvas check exercises note previews, pinch, history, conflict retention and an edit to a board with 2,048 cards and 2,047 connections. Run it through `mobile_build.validation.probe_runner` with a disposable iOS simulator or an Android emulator with `--android-gpu host`.
 
 ### Canvas editor runtime
 
@@ -230,7 +230,7 @@ Kanban boards are Markdown notes whose frontmatter has `kanban-plugin`. `subfeat
 Kanban coverage: `Python/features/notes_library/subfeatures/obsidian_compat/tests/desktop/test_notes_kanban.py` checks the model and session, `test_notes_library_kanban_desktop.py` drives the QtWebEngine page with mouse, touch, keyboard and undo, and `Python/features/notes_library/subfeatures/obsidian_compat/tests/mobile/test_notes_library_kanban_mobile.py` checks the mobile host bridge. On a disposable simulator, the `notes-kanban` probe draws a synthetic board in the native WebView. It drags a card into the complete list with WebKit pointer events, checks undo restores the exact bytes, adds a card through the dialog and follows a card link:
 
 ```sh
-PIP_FIND_LINKS=WHEEL_DIRECTORY mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools ios \
+PIP_FIND_LINKS=WHEEL_DIRECTORY mobile_build/.venv/bin/python -m mobile_build.validation.probe_runner ios \
   --probe notes-kanban --output tmp/evidence/RUN_ID/ios-kanban
 ```
 

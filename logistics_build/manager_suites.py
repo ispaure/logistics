@@ -22,6 +22,8 @@ from uuid import uuid4
 
 from build_manager.reporting import run_suite, write_junit
 
+from logistics_build.simulator_leases import simulator_cleaned
+
 
 def selection(root, suite, operation, target, backend, pattern):
     if not suite:
@@ -269,8 +271,8 @@ def release_evidence(root, target, native, runtime, require_ipad=False):
         if (data.get('status', 'passed') != 'passed' or not same_source(report.get('source', {}), source)
                 or any(row['status'] != 'passed' for row in native_cases(data, root, target))):
             raise ValueError('Native UI source, inventory or outcome differs; skips cannot satisfy release acceptance.')
-        if target == 'ios' and data.get('owned_simulator_removed') is not True:
-            raise ValueError('Required owned simulator cleanup did not complete.')
+        if target == 'ios' and not simulator_cleaned(data):
+            raise ValueError('Required simulator cleanup did not complete.')
     if not runtime or not Path(runtime).is_file():
         raise ValueError('Required ' + target + ' runtime evidence is missing; configure LOGISTICS_IOS_RUNTIME_EVIDENCE for iOS.')
     data = json.loads(Path(runtime).read_text())

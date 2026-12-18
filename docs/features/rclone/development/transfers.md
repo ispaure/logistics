@@ -113,8 +113,8 @@ with the desktop environment, `PYTHONPATH=Python:.` and the checkout's pinned
 Go, desktop rclone and mobile environment installed.
 
 ```sh
-.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode desktop-http --receipt tmp/evidence/recovery/http.json
-.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode native-crypt --receipt tmp/evidence/recovery/crypt.json
+.venv/bin/python -m mobile_build.validation.documents.download_recovery --mode desktop-http --receipt tmp/evidence/recovery/http.json
+.venv/bin/python -m mobile_build.validation.documents.download_recovery --mode native-crypt --receipt tmp/evidence/recovery/crypt.json
 ```
 
 Run the Android acceptance on a Manager-owned disposable emulator from the same
@@ -128,7 +128,7 @@ a checksum. The QA build trusts a generated loopback certificate in its private
 app directory.
 
 ```sh
-mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools android --probe download-recovery --output tmp/evidence/android-recovery
+mobile_build/.venv/bin/python -m mobile_build.validation.probe_runner android --probe download-recovery --output tmp/evidence/android-recovery
 ```
 
 The probe checks free capacity and removes its managed scratch directory.
@@ -219,7 +219,7 @@ Use `rclone-transfer` to check rendering and selected crypt downloads.
 
 ## Mobile sync shortcut layout
 
-`mobile/workspaces/transfer_status.py` mounts the 48-point/dp root shortcut. Nested readers hide it. Use `document_storage_tools --probe sync-status` for bounds, rotation and reader animation retirement. [Mobile commands](../../../development/build-release/mobile-launchers.md)
+`mobile/workspaces/transfer_status.py` mounts the 48-point/dp root shortcut. Nested readers hide it. Use `probe_runner --probe sync-status` for bounds, rotation and reader animation retirement. [Mobile commands](../../../development/build-release/mobile-launchers.md)
 
 ## Checks for a change
 

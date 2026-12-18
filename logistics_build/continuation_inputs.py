@@ -18,6 +18,8 @@ import json
 import re
 import subprocess
 
+from logistics_build.simulator_leases import simulator_cleaned
+
 
 # These owners change guest orchestration or its tests, never application/native
 # build inputs. The manager pin is reported independently, not treated as equal.
@@ -141,7 +143,7 @@ def verify_native_applicability(root, output, plan_identity, current, *, expect_
             if (not same_source(data.get('report', data).get('source', {}), plan.source)
                     or any(case['status'] != 'passed' for case in native_cases(
                         data, root, target, runtime=name.endswith('runtime')))
-                    or target == 'ios' and data.get('owned_simulator_removed') is not True):
+                    or target == 'ios' and not simulator_cleaned(data)):
                 raise ValueError('Native source, complete inventory or cleanup is unverified: '+step)
             if target == 'ios':
                 command = phases[step].argv

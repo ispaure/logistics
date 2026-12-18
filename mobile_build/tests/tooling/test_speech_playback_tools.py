@@ -11,7 +11,7 @@ __status__ = "Production"
 
 import unittest
 from commonUtils.testing.stages import TestStage
-from mobile_build.validation.document_storage_tools import simulator_selection
+from mobile_build.validation.probe_runner.ios import select_simulator_model
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -21,12 +21,12 @@ class SpeechPlaybackToolsTests(unittest.TestCase):
         row = lambda name, model, available=True: dict(name=name, deviceTypeIdentifier=model, isAvailable=available)
         inventory = {'new': [row('iPhone Duo', 'duo'), row('iPhone 17', 'phone')],
                      'older': [row('iPhone 16', 'old', False), row('iPhone 16 Pro', 'old-pro')]}
-        self.assertEqual(simulator_selection(inventory, 'iPhone'), ('new', 'phone'))
-        self.assertEqual(simulator_selection(inventory, 'iPhone', 'older'), ('older', 'old-pro'))
+        self.assertEqual(select_simulator_model(inventory, 'iPhone'), ('new', 'phone'))
+        self.assertEqual(select_simulator_model(inventory, 'iPhone', 'older'), ('older', 'old-pro'))
         with self.assertRaisesRegex(ValueError, 'runtime missing'):
-            simulator_selection(inventory, 'iPhone', 'missing')
+            select_simulator_model(inventory, 'iPhone', 'missing')
         with self.assertRaisesRegex(ValueError, 'iPad'):
-            simulator_selection(inventory, 'iPad', 'older')
+            select_simulator_model(inventory, 'iPad', 'older')
 
     def test_unavailable_native_engine_cannot_pass_playback_acceptance(self):
         import json
@@ -65,7 +65,7 @@ class SpeechPlaybackToolsTests(unittest.TestCase):
         import subprocess
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock, call
-        from mobile_build.validation.document_storage_tools import cleanup_ios_probe
+        from mobile_build.validation.probe_runner.ios import cleanup_ios_probe
         client = Mock()
         client.invoke.side_effect = subprocess.TimeoutExpired('simctl', 10)
         client.matching.side_effect = [dict(name='owned-name'), None]
@@ -83,7 +83,7 @@ class SpeechPlaybackToolsTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock
-        from mobile_build.validation.document_storage_tools import cleanup_ios_probe
+        from mobile_build.validation.probe_runner.ios import cleanup_ios_probe
         client = Mock()
         client.matching.side_effect = ValueError('ownership mismatch')
         with TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, 'ownership'):
@@ -98,7 +98,7 @@ class IOSProbeLaunchTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock, patch
-        from mobile_build.validation import document_storage_tools as tools
+        from mobile_build.validation.probe_runner import ios as tools
         with TemporaryDirectory() as directory:
             root = Path(directory)
             cache = root / 'container/Library/Caches'

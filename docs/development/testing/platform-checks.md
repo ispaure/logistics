@@ -103,7 +103,7 @@ runs the complete native journey in a disposable QA app:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-python -m mobile_build.validation.document_storage_tools ios --probe rotation-crash \
+python -m mobile_build.validation.probe_runner ios --probe rotation-crash \
   --family iPhone --output tmp/evidence/RUN_ID/rotation-crash
 ```
 
@@ -138,7 +138,7 @@ Classify termination signals from cleanup separately from application faults.
 Summarize a report or `logistics-native-ui-timings.json`:
 
 ```sh
-python -m mobile_build.validation.native_timing_report path/to/report.json
+python -m mobile_build.validation.native_suite.timing_report path/to/report.json
 ```
 
 `LOGISTICS_NATIVE_TIMING` emits full events. Use `self_s` for exclusive time and

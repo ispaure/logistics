@@ -104,10 +104,10 @@ The Android provider rejects new opens after 15 minutes. The share flow
 cleans cancelled or expired staging, and startup prunes stale copies.
 
 Run `python3 dev.py test mobile test_document_menus.py` for item ownership and
-protected staging. Run `python -m mobile_build.validation.outbound_android
+protected staging. Run `python -m mobile_build.validation.file_sharing.outbound.android
 --output tmp/evidence/<run-id>` in the mobile tooling environment for
 the Android share sheet, generated receiver, exact bytes and expiration.
-Use `python -m mobile_build.validation.outbound_ios --output
+Use `python -m mobile_build.validation.file_sharing.outbound.ios --output
 tmp/evidence/<run-id>` in the same environment for the iPhone share
 sheet, separate Share extension, exact bytes and staged-copy cleanup.
 

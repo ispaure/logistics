@@ -32,13 +32,13 @@ Run from the repository root with the mobile host environment:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video_chrome_tools \
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video.ios_chrome \
   --hdr --pause-transitions --framework FRAMEWORK --output tmp/evidence/RUN_ID/video-hdr
 ```
 
 Expect Pause acknowledgement, a stable layer, format and PQ attachments,
 applied range preference, no overlay and resumed clock advance. Repeat with
-SDR by omitting `--hdr`. For physical acceptance use `video_hdr_device_tools`
+SDR by omitting `--hdr`. For physical acceptance use `video.hdr_device`
 with an authorized current QA deployment. It requires 10-bit video-range
 output and EDR headroom above one, and reports cleanup and app restoration.
 Check a fixed HDR test pattern, black detail, real highlights, HLG, supported

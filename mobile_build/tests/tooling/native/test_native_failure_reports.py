@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import patch
 
 from mobile_build.native_tests.tests.logisticsmobile.__main__ import exception_summary
-from mobile_build.validation import ui_tools
+from mobile_build.validation.native_suite import report_verification
 
 
 class NativeFailureReportTests(unittest.TestCase):
@@ -35,12 +35,12 @@ class NativeFailureReportTests(unittest.TestCase):
         def revision(argv, **kwargs):
             key = 'commonUtils_commit' if 'commonUtils' in argv[2] else 'logistics_commit'
             return self.source[key]
-        self.revisions = patch.object(ui_tools.subprocess, 'check_output', side_effect=revision)
+        self.revisions = patch.object(report_verification.subprocess, 'check_output', side_effect=revision)
         self.revisions.start()
         self.addCleanup(self.revisions.stop)
 
     def report(self, *, success=False, error='AttributeError: native text conversion failed\n\n'):
-        cases = list(ui_tools.contract.CASES)
+        cases = list(report_verification.contract.CASES)
         return dict(schema=1, suite='logistics-native-ui', target='android', backend='toga_android.app',
                     success=success, cases=cases if success else cases[:-1], expected_cases=cases,
                     error=error, source=dict(self.source))
@@ -56,7 +56,7 @@ class NativeFailureReportTests(unittest.TestCase):
         incoming = self.report()
         self.write_chunks(incoming)
         with self.assertRaises(RuntimeError) as caught:
-            ui_tools.collect_android_report(self.path, 232, self.output)
+            report_verification.collect_android_report(self.path, 232, self.output)
         message = str(caught.exception)
         self.assertIn('failed (232)', message)
         self.assertIn(f"completed {len(incoming['cases'])}/{len(incoming['expected_cases'])} cases", message)
@@ -69,7 +69,7 @@ class NativeFailureReportTests(unittest.TestCase):
         self.assertEqual(transport['briefcase_exit_code'], 232)
         self.assertEqual(transport['status'], 'failed')
         self.assertEqual(transport['completed_cases'], len(incoming['cases']))
-        self.assertEqual(transport['expected_cases'], len(ui_tools.contract.CASES))
+        self.assertEqual(transport['expected_cases'], len(report_verification.contract.CASES))
         self.assertEqual(transport['error'], 'AttributeError: native text conversion failed')
         self.assertFalse(self.output.exists())
 
@@ -77,10 +77,10 @@ class NativeFailureReportTests(unittest.TestCase):
         incoming = self.report(error='')
         self.write_chunks(incoming)
         with self.assertRaisesRegex(RuntimeError, r'failed \(0\).*without an exception summary'):
-            ui_tools.collect_android_report(self.path, 0, self.output)
+            report_verification.collect_android_report(self.path, 0, self.output)
         self.assertEqual(json.loads((self.root / 'android-native-ui-stdout.json').read_text()), incoming)
         with self.assertRaises(ValueError):
-            ui_tools.verify_report(incoming, 'android', self.output)
+            report_verification.verify_report(incoming, 'android', self.output)
         self.assertFalse(self.output.exists())
 
     def test_foreign_source_backend_and_invalid_case_prefix_are_rejected(self):
@@ -99,7 +99,7 @@ class NativeFailureReportTests(unittest.TestCase):
                     incoming['expected_cases'] = ['foreign-case']
                 self.write_chunks(incoming)
                 with self.assertRaisesRegex(RuntimeError, r'failed \(232\).*report rejected'):
-                    ui_tools.collect_android_report(self.path, 232, self.output)
+                    report_verification.collect_android_report(self.path, 232, self.output)
                 self.assertFalse((self.root / 'android-native-ui-stdout.json').exists())
                 self.assertFalse(self.output.exists())
 
@@ -110,21 +110,21 @@ class NativeFailureReportTests(unittest.TestCase):
             with self.subTest(content=content[:50]):
                 self.path.write_text(content)
                 with self.assertRaisesRegex(RuntimeError, r'failed \(232\).*report unavailable or invalid') as caught:
-                    ui_tools.collect_android_report(self.path, 232, self.output)
+                    report_verification.collect_android_report(self.path, 232, self.output)
                 self.assertNotIn('LOGISTICS_NATIVE_UI_CHUNK', str(caught.exception))
                 self.assertFalse(self.output.exists())
 
     def test_nonzero_process_exit_never_passes_a_complete_success_report(self):
         self.write_chunks(self.report(success=True, error=''))
         with self.assertRaisesRegex(RuntimeError, r'failed \(232\).*process failed after reporting'):
-            ui_tools.collect_android_report(self.path, 232, self.output)
+            report_verification.collect_android_report(self.path, 232, self.output)
         self.assertFalse(self.output.exists())
         self.assertEqual(json.loads((self.root / 'android-report-transport.json').read_text())['status'], 'failed')
 
     def test_full_success_still_requires_exact_inventory_and_writes_acceptance_report(self):
         incoming = self.report(success=True, error='')
         self.write_chunks(incoming)
-        self.assertEqual(ui_tools.collect_android_report(self.path, 0, self.output), incoming)
+        self.assertEqual(report_verification.collect_android_report(self.path, 0, self.output), incoming)
         self.assertEqual(json.loads(self.output.read_text()), incoming)
         self.assertEqual(json.loads((self.root / 'android-report-transport.json').read_text())['status'], 'passed')
 
@@ -135,7 +135,7 @@ class NativeFailureReportTests(unittest.TestCase):
         manifest.write_text(json.dumps(incoming['source']))
         self.write_chunks(incoming)
         with self.assertRaisesRegex(RuntimeError, r'failed \(232\).*completed'):
-            ui_tools.collect_android_report(self.path, 232, self.output, local_manifest=manifest)
+            report_verification.collect_android_report(self.path, 232, self.output, local_manifest=manifest)
         self.assertFalse(self.output.exists())
 
     def test_exception_summary_uses_last_nonempty_line_and_remains_bounded(self):
