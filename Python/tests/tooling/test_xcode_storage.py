@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 from build_manager.locking import workspace_lock
 from build_manager.retention import prune
-from logistics_build.xcode_storage import storage_group, access_order
+from logistics_build.xcode_storage import access_order, owned_workspace, storage_group
 
 
 class XcodeStorageTests(unittest.TestCase):
@@ -50,6 +50,14 @@ class XcodeStorageTests(unittest.TestCase):
             self.assertEqual({Path(p).name for p in selected}, {'cache-3', 'cache-4', 'cache-5'})
             self.assertTrue(all((cache / n).exists() for n in ('cache-0', 'cache-1', 'cache-2', 'cache-6', 'bad', foreign.name)))
 
+    def test_snapshot_projects_under_tmp_build_are_owned(self):
+        root = Path('/checkout')
+        snapshot = root / 'tmp/build/snapshots' / ('b' * 64)
+        self.assertTrue(owned_workspace(root, snapshot / 'mobile_build/build/app/ios/xcode/App.xcodeproj'))
+        self.assertFalse(owned_workspace(root, snapshot / 'mobile_build/App.xcodeproj'))
+        self.assertFalse(owned_workspace(root, Path('/other/tmp/build/snapshots') / ('b' * 64) /
+                                         'mobile_build/build/App.xcodeproj'))
+
     def test_recent_access_and_open_xcode_are_protected(self):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve(); path = root / 'cache'; path.mkdir()
@@ -57,8 +65,13 @@ class XcodeStorageTests(unittest.TestCase):
             (path / 'info.plist').write_bytes(plistlib.dumps(dict(WorkspacePath=str(source),
                 LastAccessedDate=datetime.fromtimestamp(10000, timezone.utc).replace(tzinfo=None))))
             os.utime(path, (1, 1))
-            for processes, now in [('', 10001), ('/Applications/Xcode 27.1.app/Contents/MacOS/Xcode', 100000)]:
+            source.mkdir(parents=True)
+            xcode = '/Applications/Xcode 27.1.app/Contents/MacOS/Xcode'
+            for processes, now in [('', 10001), (xcode, 100000)]:
                 self.assertFalse(storage_group(root, processes=processes, now=now)['eligible'](path))
+            # Xcode cannot have a deleted project open, so its old cache can go.
+            source.rmdir()
+            self.assertTrue(storage_group(root, processes=xcode, now=100000)['eligible'](path))
 
     def test_temporary_root_alias_uses_the_same_ownership_activity_and_snapshot_lock(self):
         with TemporaryDirectory() as directory:

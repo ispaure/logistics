@@ -27,6 +27,7 @@ class NativeCleanupActivityTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve(); cache = root / 'caches/one'; cache.mkdir(parents=True)
             source = root / 'mobile_build/build/App.xcodeproj'
+            source.mkdir(parents=True)  # Only an existing project can be open in Xcode.
             (cache / 'info.plist').write_bytes(plistlib.dumps(dict(WorkspacePath=str(source))))
             os.utime(cache, (1, 1))
             with patch('logistics_build.xcode_storage.subprocess.check_output', side_effect=[

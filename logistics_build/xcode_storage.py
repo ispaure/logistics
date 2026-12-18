@@ -63,9 +63,12 @@ def source_snapshot(project, source):
 
 def owned_workspace(project, source):
     """Only this checkout's generated projects, never another checkout by name."""
-    for name in ('mobile_build', 'Mobile'):
+    snapshot = source_snapshot(project, source)
+    # Snapshot builds generate their Xcode project inside the snapshot's own copy.
+    bases = (snapshot / 'mobile_build',) if snapshot else ()
+    for base in (*bases, project / 'mobile_build', project / 'Mobile'):
         try:
-            relative = source.relative_to(project / name)
+            relative = source.relative_to(base)
         except ValueError:
             continue
         return source.suffix == '.xcodeproj' and 'build' in relative.parts
@@ -105,7 +108,8 @@ def storage_group(project, *, cache_root=None, processes=None, now=None):
                 current = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True, timeout=15).splitlines()
             except (OSError, subprocess.SubprocessError):
                 return False
-        if any('/Xcode.app/Contents/MacOS/Xcode' in line or
+        # Xcode cannot have a deleted project open, so its caches stay eligible.
+        if source.exists() and any('/Xcode.app/Contents/MacOS/Xcode' in line or
                re.search(r'/Xcode[^/]*\.app/Contents/MacOS/Xcode(?:\s|$)', line) for line in current):
             return False
         snapshot = source_snapshot(project, source)
