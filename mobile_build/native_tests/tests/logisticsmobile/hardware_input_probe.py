@@ -21,7 +21,7 @@ from commonUtils.testing.waiting import wait_until
 from commonUtils.ui.native.inline_html import set_inline_html
 from features.reading.epub.reader.mobile.presentation import chapter_view
 from mobile.privacy.clipboard import KEY, controller
-from mobile.files.move_shortcuts import focus, focused
+from mobile.files.move_shortcuts import binding_for, focus, focused
 from .clipboard_probe import ClipboardProbe, OTHER
 
 TEST_STAGE = TestStage.REGRESSION
@@ -41,11 +41,12 @@ class HardwareInputProbe(ClipboardProbe):
             from rubicon.objc import ObjCClass, SEL, objc_id, send_message
             from ctypes import c_bool
             from commonUtils.ui.native.keyboard import native_value
-            binding = widget._file_key_binding
-            command = next(item for item in native_value(binding.keyCommands) if str(item.input) == key)
+            from commonUtils.ui.native.key_commands import IOS_ACTION
+            responder = binding_for(widget).handler
+            command = next(item for item in native_value(responder.keyCommands) if str(item.input) == key)
             assert int(command.modifierFlags) == 1 << 20
             assert send_message(ObjCClass('UIApplication').sharedApplication, 'sendAction:to:from:forEvent:',
-                SEL('logisticsMoveFiles:'), None, command, None,
+                SEL(IOS_ACTION), None, command, None,
                 restype=c_bool, argtypes=[SEL, objc_id, objc_id, objc_id])
 
     def mouse_scroll(self, widget, *, horizontal=0., vertical=0., timestamp=None):

@@ -374,7 +374,7 @@ class WorkspacesScreen:
         for source in sources:
             def select_source(widget=None, selected=source, **kwargs):
                 if self.folder_source != selected:
-                    from ..system.haptics import feedback
+                    from commonUtils.ui.native.haptics import feedback
                     feedback(widget)
                     self.change_folder_source(selected)
             button = toga.Button(SOURCE_LABELS[source], on_press=select_source,

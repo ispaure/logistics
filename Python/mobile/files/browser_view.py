@@ -472,13 +472,13 @@ class LocalFileBrowser(FileBrowser):
             if selecting:
                 self._show_tile_selection(entry, card)
         self._bind_tile_press(entry, card, button, controls)
-        binding = getattr(self._tile_scroll, '_file_key_binding', None)
+        from .move_shortcuts import binding_for
+        binding = binding_for(self._tile_scroll)
         if binding is not None and button.factory.Button.__module__.startswith('toga_android.'):
             # All tile controls dispatch to the same browser and transfer
             # focus to the viewport. Reuse its native key listener.
             for control in controls:
-                control._impl.native.setOnKeyListener(binding)
-                control._file_key_binding = binding
+                binding.attach(control, focusable=False)
         return card
 
     def highlight_selection(self):

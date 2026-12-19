@@ -25,13 +25,13 @@ Feature-specific code stays in `Python/features/<id>/mobile/`.
 | `app/` | `application.py` (the `LogisticsMobile` composition root and `main`) with its mixins `startup_steps.py`, `screen_switching.py`, `document_sessions.py`, `preference_changes.py` and `private_documents.py`, `startup.py`, `lifecycle.py` (shutdown and disposable resources), `reset.py`, `routes.py`, `navigation.py` (destinations), `destination_header.py` (destination root headings), preferences, feature switches and `composition/` (feature host ports) |
 | `hubs/` | Home and Documents screens: `home.py`, `documents_hub.py`, shared `controls.py`, `screens.py` (session rows and reopen), `controller.py`, `recent_documents.py`, `favourites.py` |
 | `workspaces/` | The Workspaces screen: `screen.py`, `folder_choices.py` (discovery model), `discovery.py` (tasks and cache), `folder_actions.py`, `tree_view.py`, `style.py`, `controller.py`, `transfer_status.py`, `scene_browser.py` |
-| `files/` | The file browser: `browser/` (`FileBrowser` in `file_browser.py` with `search.py`, `tiles.py` and `completion.py` mixins; `presentation.py` row looks; `mounted.py` app-wide browser helpers), `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `manager/` (the `FilesUI` host commands: `browsing.py`, `item_actions.py`, `selection.py`, `scoped_actions.py`, `picker_delegation.py`, `read_availability.py`), `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
+| `files/` | The file browser: `browser/` (`FileBrowser` in `file_browser.py` with `search.py`, `tiles.py` and `completion.py` mixins; `presentation.py` row looks; `mounted.py` app-wide browser helpers), `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `manager/` (the `FilesUI` host commands: `browsing.py`, `item_actions.py`, `selection.py`, `scoped_actions.py`, `picker_delegation.py`, `read_availability.py`), `item_commands.py`, `move_shortcuts.py` (⌘X/⌘V and Ctrl+X/V file move bindings), `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
 | `documents/` | Open documents: `sources.py`, `workspace.py`, `workspace_navigation.py` (panes and drawers per destination) with `workspace_frame.py` (one framed document view) and `navigation_bar_items.py` (menu button and reader toolbar items), `managed.py`, `private_text.py`, `window_owners.py`, `layout/` (adaptive panes, creation), `pickers/` (Open, Save As, New, Move), `providers/` (provider documents, their Markdown surfaces in `markdown.py`, and private sessions; `provider_ui/` holds the `ProviderUI` host commands: paging, metadata, text controls and format commands), `session_workflows/` |
 | `reading/` | Reader chrome and controls, `library_reader_controls.py`, sessions, lifecycle, publication, progress, page animation, magnifier, font scaling, speech overlay |
 | `libraries/` | Host glue for libraries: `book_discovery.py`, `notes_discovery.py`, `imported_books.py`, `imported_book_edits.py` |
 | `settings/` | Settings categories and pages, including `documentation.py`, `saved_files.py`, `reset.py` and `storage.py` |
 | `privacy/` | `screen_privacy.py`, `protection.py`, `effects.py`, `trusted_wifi.py`, `clipboard.py` |
-| `system/` | Device services: audio routes, keep-awake, haptics, transfer notifications, external and cover displays, incoming and outbound sharing |
+| `system/` | Device services: audio routes, keep-awake, transfer notifications, external and cover displays, incoming and outbound sharing |
 | `ui/` | Shared presentation: `appearance/` (`surfaces.py` painted surfaces, `controls.py` command and row styles, `theme.py` theme refreshes, `backend_install.py` per-backend setup, `navigation_clearance.py`), `palette.py`, `control_icons.py`, `bundled_icons.py` with `assets/`, `metrics.py`, `action_menu.py`, `keyboard.py`, `fold_layout.py`, layout signals, `markdown_preview.py` |
 | `platform/ios/` | UIKit adapters (`toolbar.py`, `reader_chrome.py`, `window_scenes.py` …) and Objective-C/Swift sources in `native/` |
 | `platform/android/` | Android adapters, Java sources in `java/` and resources in `res/` |
@@ -56,7 +56,8 @@ Briefcase launcher that imports `mobile.app.application.main`.
 
 Formats own decoding and document-specific controls. Rclone owns cloud,
 collections and encrypted-copy adapters. commonUtils owns shared toolkit
-mechanisms, including reader layout metrics. Secondary scenes share the command
+mechanisms, including reader layout metrics, haptic feedback and hardware key
+commands ([native haptics and key commands](../../../Python/commonUtils/docs/development/reference/ui/native/input.md?checkout)). Secondary scenes share the command
 registry and application services, with independent navigation and document state.
 
 ### Trace a document or cancellation

@@ -128,7 +128,6 @@
     "ui/assets/books.png",
     "ui/assets/chat.png",
     "ui/assets/markdown.png",
-    "system/haptics.py",
     "hubs/screens.py",
     "system/incoming_files.py",
     "platform/ios/native/IncomingFiles.m",

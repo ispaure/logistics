@@ -263,7 +263,7 @@ class DocumentsHub:
                 if drawer is not None and not drawer.cancel_browser():
                     return
                 if self.documents_view != name:
-                    from ..system.haptics import feedback
+                    from commonUtils.ui.native.haptics import feedback
                     feedback(widget)
                 self.documents_view = name
                 self.document_library = None

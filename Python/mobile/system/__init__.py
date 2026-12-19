@@ -1,1 +1,1 @@
-"""Device services the mobile host uses: audio routes, sleep, haptics, notifications, displays and share handoffs."""
+"""Device services the mobile host uses: audio routes, sleep, notifications, displays and share handoffs."""
