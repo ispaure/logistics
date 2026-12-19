@@ -472,6 +472,21 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         return max(self.browser.minimumWidth(),
                    field.fontMetrics().horizontalAdvance(field.placeholderText()) + 2 * em)
 
+    def close_blockers(self):
+        """Name what would make closing this project refuse or wait right now; empty when idle."""
+        blockers = []
+        if self.worker or self.queue:
+            blockers.append('operation')
+        if self.search.task.busy:
+            blockers.append('search')
+        find = getattr(self, 'project_find', None)
+        if find is not None and (find.search_future is not None or find.preview_future is not None):
+            blockers.append('find')
+        if any(getattr(getattr(getattr(doc, 'buffer', None), 'autosave', None), 'busy', False)
+               for doc in self.views()):
+            blockers.append('autosave')
+        return blockers
+
     @pause_autosave
     def can_close(self):
         if self.worker or self.queue:

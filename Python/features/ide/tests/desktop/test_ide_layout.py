@@ -34,6 +34,12 @@ class IDELayoutTests(QtTestCase):
         self.wait_until(lambda: not view.worker and not view.queue, timeout=8,
                         message='IDE layout worker did not finish')
 
+    def wait_closable(self, view):
+        # The IDE refuses to close a project mid-operation; settle before testing a close.
+        self.wait_until(lambda: not view.close_blockers(), timeout=20,
+                        message=lambda: f'IDE project still busy before closing: {view.close_blockers()} '
+                                        f'status={view.status.text()!r}')
+
     def page(self):
         page = IDEPage(store_path=self.root / 'state.json')
         page.resize(1200, 700)
@@ -120,6 +126,7 @@ class IDELayoutTests(QtTestCase):
         self.assertEqual(project.current.path, first)
         self.assertIs(dock.workspace, window.workspace)
 
+        self.wait_closable(project)
         editor = project.current
         editor.setFocus()
         self.settle()

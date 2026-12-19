@@ -34,7 +34,7 @@ The manager resolves `build-tests.json` against the selected capture. Full deskt
 
 ## Retried guest validation
 
-Each attempt retains its logs. Retry a matching finished source/backend only after owned cleanup. Focused `manager:test_ui.py` selects pinned SDK diagnostics; `shared:` selects commonUtils. For incomplete Windows setup or retained diagnostics, run these from the root with the matching manager:
+Each attempt retains its logs. Retry a matching finished source/backend only after owned cleanup. An attempt refused at `vm-start` before any start request (no `vm_start` record, phases or guest token) never touched the guest, so it retries without cleanup. Focused `manager:test_ui.py` selects pinned SDK diagnostics; `shared:` selects commonUtils. For incomplete Windows setup or retained diagnostics, run these from the root with the matching manager:
 
 ```sh
 python -m logistics_build.guest_attempts reconcile-windows-setup --directory RESULT_ROOT --manager-checkout PINNED_CHECKOUT

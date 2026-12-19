@@ -26,6 +26,13 @@ class IDEQtTests(QtTestCase):
         from commonUtils.ui import pyside as qt
         cls.app = qt.QApplication.instance() or qt.QApplication([])
 
+    def wait_closable(self, *views):
+        # The IDE refuses to close a project mid-operation; settle before testing a close.
+        self.wait_until(lambda: not any(view.close_blockers() for view in views), timeout=20,
+                        message=lambda: 'IDE project still busy before closing: ' + '; '.join(
+                            f'{view.project.name}: {view.close_blockers()} status={view.status.text()!r}'
+                            for view in views))
+
 
 class ProjectSettingsTests(IDEQtTests):
     def test_folder_actions_preserve_saved_rules_until_confirmed(self):
@@ -107,6 +114,7 @@ class ProjectSettingsTests(IDEQtTests):
             restored = ProjectStore(page.store.path).projects[project.id]
             self.assertEqual(restored.excluded_paths, project.excluded_paths)
             self.assertEqual(restored.excluded_patterns, project.excluded_patterns)
+            self.wait_closable(*page.views)
             self.assertTrue(page.prepare_close())
             reopened = IDEPage(store_path=page.store.path)
             self.assertEqual(len(reopened.views), 1)

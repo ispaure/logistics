@@ -113,7 +113,11 @@ def result_attempt(directory, source, backend):
                 raise ValueError('Existing guest result belongs to another source/backend.')
             cleaned = previous.get('status') in {'passed', 'failed', 'cancelled'} and any(
                 previous.get(key) is True for key in ('test_workspace_removed', 'guest_workspace_removed'))
-            if not cleaned and not _setup_reconciled(directory, previous):
+            # Refused before any start request (no vm_start record): the guest was never touched.
+            untouched = (previous.get('status') in {'failed', 'cancelled'} and previous.get('stage') == 'vm-start'
+                         and previous.get('vm_start') is None and not previous.get('phases')
+                         and not previous.get('workspace_token'))
+            if not cleaned and not untouched and not _setup_reconciled(directory, previous):
                 raise ValueError('Previous guest operation needs reconciliation before retry.')
         else:
             directory.mkdir(parents=True, exist_ok=False)

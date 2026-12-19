@@ -67,6 +67,25 @@ class GuestAttemptTests(unittest.TestCase):
                     with result_attempt(root, self.source, self.backend): self.fail('unsafe replay')
                 self.assertEqual((root/'result.json').read_bytes(), before)
 
+    def test_vm_start_refused_before_any_request_can_be_retried(self):
+        def refused(attempt, **extra):
+            attempt.mkdir()
+            report = dict(schema=1, source=self.source, backend=self.backend, status='failed', stage='vm-start',
+                          error='Suspended guest is not an owned dedicated test machine', phases=[], **extra)
+            (attempt / 'result.json').write_text(json.dumps(report))
+        with result_attempt(self.root, self.source, self.backend) as attempt:
+            refused(attempt)
+        with result_attempt(self.root, self.source, self.backend) as retry:
+            self.finish(retry, status='passed')
+        # A start that was sent but never acknowledged may have changed the guest.
+        for extra in (dict(vm_start={'acknowledgement': 'timed-out'}), dict(workspace_token='a' * 32)):
+            with self.subTest(**{key: True for key in extra}), TemporaryDirectory() as tmp:
+                root = Path(tmp) / 'results'
+                with result_attempt(root, self.source, self.backend) as attempt:
+                    refused(attempt, **extra)
+                with self.assertRaisesRegex(ValueError, 'reconciliation'):
+                    with result_attempt(root, self.source, self.backend): self.fail('uncertain start replay')
+
     def test_changed_source_and_backend_are_rejected(self):
         with result_attempt(self.root, self.source, self.backend) as attempt:self.finish(attempt)
         for source, backend in [({'logistics_commit':'changed'},self.backend),(self.source,'Other backend')]:
