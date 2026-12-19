@@ -218,6 +218,8 @@ class ReleaseTestEvidenceTests(unittest.TestCase):
             commands.append(command)
             if command[:2] == ['git', 'tag']:
                 raise RuntimeError('Fixture stops before tag push')
+            # No shared remote in this fixture: the branch lookup fails, so the branch is pushed.
+            return subprocess.CompletedProcess(command, 1 if command[:2] == ['git', 'fetch'] else 0)
         with patch('logistics_build.build_project.git', side_effect=read), \
              patch('logistics_build.build_project.subprocess.check_output', return_value=''), \
              patch('logistics_build.build_project.subprocess.run', side_effect=run):
