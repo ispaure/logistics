@@ -402,7 +402,10 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     paths.extend(manifest.relative_to(repo).as_posix() for owner in SOURCE_OWNERS
                  for _, manifest in source_manifests(repo, owner))
     paths.append('Python/services/licenses')
-    dirty = bool(subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain', '--', *paths]))
+    # Batches keep each command line under Windows' 32,767-character limit.
+    dirty = any(subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain', '--',
+                                         *paths[start:start + 200]])
+                for start in range(0, len(paths), 200))
     if dirty and not allow_dirty:
         raise ValueError('Commit mobile sources before creating a release/testbed payload.')
     if 'app/application.py' not in app_modules:

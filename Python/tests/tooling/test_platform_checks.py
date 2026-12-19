@@ -12,9 +12,11 @@ __status__ = "Production"
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
+from contextlib import nullcontext
 from pathlib import Path
 import json
 import os
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 import time
@@ -40,7 +42,10 @@ class PlatformCheckTests(unittest.TestCase):
 
     def test_native_check_admits_reviewed_shared_runner_through_host_budget(self):
         from build_manager import resources, test_workers
-        with TemporaryDirectory() as folder, patch.object(sys, 'platform', 'darwin'):
+        # Posing as macOS must not reach macOS-only APIs, such as clonefile for artifacts.
+        plain_copies = (nullcontext() if sys.platform == 'darwin' else
+                        patch('build_manager.executor.copy_artifact', side_effect=shutil.copyfile))
+        with TemporaryDirectory() as folder, plain_copies, patch.object(sys, 'platform', 'darwin'):
             root = Path(folder)
             runner = root / 'Python/tests'
             runner.mkdir(parents=True)

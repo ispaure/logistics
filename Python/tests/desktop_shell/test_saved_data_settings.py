@@ -113,7 +113,9 @@ class SavedDataSettingsTests(QtTestCase):
         # each hold their own neural views and indexed folders.
         self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
         self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
-        self.assertEqual(self.detail(), {'Neural view cache': ['Notes'], 'File index': [self.drive, 'Notes'],
+        # Folders are listed by name: '/Volumes/Photos' comes before 'Notes', 'Z:\\Photos' after it.
+        self.assertEqual(self.detail(), {'Neural view cache': ['Notes'],
+                                         'File index': sorted([self.drive, 'Notes'], key=str.casefold),
                                          'Kept file index': []})
         self.panel.select_place('Books')
         self.assertEqual(self.detail(), {'Neural view cache': ['Comics'], 'File index': ['Comics']})

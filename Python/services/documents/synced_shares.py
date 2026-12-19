@@ -76,9 +76,18 @@ def share_of(relative):
 
 
 def identity_for(full, root=None):
-    """The share identity of a resolved local path, or None outside a share."""
+    """The share identity of a resolved local path, or None outside a share.
+
+    Case is folded where the file system ignores it (Windows), but the path keeps
+    ``/`` separators everywhere, so its first segment is always the share.
+    """
     relative = share_path(full, root)
-    return None if relative is None else ('local', SYNCED, os.path.normcase(relative))
+    if relative is None:
+        return None
+    folded = os.path.normcase(relative)
+    if os.sep != '/':
+        folded = folded.replace(os.sep, '/')
+    return 'local', SYNCED, folded
 
 
 def absolute_identity(full):

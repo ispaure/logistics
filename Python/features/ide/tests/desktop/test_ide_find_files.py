@@ -21,6 +21,17 @@ from commonUtils.ui import pyside as qt
 from commonUtils.search.files import search_files
 
 
+def search_state(dialog):
+    """The find dialog's search state, for a timeout message."""
+    future = dialog.search_future
+    return (f'summary={dialog.summary.text()!r} results={dialog.results.topLevelItemCount()} '
+            f'search_future={future and (future.done(), future.cancelled())} '
+            f'preview_future={dialog.preview_future is not None} poll={dialog.poll.isActive()} '
+            f'debounce={dialog.debounce.isActive()} pending={dialog.pending_search} '
+            f'generation={dialog.generation}/{dialog.job_generation} closing={dialog.closing} '
+            f'visible={dialog.isVisible()} jobs={len(dialog.jobs)}')
+
+
 class FindFilesTests(QtTestCase):
     def setUp(self):
         super().setUp()
@@ -75,7 +86,7 @@ class FindFilesTests(QtTestCase):
                 dialog.debounce.stop()
                 with patch.object(find_files._executor, 'submit', side_effect=error):
                     dialog.start_search()
-                self.assertIn(str(error) or type(error).__name__, dialog.summary.text())
+                self.assertIn(str(error) or type(error).__name__, dialog.summary.text(), search_state(dialog))
                 self.assertIsNone(dialog.search_future)
                 self.assertEqual(dialog.jobs, [])
                 self.assertTrue(dialog.search_cancel.is_set())
@@ -85,7 +96,7 @@ class FindFilesTests(QtTestCase):
                 dialog.debounce.stop()
                 dialog.start_search()
                 self.wait_until(lambda: dialog.results.topLevelItemCount() == 1
-                                and dialog.preview_future is None)
+                                and dialog.preview_future is None, message=lambda: search_state(dialog))
                 self.assertEqual(dialog.preview.toPlainText(), 'old\n')
 
     def test_first_hit_can_be_opened_while_the_worker_is_still_searching(self):
@@ -155,7 +166,7 @@ class FindFilesTests(QtTestCase):
             with patch.object(dialog, 'start_preview'):
                 dialog.query.setText('old')
                 self.wait_until(lambda: dialog.summary.text() == '1 matches in 1 files'
-                                and not dialog.poll.isActive())
+                                and not dialog.poll.isActive(), message=lambda: search_state(dialog))
                 self.assertTrue(dialog.open_button.isEnabled())
                 dialog.query.setText('old again')
                 self.wait_until(lambda: dialog.search_future is stale)
