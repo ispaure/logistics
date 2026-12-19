@@ -78,8 +78,11 @@ class SettingsPage(qt.QWidget):
         scope_row = qt.QHBoxLayout()
         scope_row.addWidget(self.scope_selector)
         scope_row.addStretch()
-        # Shown on the Reset page, at the bottom of the sidebar.
-        self.reset_personal_button = qt.QPushButton('Reset All Personal Settings…')
+        # Shown on the Reset page, at the bottom of the sidebar. Until that page adopts it, a hidden
+        # holder parents it: a parentless visible button would open as its own window.
+        self._reset_holder = qt.QWidget(self)
+        self._reset_holder.hide()
+        self.reset_personal_button = qt.QPushButton('Reset All Personal Settings…', self._reset_holder)
         self.reset_personal_button.setToolTip('Restore defaults for every settings category.')
         self.reset_personal_button.clicked.connect(self._reset_all_personal_settings)
         self.reset_personal_button.setVisible(self.scope_selector.currentData() == 'personal')

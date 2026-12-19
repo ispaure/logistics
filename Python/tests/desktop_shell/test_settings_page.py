@@ -97,6 +97,16 @@ class SettingsPageTests(QtTestCase):
             page.scope_selector.setCurrentIndex(page.scope_selector.findData('personal'))
             self.assertFalse(page.reset_personal_button.isHidden())
 
+    def test_reset_button_never_opens_as_its_own_window(self):
+        with TemporaryDirectory() as temporary, patch('pathlib.Path.home', return_value=Path(temporary) / 'visitor'), \
+                patch.object(registry, 'get_feature_states', return_value=[]):
+            page = SettingsPage(); self.addCleanup(page.deleteLater)
+            page.show()
+            self.assertFalse(page.reset_personal_button.isWindow())
+            self.assertFalse(page.reset_personal_button.isVisible())
+            page.show_category('reset')
+            self.assertTrue(page.reset_personal_button.isVisibleTo(page))
+
     def test_global_reset_confirmation_cancel_keeps_configuration(self):
         with patch.object(registry, 'get_feature_states', return_value=[]):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
