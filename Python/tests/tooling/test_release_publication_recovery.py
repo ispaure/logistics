@@ -263,6 +263,35 @@ class PublicationRecoveryTests(unittest.TestCase):
         self.assertTrue(calls)
         self.assertEqual(set(calls), {'GET'})
 
+    def test_shared_branch_push_is_skipped_when_github_already_has_the_pinned_commit(self):
+        def git(cwd, *args):
+            return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE, text=True).strip()
+        remote, shared, other = self.root / 'shared.git', self.root / 'shared', self.root / 'other'
+        git(self.root, 'init', '-q', '--bare', str(remote))
+        for clone in (shared, other):
+            clone.mkdir()
+            git(clone, 'init', '-q', '-b', 'shared-reviewed')
+            for key, value in (('user.name', 'Fixture'), ('user.email', 'fixture@example.invalid'),
+                               ('commit.gpgsign', 'false')):
+                git(clone, 'config', key, value)
+            git(clone, 'remote', 'add', 'origin', str(remote))
+        git(shared, 'commit', '-q', '--allow-empty', '-m', 'pinned')
+        self.assertEqual(owner._publish_shared_branch(shared, 'shared-reviewed'), 'pushed')
+        pinned = git(shared, 'rev-parse', 'HEAD')
+        # Another checkout lands newer work on the branch after the release pinned its commit.
+        git(other, 'fetch', '-q', 'origin', 'shared-reviewed')
+        git(other, 'reset', '-q', '--hard', 'FETCH_HEAD')
+        git(other, 'commit', '-q', '--allow-empty', '-m', 'later work')
+        git(other, 'push', '-q', 'origin', 'shared-reviewed')
+        later = git(other, 'rev-parse', 'HEAD')
+        self.assertEqual(owner._publish_shared_branch(shared, 'shared-reviewed'), 'contained')
+        self.assertEqual(git(remote, 'rev-parse', 'shared-reviewed'), later)
+        self.assertEqual(git(shared, 'rev-parse', 'HEAD'), pinned)
+        # Diverged local work is still pushed, and GitHub's rejection still fails the release.
+        git(shared, 'commit', '-q', '--allow-empty', '-m', 'unpublished')
+        with self.assertRaises(subprocess.CalledProcessError):
+            owner._publish_shared_branch(shared, 'shared-reviewed')
+
     def test_fresh_tag_persists_owner_intent_before_push(self):
         self.receipt.unlink()
         self.git('tag', '-d', self.tag)

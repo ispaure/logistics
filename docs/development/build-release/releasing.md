@@ -1,6 +1,6 @@
 # Publishing a release
 
-[Source release](../../../.github/workflows/release.yml?checkout) publishes on pushed `v*` tags. A manual run exercises packaging without publishing. Push commonUtils first, then the Logistics commit containing its pin and reviewed release notes. Verify the published commit before tagging. Example:
+[Source release](../../../.github/workflows/release.yml?checkout) publishes on pushed `v*` tags. A manual run exercises packaging without publishing. Push commonUtils first, then the Logistics commit containing its pin and reviewed release notes. A Manager release skips the commonUtils branch push when GitHub's branch already contains the pinned commit, so later shared work does not block it. Verify the published commit before tagging. Example:
 
 ```sh
 git tag v1.0.0

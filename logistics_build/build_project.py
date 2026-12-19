@@ -1169,6 +1169,27 @@ def _publication_asset(root, client, tag, commit, dependency, cancelled):
     return dict(release=release['html_url'], release_id=release['id'], asset_id=assets[0]['id'], verified=verified)
 
 
+def _publish_shared_branch(shared, branch):
+    """Publish the pinned shared commit on its branch unless GitHub's branch already contains it.
+
+    Other work may land on the shared branch after this release's commit was
+    pinned; that branch then has the release commit and a local branch push
+    would be rejected as non-fast-forward. Returns 'contained' or 'pushed'.
+    """
+    try:
+        fetched = subprocess.run(['git', 'fetch', '-q', 'origin', 'refs/heads/' + branch], cwd=shared,
+                                 capture_output=True, text=True, timeout=120)
+        contained = fetched.returncode == 0 and subprocess.run(
+            ['git', 'merge-base', '--is-ancestor', 'HEAD', 'FETCH_HEAD'], cwd=shared,
+            capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        contained = False
+    if contained:
+        return 'contained'
+    subprocess.run(['git', 'push', 'origin', branch], cwd=shared, check=True, timeout=120)
+    return 'pushed'
+
+
 class _RetainedPublication:
     """Own one receipt's binding and transitions under the caller's single lock."""
 
@@ -1224,7 +1245,7 @@ class _RetainedPublication:
                     raise ValueError('Select the intended shared publication branch.')
                 self.save(status='branch-push-intent')
                 self.check_cancel()
-                subprocess.run(['git', 'push', 'origin', branch], cwd=shared, check=True, timeout=120)
+                _publish_shared_branch(shared, branch)
                 self.check_cancel()
                 subprocess.run(['git', 'push', 'origin', commit + ':refs/heads/' + tag.split('-')[1].split('.')[0]], cwd=root, check=True, timeout=120)
             message = 'Logistics source release\n\nBuild-Manager-Publication: ' + owner
@@ -1381,7 +1402,7 @@ def release_source(root, client, tag, commit, cancelled, *, reuse_test_results=T
         branch = git(shared, 'branch', '--show-current')
         if not branch:
             raise ValueError('Select the intended commonUtils publication branch before releasing.')
-        subprocess.run(['git', 'push', 'origin', branch], cwd=shared, check=True, timeout=120)
+        _publish_shared_branch(shared, branch)
         subprocess.run(['git', 'push', 'origin', commit + ':refs/heads/' + channel], cwd=root, check=True, timeout=120)
     tag_command = ['git', 'tag', tag, commit] if reuse_test_results else [
         'git', 'tag', '-a', tag, commit, '-m', 'Logistics source release\n\nBuild-Manager-Reuse: off']
