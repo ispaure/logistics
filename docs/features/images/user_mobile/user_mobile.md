@@ -8,11 +8,4 @@ Open a PNG, JPEG, static WebP, BMP, TIFF, TGA or GIF from Files or a folder draw
 
 Open **Settings → Appearance → Image compatibility**. Use **Use platform image decoder** to restore the operating system's decoder. On iPhone and iPad, **Use UIKit image view** restores the system image view independently of decoding. Restart Logistics after changing either option.
 
-## Burst camera on iOS
-
-1. On an iPhone or iPad with a supported camera, open **Home → Burst camera**
-   and allow Camera and Add Photos access.
-2. Press **Hold for burst** and release to stop. **Done** closes the camera while accepted photos continue saving as individual images in Photos.
-3. Between bursts, use **Camera** and **pictures/s** or **Settings → Features → Image Tools** to select a lens and request 1–30 pictures per second. The default is 8 and actual capture can be slower.
-
-If Photos saving fails, resolve permissions or space, then manually import the files from **Files → Logistics → Local → Camera Pending**. Leaving the app stops capture. Burst camera is iOS-only.
+Burst camera moved to its own app, Shutter Zap.

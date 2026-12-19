@@ -20,7 +20,6 @@ from ..privacy.clipboard import KEY as CLIPBOARD_KEY
 
 from ..reading.magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
 from features.reading.epub.reader.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_SIZES, validate as validate_reading
-from features.images.mobile.burst_camera import DEFAULTS as CAMERA_DEFAULTS, validate_preferences as validate_camera
 from features.notes_library.better_canvas.pens import read_pens
 from features.notes_library.config.app_settings import BOARD_PENS, PEN_POINTS
 from features.notebooks.ink.mobile.brush_presets import PREFERENCE as NOTEBOOK_BRUSH_PRESETS, read_presets
@@ -80,7 +79,6 @@ DEFAULTS = {
     'reading_theme': 'system',
     'remote_packages': '[]',
     **READING_DEFAULTS,
-    **CAMERA_DEFAULTS,
 }
 
 
@@ -112,7 +110,6 @@ def validate(values):
     if values['reading_margin'] not in {'8', '16', '24', '32'} or values['reading_theme'] not in {'system', 'light', 'dark', 'sepia', 'slate'}:
         raise ValueError('Invalid reader appearance preference.')
     validate_reading(values)
-    validate_camera(values)
     if values['magnifier_zoom'] not in {str(value) for value in LEVELS}:
         raise ValueError(RANGE_ERROR)
     packages = json.loads(values['remote_packages'])

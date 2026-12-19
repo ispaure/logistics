@@ -54,12 +54,8 @@ class SettingsUITests(unittest.TestCase):
         self.assertIn('Text', headings(sections['Appearance']()))
         app.preferences.save(disabled_features=json.dumps(['text_editor', 'notes_library']))
         self.assertNotIn('Text', headings(settings_sections(app)['Appearance']()))
-        for available in (True, False):
-            with self.subTest(camera=available), \
-                    patch('features.images.mobile.burst_camera.available', return_value=available), \
-                    patch('features.images.mobile.burst_camera.settings_controls') as controls:
-                self.assertEqual('Burst camera' in headings(feature_page(app, 'images')), available)
-                self.assertEqual(controls.called, available)
+        # Image Tools has only its on/off switch.
+        self.assertEqual(headings(feature_page(app, 'images')), [])
 
     def test_native_airplay_switch_is_ios_only_off_by_default_and_persisted(self):
         import toga

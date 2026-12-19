@@ -178,10 +178,9 @@ the host builds its editor. Mobile pages stay in the host because they use its
 settings form kit (`mobile/settings/forms.py`), and Reading's page its reader
 sections; mobile features must not import the mobile application. A mobile
 page may mount a section the feature owns when that section needs nothing from
-the host (Image Tools' `mobile/burst_camera.py:settings_controls`, LM Chat's
-`mobile/chat_settings.py:ChatSettingsPanel`). A sub-feature's settings belong
-on its feature's page, after the feature's own. `test_settings_pages.py`
-checks these rules and the [screen index](screens.md) lists every page.
+the host (LM Chat's `mobile/chat_settings.py:ChatSettingsPanel`). A
+sub-feature's settings belong on its feature's page, after the feature's own.
+`test_settings_pages.py` checks these rules and the [screen index](screens.md) lists every page.
 
 ## Remote folder source context
 

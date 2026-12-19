@@ -16,7 +16,7 @@ or [mobile Workspaces](../user_mobile/folder_hub/folder_hub.md).
 | [Notes Library](notes_library/notes_library.md) | Edit notes, canvases and bases in a library | [Open notes, canvases and bases](notes_library/user_mobile/user_mobile.md) |
 | [Notebooks](notebooks/notebooks.md) | Reading and editing reMarkable `.rmdoc` notebooks | [Edit and retrieve notebooks](notebooks/user_mobile/user_mobile.md) |
 | [Reading](reading/reading.md) | EPUB books, comics and PDFs, book and comic metadata and collection tools, with [Calibre](reading/user/calibre.md) libraries as a sub-feature | [Read EPUBs, comics and PDFs](reading/user_mobile/user_mobile.md) |
-| [Images](images/images.md) | Image viewing, compression and JPG comments | [View images and use iOS Burst camera](images/user_mobile/user_mobile.md) |
+| [Images](images/images.md) | Image viewing, compression and JPG comments | [View images](images/user_mobile/user_mobile.md) |
 | [Video Player](video/video.md) | Video playback, subtitles and audio tracks, and [renaming MKA chapters](video/user/media-tools.md) from a CSV | [Play video](video/user_mobile/user_mobile.md) |
 | [LM Chat](lm/lm.md) | Conversations with configured language models | [Chat on mobile](lm/user_mobile/user_mobile.md) |
 

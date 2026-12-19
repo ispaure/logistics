@@ -24,7 +24,7 @@ have chosen that value yourself, even if it matches the default; tap it to go
 back to the default. While a value follows its default, the **↶** space stays
 empty, so nothing moves. Every setting with a default has one: switches,
 choices, numbers and sliders, including text sizes, the reader and magnifier
-options, Read aloud, Privacy & Security, rclone, the camera and each feature
+options, Read aloud, Privacy & Security, rclone and each feature
 page. A feature's switch shows **↶** while the feature is off, since on is its
 default. On **reMarkable**, **↶** appears beside an address or port you saved,
 even one equal to the USB default, and sets it back to the USB value.
@@ -80,7 +80,6 @@ returns it to the default. The same parts have the same switches on desktop.
 | **Notes Library** | Where notes found by search open |
 | **Notebooks** | **Muted Paper Pro colors** |
 | **Reading** | **EPUB books** (font, size, spacing, width, margins, theme), **Comics & PDFs** magnifier zoom, **Outer display** cover on iPhone Duo |
-| **Image Tools** | **Burst camera** lens and pictures per second, on devices with a camera |
 | **Video Player** | **Native AirPlay video** on iPhone and iPad |
 | **LM Chat** | **Server & generation settings** |
 | **rclone** | A pointer to **Connections** |

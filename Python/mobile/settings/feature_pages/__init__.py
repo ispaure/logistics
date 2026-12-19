@@ -2,7 +2,7 @@
 
 Every feature page is built by ``pages.feature_page``. A feature with its own
 device settings has a module here named after the feature (``reading.py`` for
-Reading, ``images.py`` for Image Tools) with
+Reading, ``video.py`` for Video Player) with
 ``settings_controls(app, box)``; ``SETTINGS_MODULES`` lists them. Mobile
 features cannot import the mobile app, so their Settings pages live here, in
 the host, while their keys stay in the app's preferences.
@@ -26,7 +26,6 @@ SETTINGS_MODULES = {
     'notes_library': 'notes_library',
     'notebooks': 'notebooks',
     'reading': 'reading',
-    'images': 'images',
     'video': 'video',
     'lm': 'lm',
     'rclone': 'rclone',

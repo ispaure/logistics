@@ -72,6 +72,7 @@ class ExternalSceneActivationTests(unittest.TestCase):
             folder.mkdir()
             info = folder / 'LogisticsMobile-Info.plist'
             info.write_bytes(plistlib.dumps({'CFBundleIdentifier': 'preserved',
+                'NSPhotoLibraryAddUsageDescription': 'stale',
                 'UIApplicationSceneManifest': {'UISceneConfigurations': {}}}))
             main = folder / 'main.m'
             main.write_text('UIApplicationMain(argc, argv, nil, @"PythonAppDelegate")')
@@ -82,6 +83,9 @@ class ExternalSceneActivationTests(unittest.TestCase):
                 self.assertEqual(scenes[role][0]['UISceneDelegateClassName'], 'LogisticsSceneDelegate')
                 self.assertEqual(scenes[role][0]['UISceneClassName'], 'UIWindowScene')
             self.assertEqual(result['CFBundleIdentifier'], 'preserved')
+            # Notebook photos and the outer-display cover need the camera; nothing saves to Photos.
+            self.assertIn('notebooks', result['NSCameraUsageDescription'])
+            self.assertNotIn('NSPhotoLibraryAddUsageDescription', result)
             configure(root)
             self.assertEqual(plistlib.loads(info.read_bytes()), result)
             self.assertEqual(main.read_text().count('#import "../Support/ScrollingTitle.m"'), 1)

@@ -80,7 +80,7 @@ its own lazy category declarations in `mobile/settings/categories.py`.
 | Destination location, status, Move here, Create here, Cancel, Back to name | `mobile/documents/pickers/destination_controls.py` builds retained controls used by Notes and Workspaces. Typography and spacing come from `mobile/ui/metrics.py`. Semantic colors come from `mobile/ui/appearance/surfaces.py` and `services/appearance_palette.py` | `test_notes_library_panels.py`, `test_destination_workflows.py`, `test_appearance.py` |
 | PDF opened from a file or provider; Contents / Search | `mobile/documents/providers/opening.py` → `mobile/documents/providers/view.py` supplies host artwork to `features/reading/pdf/reader/mobile/canvas.py`; `contents.py` and `search.py` own dialogs, `continuous.py` and `scroll_script.py` the continuous WebView | `test_pdf_reader.py`, `test_pdf_scroll.py` |
 | Books & Comics → Refresh / Import…; EPUB and comic readers | `mobile/reading/{library_reader_controls,reader_sessions}.py` mounts `features/reading/library/mobile/{catalog_panel,catalog}.py`. EPUB content uses `features/reading/mobile/{content,provider_reader,text_reader}.py`; comics use `features/reading/comics/reader/mobile/reader_controller.py` | `test_library_catalog.py`, `test_reader_cohesion.py` |
-| Notebook → Layers; Burst camera | `features/notebooks/documents/mobile/workspace.py:open_notebook` mounts `features/notebooks/mobile/panel.py:NotebookPanel`. `surface.py` loads the shared canvas and `features/notebooks/ink/assets/mobile.js` owns the Layers sheet. `features/images/mobile/burst_camera.py` owns capture | `test_notebook_panel.py`, `test_notebook_native_tools.py`, `test_navigation.py` |
+| Notebook → Layers | `features/notebooks/documents/mobile/workspace.py:open_notebook` mounts `features/notebooks/mobile/panel.py:NotebookPanel`. `surface.py` loads the shared canvas and `features/notebooks/ink/assets/mobile.js` owns the Layers sheet | `test_notebook_panel.py`, `test_notebook_native_tools.py`, `test_navigation.py` |
 | Text Editor → View document, Find and replace…, Formatted editing, Source editing, Save As… | `features/text_editor/editing/mobile/editor_view.py:TextEditorView` owns the controls. `mobile/documents/managed.py:show_preview` and `mobile/ui/markdown_preview.py` mount the Markdown WebView; `mobile/documents/pickers/editor_picker/saving.py` owns Save As | `test_markdown_editor.py`, `test_editor_picker.py` |
 | Video Player → Subtitles and audio…, Current folder… | `mobile/documents/sources.py` routes to `features/video/playback/mobile/player.py:open_video`. The native controls live in the feature's `mobile/ios/PlaybackControls.m` and `mobile/android/io/github/ispaure/logistics/video/PlaybackControls.java` | `test_video_player.py`; native `video_ui_probe.py` |
 
@@ -122,7 +122,7 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
 ## Add or change a Settings panel
 
 1. Add a visibly named mobile module in `mobile/settings/` and reuse `forms.py`.
-   Register its lazy factory, icon and feature/camera gates in `categories.py`.
+   Register its lazy factory, icon and feature gates in `categories.py`.
    `SettingsNavigation` retains the page per window. Category titles are route
    IDs, so check callers and restored selection when renaming. On a wide Back,
    `routes.py:prepare_settings_sidebar` hands the one sidebar to the revealed

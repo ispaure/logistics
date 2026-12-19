@@ -95,11 +95,6 @@ class HomeScreen:
             box.add(toga.Label(self.workspace.error, style=Pack(font_size=13, margin_top=12)))
         self.register_transfer_status(box)
         box.add(self._home_recents, secondary)
-        from features.images.mobile.burst_camera import available, present
-        if available(self.app):
-            secondary.add(surface(toga.Button('Burst camera', on_press=lambda widget: present(self.app),
-                style=Pack(height=TOUCH_TARGET)), background='transparent', foreground='accent',
-                eink_outlined=False))
         self.home_sections = HubSections(box, secondary)
         self.home_sections._home_primary_buttons = primary
         self.reflow_home()

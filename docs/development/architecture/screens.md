@@ -195,7 +195,6 @@ after it in `mobile/settings/feature_pages/` (`SETTINGS_MODULES`;
 | Notes Library | `mobile/settings/feature_pages/notes_library.py:settings_controls` | mobile-host | Settings → Features |
 | Notebooks | `mobile/settings/feature_pages/notebooks.py:settings_controls` | mobile-host | Settings → Features |
 | Reading | `mobile/settings/feature_pages/reading.py:settings_controls`, `mobile/settings/epub.py:epub`, `mobile/settings/reader_cover.py:controls` | mobile-host | Settings → Features |
-| Image Tools | `mobile/settings/feature_pages/images.py:settings_controls`, `features/images/mobile/burst_camera.py:settings_controls` | images | Settings → Features, with a camera |
 | Video Player | `mobile/settings/feature_pages/video.py:settings_controls` | mobile-host | Settings → Features, on iPhone and iPad |
 | LM Chat | `mobile/settings/feature_pages/lm.py:settings_controls`, `features/lm/mobile/chat_settings.py:ChatSettingsPanel` | lm | Settings → Features |
 | rclone | `mobile/settings/feature_pages/rclone.py:settings_controls` | mobile-host | Settings → Features |

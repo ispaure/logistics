@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 import plistlib
 import shutil
+import tomllib
 
 
 def configure(project):
@@ -31,6 +32,14 @@ def configure(project):
         configurations[role] = [dict(UISceneConfigurationName=name,
             UISceneClassName='UIWindowScene', UISceneDelegateClassName='LogisticsSceneDelegate')]
     data['UIApplicationSceneManifest'] = manifest
+    # Notebook photos and the outer-display cover use the camera. `briefcase update`
+    # keeps an existing Info.plist, so take the usage text from pyproject.toml here.
+    configuration = Path(__file__).resolve().parents[1] / 'pyproject.toml'
+    with configuration.open('rb') as stream:
+        info = tomllib.load(stream)['tool']['briefcase']['app']['logisticsmobile']['iOS']['info']
+    data['NSCameraUsageDescription'] = info['NSCameraUsageDescription']
+    # Nothing saves to Photos; older generated projects still carry the request.
+    data.pop('NSPhotoLibraryAddUsageDescription', None)
     path.write_bytes(plistlib.dumps(data, sort_keys=False))
     launcher = Path(project) / 'LogisticsMobile' / 'main.m'
     python = Path(__file__).resolve().parents[2] / 'Python'

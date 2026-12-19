@@ -40,7 +40,7 @@ FEATURES = (
     MobileFeature('notebooks', 'Notebooks', 'Create and draw in reMarkable (.rmdoc) notebooks.'),
     MobileFeature('reading', 'Reading', 'Read EPUB books, comic archives and PDFs and browse the Books & Comics library.'),
     MobileFeature('archives', 'Archives', 'Browse, create, edit and extract on-device archives.'),
-    MobileFeature('images', 'Image Tools', 'View images and use Burst camera on supported devices.'),
+    MobileFeature('images', 'Image Tools', 'View images.'),
     MobileFeature('video', 'Video Player', 'Play Local, LocalCrypt and remote/crypt video, including MP4, MKV and AVI.'),
     MobileFeature('lm', 'LM Chat', 'Conversations with your configured language-model server.'),
     MobileFeature('rclone', 'rclone', 'Cloud connections, network shares, encrypted storage and transfers. Local files remain available.'),

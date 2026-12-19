@@ -258,7 +258,6 @@
     "settings/trusted_wifi.py",
     "settings/connections.py",
     "settings/feature_pages/__init__.py",
-    "settings/feature_pages/images.py",
     "settings/feature_pages/lm.py",
     "settings/feature_pages/notebooks.py",
     "settings/feature_pages/notes_library.py",

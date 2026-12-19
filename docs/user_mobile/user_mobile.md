@@ -30,7 +30,7 @@ files are stored and how to find them.
   [PDFs](../features/reading/user_mobile/pdf.md), or browse a
   [local Calibre library](../features/reading/user_mobile/calibre.md).
 - Create, edit and extract [archives](../features/archives/user_mobile/user_mobile.md) in File Browser.
-- Browse [images and use Burst camera](../features/images/user_mobile/user_mobile.md)
+- Browse [images](../features/images/user_mobile/user_mobile.md)
   or watch [video](../features/video/user_mobile/user_mobile.md).
 - Connect to a [remote folder or share](../features/rclone/user_mobile/connections.md),
   [download or sync](../features/rclone/user_mobile/workflows.md), or edit an

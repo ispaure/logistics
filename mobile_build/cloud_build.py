@@ -25,10 +25,10 @@ import sys
 import tomllib
 
 if __package__:
-    from .build_support import camera_build, icon_build, privacy_build, scene_build, incoming_build, video_build, wifi_build, widget_build, lm_build, license_build
+    from .build_support import icon_build, privacy_build, scene_build, incoming_build, video_build, wifi_build, widget_build, lm_build, license_build
     from .deployment.deployment_paths import output_root
 else:
-    from build_support import camera_build, icon_build, privacy_build, scene_build, incoming_build, video_build, wifi_build, widget_build, lm_build, license_build
+    from build_support import icon_build, privacy_build, scene_build, incoming_build, video_build, wifi_build, widget_build, lm_build, license_build
     from deployment.deployment_paths import output_root
 
 ROOT = Path(__file__).resolve().parent
@@ -230,7 +230,6 @@ def ios(project=None, *, include_watch=False):
     icon_build.configure_ios(project)
     scene_build.configure(project)
     privacy_build.configure(project)
-    camera_build.configure(project)
     support = project / 'Support'
     support.mkdir(parents=True, exist_ok=True)
     arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64'}[platform.machine()]

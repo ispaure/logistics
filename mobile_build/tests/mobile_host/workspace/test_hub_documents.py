@@ -878,13 +878,10 @@ class HubDocumentTests(unittest.TestCase):
         self.assertIs(app.body.children[0], app.document_view)
         self.assertEqual(app.editor.value, '# A retained draft')
 
-    def test_home_launch_actions_share_the_unoutlined_accent_style(self):
-        with patch('features.images.mobile.burst_camera.available', return_value=True):
-            home = self.app.build_home()
+    def test_home_launch_action_uses_the_unoutlined_accent_style(self):
+        home = self.app.build_home()
         creator, = home._home_primary_buttons
-        camera = next(widget for widget in widgets(home.trailing) if getattr(widget, 'text', '') == 'Burst camera')
         self.assertEqual(creator._impl._surface_roles, ('surface', 'accent', False))
-        self.assertEqual(camera._impl._surface_roles, ('transparent', 'accent', False))
 
     def test_open_document_links_have_direct_close_controls_in_both_views(self):
         import toga
