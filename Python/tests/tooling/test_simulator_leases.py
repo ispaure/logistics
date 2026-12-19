@@ -67,9 +67,16 @@ class SimulatorLeaseTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.manager = self.root / 'build-manager'
-        self.manager.write_text(FAKE_MANAGER.format(python=sys.executable, udid=UDID, name=SHARED))
-        self.manager.chmod(0o755)
+        script = FAKE_MANAGER.format(python=sys.executable, udid=UDID, name=SHARED)
+        if os.name == 'nt':
+            # Windows cannot run a shebang script: a command file hands it to this interpreter.
+            (self.root / 'fake-manager.py').write_text(script)
+            self.manager = self.root / 'build-manager.cmd'
+            self.manager.write_text(f'@"{sys.executable}" "%~dp0fake-manager.py" %*\r\n')
+        else:
+            self.manager = self.root / 'build-manager'
+            self.manager.write_text(script)
+            self.manager.chmod(0o755)
         self.log = self.root / 'manager.log'
         environment = patch.dict(os.environ, {'FAKE_LOG': str(self.log)})
         environment.start()
