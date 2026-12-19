@@ -16,6 +16,7 @@ from build_manager.test_manifest import resolve_test_group_suites as _resolve_su
 """Named suite routing and required release evidence; no live provider/device work."""
 import json
 from dataclasses import replace
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -27,6 +28,7 @@ from build_manager import Phase, Plan
 from build_manager.test_results import read_junit
 from logistics_build import manager_suites as suites
 from logistics_build.build_project import LogisticsProject
+from logistics_build.simulator_leases import MANAGER_CLI
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -139,6 +141,12 @@ class ManagerSuiteTests(unittest.TestCase):
         initialization = patch.object(LogisticsProject, '__init__', isolated)
         initialization.start()
         self.addCleanup(initialization.stop)
+        # These contracts cover owned simulators. A Manager-run suite inherits its
+        # lending CLI, which would otherwise ask the real Manager for fixture models.
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop(MANAGER_CLI, None)
 
     def test_host_report_plan_declares_files_without_running_discovery(self):
         with TemporaryDirectory() as temporary:

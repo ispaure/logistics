@@ -13,6 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import json
+import os
 from pathlib import Path
 import plistlib
 import subprocess
@@ -22,6 +23,7 @@ from unittest.mock import patch
 
 from logistics_build import ios_runtime, ios_testbed
 from logistics_build.ios_backend import bundle_digest
+from logistics_build.simulator_leases import MANAGER_CLI
 
 
 class SceneAdapterTests(unittest.TestCase):
@@ -80,6 +82,14 @@ class SceneAdapterTests(unittest.TestCase):
 
 
 class CoreRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        # These tests cover the owned simulator. A Manager-run suite inherits its
+        # lending CLI, which would otherwise ask the real Manager for fixture models.
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop(MANAGER_CLI, None)
+
     def test_prepared_cache_rejects_modified_framework_and_toolchain(self):
         with TemporaryDirectory() as directory:
             cache = Path(directory)

@@ -34,6 +34,9 @@ with open(log, "a") as stream:
     stream.write(json.dumps(sys.argv[1:]) + "\\n")
 if os.environ.get("FAKE_REFUSE"):
     sys.exit(3)
+if os.environ.get("FAKE_ERROR"):
+    print(json.dumps(dict(ok=False, error=dict(code="request_failed", message="Unknown device type"))), flush=True)
+    sys.exit(1)
 print(json.dumps(dict(udid="{udid}", name="{name}", erased=False)), flush=True)
 sys.stdin.read()
 with open(log, "a") as stream:
@@ -99,6 +102,8 @@ class SimulatorLeaseTests(unittest.TestCase):
 
     def test_a_refused_lease_or_a_failed_reset_is_an_error(self):
         with patch.dict(os.environ, {'FAKE_REFUSE': '1'}), self.assertRaisesRegex(RuntimeError, 'could not lend'):
+            Simulator(Client(), 'n', 'iPhone-17', 'iOS-27-0', purpose='QA', manager=str(self.manager)).acquire()
+        with patch.dict(os.environ, {'FAKE_ERROR': '1'}), self.assertRaisesRegex(RuntimeError, 'did not lend.*Unknown device type'):
             Simulator(Client(), 'n', 'iPhone-17', 'iOS-27-0', purpose='QA', manager=str(self.manager)).acquire()
         with patch.dict(os.environ, {'FAKE_RESET_EXIT': '1'}):
             simulator = Simulator(Client(), 'n', 'iPhone-17', 'iOS-27-0', purpose='QA', manager=str(self.manager))

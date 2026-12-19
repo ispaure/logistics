@@ -69,8 +69,16 @@ class Simulator:
                 code = self._process.wait()
                 self._process = None
                 raise RuntimeError(f'The Build Manager could not lend a {self.model} simulator (exit {code}).')
-            row = json.loads(line)
-            self.device, self.name, self.shared = row['udid'], row['name'], True
+            try:
+                row = json.loads(line)
+                self.device, self.name = row['udid'], row['name']
+            except (ValueError, TypeError, KeyError):
+                self._process.stdin.close()
+                code = self._process.wait()
+                self._process = None
+                raise RuntimeError(f'The Build Manager did not lend a {self.model} simulator (exit {code}): '
+                                   f'{line.strip()[:500]}') from None
+            self.shared = True
         else:
             self.device = self.client.create(self.name, self.model, self.runtime)
         return self.device
