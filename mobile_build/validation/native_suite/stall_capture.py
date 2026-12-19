@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -168,6 +169,43 @@ def hide_hosted_error_dialogs(path):
         record.update(status='error', error=str(error)[:500])
     finally:
         receipt.write_text(json.dumps(record, indent=2) + '\n')
+
+
+SYSTEM_ANR_WINDOW = 'Application Not Responding: com.android.systemui'
+_WAIT_BUTTON = re.compile(r'<node [^>]*(?:resource-id="android:id/aerr_wait"|text="Wait")[^>]*'
+                          r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+
+
+def dismiss_hosted_system_anr(path):
+    """Answer "Wait" when a starved hosted emulator says System UI isn't responding.
+
+    hide_error_dialogs does not cover System UI's own ANR prompt, and while it
+    is up the app under test has no window focus, so keyboard cases fail for a
+    reason outside the app. Only the hosted job's single disposable emulator is
+    touched, and every dismissal is kept beside the log.
+    """
+    sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or not sdk:
+        return False
+    adb = Path(sdk) / 'platform-tools/adb'
+    serial = _single_hosted_emulator(adb)
+    if serial is None:
+        return False
+    def shell(*arguments, timeout=10):
+        return subprocess.run([str(adb), '-s', serial, 'shell', *arguments],
+                              capture_output=True, timeout=timeout, check=False).stdout.decode(errors='replace')
+    if SYSTEM_ANR_WINDOW not in shell('dumpsys', 'window', 'windows'):
+        return False
+    record = dict(time=time.time(), serial=serial, status='seen')
+    match = _WAIT_BUTTON.search(shell('uiautomator', 'dump', '/dev/tty', timeout=20))
+    if match:
+        x1, y1, x2, y2 = map(int, match.groups())
+        shell('input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+        record['status'] = 'tapped-wait'
+    with path.with_name('android-system-anr.jsonl').open('a') as stream:
+        stream.write(json.dumps(record) + '\n')
+    log(Severity.WARNING, 'Hosted emulator', f'System UI ANR prompt {record["status"]}')
+    return record['status'] == 'tapped-wait'
 
 
 def _single_hosted_emulator(adb):

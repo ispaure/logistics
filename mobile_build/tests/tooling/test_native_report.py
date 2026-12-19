@@ -133,6 +133,28 @@ class NativePreflightTests(unittest.TestCase):
             stall_capture.record_android_stall(path, {})
             self.assertEqual(run.call_count, 6)
 
+    def test_hosted_system_ui_anr_prompt_is_answered_wait_and_recorded(self):
+        devices = SimpleNamespace(stdout=b'List of devices attached\nemulator-5554\tdevice\n')
+        with TemporaryDirectory() as directory, patch.object(stall_capture.subprocess, 'run') as run:
+            path = Path(directory) / 'android-native-ui.log'
+            with patch.dict(stall_capture.os.environ, {}, clear=True):
+                self.assertFalse(stall_capture.dismiss_hosted_system_anr(path))
+            run.assert_not_called()
+            with patch.dict(stall_capture.os.environ, {'GITHUB_ACTIONS': 'true', 'ANDROID_HOME': '/sdk'}):
+                run.side_effect = [devices, SimpleNamespace(stdout=b'Window{1 u0 com.example/Main}')]
+                self.assertFalse(stall_capture.dismiss_hosted_system_anr(path))
+                self.assertFalse(path.with_name('android-system-anr.jsonl').exists())
+                hierarchy = (b'<node text="Close app" resource-id="android:id/aerr_close" bounds="[70,1200][1010,1320]" />'
+                             b'<node text="Wait" resource-id="android:id/aerr_wait" bounds="[70,1330][1010,1450]" />')
+                run.side_effect = [devices, SimpleNamespace(stdout=b'Window{2 u0 Application Not Responding: '
+                                                                   b'com.android.systemui}'),
+                                   SimpleNamespace(stdout=hierarchy), SimpleNamespace(stdout=b'')]
+                self.assertTrue(stall_capture.dismiss_hosted_system_anr(path))
+            self.assertEqual(run.call_args.args[0], ['/sdk/platform-tools/adb', '-s', 'emulator-5554',
+                                                     'shell', 'input', 'tap', '540', '1390'])
+            receipt = json.loads(path.with_name('android-system-anr.jsonl').read_text())
+            self.assertEqual(receipt['status'], 'tapped-wait')
+
     def test_ios_stall_samples_only_the_identified_test_app(self):
         with TemporaryDirectory() as directory, patch.object(stall_capture.sys, 'platform', 'darwin'):
             path = Path(directory) / 'ios-native-ui.log'

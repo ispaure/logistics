@@ -12,13 +12,16 @@ __status__ = "Production"
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 
 from commonUtils.runtime.diagnostics import Severity, log
-from mobile_build.validation.native_suite.stall_capture import hide_hosted_error_dialogs, record_android_stall, record_ios_stall
+from mobile_build.validation.native_suite.stall_capture import (dismiss_hosted_system_anr, hide_hosted_error_dialogs,
+                                                              record_android_stall, record_ios_stall)
 
 HOST_MEMORY_INTERVAL_S = 30
+SYSTEM_ANR_INTERVAL_S = 3
 PROCESS_MARKER = 'LOGISTICS_NATIVE_PROCESS='
 CASE_MARKER = 'LOGISTICS_NATIVE_CASE='
 DETAIL_MARKER = 'LOGISTICS_NATIVE_DETAIL='
@@ -86,12 +89,19 @@ def record_android_emulator(logs):
 
 def follow_native_log(path, stopped):
     """Tail checkpoints and preserve an explicitly signalled iOS stall."""
-    last_memory = 0
+    last_memory = last_anr_check = 0
+    android = path.name.startswith('android-')
     with path.open(errors='replace') as stream:
         while True:
             if time.monotonic() - last_memory >= HOST_MEMORY_INTERVAL_S:
                 last_memory = time.monotonic()
                 record_host_memory(path)
+            if android and time.monotonic() - last_anr_check >= SYSTEM_ANR_INTERVAL_S:
+                last_anr_check = time.monotonic()
+                try:
+                    dismiss_hosted_system_anr(path)
+                except (OSError, subprocess.SubprocessError):
+                    pass  # Diagnostic observers must not stop checkpoint/RPC progress.
             line = stream.readline()
             if not line:
                 if stopped.wait(.1):

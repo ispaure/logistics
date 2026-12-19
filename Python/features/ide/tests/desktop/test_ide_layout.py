@@ -124,14 +124,26 @@ class IDELayoutTests(QtTestCase):
         editor.setFocus()
         self.settle()
         binding = qt.QKeySequence('Ctrl+Shift+W')[0]
-        with patch.object(page, 'close_project', wraps=page.close_project) as close_project:
+        results, real_close = [], page.close_project
+        def recorded_close(*args, **kwargs):
+            results.append(real_close(*args, **kwargs))
+            return results[-1]
+        with patch.object(page, 'close_project', side_effect=recorded_close) as close_project:
             QTest.keyClick(editor, binding.key(), binding.keyboardModifiers())
 
             def state():
                 dock = page.dock_for(project)
                 active, focus = self.app.activeWindow(), self.app.focusWidget()
+                route = 'none'
+                if dock is not None:
+                    host = dock.workspace
+                    route = (f'phase={getattr(dock, "_close_phase", None)} pending={dock.close_pending} '
+                             f'in_close={host._in_close} closing={host._closing} '
+                             f'target={type(host._close_target).__name__} '
+                             f'can_close_tab={host.can_close_tab(dock)} docks={len(host.docks)} '
+                             f'retiring={len(host._retiring)}')
                 return (f'Project still docked: close_project calls={close_project.call_count} '
-                        f'results={[call for call in close_project.mock_calls]} '
+                        f'results={results} route=({route}) '
                         f'dock_visible={dock is not None and dock.isVisible()} '
                         f'active_window_is_detached={active is window} active={type(active).__name__} '
                         f'focus_is_editor={focus is editor} worker={bool(project.worker)} queue={len(project.queue)}')

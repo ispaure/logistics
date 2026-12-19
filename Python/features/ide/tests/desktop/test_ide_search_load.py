@@ -258,7 +258,9 @@ def measure():
                             else:
                                 self.assertLess(spans['settled'] - spans['future_done'], 1.5)
                         if transfer:
-                            self.assertEqual(transfer.result(15), source.stat().st_size)
+                            # Background load, not a latency gate: a cancelled search finishes
+                            # early, and a slow hosted disk can still be copying 32 MB.
+                            self.assertEqual(transfer.result(45), source.stat().st_size)
                         if index:
                             self.wait_until(lambda: not index.coordinator.active_jobs(), timeout=45)
                     finally:
