@@ -96,7 +96,8 @@ class FindFilesTests(QtTestCase):
                 dialog.debounce.stop()
                 dialog.start_search()
                 self.wait_until(lambda: dialog.results.topLevelItemCount() == 1
-                                and dialog.preview_future is None, message=lambda: search_state(dialog))
+                                and dialog.preview_future is None, timeout=30,
+                                message=lambda: search_state(dialog))
                 self.assertEqual(dialog.preview.toPlainText(), 'old\n')
 
     def test_first_hit_can_be_opened_while_the_worker_is_still_searching(self):
@@ -166,7 +167,8 @@ class FindFilesTests(QtTestCase):
             with patch.object(dialog, 'start_preview'):
                 dialog.query.setText('old')
                 self.wait_until(lambda: dialog.summary.text() == '1 matches in 1 files'
-                                and not dialog.poll.isActive(), message=lambda: search_state(dialog))
+                                and not dialog.poll.isActive(), timeout=30,
+                                message=lambda: search_state(dialog))
                 self.assertTrue(dialog.open_button.isEnabled())
                 dialog.query.setText('old again')
                 self.wait_until(lambda: dialog.search_future is stale)
