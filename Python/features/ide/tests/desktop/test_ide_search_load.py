@@ -38,7 +38,9 @@ class DesktopSearchLoadTests(unittest.TestCase):
                 with TemporaryDirectory() as profile:
                     env.update(HOME=profile, USERPROFILE=profile, APPDATA=profile,
                                LOCALAPPDATA=profile, XDG_CONFIG_HOME=profile, XDG_CACHE_HOME=profile)
-                    subprocess.run(command, env=env, cwd=ROOT, timeout=140, check=True)
+                    # About 30 s per backend locally; a 3-core hosted runner needs ~150 s.
+                    # Each trial still enforces its own responsiveness gate.
+                    subprocess.run(command, env=env, cwd=ROOT, timeout=360, check=True)
 
 
 def generate(root, folders=60, files=128):

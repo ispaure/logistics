@@ -16,7 +16,7 @@ import sys
 import time
 
 from commonUtils.runtime.diagnostics import Severity, log
-from mobile_build.validation.native_suite.stall_capture import record_android_stall, record_ios_stall
+from mobile_build.validation.native_suite.stall_capture import hide_hosted_error_dialogs, record_android_stall, record_ios_stall
 
 HOST_MEMORY_INTERVAL_S = 30
 PROCESS_MARKER = 'LOGISTICS_NATIVE_PROCESS='
@@ -116,6 +116,12 @@ def handle_native_log_line(path, line):
             pass  # Diagnostic observers must not stop checkpoint/RPC progress.
     elif CASE_MARKER in line:
         log(Severity.INFO, 'Native checkpoint', _marker_value(line, CASE_MARKER).strip())
+        if path.name.startswith('android-'):
+            # The first checkpoint proves the emulator is up; later calls return at once.
+            try:
+                hide_hosted_error_dialogs(path)
+            except OSError:
+                pass  # Diagnostic observers must not stop checkpoint/RPC progress.
     elif DETAIL_MARKER in line:
         log(Severity.INFO, 'Native detail', _marker_value(line, DETAIL_MARKER).strip())
     elif ios_log and WEBVIEW_STALL_MARKER in line:

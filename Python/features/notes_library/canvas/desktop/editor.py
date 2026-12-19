@@ -416,6 +416,10 @@ class LibraryCanvasEditor(qt.QWidget):
             data = save_canvas(resource, snapshot, data, cancelled=cancelled)
             return token, canvas_snapshot(data, snapshot.path, previous=snapshot), version
 
+        if self.busy:
+            # read_js runs a nested event loop, so a save requested meanwhile
+            # (shortcut, page turn, bridge) may already be writing this edit.
+            return True
         self.web.setEnabled(False)
         self.operation.start(write, message="Saving canvas…")
         return True

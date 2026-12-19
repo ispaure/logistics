@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from regression_timing import TimedResult, TimingReport, default_report, timestamp, emit_progress
 from regression_timeout import CAPTURE_DIRECTORY, child_checkpoints, monitored_child, output_root
-from runner_settings import ISOLATED_FILE_TIMEOUT, PROGRESS_INTERVAL
+from runner_settings import FILE_TIMEOUTS, ISOLATED_FILE_TIMEOUT, PROGRESS_INTERVAL
 from suite_roots import display_name, resolve_name, suite_directories
 from commonUtils.testing.stages import TestStage, STAGE_ORDER, PROFILES, validate
 
@@ -279,25 +279,26 @@ def run_isolated(directory, pattern, interval, include_patterns=(), report=None,
             expected = child_context(path, level.value, order, seed)
             try:
                 environment = dict(os.environ, BUILD_MANAGER_TEST_FILE=relative_file)
+                limit = FILE_TIMEOUTS.get(Path(relative_file).as_posix(), ISOLATED_FILE_TIMEOUT)
                 stopped_outcome = timeout_diagnostics = None
                 capture = output_root(path, level.value) if cancelled is None else None
                 if capture is not None:
                     code, timeout_diagnostics = monitored_child(
-                        command, environment, ISOLATED_FILE_TIMEOUT, child_report.parent / CAPTURE_DIRECTORY,
+                        command, environment, limit, child_report.parent / CAPTURE_DIRECTORY,
                         capture, relative_file, level.value, scheduler_cancelled)
                     if timeout_diagnostics is not None:
                         stopped_outcome = 'timeout'
                     elif code == 130 and scheduler_cancelled is not None and scheduler_cancelled.is_set():
                         stopped_outcome = 'cancelled'
                 elif cancelled is None:
-                    code = subprocess.run(command, timeout=ISOLATED_FILE_TIMEOUT, env=environment).returncode
+                    code = subprocess.run(command, timeout=limit, env=environment).returncode
                 else:
                     from parallel_regressions import child
                     runtime = Path(temporary) / ('t' if windows_worker else 'runtime')
                     runtime.mkdir()
                     environment.update(TMPDIR=str(runtime), TMP=str(runtime), TEMP=str(runtime))
                     environment['LOGISTICS_TEST_CANCEL_FILE'] = str(Path(temporary) / 'cancel')
-                    code, stopped_outcome = child(command, environment, ISOLATED_FILE_TIMEOUT, cancelled)
+                    code, stopped_outcome = child(command, environment, limit, cancelled)
                 outcome = stopped_outcome or ('passed' if code == 0 else 'preflight_error' if code == 2
                                               else 'crashed' if code < 0 else 'failed')
             except subprocess.TimeoutExpired:

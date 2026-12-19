@@ -122,8 +122,10 @@ class LMAppearanceTests(QtTestCase):
         QTest.qWait(50)
         QTest.mouseClick(picker.view().viewport(), qt.Qt.MouseButton.LeftButton,
                          pos=picker.view().visualRect(index).center())
-        self.app.processEvents()
-        self.assertEqual(picker.currentText(), 'second-model')
+        # A loaded runner can take more than one event-loop turn to commit the choice.
+        self.wait_until(lambda: picker.currentText() == 'second-model',
+                        message=lambda: 'choice not committed: current=%r popup visible=%s active=%r' % (
+                            picker.currentText(), picker.view().isVisible(), self.app.activeWindow()))
         page.persist()
         self.assertEqual(page.store.load(page.data['id'])['model'], 'second-model')
         self.assertEqual(page.composer.placeholderText(), 'Enter Message')

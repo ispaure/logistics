@@ -226,7 +226,9 @@ class DesktopKanbanTests(QtTestCase):
                     "document.querySelector('.placeholder.lane-slot').nextElementSibling === "
                     "document.querySelector('#board > .lane:not(.hidden):not(.archive)')"))
                 self.wait_until(lambda: saved().index("## Done") < saved().index("## Todo"),
-                                timeout=12)
+                                timeout=20, message=lambda: "lanes not saved in the dropped order: %r / page %r" % (
+                                    saved(), js("[...document.querySelectorAll('#board > .lane h2')]"
+                                                ".map(h => h.textContent).join(' | ')")))
                 idle()
                 # Alt+Right moves the focused card out of the complete list (unchecking it) and keeps focus.
                 js("const c=document.querySelector('.lane .card'); c.focus();"

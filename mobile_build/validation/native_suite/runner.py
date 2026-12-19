@@ -177,9 +177,11 @@ def _run_briefcase(command, log_path, target, *, local, logs):
 
 def _stop_process_group(process, *, grace):
     """Terminate Briefcase's whole session, then kill whatever outlives the grace period."""
+    # macOS answers EPERM, not ESRCH, for a group whose members have all
+    # exited but are not yet reaped; that must not hide the run's own error.
     try:
         os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         pass
     try:
         process.wait(timeout=grace)
@@ -187,7 +189,7 @@ def _stop_process_group(process, *, grace):
         pass
     try:
         os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         pass
     process.wait()
 

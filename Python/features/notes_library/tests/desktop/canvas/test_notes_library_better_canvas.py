@@ -738,12 +738,13 @@ class PaperAppearanceCardTests(QtTestCase):
                               " return JSON.stringify([...x.getImageData(b.width >> 1, b.height >> 1, 1, 1).data]"
                               ".slice(0, 3)); })()")
                     self.assertEqual(js("JSON.stringify(board.paper)"), '{"notebook":"system","pdf":"dark"}')
-                    self.wait_until(lambda: js(centre % "true"), timeout=15)
-                    self.assertEqual(js(centre % "true"), "[0,0,0]")
+                    # A picture can exist before its pixels are painted, so wait for the colour itself.
+                    self.wait_until(lambda: js(centre % "true") == "[0,0,0]", timeout=15,
+                                    message=lambda: "dark PDF centre: %r" % js(centre % "true"))
                     paper.save_appearance("pdf", "light")
                     self.wait_until(lambda: js("board.paper.pdf") == "light", timeout=5)
-                    self.wait_until(lambda: js(centre % "false"), timeout=15)
-                    self.assertEqual(js(centre % "false"), "[255,255,255]")
+                    self.wait_until(lambda: js(centre % "false") == "[255,255,255]", timeout=15,
+                                    message=lambda: "light PDF centre: %r" % js(centre % "false"))
                     self.assertIs(js("board.darkPaper('x.rmdoc') === board.dark"), True)
                 finally:
                     window.close()

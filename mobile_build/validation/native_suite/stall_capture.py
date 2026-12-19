@@ -140,6 +140,36 @@ def record_android_stall(path, row):
         receipt.write_text(json.dumps(record, indent=2) + '\n')
 
 
+def hide_hosted_error_dialogs(path):
+    """Keep a slow hosted emulator's "System UI isn't responding" dialog off the app.
+
+    That dialog takes window focus from the app under test, so keyboard cases
+    fail for a reason outside the app. Only the hosted job's single disposable
+    emulator is changed, once, and the outcome is kept beside the log.
+    """
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        return
+    receipt = path.with_name('android-error-dialogs.json')
+    sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
+    if receipt.exists() or not sdk:
+        return
+    record = dict(setting='hide_error_dialogs', status='received')
+    try:
+        adb = Path(sdk) / 'platform-tools/adb'
+        serial = _single_hosted_emulator(adb)
+        if serial is None:
+            record['status'] = 'no-single-hosted-emulator'
+            return
+        result = subprocess.run([str(adb), '-s', serial, 'shell', 'settings', 'put', 'global',
+                                 'hide_error_dialogs', '1'], capture_output=True, timeout=10, check=False)
+        record.update(serial=serial, exit_code=result.returncode,
+                      status='applied' if result.returncode == 0 else 'failed')
+    except (OSError, subprocess.SubprocessError) as error:
+        record.update(status='error', error=str(error)[:500])
+    finally:
+        receipt.write_text(json.dumps(record, indent=2) + '\n')
+
+
 def _single_hosted_emulator(adb):
     """Return the only online device when it is a hosted emulator, else None."""
     devices = subprocess.run([str(adb), 'devices'], capture_output=True, timeout=5, check=True)

@@ -40,7 +40,7 @@ class ValidationPlanTests(unittest.TestCase):
             linux = desktop_checks('Linux', Path('reports'))
         self.assertEqual([p[0] for p in posix], ['test-structure', 'commonutils.smoke', 'logistics.smoke',
                          'commonutils', 'logistics', 'compression-parity'])
-        self.assertEqual([p[2] for p in posix], [120, 1800, 1800, 1800, 2400, 600])
+        self.assertEqual([p[2] for p in posix], [120, 1800, 1800, 1800, 3600, 600])
         self.assertEqual([p[2] for p in linux], [120, 1800, 1800, 1800, 1800, 600])
         self.assertEqual([(name, argv) for name, argv, _ in linux],
                          [(name, argv) for name, argv, _ in posix])
@@ -49,8 +49,8 @@ class ValidationPlanTests(unittest.TestCase):
                          [(name, command) for name, command, _ in posix])
         self.assertEqual([timeout for _, _, timeout in windows_full],
                          [120, 1800, 1800, 1800, 3600, 600])
-        self.assertEqual({name for (name, _, timeout), (_, _, previous) in zip(windows_full, posix)
-                          if timeout != previous}, {'logistics'})
+        # Hosted Windows and macOS both get an hour for the full suite.
+        self.assertEqual([timeout for _, _, timeout in windows_full], [p[2] for p in posix])
         from tests.runner_settings import ISOLATED_FILE_TIMEOUT
         self.assertEqual(ISOLATED_FILE_TIMEOUT, 300)
         self.assertEqual(windows[1], ('windows-native-ui', ['Python/tests/native_ui_smoke.py'], 60))
