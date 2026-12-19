@@ -1281,8 +1281,15 @@ class LMWidgetTests(LMPageFixture):
         past_browsers = {browser for item in history for browser in
                          (view.bubbles[item['id']].browser, view.bubbles[item['id']].reasoning_browser)}
         chunks = 20
+        fit_height, history_sizes = MessageBrowser.fit_height, []
+
+        def fit_and_record(browser):
+            if browser in past_browsers:
+                history_sizes.append((browser.width(), view.viewport().width(), self.page.width()))
+            return fit_height(browser)
+
         with (patch.object(Bubble, 'update_entry', autospec=True, side_effect=Bubble.update_entry) as update,
-              patch.object(MessageBrowser, 'fit_height', autospec=True, side_effect=MessageBrowser.fit_height) as fit,
+              patch.object(MessageBrowser, 'fit_height', autospec=True, side_effect=fit_and_record) as fit,
               patch.object(bubble.changes_card, 'set_actions_enabled', wraps=bubble.changes_card.set_actions_enabled) as actions,
               patch.object(view.box, 'activate', wraps=view.box.activate) as activate):
             self.page.append_reasoning('Planning the answer')
@@ -1297,7 +1304,8 @@ class LMWidgetTests(LMPageFixture):
 
         history_fits = sum(call.args[0] in past_browsers for call in fit.call_args_list)
         self.assertEqual((update.call_count, history_fits, actions.call_count, activate.call_count),
-                         (chunks + 1, 0, 0, chunks + 1))
+                         (chunks + 1, 0, 0, chunks + 1),
+                         f'History fits (browser, transcript viewport, page widths): {sorted(set(history_sizes))}')
         self.assertTrue(all(call.args[0] is bubble for call in update.call_args_list))
         self.assertEqual(bubble.browser.source, entry['content'])
         self.assertIn(f'Paragraph {chunks - 1}', bubble.browser.toPlainText())
