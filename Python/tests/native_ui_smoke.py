@@ -17,6 +17,7 @@ from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -117,4 +118,8 @@ def main():
 
 
 if __name__ == '__main__':
+    # Run as a script, Python puts this folder first on sys.path. Its test
+    # packages (such as tests/services) would then shadow the application's.
+    here = Path(__file__).resolve().parent
+    sys.path[:] = [entry for entry in sys.path if Path(entry or os.curdir).resolve() != here]
     raise SystemExit(main())

@@ -485,6 +485,9 @@ def run_with_report(args, report):
             # A manager run's profile is input to the suite, never to its fixtures.
             'LOGISTICS_MANAGER_PROFILE': '',
             'LOGISTICS_MANAGER_ACCOUNT_DEFAULTS': '{}',
+            # Likewise its simulator-lending CLI: fixtures that fake simulators
+            # must not borrow real ones from the Manager running the suite.
+            'BUILD_MANAGER_CLI': '',
             'XDG_CONFIG_HOME': str(home / '.config'),
             'XDG_CACHE_HOME': str(home / '.cache'),
             'APPDATA': str(home / 'AppData' / 'Roaming'),
