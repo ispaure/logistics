@@ -32,15 +32,31 @@ def search_state(dialog):
             f'visible={dialog.isVisible()} jobs={len(dialog.jobs)}')
 
 
-def keep_open(dialog):
-    """Show the find popup as a tool window, so another window's activation cannot dismiss it.
+class _StayActive(qt.QObject):
+    """Swallows ApplicationDeactivate, which closes the find dialog when the app loses focus."""
 
-    Native Windows closes a popup whenever any other window activates, as other
-    test processes' windows do; these tests are about its search worker.
+    def eventFilter(self, watched, event):
+        return event.type() == qt.QEvent.Type.ApplicationDeactivate
+
+
+def keep_open(case, dialog):
+    """Keep the find dialog open while another process's window takes the foreground.
+
+    In the full native Windows suite other test processes' windows activate:
+    Qt then closes popups, and the dialog closes itself when the app is
+    deactivated. These tests are about its search worker, so show it as a tool
+    window and hide deactivation from it. Call again after it is revealed anew.
     """
-    dialog.setWindowFlags(qt.Qt.WindowType.Tool)  # Hides it, which closes it.
-    dialog.reveal()
-
+    if dialog.windowType() != qt.Qt.WindowType.Tool:
+        dialog.setWindowFlags(qt.Qt.WindowType.Tool)  # Hides it, which closes it.
+        dialog.reveal()
+    stay = getattr(case, '_stay_active', None)
+    if stay is None:
+        stay = case._stay_active = _StayActive()
+        case.addCleanup(qt.QApplication.instance().removeEventFilter, stay)
+    app = qt.QApplication.instance()
+    app.removeEventFilter(stay)
+    app.installEventFilter(stay)  # The newest application filter runs first.
 
 class FindFilesTests(QtTestCase):
     def setUp(self):
@@ -89,7 +105,9 @@ class FindFilesTests(QtTestCase):
         from features.ide.search.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        keep_open(dialog)
+        keep_open(self, dialog)
+        self.app.sendEvent(self.app, qt.QEvent(qt.QEvent.Type.ApplicationDeactivate))
+        self.assertTrue(dialog.isVisible() and not dialog.closing, 'Another app taking focus keeps it open here')
         for error in (OSError('synthetic startup failure'), RuntimeError()):
             with self.subTest(error=type(error).__name__):
                 dialog.query.setText('old')
@@ -172,7 +190,7 @@ class FindFilesTests(QtTestCase):
         self.assertTrue(stale.set_running_or_notify_cancel())
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        keep_open(dialog)
+        keep_open(self, dialog)
         with patch.object(find_files._executor, 'submit', side_effect=[finished, stale, replacement]) as submit:
             # Finish with no preview job so the retirement assertion identifies
             # the search poll rather than a selected row's unrelated preview.
@@ -188,6 +206,7 @@ class FindFilesTests(QtTestCase):
                 dialog.close()
                 self.assertTrue(old_cancel.is_set())
                 self.workspace.find_project()
+                keep_open(self, dialog)
                 dialog.query.setText('missing')
                 submit.call_args.kwargs['on_first_hit'](hit)
                 stale.set_result(SearchResult((hit,), 1, False))
