@@ -9,7 +9,6 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -23,8 +22,6 @@ from services.documents.progress_identity import progress_source
 from services.documents.synced_shares import SYNCED, absolute_identity
 
 TEST_STAGE = TestStage.REGRESSION
-# Windows ignores case, so a share identity is folded there; its separators stay '/'.
-FOLDED = os.name == 'nt'
 
 
 class SyncedShareTests(unittest.TestCase):
@@ -54,7 +51,7 @@ class SyncedShareTests(unittest.TestCase):
     def test_a_share_file_has_one_identity_through_the_share_or_the_file_browser(self):
         through_share = self.identity(LocalFiles(self.share), 'Novels/book.epub')
         through_browser = self.identity(LocalFiles(self.base), 'Synced/Books/Novels/book.epub')
-        self.assertEqual(through_share, ('local', SYNCED, 'books/novels/book.epub' if FOLDED else 'Books/Novels/book.epub'))
+        self.assertEqual(through_share, ('local', SYNCED, 'Books/Novels/book.epub'))
         self.assertEqual(through_browser, through_share)
         self.assertEqual(self.identity(LocalFiles(self.synced), 'Books')[:2], ('local', SYNCED),
                          'A library can be a whole share')
@@ -84,7 +81,7 @@ class SyncedShareTests(unittest.TestCase):
         self.synced_root.return_value = self.synced
         moved = data.sort_synced_history(self.root, self.history, self.synced)
         self.assertEqual(moved, 2, 'One position and one graph')
-        self.assertTrue((self.root / data.LOCAL / data.key_of(['local', SYNCED, 'books' if FOLDED else 'Books'])).is_dir())
+        self.assertTrue((self.root / data.LOCAL / data.key_of(['local', SYNCED, 'Books'])).is_dir())
         self.assertFalse((self.root / data.LOCAL / data.key_of(list(old))).exists())
         self.assertEqual(self.progress(LocalFiles(self.share), 'Novels/book.epub').load(), {'page': 9})
         self.assertEqual(self.progress(LocalFiles(self.synced), 'loose.pdf').load(), {'page': 1},

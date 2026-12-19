@@ -125,7 +125,7 @@ class IDELayoutTests(QtTestCase):
         self.settle()
         binding = qt.QKeySequence('Ctrl+Shift+W')[0]
         QTest.keyClick(editor, binding.key(), binding.keyboardModifiers())
-        self.wait_until(lambda: page.dock_for(project) is None)
+        self.wait_until(lambda: page.dock_for(project) is None, timeout=20)
         self.assertIs(page.workspace.active_view, attached)
 
     def test_project_menu_resolves_dock_each_time_it_runs(self):

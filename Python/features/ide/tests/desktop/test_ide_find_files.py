@@ -28,8 +28,18 @@ def search_state(dialog):
             f'search_future={future and (future.done(), future.cancelled())} '
             f'preview_future={dialog.preview_future is not None} poll={dialog.poll.isActive()} '
             f'debounce={dialog.debounce.isActive()} pending={dialog.pending_search} '
-            f'generation={dialog.generation}/{dialog.job_generation} closing={dialog.closing} '
+            f'generation={dialog.generation}/{getattr(dialog, "job_generation", None)} closing={dialog.closing} '
             f'visible={dialog.isVisible()} jobs={len(dialog.jobs)}')
+
+
+def keep_open(dialog):
+    """Show the find popup as a tool window, so another window's activation cannot dismiss it.
+
+    Native Windows closes a popup whenever any other window activates, as other
+    test processes' windows do; these tests are about its search worker.
+    """
+    dialog.setWindowFlags(qt.Qt.WindowType.Tool)  # Hides it, which closes it.
+    dialog.reveal()
 
 
 class FindFilesTests(QtTestCase):
@@ -79,6 +89,7 @@ class FindFilesTests(QtTestCase):
         from features.ide.search.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
+        keep_open(dialog)
         for error in (OSError('synthetic startup failure'), RuntimeError()):
             with self.subTest(error=type(error).__name__):
                 dialog.query.setText('old')
@@ -161,6 +172,7 @@ class FindFilesTests(QtTestCase):
         self.assertTrue(stale.set_running_or_notify_cancel())
         self.workspace.find_project()
         dialog = self.workspace.project_find
+        keep_open(dialog)
         with patch.object(find_files._executor, 'submit', side_effect=[finished, stale, replacement]) as submit:
             # Finish with no preview job so the retirement assertion identifies
             # the search poll rather than a selected row's unrelated preview.
