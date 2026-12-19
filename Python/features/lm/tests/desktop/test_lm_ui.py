@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 from socketserver import TCPServer
 from tempfile import TemporaryDirectory
+import sys
 import threading
 from time import monotonic, sleep
 from unittest.mock import patch
@@ -1285,8 +1286,21 @@ class LMWidgetTests(LMPageFixture):
 
         def fit_and_record(browser):
             if browser in past_browsers:
-                history_sizes.append((browser.width(), view.viewport().width(), self.page.width()))
+                caller = sys._getframe(5).f_code.co_name  # Past the autospec mock's own frames.
+                history_sizes.append((caller, browser.width(), view.viewport().width(), self.page.width()))
             return fit_height(browser)
+
+        # Earlier replies may still be finishing their first layout (seen on Windows):
+        # let that land before counting the stream's own work.
+        with patch.object(MessageBrowser, 'fit_height', autospec=True, side_effect=fit_and_record):
+            quiet, deadline = 0, monotonic() + 3
+            while quiet < 3 and monotonic() < deadline:
+                before = len(history_sizes)
+                self.app.processEvents()
+                QTest.qWait(30)
+                quiet = quiet + 1 if len(history_sizes) == before else 0
+        settled = sorted(set(history_sizes))
+        history_sizes.clear()
 
         with (patch.object(Bubble, 'update_entry', autospec=True, side_effect=Bubble.update_entry) as update,
               patch.object(MessageBrowser, 'fit_height', autospec=True, side_effect=fit_and_record) as fit,
@@ -1305,7 +1319,8 @@ class LMWidgetTests(LMPageFixture):
         history_fits = sum(call.args[0] in past_browsers for call in fit.call_args_list)
         self.assertEqual((update.call_count, history_fits, actions.call_count, activate.call_count),
                          (chunks + 1, 0, 0, chunks + 1),
-                         f'History fits (browser, transcript viewport, page widths): {sorted(set(history_sizes))}')
+                         f'History fits (caller, browser, transcript viewport, page widths): {sorted(set(history_sizes))}; '
+                         f'settled before streaming: {settled}')
         self.assertTrue(all(call.args[0] is bubble for call in update.call_args_list))
         self.assertEqual(bubble.browser.source, entry['content'])
         self.assertIn(f'Paragraph {chunks - 1}', bubble.browser.toPlainText())
