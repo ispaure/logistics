@@ -152,7 +152,9 @@ class SimulatorLeaseTests(unittest.TestCase):
         from logistics_build import incoming_acceptance
         client = Client()
         workspace = self.root / 'incoming'
-        with patch.dict(os.environ, {'BUILD_MANAGER_CLI': str(self.manager)}):
+        # Hosted runners set GITHUB_ACTIONS, which turns lending off; this case is the lending one.
+        lending = {key: value for key, value in os.environ.items() if key not in ('GITHUB_ACTIONS', 'LOGISTICS_OWNED_SIMULATORS')}
+        with patch.dict(os.environ, dict(lending, BUILD_MANAGER_CLI=str(self.manager)), clear=True):
             row = incoming_acceptance.create_ios(client, workspace, 'sender', 'iPhone-17', 'iOS-27-0')
         self.assertEqual((row['device'], row['name'], row['shared'], row['role']), (UDID, SHARED, True, 'sender'))
         outcomes = incoming_acceptance.cleanup_ios(client, workspace, self.root / 'cleanup.json')
