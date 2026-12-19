@@ -293,7 +293,9 @@ class MobileCanvasEditingTests(QtTestCase):
         self.assertIs(result, True)
 
     def test_jump_search_field_fits_above_a_landscape_keyboard(self):
-        self.js("jump(); fakeViewport.height = 140; placeDialog(); 1")
+        # The viewless page has no viewport width, so give the dialog the width a
+        # landscape phone gives it (min(430px, 100vw - 20px)) instead of wrapping its title.
+        self.js("jump(); dialog.style.width = dialog.style.maxWidth = '430px'; fakeViewport.height = 140; placeDialog(); 1")
         self.assertIs(self.js("""(() => {
             const input = document.activeElement.getBoundingClientRect();
             const fields = $('fields').getBoundingClientRect();

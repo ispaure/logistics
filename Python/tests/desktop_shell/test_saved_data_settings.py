@@ -13,6 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 
+import os
 from pathlib import Path
 import sqlite3
 from unittest.mock import patch
@@ -20,6 +21,16 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from services import location_data as data
+
+
+def disconnected_drive():
+    """A folder on a drive that is not connected, where this system mounts drives."""
+    if os.name == 'nt':
+        letter = next(letter for letter in 'ZYXWVUTSRQPONMLKJIHG' if not os.path.exists(letter + ':\\'))
+        return letter + ':\\Photos'
+    # macOS mounts drives in /Volumes; Linux distributions use /media, /mnt or /run/media.
+    folder = next(folder for folder in ('/Volumes', '/media', '/mnt', '/run/media') if os.path.isdir(folder))
+    return folder + '/Photos'
 
 
 class SavedDataSettingsTests(QtTestCase):
@@ -41,7 +52,8 @@ class SavedDataSettingsTests(QtTestCase):
         cipher = type('Cipher', (), dict(transform=lambda self, value, decode=False: value))()
         data.Location(data.LOCALCRYPT, crypt / ('c' * 64), 'Vault', cipher=cipher, connection=crypt).write('graph.z', b'x')
         self.gone = self.base / 'scratch' / 'tmp-gone'
-        self.roots = ['/', str(self.home), str(notes), str(comics), '/Volumes/Photos', str(self.gone)]
+        self.drive = disconnected_drive()
+        self.roots = ['/', str(self.home), str(notes), str(comics), self.drive, str(self.gone)]
         self.database = self.base / 'index.sqlite3'
         connection = sqlite3.connect(self.database)
         try:
@@ -101,7 +113,7 @@ class SavedDataSettingsTests(QtTestCase):
         # each hold their own neural views and indexed folders.
         self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
         self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
-        self.assertEqual(self.detail(), {'Neural view cache': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
+        self.assertEqual(self.detail(), {'Neural view cache': ['Notes'], 'File index': [self.drive, 'Notes'],
                                          'Kept file index': []})
         self.panel.select_place('Books')
         self.assertEqual(self.detail(), {'Neural view cache': ['Comics'], 'File index': ['Comics']})
@@ -115,7 +127,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertNotIn(str(self.gone), self.indexed())
         # A drive that is only disconnected keeps its index, and so do the
         # disk and home folders that held the deleted folder.
-        for kept in ('/', str(self.home), '/Volumes/Photos'):
+        for kept in ('/', str(self.home), self.drive):
             self.assertIn(kept, self.indexed())
 
     def test_ticking_the_whole_file_index_keeps_the_disk_and_home_indexes(self):
@@ -132,7 +144,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertIn('file index of 2 folders', self.answer.call_args.args[2])
         self.panel.wait_for_counts()
         roots = self.indexed()
-        for gone in ('/Volumes/Photos', str(self.home / 'Notes')):
+        for gone in (self.drive, str(self.home / 'Notes')):
             self.assertNotIn(gone, roots)
         for still in ('/', str(self.home)):
             self.assertIn(still, roots, 'Only Delete entire file index removes these')
