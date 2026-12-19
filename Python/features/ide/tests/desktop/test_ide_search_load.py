@@ -124,7 +124,16 @@ def measure():
             shell.resize(1250, 850)
             shell.show()
             shell.activateWindow()
-            self.wait_until(shell.isActiveWindow)
+            try:
+                self.wait_until(shell.isActiveWindow)
+            except self.failureException:
+                # macOS activation is cooperative: while another app is frontmost a process
+                # cannot take focus, so the native popup checks cannot run. Offscreen still gates.
+                inactive = (qt.QGuiApplication.applicationState()
+                            != qt.Qt.ApplicationState.ApplicationActive)
+                if qt.QApplication.platformName() == 'cocoa' and inactive:
+                    self.skipTest('macOS kept another app frontmost; the native window could not activate')
+                raise
             self.addCleanup(shell.close)
             print('SEARCH fixture ' + json.dumps(dict(
                 qt=qt.QApplication.platformName(), python=sys.version.split()[0], project_files=7680,
