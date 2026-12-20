@@ -70,6 +70,9 @@ directory cache. It repeats the search with idle, indexing, approved local
 transfer and combined workloads. Completion trials use a folder mask and Escape
 trials cancel a whole-project search after its first hit. Native and offscreen
 runs report queue, worker, first openable result, final delivery, Escape and
-retirement timings. Fedora can use Xvfb for the XCB backend. To time unmasked
+retirement timings. Fedora can use Xvfb for the XCB backend. On macOS the
+native run needs the foreground: a native trial that fails after another app
+takes the foreground is reported as skipped, and the offscreen run still gates
+every trial. To time unmasked
 completion, run the probe module with `--measure --full-completion` in the
 desktop test environment.

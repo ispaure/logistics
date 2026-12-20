@@ -147,7 +147,40 @@ def measure():
                 for warm in (False, True):
                     for cancel in (False, True):
                         with self.subTest(mode=mode, warm=warm, cancel=cancel):
-                            self.exercise(base, project, other, source, workspace, mode, warm, cancel)
+                            self.foreground_trial(base, project, other, source, workspace, mode, warm, cancel)
+            if self.foreground_skips:
+                print(f'SEARCH native trials skipped after losing the foreground: {self.foreground_skips}; '
+                      'the offscreen run still gates every trial', flush=True)
+
+        foreground_skips = 0
+
+        def foreground_trial(self, *trial):
+            """Run one trial; on cocoa, a failure after macOS gave the foreground away is a skip.
+
+            macOS activation is cooperative: while the person uses another app, this process
+            cannot take the foreground back, its window cannot activate and the native popup
+            closes. That says nothing about search, and the offscreen run (which needs no
+            foreground) still runs and gates every trial. A failure while the app stayed in
+            front is still a failure.
+            """
+            app = qt.QGuiApplication.instance()
+            active = qt.Qt.ApplicationState.ApplicationActive
+            lost = [app.applicationState() != active]
+
+            def changed(state):
+                if state != active:
+                    lost[0] = True
+
+            app.applicationStateChanged.connect(changed)
+            try:
+                self.exercise(*trial)
+            except self.failureException:
+                if qt.QApplication.platformName() == 'cocoa' and (lost[0] or app.applicationState() != active):
+                    type(self).foreground_skips += 1
+                    self.skipTest('macOS gave the foreground to another app during this trial')
+                raise
+            finally:
+                app.applicationStateChanged.disconnect(changed)
 
         def exercise(self, base, project, other, source, workspace, mode, warm, cancel):
             db = base / f'{mode}-{warm}-{cancel}.sqlite'
