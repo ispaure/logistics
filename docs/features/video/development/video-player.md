@@ -68,7 +68,8 @@ video-only VLC PiP. [Upstream Apple sample-buffer output](https://github.com/vid
 
 Run the module `mobile_build.validation.video.android_pip --output PATH`
 for real Android action dispatch and caption pixels on an owned emulator. The
-Build Manager preset **iOS Subtitle PiP checks** runs the seek and lock probe
+Build Manager **Test** suite **iOS Subtitle PiP checks** (`ios.video-pip`, on the
+`ios` target with the **This Mac — iOS Simulators** backend) runs the seek and lock probe
 and the SDR and 10-bit PQ caption probes sequentially on disposable iPad
 simulators. The caption probes compare render attempts, frame captures and
 Core Image composites over a two-second settled pause and check the displayed

@@ -33,8 +33,9 @@ Reconcile an uncertain upload or install before trying again.
 
 Choose **Build only**, then a supported local iOS or Android host. This creates
 a simulator app or test APK. Use a delivery flow for installing or submitting it.
-The CLI presets **iOS development build only** and **Android development build only**
-prepare these same local build plans.
+From the CLI, `build-manager plan --project Logistics --operation Build --target ios
+--backend "This Mac" --output PLAN` (or `--target android`) prepares these same local
+build plans. Presets live in Build Manager, not in `build-project.json`.
 
 ## GitHub account
 

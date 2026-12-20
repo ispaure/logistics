@@ -27,7 +27,7 @@ Use the project owner's Google account. The direct helper builds from current lo
 
 ## Google Play testing alongside Firebase
 
-Google Play is a separate Android tester destination; Firebase is unchanged. Select **Google Play · Android testers** in a delivery journey, or the **Android Google Play preparation** and **Reviewed Google Play distribution** presets. Preparation builds and signs a release bundle (AAB) with the Play upload key; the reviewed upload releases that exact bundle to the configured track. Configure package and track in `mobile_build/play-distribution.json` and the service account key in **Settings → Google Play**. From the root, for diagnostics:
+Google Play is a separate Android tester destination; Firebase is unchanged. Select **Google Play · Android testers** in a delivery journey, or the **Prepare Google Play** and **Reviewed Google Play workflow** operations on the `android` target. Preparation builds and signs a release bundle (AAB) with the Play upload key; the reviewed upload releases that exact bundle to the configured track. Configure package and track in `mobile_build/play-distribution.json` and the service account key in **Settings → Google Play**. From the root, for diagnostics:
 
 ```sh
 PYTHONPATH=Python mobile_build/.venv/bin/python -m mobile_build.deployment.play_deploy --check
