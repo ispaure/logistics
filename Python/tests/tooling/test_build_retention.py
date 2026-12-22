@@ -149,6 +149,9 @@ class BuildRetentionTests(unittest.TestCase):
             unowned.mkdir()
             (pinned / '.keep').touch()
             durable_hold(held, 'fixture')
+            # The host's real process table is not this fixture's input, and is slow on a loaded host.
+            idle = patch('logistics_build.build_retention._process_table', return_value='')
+            idle.start(); self.addCleanup(idle.stop)
             rows = {row['path']: row for row in storage_inventory(root) if row['group'] == 'Android emulator runs / tmp'}
             self.assertNotIn(str(unowned), rows)
             self.assertEqual(rows[str(recent)]['protected'], 'Recently written')

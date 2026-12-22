@@ -188,7 +188,8 @@ def emulator_run_protection(path):
     if reason := nested_workflow_hold_reason(path):
         return reason
     try:
-        processes = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True, timeout=15) if os.name != 'nt' else ''
+        # One listing per inventory: a ps per workspace times out on a loaded host.
+        processes = _process_table() if os.name != 'nt' else ''
     except (OSError, subprocess.SubprocessError):
         return 'Process state unavailable; protected'
     if any(str(path) in line for line in processes.splitlines()):
