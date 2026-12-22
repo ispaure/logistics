@@ -261,19 +261,20 @@ class NotesLibraryDesktopTests(QtTestCase):
             first = window.open_note('Home.md', new_tab=True)
             self.wait_until(lambda: not first.progress.busy and first.index >= 0)
             child = window.open_note('Drawing.rmdoc', new_tab=True)
-            self.wait_until(lambda: not child.progress.busy and child.canvas is not None)
+            self.wait_until(lambda: not child.progress.busy and child.canvas is not None, timeout=30,
+                            message='Embedded notebook never finished opening')
             canvas = child.canvas
             canvas.perform({'op': 'add-page'})
             started, release = Event(), Event()
             save = canvas.document.save
             def write(**kwargs):
                 started.set()
-                release.wait(5)
+                release.wait(30)
                 return save(**kwargs)
             with patch.object(canvas.document, 'save', side_effect=write):
                 try:
                     self.assertTrue(canvas.save_document())
-                    self.wait_until(started.is_set)
+                    self.wait_until(started.is_set, timeout=30, message='Notebook save never started')
                     self.app.processEvents()
                     self.assertTrue(canvas.operation.isVisible())
                     self.assertGreater(canvas.operation.mapTo(window, qt.QPoint()).y(),
@@ -1227,16 +1228,18 @@ class NotesLibraryDesktopTests(QtTestCase):
                 document = NotebookDocument(*args, **kwargs)
                 documents.append(document)
                 entered.set()
-                release.wait(5)
+                release.wait(30)
                 return document
             try:
                 with patch('features.notebooks.documents.desktop.storage.NotebookDocument', side_effect=construct):
                     window.open_note('Drawing.rmdoc')
-                    self.wait_until(entered.is_set)
+                    # Background opening imports and parses the notebook; a loaded host needs more than 5 s.
+                    self.wait_until(entered.is_set, timeout=30, message='Notebook opening never started')
                     window.close()
                     self.assertTrue(isValid(window))
                     release.set()
-                    self.wait_until(lambda: not isValid(window))
+                    self.wait_until(lambda: not isValid(window), timeout=30,
+                                    message='Window stayed open after the notebook finished opening')
                     self.assertTrue(documents[0].resource.closed)
             finally:
                 release.set()
