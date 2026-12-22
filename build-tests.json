@@ -73,6 +73,7 @@
     {
       "id": "mobile-host",
       "directory": "mobile_build/tests",
+      "timeout": 1800,
       "groups": [
         "mobile-host"
       ],
