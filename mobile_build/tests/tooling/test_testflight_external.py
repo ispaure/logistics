@@ -171,6 +171,30 @@ class ExternalDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'internal TestFlight group'):
             external.targets(client, dict(config, internal_group='Friends'))
 
+    def test_an_internal_group_with_every_build_is_confirmed_without_adding_the_build(self):
+        internal = {'id': 'qa', 'attributes': {'name': 'Logisticks Devs', 'isInternalGroup': True,
+                                               'hasAccessToAllBuilds': True}}
+        config = dict(self.config, internal_group='Logisticks Devs')
+        client = self.client()
+        base_listing = client.list.side_effect
+        relationships = '/v1/betaGroups/qa/relationships/builds'
+
+        def listing(path, **kwargs):
+            if path.endswith('/betaGroups'):
+                return [self.group, internal]
+            if path == relationships:
+                self.fail('An all-builds internal group has no build list to change')
+            return base_listing(path, **kwargs)
+
+        client.list.side_effect = listing
+        with TemporaryDirectory() as directory:
+            workspace = self.workspace(directory)
+            external.distribute(workspace, (client, config, external.targets(client, config)))
+            result = json.loads((workspace / 'external-distribution.json').read_text())
+            self.assertEqual(result['confirmed_groups'], ['Friends', 'Logisticks Devs'])
+            self.assertTrue(result['group_assignment_confirmed'])
+        self.assertNotIn(relationships, [args[1] for args, kwargs in client.request.call_args_list])
+
     def test_manager_rejects_changed_testflight_recipients_before_upload(self):
         from logistics_build import distribute_prepared
 

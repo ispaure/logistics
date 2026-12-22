@@ -195,6 +195,12 @@ def distribute(workspace, prepared=None):
         for group in groups:
             path = '/v1/betaGroups/' + group['id'] + '/relationships/builds'
             name = group['attributes']['name']
+            if group['attributes'].get('isInternalGroup') and group['attributes'].get('hasAccessToAllBuilds'):
+                # Apple gives an all-builds internal group every processed build and
+                # refuses to add one: "Cannot add internal group to a build."
+                report['confirmed_groups'].append(name)
+                save()
+                continue
             linked = client.list(path, limit=200)
             if not any(item['id'] == build_id for item in linked):
                 client.request('POST', path, body={'data': [{'type': 'builds', 'id': build_id}]})
