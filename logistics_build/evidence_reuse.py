@@ -169,7 +169,8 @@ def key_for(phase, *, runtime=None):
         if phase.environment.get(name):
             path = Path(phase.environment[name])
             environment[name] = hashlib.sha256(path.read_bytes() if path.is_file() else phase.environment[name].encode()).hexdigest()
-    for name in ('QT_QPA_PLATFORM', 'DISPLAY', 'WAYLAND_DISPLAY', 'LANG', 'LC_ALL', 'TZ', 'PYTHONHASHSEED'):
+    for name in ('QT_QPA_PLATFORM', 'QTWEBENGINE_CHROMIUM_FLAGS', 'DISPLAY', 'WAYLAND_DISPLAY',
+                 'LANG', 'LC_ALL', 'TZ', 'PYTHONHASHSEED'):
         if name not in environment and name in os.environ:
             environment[name] = os.environ[name]
     if (root / 'test-environments.json').is_file():

@@ -7,6 +7,8 @@ suites plus historical compression parity, keeping reports for 14 days.
 Local macOS desktop runs require macOS 27. GitHub desktop runs use `macos-26`
 and require macOS 26. Older profiles and profiles with a blank local macOS
 major use the hosted major for both checks.
+On GitHub-hosted macOS, the offscreen WebEngine regressions use software
+rendering because Chromium can lose its GPU context while drawing PDF cards.
 The hosted Windows gate uses native x64 Python on Windows Server 2025
 (`windows-2025`). Local Windows client coverage uses the dedicated Windows
 11 ARM64 guest and its separately configured ARM64 Python.

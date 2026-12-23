@@ -96,6 +96,11 @@ class InputIdentityTests(unittest.TestCase):
             moved = replace(phase, argv=(*phase.argv[:-1], '/run-two/result.xml'))
             self.assertEqual(key_for(moved, runtime=runtime), original)
             self.assertNotEqual(key_for(phase, runtime=dict(runtime, os='different')), original)
+            with patch.dict(os.environ):
+                os.environ.pop('QTWEBENGINE_CHROMIUM_FLAGS', None)
+                default_renderer = key_for(phase, runtime=runtime)
+                os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = '--disable-gpu'
+                self.assertNotEqual(key_for(phase, runtime=runtime), default_renderer)
             source.write_text('value = 2\n')
             self.assertNotEqual(key_for(phase, runtime=runtime), original)
             source.write_text('value = 1\n')
