@@ -35,9 +35,11 @@ class IDELayoutTests(QtTestCase):
                         message='IDE layout worker did not finish')
 
     def wait_closable(self, view):
-        # The IDE refuses to close a project mid-operation; settle before testing a close.
-        self.wait_until(lambda: not view.close_blockers(), timeout=20,
+        # Window activation can queue a debounced disk read before the worker starts.
+        self.wait_until(lambda: not (view.disk_pending or view.disk_timer.isActive() or view.close_blockers()),
+                        timeout=20,
                         message=lambda: f'IDE project still busy before closing: {view.close_blockers()} '
+                                        f'disk_pending={len(view.disk_pending)} disk_timer={view.disk_timer.isActive()} '
                                         f'status={view.status.text()!r}')
 
     def page(self):
@@ -126,10 +128,9 @@ class IDELayoutTests(QtTestCase):
         self.assertEqual(project.current.path, first)
         self.assertIs(dock.workspace, window.workspace)
 
-        self.wait_closable(project)
         editor = project.current
         editor.setFocus()
-        self.settle()
+        self.wait_closable(project)
         binding = qt.QKeySequence('Ctrl+Shift+W')[0]
         results, real_close = [], page.close_project
         def recorded_close(*args, **kwargs):
