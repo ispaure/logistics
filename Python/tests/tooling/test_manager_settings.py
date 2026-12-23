@@ -51,6 +51,23 @@ class ManagerSettingsTests(unittest.TestCase):
             settings.save_profile(legacy, {'firebase.group': 'Changed legacy'}, allowed={'firebase.group'})
             self.assertEqual(settings.settings(self.root)[0]['firebase.group'], 'Saved group')
 
+    def test_manager_apple_signing_values_are_ignored_and_kept_on_save(self):
+        import os
+        profile = self.root / 'Application Support/project/profile.json'
+        # The Manager stores its shared Apple signing section beside the project's values.
+        settings.save_profile(profile, {'apple.team': 'ABCDEFGHIJ', 'apple.profile': 'automatic',
+                                        'firebase.group': 'Saved group'},
+                              allowed={'apple.team', 'apple.profile', 'firebase.group'})
+        with patch.dict(os.environ, {'LOGISTICS_MANAGER_PROFILE': str(profile)}):
+            values, _ = settings.settings(self.root)
+            self.assertNotIn('apple.team', values)
+            self.assertEqual(values['firebase.group'], 'Saved group')
+            settings.save(self.root, {'vm.fedora': 'detected UUID', 'apple.team': 'ZZZZZZZZZZ'})
+            saved = settings.load_profile(profile)
+        self.assertEqual(saved['apple.team'], 'ABCDEFGHIJ')
+        self.assertEqual(saved['apple.profile'], 'automatic')
+        self.assertEqual(saved['vm.fedora'], 'detected UUID')
+
     def test_empty_guests_detect_owned_machines_and_preserve_explicit_selectors(self):
         import os
         with patch.dict(os.environ, {'LOGISTICS_MANAGER_CHECKOUT': '/reviewed/manager'}), \

@@ -40,3 +40,17 @@ class ArchiveSigningTests(unittest.TestCase):
             self.assertNotIn('--profile', preview)
             self.assertEqual(archive[-len(arguments):], arguments)
             self.assertEqual(json.loads((root/'state.json').read_text())['build_number'], '123')
+
+    def test_team_reaches_both_the_preview_and_the_archive(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace = root / 'build/testflight/123'
+            workspace.mkdir(parents=True)
+            (workspace / 'release.json').write_text('{}')
+            with patch.object(testflight_deploy, 'ROOT', root), \
+                    patch.object(testflight_deploy, 'reserve_build', return_value='123'), \
+                    patch.object(testflight_tools, 'archive_fingerprint', return_value='a'*64), \
+                    patch.object(manager_packages.subprocess, 'run') as run:
+                manager_packages.archive(root/'state.json', ['--team', 'ABCDEFGHIJ'])
+            for command in [call.args[0] for call in run.call_args_list]:
+                self.assertEqual(command[command.index('--team')+1], 'ABCDEFGHIJ')

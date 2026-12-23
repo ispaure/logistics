@@ -749,6 +749,11 @@ class LogisticsProject:
                             + '. Configure those protected references, or clear all signing profile references for automatic signing.')
                 state = artifact.with_name(artifact.stem + '-archive.json')
                 archive_args = [arg for arg in arguments if arg != '--prepare-only']
+                from logistics_build.manager_devices import apple_signing
+                signing = apple_signing()
+                if signing and signing.get('team'):
+                    # The Manager's Apple team; the archive still refuses one that differs from the installed app's.
+                    archive_args += ['--team', signing['team']]
                 command = (options['tools.mobile_python'], '-m', 'logistics_build.manager_packages')
                 archive = Phase('build-release-archive', (*command, 'archive', '--state', str(state), *archive_args),
                     str(snapshot), timeout=14400, environment=dict(env), kind='build', effect='build',

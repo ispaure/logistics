@@ -31,6 +31,57 @@ from logistics_build.locations import go_bin, release_wheels, snapshot_path
 
 BUNDLE = 'io.github.ispaure.logisticsmobile'
 RETRY_CONNECTION = 'BUILD_MANAGER_DEVICE_RETRY_CONNECTION'
+# The Manager's resolved Apple development signing for this request (manager_bridge).
+APPLE_SIGNING = 'LOGISTICS_APPLE_SIGNING'
+# xcodebuild's App Store Connect key arguments, as the device tool's key lookup reads them.
+AUTHENTICATION = {'-authenticationKeyPath': 'ASC_KEY_PATH', '-authenticationKeyID': 'ASC_KEY_ID',
+                  '-authenticationKeyIssuerID': 'ASC_ISSUER_ID'}
+
+
+def apple_signing():
+    """The Manager's Apple signing for this request, or None outside the Manager."""
+    value = os.environ.get(APPLE_SIGNING)
+    if not value:
+        return None
+    data = json.loads(value)
+    if not isinstance(data, dict) or data.get('bundle_id') != BUNDLE:
+        raise ValueError("The Manager's Apple signing names another app.")
+    return data
+
+
+def ios_signing(config):
+    """The team and xcodebuild key a device build signs with.
+
+    The Manager's Apple signing supplies them. Outside the Manager the device
+    tool's saved team still works. A team that differs from the saved one is
+    refused: the installed app keeps its identity.
+    """
+    signing, saved = apple_signing(), config.get('team_id', '')
+    if signing is None:
+        if not saved:
+            raise ValueError('Enter the Apple development team in the Build Manager (Project settings › Apple signing).')
+        return dict(team=saved, authentication=[])
+    if signing.get('problems'):
+        raise ValueError('Apple signing: ' + ' '.join(signing['problems']))
+    team = signing.get('team', '')
+    if saved and saved != team:
+        raise ValueError("The Build Manager's Apple team differs from the team this app was installed with; "
+                         'refusing to change the app identity.')
+    authentication = [str(value) for value in signing.get('xcodebuild_authentication') or []]
+    if len(authentication) % 2 or any(flag not in AUTHENTICATION for flag in authentication[::2]):
+        raise ValueError("Unexpected App Store Connect key arguments in the Manager's Apple signing.")
+    return dict(team=team, authentication=authentication)
+
+
+def signing_environment(signing):
+    """The key reference (paths and IDs, never key material) as the device tool's lookup reads it."""
+    pairs = signing.get('authentication', [])
+    return {AUTHENTICATION[flag]: value for flag, value in zip(pairs[::2], pairs[1::2])}
+
+
+def recipe_team(data, config):
+    """Recipes from before the Manager's Apple signing carry only the saved team."""
+    return data['apple']['team'] if 'apple' in data else config['team_id']
 
 
 def ios_provisioning_args(source, ios, overrides=None):
@@ -246,9 +297,10 @@ def make_plan(project, platform, targets, context, revision, *, shared=None, ret
     if platform == 'ios':
         config = project.mobile / '.device.json'
         data = read_json(config)
-        if data.get('bundle_id') != BUNDLE or not data.get('team_id'):
-            raise ValueError('Configure the existing Apple development signing team in the project device tool first.')
-        recipe.update(config=str(config), config_sha256=file_sha256(config))
+        if data.get('bundle_id') != BUNDLE:
+            raise ValueError('Saved iOS device configuration names another app.')
+        # The config file stays the reviewed recipient list and signing baseline.
+        recipe.update(config=str(config), config_sha256=file_sha256(config), apple=ios_signing(data))
     path, report = workspace / 'recipe.json', workspace / 'prepared.json'
     save_json(path, recipe)
     package = workspace / ('app.apk' if platform == 'android' else 'app.zip')
@@ -321,14 +373,16 @@ def prepare(path, digest):
         if file_sha256(data['config']) != data['config_sha256']:
             raise ValueError('Device signing configuration changed; review a new plan.')
         config = read_json(data['config'])
+        team = recipe_team(data, config)
+        os.environ.update(signing_environment(data.get('apple', {})))
         developer, _ = ios.choose(ios.installed()); env = dict(os.environ, DEVELOPER_DIR=developer)
         ios.refresh_sources(env, skip_tests=data.get('skip_tests', False))
-        ios.prepare_project(config['team_id'])
+        ios.prepare_project(team)
         ios.run(['xcodebuild', '-project', str(ios.PBX.parent), '-scheme', 'Logistics Mobile',
             '-configuration', 'Debug', '-sdk', 'iphoneos', '-destination', 'generic/platform=iOS',
             '-derivedDataPath', str(ios.DERIVED), *ios_provisioning_args(data['source'], ios),
             'build'], env=env, log=workspace / 'logs/device-build.log')
-        identities = [ios.validate_app(ios.APP, config['team_id'], target['id']) for target in data['targets']]
+        identities = [ios.validate_app(ios.APP, team, target['id']) for target in data['targets']]
         if config.get('signing_identity') and any(row != config['signing_identity'] for row in identities):
             raise ValueError('Existing device signing identity differs; installation is blocked.')
         data['identity'] = identities[0]
@@ -415,11 +469,13 @@ def prepare_shared(data):
         if file_sha256(data['config']) != data['config_sha256']:
             raise ValueError('Device signing configuration changed; review a new plan.')
         data['build_number'] = record['build']['build_number']
-        if record['identity']['team_id'] != config['team_id']:
+        team = recipe_team(data, config)
+        if record['identity']['team_id'] != team:
             raise ValueError('Release and device signing teams differ.')
         options = workspace / 'DeviceExportOptions.plist'
         options.write_bytes(plistlib.dumps(dict(method='debugging', signingStyle='automatic',
-            teamID=config['team_id'], destination='export', manageAppVersionAndBuildNumber=False)))
+            teamID=team, destination='export', manageAppVersionAndBuildNumber=False)))
+        os.environ.update(signing_environment(data.get('apple', {})))
         developer, _ = ios.choose(ios.installed()); env = dict(os.environ, DEVELOPER_DIR=developer)
         exported = workspace / 'device-export'
         ios.run(['xcodebuild', '-exportArchive', '-archivePath', str(Path(state['workspace']) / 'Logistics.xcarchive'),
@@ -433,14 +489,14 @@ def prepare_shared(data):
             subprocess.run(['/usr/bin/ditto', '-x', '-k', str(ipas[0]), str(extracted)], check=True)
             apps = list((extracted / 'Payload').glob('*.app'))
             if len(apps) != 1:raise ValueError('Unexpected device IPA layout.')
-            identities = [ios.validate_app(apps[0], config['team_id'], target['id'], build_number=data['build_number']) for target in data['targets']]
+            identities = [ios.validate_app(apps[0], team, target['id'], build_number=data['build_number']) for target in data['targets']]
             if config.get('signing_identity') and any(row != config['signing_identity'] for row in identities):
                 raise ValueError('Existing device signing identity differs.')
             # Extensions must also provision every selected device.
             for extension in apps[0].glob('PlugIns/*.appex'):
                 profile_path = extension / 'embedded.mobileprovision'
                 profile = plistlib.loads(subprocess.check_output(['security', 'cms', '-D', '-i', str(profile_path)]))
-                if profile.get('TeamIdentifier') != [config['team_id']] or any(
+                if profile.get('TeamIdentifier') != [team] or any(
                         target['id'] not in profile.get('ProvisionedDevices', []) for target in data['targets']):
                     raise ValueError('Extension profile does not authorize the selected devices.')
             data['identity'] = identities[0]

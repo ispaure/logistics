@@ -97,9 +97,14 @@ PLAY_TRACKS = ('internal', 'alpha', 'beta')
 TIMING_FIELDS = ('testflight.poll_interval_seconds', 'testflight.processing_timeout_seconds')
 
 
+# The Manager keeps its shared Apple signing values (apple.*) in this same profile.
+MANAGER_OWNED = ('apple.',)
+
+
 def current_settings(values):
-    """Discard retired Ubuntu selectors from saved profiles and captured overrides."""
-    return {key: value for key, value in values.items() if key not in {'vm.linux', 'vm.linux_scope'} and not key.startswith('testing.')}
+    """Discard retired Ubuntu selectors and the Manager's own values from saved profiles and captured overrides."""
+    return {key: value for key, value in values.items() if key not in {'vm.linux', 'vm.linux_scope'}
+            and not key.startswith(('testing.', *MANAGER_OWNED))}
 
 
 def settings(root, *, overrides=None):
@@ -237,7 +242,9 @@ def save(root, changes, *, resets=()):
             incoming[name] = values[name]
         if environment_changes:
             save_environments(Path(root).parent, environment_changes)
-        save_profile(path, incoming, allowed=base)
+        # Saving project values never drops what the Manager stored beside them.
+        kept = {key: value for key, value in current.items() if key.startswith(MANAGER_OWNED)}
+        save_profile(path, dict(incoming, **kept), allowed=base.keys() | kept.keys())
 
 
 def app_version(root, *, revision=None, check_project=True):

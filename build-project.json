@@ -9,6 +9,18 @@
     "win32": ".venv/Scripts/python.exe"
   },
   "bridge": "logistics_build/manager_bridge.py",
+  "apple_signing": {
+    "bundle_id": "io.github.ispaure.logisticsmobile",
+    "entitlements": ["com.apple.developer.networking.wifi-info"],
+    "app_groups": ["group.io.github.ispaure.logisticsmobile"],
+    "targets": [
+      {"name": "inbox", "bundle_id": "io.github.ispaure.logisticsmobile.inbox", "platform": "ios", "app_groups": ["group.io.github.ispaure.logisticsmobile"]},
+      {"name": "widgets", "bundle_id": "io.github.ispaure.logisticsmobile.widgets", "platform": "ios", "app_groups": ["group.io.github.ispaure.logisticsmobile"]},
+      {"name": "widget_actions", "bundle_id": "io.github.ispaure.logisticsmobile.widget-actions", "platform": "ios", "app_groups": ["group.io.github.ispaure.logisticsmobile"]},
+      {"name": "watch", "bundle_id": "io.github.ispaure.logisticsmobile.watchkitapp", "platform": "watchos", "app_groups": ["group.io.github.ispaure.logisticsmobile"]},
+      {"name": "watch_widgets", "bundle_id": "io.github.ispaure.logisticsmobile.watchkitapp.widgets", "platform": "watchos", "app_groups": ["group.io.github.ispaure.logisticsmobile"]}
+    ]
+  },
   "results": "tmp/build-manager/runs",
   "legacy_results": [
     "test-results/build-manager",

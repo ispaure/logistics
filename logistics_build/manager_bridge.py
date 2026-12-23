@@ -58,6 +58,9 @@ def dispatch(action, values, context):
         os.environ['LOGISTICS_MANAGER_LEGACY_PROFILE'] = str(ROOT / 'mobile_build/.tools/build-manager/profile.json')
     if context.get('manager_checkout'):
         os.environ['LOGISTICS_MANAGER_CHECKOUT'] = context['manager_checkout']
+    if isinstance(context.get('apple_signing'), dict):
+        # The Manager's resolved Apple development signing; device plans read it (manager_devices).
+        os.environ['LOGISTICS_APPLE_SIGNING'] = json.dumps(context['apple_signing'])
     project = LogisticsProject(ROOT, results_directory=context.get('results_directory'))
     if action == 'plan':
         result = project.make_plan(values.pop('operation'), values.pop('target'), values.pop('backend'), **values).data()

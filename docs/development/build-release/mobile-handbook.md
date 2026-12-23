@@ -54,7 +54,7 @@ Choose **Logistics Mobile** and an installed iPhone Simulator, then Command-R. E
 
 ## Run on your own iPhone
 
-Pair in Xcode's Device Hub, enable Developer Mode and use the existing Apple development team. Select an explicit recipient in the manager. For commands and recovery, see [paired deployment](mobile-launchers.md#build-and-deploy-to-a-paired-iphone-over-wi-fi) and [device verification](mobile-device-deployment.md).
+Pair in Xcode's Device Hub and enable Developer Mode. The Build Manager's shared **Apple signing** section (Project settings) holds the Apple development team, as for every iOS project; `build-project.json` declares the app's bundle ID and its Wi-Fi information capability there. Device builds and the TestFlight archive sign with that team and the TestFlight account's App Store Connect key, refuse to build while the section reports a problem, and refuse a team other than the one the installed app was signed with. The extensions, the Watch app and the App Group are still signed and checked by Xcode and Logistics. Select an explicit recipient in the manager. For commands and recovery, see [paired deployment](mobile-launchers.md#build-and-deploy-to-a-paired-iphone-over-wi-fi) and [device verification](mobile-device-deployment.md).
 
 ## Send a version to TestFlight
 
