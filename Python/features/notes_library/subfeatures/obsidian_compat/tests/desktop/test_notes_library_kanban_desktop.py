@@ -156,9 +156,13 @@ class DesktopKanbanTests(QtTestCase):
                 # Checkboxes save at once; links go to the library resolver.
                 js("window.secondCard = () => [...document.querySelectorAll('#board > .lane .cards .card')]"
                    ".find(card => card.querySelector('.title')?.textContent === 'Second'); 1")
-                eventually("secondCard()?.dataset.lane === '0' && !!secondCard().querySelector('input:enabled')")
-                js("secondCard().querySelector('input').click()")
-                self.wait_until(lambda: "- [x] Second" in saved(), timeout=12)
+                # Focus can refresh the board between separate WebEngine calls.
+                # Check readiness and click in one browser turn, then wait for the save.
+                eventually("(() => {const card = secondCard(), box = card?.querySelector('input:enabled');"
+                           "if (document.body.classList.contains('busy') || card?.dataset.lane !== '0'"
+                           " || !box || box.checked) return false;"
+                           "box.click(); return JSON.parse(Kanban.payload())?.action === 'checkCard';})()")
+                self.wait_until(lambda: "- [x] Second" in saved(), timeout=12, message=lambda: saved())
                 idle()
                 js("document.querySelectorAll('.lane')[1].querySelector('a[data-target]').click()")
                 self.wait_until(lambda: owner.open_note.called)
