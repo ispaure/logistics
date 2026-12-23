@@ -132,3 +132,11 @@ rebuildable caches; explicit `.keep` pins and active operation locks still do.
 Adopt legacy temporary probes or QA simulators explicitly before cleaning them;
 never infer ownership from a display name. Keep adoption records under the
 existing build-manager private root rather than creating another cache hierarchy.
+
+## commonUtils
+
+- `Python/commonUtils` is the shared commonUtils library. Many projects vendor it and it names none
+  of them. When you change it, keep this project, its game and every other consumer out
+  of its code, comments, tests, fixtures, docs, commit messages and branch names: describe
+  the behaviour instead, and keep this project's options, keys and wording here. Follow
+  commonUtils' own `AGENTS.md`.
