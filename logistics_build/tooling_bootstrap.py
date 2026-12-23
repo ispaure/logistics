@@ -217,6 +217,15 @@ def pin(root):
     return value
 
 
+def manager_source(checkout):
+    """The folder that holds a Manager checkout's build_manager package.
+
+    The Manager moved it from Python/ to src/; pins from before the move keep Python/.
+    """
+    checkout = Path(checkout)
+    return checkout / ('src' if (checkout / 'src/build_manager/__init__.py').is_file() else 'Python')
+
+
 def environments(root):
     root = Path(root)
     suffix = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'

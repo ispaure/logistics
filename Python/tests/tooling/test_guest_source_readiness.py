@@ -53,30 +53,30 @@ class GuestSourceReadinessTests(unittest.TestCase):
         git(shared, 'commit', '-qm', 'old')
         cls.old_cu = git(shared, 'rev-parse', 'HEAD')
         git(manager, 'init', '-q')
-        package = manager / 'Python/build_manager'
+        package = manager / 'src/build_manager'
         package.mkdir(parents=True)
         (package / '__init__.py').write_text('# fixture\n')
         git(manager, 'add', '.')
-        git(manager, 'update-index', '--add', '--cacheinfo', '160000,' + cls.old_cu + ',Python/commonUtils')
+        git(manager, 'update-index', '--add', '--cacheinfo', '160000,' + cls.old_cu + ',vendor/commonUtils')
         git(manager, 'commit', '-qm', 'old')
         cls.old = git(manager, 'rev-parse', 'HEAD')
 
         # Capture the old object stores before either repository has a new commit.
         cls.old_checkout = root / 'old'
         git(root, 'clone', '-q', str(manager), str(cls.old_checkout))
-        git(root, 'clone', '-q', str(shared), str(cls.old_checkout / 'Python/commonUtils'))
+        git(root, 'clone', '-q', str(shared), str(cls.old_checkout / 'vendor/commonUtils'))
         (shared / 'source').write_text('new')
         git(shared, 'add', '.')
         git(shared, 'commit', '-qm', 'new')
         cls.new_cu = git(shared, 'rev-parse', 'HEAD')
-        git(manager, 'update-index', '--add', '--cacheinfo', '160000,' + cls.new_cu + ',Python/commonUtils')
+        git(manager, 'update-index', '--add', '--cacheinfo', '160000,' + cls.new_cu + ',vendor/commonUtils')
         (manager / 'new').write_text('new')
         git(manager, 'add', 'new')
         git(manager, 'commit', '-qm', 'new')
         cls.new = git(manager, 'rev-parse', 'HEAD')
         cls.new_checkout = root / 'new'
         git(root, 'clone', '-q', str(manager), str(cls.new_checkout))
-        git(root, 'clone', '-q', str(shared), str(cls.new_checkout / 'Python/commonUtils'))
+        git(root, 'clone', '-q', str(shared), str(cls.new_checkout / 'vendor/commonUtils'))
         for checkout in (cls.old_checkout, cls.new_checkout):
             git(checkout, 'remote', 'set-url', 'origin', cls.repository)
 
@@ -97,18 +97,18 @@ class GuestSourceReadinessTests(unittest.TestCase):
         (self.snapshot / 'build-manager-dependency.json').write_text(json.dumps(self.declared))
         self.proof = self.target.with_suffix('.ownership.json')
         self.proof.write_text(json.dumps(dict(self.declared, root=str(self.root), revision=self.old)))
-        self.enterContext(patch.object(build_manager, '__file__', str(self.current / 'Python/build_manager/__init__.py')))
+        self.enterContext(patch.object(build_manager, '__file__', str(self.current / 'src/build_manager/__init__.py')))
 
     def repair(self):return owner.ensure(self.root,self.snapshot,self.target,{})
 
     def unchanged(self):
-        heads = (git(self.target, 'rev-parse', 'HEAD'), git(self.target / 'Python/commonUtils', 'rev-parse', 'HEAD'))
+        heads = (git(self.target, 'rev-parse', 'HEAD'), git(self.target / 'vendor/commonUtils', 'rev-parse', 'HEAD'))
         self.assertEqual(heads, (self.old, self.old_cu))
         self.assertEqual(git(self.target,'status','--porcelain','--untracked-files=all'),'')
-        self.assertEqual(git(self.target/'Python/commonUtils','status','--porcelain','--untracked-files=all'),'')
+        self.assertEqual(git(self.target/'vendor/commonUtils','status','--porcelain','--untracked-files=all'),'')
 
     def test_future_pin_and_missing_cu_repair_exact_objects_without_head_or_fetchhead_changes(self):
-        self.assertFalse(owner.available(self.target,self.new));self.assertFalse(owner.available(self.target/'Python/commonUtils',self.new_cu))
+        self.assertFalse(owner.available(self.target,self.new));self.assertFalse(owner.available(self.target/'vendor/commonUtils',self.new_cu))
         fetchhead=self.target/'.git/FETCH_HEAD';fetchhead.write_text('preserved fixture\n')
         result=self.repair();self.assertEqual(result['status'],'objects-restored');self.assertEqual(result['commonUtils'],self.new_cu)
         self.assertEqual(fetchhead.read_text(),'preserved fixture\n');self.unchanged()
@@ -134,7 +134,7 @@ class GuestSourceReadinessTests(unittest.TestCase):
         self.unchanged()
 
     def test_mismatched_installed_candidate_is_never_a_repair_source(self):
-        with patch.object(build_manager,'__file__',str(self.target/'Python/build_manager/__init__.py')),self.assertRaises(ValueError):self.repair()
+        with patch.object(build_manager,'__file__',str(self.target/'src/build_manager/__init__.py')),self.assertRaises(ValueError):self.repair()
         self.assertFalse(owner.available(self.target,self.new));self.unchanged()
 
     def test_dirty_cache_is_not_mutated_and_local_worktree_mode_is_preserved(self):
@@ -217,7 +217,7 @@ class GuestSourceReadinessTests(unittest.TestCase):
         self.assertFalse(owner.available(developer,self.new));self.unchanged()
 
     def test_failure_names_declared_revision_checkout_and_bounded_reason(self):
-        with patch.object(build_manager,'__file__',str(self.target/'Python/build_manager/__init__.py')):
+        with patch.object(build_manager,'__file__',str(self.target/'src/build_manager/__init__.py')):
             with self.assertRaises(ValueError) as caught:self.repair()
         text=str(caught.exception)
         self.assertIn(self.new,text);self.assertIn(str(self.target),text);self.assertIn('Imported SDK',text)

@@ -42,9 +42,9 @@ def focused_command(python, pattern, manager):
         selected = pattern.removeprefix('manager:')
         if not selected or any(value in selected for value in ('/', '\\', '..')):
             raise ValueError('Manager focus requires a test filename pattern.')
-        # Use the exact project-pinned checkout already installed in this guest.
+        # Use the exact project-pinned checkout already installed in this guest; its tests sit in tests/.
         return (python, '-m', 'unittest', 'discover', '-s',
-                str(manager).rstrip('/\\') + '/Python/tests', '-p', selected, '-v')
+                str(manager).rstrip('/\\') + '/tests', '-p', selected, '-v')
     suite, selected = ('shared', pattern[7:]) if pattern.startswith('shared:') else ('desktop', pattern)
     return (python, 'dev.py', 'test', suite, selected, '--python', python)
 
@@ -62,7 +62,8 @@ def verify(checkout, project, *, pinned_source=False):
         # Exact dependency synchronization removes the editable manager. Its
         # explicitly transferred checkout supplies the bootstrap verifier before
         # installation; never search neighbouring checkouts or skip pin checks.
-        sys.path.insert(0, str(Path(checkout) / 'Python'))
+        from logistics_build.tooling_bootstrap import manager_source
+        sys.path.insert(0, str(manager_source(checkout)))
         try:
             from build_manager.dependency_sources import verify as verify_source
         finally:

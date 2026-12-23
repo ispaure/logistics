@@ -78,7 +78,7 @@ class JourneyAdapterTests(unittest.TestCase):
                       commonUtils=dict(commit='b' * 40, dirty=False, fingerprint='commonutils-fixture'))
         for target, options in (
                 ('build_manager.identity.capture_engine_source_identity', {'return_value': engine}),
-                ('build_manager.test_workers.config_directory', {'return_value': self.root}),
+                ('build_manager.resources.default_directory', {'return_value': self.root / 'resources'}),
                 ('build_manager.test_manifest.resolve_test_group_suites', {'side_effect': lambda root, group: _resolve_suites(ROOT, group)}),
                 ('logistics_build.build_retention.clean', {'return_value': []}),
                 ('logistics_build.build_project.identity', {'return_value': self.source}),
@@ -296,9 +296,12 @@ class JourneyAdapterTests(unittest.TestCase):
         self.assertIn(str(self.project.private / 'workspaces/android/operation.lock'), plan.resource_locks)
 
     def test_mobile_branches_overlap_but_shared_build_steps_do_not(self):
+        from build_manager.scheduler import configure as admission
         from build_manager.test_workers import configure
         resources = self.root / 'resources'
         configure(dict(per_platform=1, host=2), resources)
+        # A line of its own with no load-gated class: the overlap must not depend on how busy the host is.
+        admission(directory=resources, admission={'heavy': [], 'min_free_gb': 0})
         plan = self.make('validate', platforms=['ios', 'android'], destinations=[])
         ready = {target: self.root / (target + '-ready.json') for target in ('ios', 'android')}
         def command(phase):

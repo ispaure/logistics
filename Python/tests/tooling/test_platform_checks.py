@@ -62,10 +62,13 @@ class PlatformCheckTests(unittest.TestCase):
                 '\'<testsuite><testcase name="passed"/></testsuite>\')\n'
                 'Path(sys.argv[sys.argv.index("--report")+1]).write_text(json.dumps(config))\n')
             private = root / 'manager'
-            with patch.object(test_workers, 'config_directory', return_value=private), \
+            with patch.object(resources, 'default_directory', return_value=private / 'resources'), \
                     patch.object(resources, 'config_directory', return_value=private), \
                     patch.dict(os.environ, GITHUB_ACTIONS='', LOGISTICS_REUSE_TEST_RESULTS='off'):
                 test_workers.configure(dict(per_platform=2, host=2))
+                # No load-gated class in this private line: the fixture never waits for the host to quiet down.
+                from build_manager.scheduler import configure as admission
+                admission(directory=private / 'resources', admission={'heavy': [], 'min_free_gb': 0})
                 row = run_check('shared', [sys.executable, 'Python/tests/run_regressions.py',
                     'Python/commonUtils/tests', '--isolate-modules'], root=root, results=root / 'results',
                     environment={'QT_QPA_PLATFORM': 'offscreen'}, timeout=10)
@@ -92,8 +95,10 @@ class PlatformCheckTests(unittest.TestCase):
             late = root/'late'
             child = 'import time;from pathlib import Path;time.sleep(2);Path('+repr(str(late))+').write_text("escaped")'
             parent = 'import subprocess,sys,time;subprocess.Popen([sys.executable,"-c",'+repr(child)+']);print("started",flush=True);time.sleep(30)'
-            row = run_check('timeout',[sys.executable,'-c',parent],root=root,results=root,
-                            environment={},timeout=.3)
+            # The timeout is deliberate: on a busy host it must not count as CPU starvation and wait to retry.
+            with patch('build_manager.host_load.starved', return_value=False):
+                row = run_check('timeout',[sys.executable,'-c',parent],root=root,results=root,
+                                environment={},timeout=.3)
             self.assertEqual(row['status'],'timeout', (row, (root/'timeout.log').read_text()))
             self.assertEqual(row['exit_code'],124)
             time.sleep(2.1)

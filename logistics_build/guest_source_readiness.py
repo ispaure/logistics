@@ -71,10 +71,31 @@ def unlinked(path):
     return not any(linked(part) for part in (path,*path.parents))
 
 
+# The Manager moved to src/build_manager and vendor/commonUtils; older pins keep Python/.
+PACKAGES=('src/build_manager','Python/build_manager')
+SHARED=('vendor/commonUtils','Python/commonUtils')
+
+
+def shared(checkout,revision='HEAD'):
+    """The commonUtils submodule path a manager revision records, and the commit it pins."""
+    for path in SHARED:
+        entry=git(checkout,'ls-tree',revision,path)
+        if entry:return path,entry.split()[2]
+    raise ReadinessIssue('Manager revision pins no commonUtils dependency')
+
+
+def package(checkout):
+    """The build_manager package path of the checked-out manager revision."""
+    for path in PACKAGES:
+        if git(checkout,'ls-tree','HEAD',path+'/__init__.py'):return path
+    raise ReadinessIssue('Checkout holds no build_manager package')
+
+
 def clean(checkout):
-    if not unlinked(checkout) or not unlinked(checkout/'Python/commonUtils'):
+    dependency=checkout/shared(checkout)[0]
+    if not unlinked(checkout) or not unlinked(dependency):
         raise ReadinessIssue('Linked checkout or dependency is not eligible')
-    for folder in (checkout,checkout/'Python/commonUtils'):
+    for folder in (checkout,dependency):
         if git(folder,'status','--porcelain','--untracked-files=all'):
             raise ReadinessIssue('Selected managed checkout or dependency has local changes')
 
@@ -89,7 +110,7 @@ def owned_target(root,checkout,declared):
     expected=dict(declared,root=str(root),revision=checkout.name)
     if identity!=expected:return False
     clean(checkout)
-    for folder in (checkout,checkout/'Python/commonUtils'):
+    for folder in (checkout,checkout/shared(checkout)[0]):
         metadata_contained(folder,checkout)
     if git(checkout,'config','--get','remote.origin.url')!=declared['repository']:
         raise ReadinessIssue('Checkout repository differs from declared manager repository')
@@ -102,10 +123,11 @@ def installed_source(root,declared):
     import build_manager
     origin=Path(build_manager.__file__).absolute()
     checkout=private(root)/'tooling'/declared['revision']
-    if origin!=checkout/'Python/build_manager/__init__.py' or not unlinked(origin):
+    if (not checkout.is_dir() or origin!=checkout/package(checkout)/'__init__.py'
+            or not unlinked(origin)):
         raise ReadinessIssue('Imported SDK is not this project owned declared-pin checkout')
     clean(checkout)
-    for folder in (checkout,checkout/'Python/commonUtils'):
+    for folder in (checkout,checkout/shared(checkout)[0]):
         metadata_contained(folder,checkout)
     if git(checkout,'config','--get','remote.origin.url')!=declared['repository']:
         raise ReadinessIssue('Checkout repository differs from declared manager repository')
@@ -131,17 +153,19 @@ def ensure(root,snapshot,checkout,source):
         if not unlinked(checkout):raise ReadinessIssue('Linked checkout is not eligible')
         owned=owned_target(root,checkout,declared)
         if available(checkout,revision):
-            dependency=git(checkout,'ls-tree',revision,'Python/commonUtils').split()[2]
-            if available(checkout/'Python/commonUtils',dependency):
+            _,dependency=shared(checkout,revision)
+            if available(checkout/shared(checkout)[0],dependency):
                 verify(checkout,revision,pinned_source=True)
                 return dict(status='verified',revision=revision,commonUtils=dependency)
         if not owned:raise ReadinessIssue('Required objects are missing and target ownership proof is absent or mismatched; no automatic changes made')
         trusted,dependency=installed_source(root,declared)
-        before=(git(checkout,'rev-parse','HEAD'),git(checkout/'Python/commonUtils','rev-parse','HEAD'))
+        # Objects land in the dependency the target has checked out, whichever layout it is.
+        local=checkout/shared(checkout)[0]
+        before=(git(checkout,'rev-parse','HEAD'),git(local,'rev-parse','HEAD'))
         deadline=time.monotonic()+FETCH_BUDGET
         environment=safe_environment()
         for destination,origin,required in ((checkout,trusted,revision),
-                (checkout/'Python/commonUtils',trusted/'Python/commonUtils',dependency)):
+                (local,trusted/shared(trusted)[0],dependency)):
             if available(destination,required):continue
             if not owned_target(root,checkout,declared):raise ReadinessIssue('Target ownership changed before local object copy')
             installed_source(root,declared)
@@ -153,7 +177,7 @@ def ensure(root,snapshot,checkout,source):
                 capture_output=True,text=True,timeout=min(15,remaining),env=environment)
             if result.returncode:raise ReadinessIssue('Local Git object copy failed; no checkout or profile change was requested')
         clean(checkout)
-        after=(git(checkout,'rev-parse','HEAD'),git(checkout/'Python/commonUtils','rev-parse','HEAD'))
+        after=(git(checkout,'rev-parse','HEAD'),git(local,'rev-parse','HEAD'))
         if before!=after:raise ReadinessIssue('Checkout HEAD changed concurrently; review the selected source')
         verify(checkout,revision,pinned_source=True)
         receipt=dict(status='objects-restored',revision=revision,commonUtils=dependency,checkout=str(checkout),

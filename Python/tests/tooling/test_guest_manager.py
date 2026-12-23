@@ -50,7 +50,7 @@ class GuestManagerTests(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name).resolve()
         self.manager = self.root/'manager'
-        self.shared = self.manager/'Python/commonUtils'
+        self.shared = self.manager/'vendor/commonUtils'
         self.shared.mkdir(parents=True)
         self.project = self.root/'project'
         self.project.mkdir()
@@ -62,7 +62,7 @@ class GuestManagerTests(unittest.TestCase):
         self.command(self.manager, 'init', '--quiet')
         (self.manager/'public.py').write_text('PUBLIC = True')
         self.command(self.manager, 'add', 'public.py')
-        self.command(self.manager, 'update-index', '--add', '--cacheinfo', '160000,'+shared+',Python/commonUtils')
+        self.command(self.manager, 'update-index', '--add', '--cacheinfo', '160000,'+shared+',vendor/commonUtils')
         self.commit(self.manager)
         self.pin = self.command(self.manager, 'rev-parse', 'HEAD')
         (self.project/'build-manager-dependency.json').write_text(json.dumps(dict(schema=1,adapter_api=1,repository='https://github.com/fixture/manager.git',revision=self.pin)))
@@ -83,7 +83,7 @@ class GuestManagerTests(unittest.TestCase):
                 else:
                     with tarfile.open(fileobj=io.BytesIO(payload)) as data: names=data.getnames()
                 self.assertIn('public.py',names)
-                self.assertIn('Python/commonUtils/library.py',names)
+                self.assertIn('vendor/commonUtils/library.py',names)
                 self.assertIn('.git/HEAD',names)
                 self.assertIn('.git/refs/' if kind=='zip' else '.git/refs',names)
                 self.assertNotIn('private-credential',names)
@@ -122,11 +122,11 @@ class GuestManagerTests(unittest.TestCase):
         import os
         import venv
         from build_manager import dependency_sources
-        package = self.manager / 'Python/build_manager'
-        package.mkdir()
+        package = self.manager / 'src/build_manager'
+        package.mkdir(parents=True)
         (package / '__init__.py').write_text('')
         (package / 'dependency_sources.py').write_text(Path(dependency_sources.__file__).read_text())
-        self.command(self.manager, 'add', 'Python/build_manager')
+        self.command(self.manager, 'add', 'src/build_manager')
         self.commit(self.manager)
         pin = self.command(self.manager, 'rev-parse', 'HEAD')
         (self.project / 'build-manager-dependency.json').write_text(json.dumps(dict(schema=1,adapter_api=1,repository='https://github.com/fixture/manager.git',revision=pin)))
@@ -157,7 +157,7 @@ class FocusedGuestCommandTests(unittest.TestCase):
         from logistics_build.guest_manager import focused_command
         command = focused_command('guest-python', 'manager:test_ui.py', 'C:/owned/manager')
         self.assertEqual(command, ('guest-python', '-m', 'unittest', 'discover', '-s',
-                                  'C:/owned/manager/Python/tests', '-p', 'test_ui.py', '-v'))
+                                  'C:/owned/manager/tests', '-p', 'test_ui.py', '-v'))
         for invalid in ('manager:', 'manager:../test_ui.py', 'manager:folder/test_ui.py', 'manager:folder\\test_ui.py'):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 focused_command('python', invalid, '/owned/manager')

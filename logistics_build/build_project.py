@@ -724,7 +724,8 @@ class LogisticsProject:
                       'play_deploy' if operation == 'Prepare Google Play' else 'firebase_deploy')
             if operation == 'Prepare Google Play' and os.environ.get('LOGISTICS_MANAGER_CHECKOUT'):
                 # Until the pinned manager includes the Play client, sign and upload with the running manager's.
-                env['BUILD_MANAGER_PYTHONPATH'] = str(Path(os.environ['LOGISTICS_MANAGER_CHECKOUT']) / 'Python')
+                from logistics_build.tooling_bootstrap import manager_source
+                env['BUILD_MANAGER_PYTHONPATH'] = str(manager_source(os.environ['LOGISTICS_MANAGER_CHECKOUT']))
             arguments = ['--prepare-only'] if target == 'ios' else ['--build-only']
             if build_override:
                 arguments += ['--build-number' if target == 'ios' else '--version-code', build_override]

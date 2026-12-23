@@ -42,11 +42,15 @@ sys.argv = [sys.argv[1], '--results-dir', sys.argv[2]]
 runpy.run_path(sys.argv[0], run_name='__main__')
 '''
         with TemporaryDirectory() as directory:
+            from build_manager.scheduler import configure
+            configure(directory=Path(directory) / 'resources', admission={'heavy': [], 'min_free_gb': 0})
             result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', code,
                 str(root / 'Python/tests/run_platform_checks.py'), directory],
                 cwd=directory, capture_output=True, text=True, encoding='utf-8', timeout=60,
+                # A private admission folder: the real executor neither holds nor waits for this host's slots.
                 env=dict(os.environ, BUILD_MANAGER_TEST_PLATFORM='ios', BUILD_MANAGER_TEST_WORKERS='1',
-                         BUILD_MANAGER_RESERVED_TEST_WORKERS='1'))
+                         BUILD_MANAGER_RESERVED_TEST_WORKERS='1',
+                         BUILD_MANAGER_RESOURCES=str(Path(directory) / 'resources')))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('shared-import: PASS', result.stdout)
             self.assertTrue((Path(directory) / 'summary.json').is_file())
@@ -64,7 +68,8 @@ fixture = Path(sys.argv[2])
 # This child tests stage order. It needs an independent pool because the
 # enclosing Desktop test already holds the production macOS worker slots.
 private = fixture / 'manager'
-resources.config_directory = test_workers.config_directory = lambda: private
+resources.config_directory = lambda: private
+resources.default_directory = lambda: private / 'resources'
 test_workers.configure(dict(per_platform=1, host=1))
 test_manifest.discover = lambda *_: [dict(
     id='fixture', directory=str(fixture), timeout=30,
