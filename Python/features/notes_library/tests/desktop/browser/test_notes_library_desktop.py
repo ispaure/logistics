@@ -835,7 +835,11 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def setUp(self):
+        from features.notebooks.documents.desktop import storage as notebook_storage
+
         self.app = qt.QApplication.instance() or qt.QApplication([])
+        recovery = notebook_storage.desktop_repository(Path(self.temporary_directory().name))
+        self.enterContext(patch.object(notebook_storage, 'desktop_repository', return_value=recovery))
 
     def open_library(self, root):
         (root / '.obsidian').mkdir(exist_ok=True)
