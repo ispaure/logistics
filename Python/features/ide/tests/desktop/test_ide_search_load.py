@@ -89,6 +89,7 @@ def measure():
 
     from PySide6.QtTest import QTest
     from commonUtils.filesystem.index import DirectoryCache
+    from commonUtils.filesystem.index.coordinator import _retry_sql
     from commonUtils.tests.qt_test_case import QtTestCase
     from commonUtils.ui import pyside as qt
     from desktop.shell import folder_indexing
@@ -221,6 +222,10 @@ def measure():
                     index = folder_indexing.IndexService(separate_process=True) if mode in ('index', 'combined') else None
                     phases = set()
                     transfer = None
+                    def index_active():
+                        # Receipt reads can briefly collide with the separate
+                        # worker's SQL transaction on Windows.
+                        return bool(index and _retry_sql(index.coordinator.active_jobs))
                     if index:
                         index.activity.connect(lambda job: phases.add(job['state']))
                         index.start()
@@ -237,7 +242,7 @@ def measure():
                         if index:
                             index.coordinator.submit(other, full=True)
                         record['background_at_input'] = dict(
-                            index=bool(index and index.coordinator.active_jobs()),
+                            index=index_active(),
                             transfer=bool(transfer and not transfer.done()))
                         self.assertEqual(record['background_at_input'],
                                          dict(index=index is not None, transfer=transfer is not None))
@@ -274,7 +279,7 @@ def measure():
                         record['final'] = dialog.summary.text() if dialog.isVisible() else 'closed'
                         record['background_at_quiet'] = dict(
                             transfer=bool(transfer and not transfer.done()),
-                            index=bool(index and index.coordinator.active_jobs()))
+                            index=index_active())
                         if not cancel:
                             dialog.open_button.click()
                             self.wait_until(lambda: not workspace.worker and not workspace.queue, timeout=10)
@@ -292,7 +297,7 @@ def measure():
                             # early, and a slow hosted disk can still be copying 32 MB.
                             self.assertEqual(transfer.result(45), source.stat().st_size)
                         if index:
-                            self.wait_until(lambda: not index.coordinator.active_jobs(), timeout=45)
+                            self.wait_until(lambda: not index_active(), timeout=45)
                     finally:
                         if workspace.project_find:
                             popup = workspace.project_find

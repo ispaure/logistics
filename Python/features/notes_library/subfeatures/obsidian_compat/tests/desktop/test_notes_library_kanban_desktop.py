@@ -135,28 +135,38 @@ class DesktopKanbanTests(QtTestCase):
                 self.assertIn("## Todo\n\n- [ ] Second\n- [ ] Third", text)
 
                 # Checkboxes save at once; links go to the library resolver.
-                js("document.querySelector('.lane .card input').click()")
+                js("window.secondCard = () => [...document.querySelectorAll('#board > .lane .cards .card')]"
+                   ".find(card => card.querySelector('.title')?.textContent === 'Second'); 1")
+                eventually("secondCard()?.dataset.lane === '0' && !!secondCard().querySelector('input:enabled')")
+                js("secondCard().querySelector('input').click()")
                 self.wait_until(lambda: "- [x] Second" in saved(), timeout=12)
                 idle()
                 js("document.querySelectorAll('.lane')[1].querySelector('a[data-target]').click()")
                 self.wait_until(lambda: owner.open_note.called)
                 owner.open_note.assert_called_with("Spec", resolve_link=True)
                 owner.open_note.reset_mock()
+                idle()
 
                 # Touch: an early move is a pan; a press and hold lifts the card and drags it.
                 js("""window.touchAt=(type,node,x,y)=>{const t=new Touch({identifier:7,target:node,clientX:x,clientY:y});
                     node.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'?[]:[t],changedTouches:[t],
                     bubbles:true,cancelable:true}));};
-                    window.cardAt=()=>{const c=document.querySelector('.lane .card'),r=c.getBoundingClientRect();
+                    window.cardAt=()=>{const c=secondCard(),r=c.getBoundingClientRect();
                     return [c,r.left+30,r.top+r.height/2];};
                     {const [c,x,y]=cardAt(); touchAt('touchstart',c,x,y); touchAt('touchmove',c,x+40,y);} 1""")
                 QTest.qWait(600)
                 self.assertFalse(js("!!document.querySelector('.ghost')"))
                 js("{const [c,x,y]=cardAt(); touchAt('touchend',c,x+40,y); touchAt('touchstart',c,x,y);} 1")
-                QTest.qWait(600)
-                self.assertTrue(js("!!document.querySelector('.ghost')"))
-                js("""{const [c]=cardAt(); const d=document.querySelectorAll('.lane')[1].querySelector('.add').getBoundingClientRect();
-                    touchAt('touchmove',c,d.left+40,d.top-6); touchAt('touchend',c,d.left+40,d.top-6);} 1""")
+                eventually("!!document.querySelector('.ghost')")
+                js("""{const cards = document.querySelectorAll('#board > .lane')[1].querySelector('.cards');
+                    const last = [...cards.querySelectorAll(':scope > .card')].at(-1);
+                    last.scrollIntoView({block:'nearest',inline:'nearest'});
+                    const r = last.getBoundingClientRect();
+                    window.touchDrop = [r.left + r.width / 2, r.bottom - 1];
+                    touchAt('touchmove',secondCard(),...touchDrop);} 1""")
+                eventually("document.querySelectorAll('#board > .lane')[1]"
+                           ".querySelector('.cards > .placeholder:last-child') !== null")
+                js("touchAt('touchend',secondCard(),...touchDrop); 1")
                 self.wait_until(lambda: "- [x] Second\n\n%%" in saved(), timeout=12,
                                 message=lambda: saved())
                 idle()
