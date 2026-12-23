@@ -118,10 +118,10 @@ class RotationVisitTests(unittest.IsolatedAsyncioTestCase):
             result = await rotation_checks.exercise_rotation(app, record=Mock())
         expected_poses = ['portrait', 'landscape-left', 'portrait', 'landscape-right', 'portrait']
         expected = [(panel, cycle, orientation) for panel in expected_panels
-                    for cycle in range(2) for orientation in expected_poses]
+                    for cycle in range(1) for orientation in expected_poses]
         fields = ('panel', 'cycle', 'orientation')
         samples = result['rotation_samples']
-        self.assertEqual(len(samples), 310)
+        self.assertEqual(len(samples), 155)
         self.assertEqual([tuple(row[field] for field in fields) for row in samples], expected)
         self.assertEqual([tuple(call.kwargs[field] for field in fields) for call in rotate.await_args_list], expected)
         self.assertTrue(all(row['pose'] == pose and row['fixed_controls'] == 3 for row in samples))

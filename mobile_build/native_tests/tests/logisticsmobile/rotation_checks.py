@@ -845,7 +845,9 @@ async def rotate_panel(app, *, panel, cycle, orientation):
         raise
 
 
-async def exercise_rotation(app, *, record=None, cycles=2, panels=None):
+async def exercise_rotation(app, *, record=None, cycles=1, panels=None):
+    # One cycle turns every panel both ways and back. A second identical cycle
+    # doubled the suite's longest section (310 rotations) without new poses.
     from .rotation_screens import select_screens
     # Validate before any navigation or native orientation request.
     panels = tuple(screen.panel for screen in select_screens(panels))
