@@ -207,9 +207,6 @@ def measure():
             def watched_submit(fn, *args, **kwargs):
                 if fn is watched_search:
                     spans['submit'] = monotonic()
-                    future = submit(fn, *args, **kwargs)
-                    future.add_done_callback(lambda _: spans.setdefault('future_done', monotonic()))
-                    return future
                 return submit(fn, *args, **kwargs)
 
             if warm:
@@ -289,7 +286,7 @@ def measure():
                                 self.assertLess(spans['cancel_ack'] - spans['cancel'], .5)
                                 self.assertLess(spans['quiet'] - spans['cancel'], 2.0)
                             else:
-                                self.assertLess(spans['settled'] - spans['future_done'], 1.5)
+                                self.assertLess(spans['settled'] - spans['worker_return'], 1.5)
                         if transfer:
                             # Background load, not a latency gate: a cancelled search finishes
                             # early, and a slow hosted disk can still be copying 32 MB.

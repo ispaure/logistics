@@ -526,20 +526,18 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self.select_chapter(widget, **kwargs)
 
     async def previous_book_page(self, widget=None, **kwargs):
-        if self.book_record and not self.book_busy:
+        if self.book_record and self.book_record['kind'] == 'comic':
+            await self.move_comic(-1)
+        elif self.book_record and not self.book_busy:
             if self.book_record['kind'] == 'epub' and self.epub_view._chapter_bridge.turn(-1):
-                return
-            if self.book_record['kind'] == 'comic':
-                await self.move_comic(-1)
                 return
             await self.move_book_page(self.book_record['position'] - 1)
 
     async def next_book_page(self, widget=None, **kwargs):
-        if self.book_record and not self.book_busy:
+        if self.book_record and self.book_record['kind'] == 'comic':
+            await self.move_comic(1)
+        elif self.book_record and not self.book_busy:
             if self.book_record['kind'] == 'epub' and self.epub_view._chapter_bridge.turn(1):
-                return
-            if self.book_record['kind'] == 'comic':
-                await self.move_comic(1)
                 return
             await self.move_book_page(self.book_record['position'] + 1)
 

@@ -406,8 +406,8 @@ class DesktopDropTests(QtTestCase):
             self.wait_until(lambda: js('board.model.rows.nodes.length') == 1)
             self.assertEqual(js('board.model.rows.nodes[0].file'), 'b/x/doc.pdf')
             self.assertFalse(js("'source' in board.model.rows.nodes[0]"))
-            self.assertTrue(editor.save())
-            self.wait_until(lambda: not editor.busy, timeout=15)
+            self.wait_until(lambda: not js('board.dirty()') and not editor.busy, timeout=15,
+                            message=lambda: editor.status.message)
             saved = json.loads(BoardArchive.from_bytes((root / 'Trip.bettercanvas').read_bytes()).board)
             self.assertEqual([n['file'] for n in saved['nodes']], ['b/x/doc.pdf'])
             pane.retire()

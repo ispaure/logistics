@@ -50,7 +50,7 @@ class ComicSharingTests(unittest.TestCase):
                 owner = app.reader_manager().active
                 owner.comic_navigation.layout_reload = True
                 owner.set_book_busy(True)
-                pending = asyncio.create_task(owner.move_comic(1))
+                pending = asyncio.create_task(app.next_book_page())
                 await asyncio.sleep(0)
                 self.assertFalse(pending.done(), 'Page action was dropped during automatic reload')
                 if not retire:
