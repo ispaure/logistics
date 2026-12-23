@@ -107,27 +107,46 @@ class DesktopKanbanTests(QtTestCase):
                 idle()
                 self.assertIn("- [ ] Second\n- [ ] Third\n    - note\n\n## Done", saved())
 
+                widget = editor.web.focusProxy() or editor.web
+
+                def move_to(point):
+                    qt.QApplication.sendEvent(widget, qt.QMouseEvent(
+                        qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
+                        qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
+
+                lifted = "!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))"
+
+                def drag(start, end, *, placed, screenshot=None):
+                    start, end = qt.QPoint(*map(int, start)), qt.QPoint(*map(int, end))
+                    QTest.mousePress(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, start)
+                    try:
+                        for step in range(1, 13):
+                            move_to(start + (end - start) * step / 12)
+                            QTest.qWait(25)
+                        nudge = 0
+
+                        def started():
+                            # A busy WebEngine page may process the press late.
+                            nonlocal nudge
+                            nudge = 1 - nudge
+                            move_to(end + qt.QPoint(nudge, 0))
+                            return bool(js(f"({lifted}) && ({placed})"))
+
+                        self.wait_until(started, timeout=12, message="The drag did not reach its drop slot")
+                        if screenshot:
+                            self.wait_until(lambda: editor.web.grab().save(screenshot), timeout=5)
+                    finally:
+                        QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
+                    eventually("!document.querySelector('.ghost')")
+
                 # A real mouse drag moves "First" into the complete list, which checks it.
                 rects = json.loads(js(
                     "(()=>{const c=document.querySelector('.lane .card .title').getBoundingClientRect();"
                     "const d=document.querySelectorAll('.lane')[1].querySelector('.card').getBoundingClientRect();"
-                    "return JSON.stringify([c.left+20,c.top+c.height/2,d.left+40,d.bottom+12])})()"))
-                widget = editor.web.focusProxy() or editor.web
-                start = qt.QPoint(int(rects[0]), int(rects[1]))
-                end = qt.QPoint(int(rects[2]), int(rects[3]))
-                QTest.mousePress(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, start)
-                for step in range(1, 13):
-                    point = start + (end - start) * step / 12
-                    move = qt.QMouseEvent(qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
-                                          qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton,
-                                          qt.Qt.KeyboardModifier.NoModifier)
-                    qt.QApplication.sendEvent(widget, move)
-                    QTest.qWait(25)
-                eventually("!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))")
-                if output := os.environ.get("LOGISTICS_KANBAN_SCREENSHOT"):
-                    self.wait_until(lambda: editor.web.grab().save(output), timeout=5)
-                QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
-                eventually("!document.querySelector('.ghost')")
+                    "return JSON.stringify([c.left+20,c.top+c.height/2,d.left+40,d.bottom-1])})()"))
+                drag(rects[:2], rects[2:], placed=("document.querySelectorAll('#board > .lane')[1]"
+                     ".querySelector('.cards > .placeholder:last-child') !== null"),
+                     screenshot=os.environ.get("LOGISTICS_KANBAN_SCREENSHOT"))
                 self.wait_until(lambda: "- [x] First" in saved(), timeout=12)
                 idle()
                 text = saved()
@@ -170,33 +189,6 @@ class DesktopKanbanTests(QtTestCase):
                 self.wait_until(lambda: "- [x] Second\n\n%%" in saved(), timeout=12,
                                 message=lambda: saved())
                 idle()
-
-                def move_to(point):
-                    qt.QApplication.sendEvent(widget, qt.QMouseEvent(
-                        qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
-                        qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
-
-                lifted = "!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))"
-
-                def drag(start, end, placed=lifted):
-                    start, end = qt.QPoint(*map(int, start)), qt.QPoint(*map(int, end))
-                    QTest.mousePress(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, start)
-                    for step in range(1, 13):
-                        move_to(start + (end - start) * step / 12)
-                        QTest.qWait(25)
-                    # A slow page may handle the press after these moves: keep
-                    # nudging at the target until the drag has started and its
-                    # slot is where it will drop, as a person's hand would, and
-                    # release only then.
-                    nudge = [0]
-
-                    def started():
-                        nudge[0] += 1
-                        move_to(end + qt.QPoint(nudge[0] % 2, 0))
-                        return bool(js(f"({lifted}) && ({placed})"))
-                    self.wait_until(started, timeout=12, message="The drag did not reach its drop slot")
-                    QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
-                    eventually("!document.querySelector('.ghost')")
 
                 # A card drags by its link title without opening the link.
                 rects = json.loads(js(

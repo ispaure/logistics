@@ -135,25 +135,46 @@ class NativePreflightTests(unittest.TestCase):
 
     def test_hosted_system_ui_anr_prompt_is_answered_wait_and_recorded(self):
         devices = SimpleNamespace(stdout=b'List of devices attached\nemulator-5554\tdevice\n')
+        system_anr = SimpleNamespace(stdout=b'Window{2 u0 Application Not Responding: com.android.systemui}')
+        other_anr = SimpleNamespace(stdout=b'Window{3 u0 Application Not Responding: com.example.app}')
+        ok = SimpleNamespace(stdout=b'', returncode=0)
         with TemporaryDirectory() as directory, patch.object(stall_capture.subprocess, 'run') as run:
             path = Path(directory) / 'android-native-ui.log'
+            receipt = path.with_name('android-system-anr.jsonl')
             with patch.dict(stall_capture.os.environ, {}, clear=True):
                 self.assertFalse(stall_capture.dismiss_hosted_system_anr(path))
             run.assert_not_called()
             with patch.dict(stall_capture.os.environ, {'GITHUB_ACTIONS': 'true', 'ANDROID_HOME': '/sdk'}):
-                run.side_effect = [devices, SimpleNamespace(stdout=b'Window{1 u0 com.example/Main}')]
+                run.side_effect = [devices, other_anr]
                 self.assertFalse(stall_capture.dismiss_hosted_system_anr(path))
-                self.assertFalse(path.with_name('android-system-anr.jsonl').exists())
-                hierarchy = (b'<node text="Close app" resource-id="android:id/aerr_close" bounds="[70,1200][1010,1320]" />'
-                             b'<node text="Wait" resource-id="android:id/aerr_wait" bounds="[70,1330][1010,1450]" />')
-                run.side_effect = [devices, SimpleNamespace(stdout=b'Window{2 u0 Application Not Responding: '
-                                                                   b'com.android.systemui}'),
-                                   SimpleNamespace(stdout=hierarchy), SimpleNamespace(stdout=b'')]
+                self.assertFalse(receipt.exists())
+                self.assertEqual(run.call_count, 2)
+
+                # UI Automator writes to its file, and a plain "Wait" elsewhere is unrelated.
+                run.reset_mock()
+                unrelated = (b'<hierarchy><node text="Wait" resource-id="com.example:id/wait" '
+                             b'enabled="true" bounds="[70,40][120,80]" /></hierarchy>')
+                run.side_effect = [devices, system_anr, ok, SimpleNamespace(stdout=unrelated, returncode=0), ok]
+                self.assertFalse(stall_capture.dismiss_hosted_system_anr(path))
+                self.assertEqual(run.call_count, 5)
+                self.assertEqual(run.call_args.args[0][4:6], ['rm', '-f'])
+
+                run.reset_mock()
+                hierarchy = (b'<hierarchy><node text="Close app" resource-id="android:id/aerr_close" '
+                             b'enabled="true" bounds="[70,1200][1010,1320]" />'
+                             b'<node bounds="[70,1330][1010,1450]" enabled="true" text="Wait" '
+                             b'resource-id="android:id/aerr_wait" /></hierarchy>')
+                run.side_effect = [devices, system_anr, ok, SimpleNamespace(stdout=hierarchy, returncode=0), ok, ok]
                 self.assertTrue(stall_capture.dismiss_hosted_system_anr(path))
-            self.assertEqual(run.call_args.args[0], ['/sdk/platform-tools/adb', '-s', 'emulator-5554',
-                                                     'shell', 'input', 'tap', '540', '1390'])
-            receipt = json.loads(path.with_name('android-system-anr.jsonl').read_text())
-            self.assertEqual(receipt['status'], 'tapped-wait')
+
+            calls = [call.args[0][4:] for call in run.call_args_list[1:]]
+            dump_path = calls[1][2]
+            self.assertRegex(dump_path, r'^/data/local/tmp/logistics-system-anr-[0-9a-f]{32}\.xml$')
+            self.assertEqual(calls, [['dumpsys', 'window', 'windows'], ['uiautomator', 'dump', dump_path],
+                                     ['cat', dump_path], ['input', 'tap', '540', '1390'], ['rm', '-f', dump_path]])
+            records = [json.loads(line) for line in receipt.read_text().splitlines()]
+            self.assertEqual([record['status'] for record in records], ['wait-unavailable', 'tapped-wait'])
+            self.assertTrue(all(record['dump_removed'] for record in records))
 
     def test_ios_stall_samples_only_the_identified_test_app(self):
         with TemporaryDirectory() as directory, patch.object(stall_capture.sys, 'platform', 'darwin'):

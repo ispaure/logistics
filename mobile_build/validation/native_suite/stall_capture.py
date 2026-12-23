@@ -17,6 +17,8 @@ import subprocess
 import sys
 from threading import Thread
 import time
+from uuid import uuid4
+from xml.etree import ElementTree
 
 from commonUtils.runtime.diagnostics import Severity, log
 
@@ -171,9 +173,7 @@ def hide_hosted_error_dialogs(path):
         receipt.write_text(json.dumps(record, indent=2) + '\n')
 
 
-SYSTEM_ANR_WINDOW = 'Application Not Responding: com.android.systemui'
-_WAIT_BUTTON = re.compile(r'<node [^>]*(?:resource-id="android:id/aerr_wait"|text="Wait")[^>]*'
-                          r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+_WAIT_BOUNDS = re.compile(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]')
 
 
 def dismiss_hosted_system_anr(path):
@@ -191,21 +191,58 @@ def dismiss_hosted_system_anr(path):
     serial = _single_hosted_emulator(adb)
     if serial is None:
         return False
+
     def shell(*arguments, timeout=10):
         return subprocess.run([str(adb), '-s', serial, 'shell', *arguments],
-                              capture_output=True, timeout=timeout, check=False).stdout.decode(errors='replace')
-    if SYSTEM_ANR_WINDOW not in shell('dumpsys', 'window', 'windows'):
+                              capture_output=True, timeout=timeout, check=False)
+
+    if SYSTEM_UI_ANR not in shell('dumpsys', 'window', 'windows').stdout:
         return False
-    record = dict(time=time.time(), serial=serial, status='seen')
-    match = _WAIT_BUTTON.search(shell('uiautomator', 'dump', '/dev/tty', timeout=20))
-    if match:
-        x1, y1, x2, y2 = map(int, match.groups())
-        shell('input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-        record['status'] = 'tapped-wait'
+
+    # The non-interactive adb shell has no controlling terminal for /dev/tty.
+    remote_dump = f'/data/local/tmp/logistics-system-anr-{uuid4().hex}.xml'
+    status = 'hierarchy-unavailable'
+    cleanup_ok = False
+    try:
+        dump = shell('uiautomator', 'dump', remote_dump, timeout=20)
+        if dump.returncode == 0:
+            hierarchy = shell('cat', remote_dump, timeout=5)
+            if hierarchy.returncode == 0:
+                status = 'wait-unavailable'
+                point = _system_anr_wait_point(hierarchy.stdout)
+                if point is not None:
+                    tap = shell('input', 'tap', *map(str, point), timeout=5)
+                    status = 'tap-failed' if tap.returncode else 'tapped-wait'
+    except (OSError, subprocess.SubprocessError):
+        status = 'adb-error'
+    finally:
+        try:
+            cleanup_ok = shell('rm', '-f', remote_dump, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    record = dict(time=time.time(), serial=serial, status=status, dump_removed=cleanup_ok)
     with path.with_name('android-system-anr.jsonl').open('a') as stream:
         stream.write(json.dumps(record) + '\n')
-    log(Severity.WARNING, 'Hosted emulator', f'System UI ANR prompt {record["status"]}')
-    return record['status'] == 'tapped-wait'
+    log(Severity.WARNING, 'Hosted emulator', f'System UI ANR prompt {status}')
+    return status == 'tapped-wait'
+
+
+def _system_anr_wait_point(xml):
+    """Resolve the enabled framework button in the active window's hierarchy."""
+    try:
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError:
+        return None
+    button = root.find('.//node[@resource-id="android:id/aerr_wait"][@enabled="true"]')
+    if button is None:
+        return None
+    bounds = _WAIT_BOUNDS.fullmatch(button.get('bounds', ''))
+    if bounds is not None:
+        left, top, right, bottom = map(int, bounds.groups())
+        if left < right and top < bottom:
+            return (left + right) // 2, (top + bottom) // 2
+    return None
 
 
 def _single_hosted_emulator(adb):
