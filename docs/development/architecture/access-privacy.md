@@ -106,6 +106,46 @@ release and retain failed handles. Process scope snapshots evaluate suppliers
 outside the snapshot lock, then check revisions before publishing. This avoids
 credential/scope lock inversion and prevents older results replacing newer ones.
 
+## Logs and diagnostics
+
+Nothing about session-only content reaches a log: no plaintext name, path, folder,
+size, date, identifying count, title, metadata or text excerpt. The LocalCrypt
+encrypted physical path and encrypted names may appear. Logs here cover:
+- the diagnostics console and its debug file;
+- Python `logging`;
+- `print` and the standard streams, which feed the iOS and Android system logs;
+- uncaught exceptions in any thread, and event-loop error reports;
+- native logs.
+
+`services/log_privacy.py` installs commonUtils' diagnostics privacy guard at desktop
+and mobile startup, before anything logs. It works in three ways:
+
+- **Registration.** Session-only names enter the process in a few places:
+  - session credentials, which register their remote names, `name:path` and the
+    package's name;
+  - LocalCrypt name decoding and its read cache;
+  - session-only remote listings and entries, on desktop and mobile.
+
+  Each of these registers what it decodes or lists, and every sink then shows those
+  names as `[private]`.
+- **Protection.** Once session-only credentials have been loaded, the process stays
+  protected until it exits. Tracebacks keep exception types and code locations, but
+  withhold messages, which can name a file nobody registered (`str(OSError)`). The text
+  of an exception being handled never reaches the streams, `logging` or diagnostics,
+  such as Toga's handler reports or an event loop's `exception=` reports.
+- **Source rules.** Session-only modules log only fixed text, an error's type name, or
+  `Private` values. They never log tracebacks.
+  - rclone's error output in session runs is translated to fixed text.
+  - Session rclone runs inherit no `RCLONE_*` setting, so rclone writes no log of its own.
+  - Session-only remotes are never mounted as folders.
+  - The native video players skip playback-timing logs for restricted videos.
+
+`Python/tests/tooling/test_session_log_privacy_static.py` flags any log call in a
+session-only module that passes a plain value. Give a safe exception a
+`# log-privacy: <reason>` comment. `Python/tests/services/test_session_log_privacy.py`
+drives listings, decoding, credentials, failed syncs and protected-process failures
+with canary names while capturing every sink.
+
 ## Validation scope
 
 Check `native/test_audio_output.py`, `workspace/test_screen_privacy.py`,

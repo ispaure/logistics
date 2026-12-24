@@ -183,6 +183,9 @@ A protected connection's root folder has no document key of its own
 Notes Library or name index at a connection's root gets that connection's location.
 `note()` reports why data is not kept to the app log; mobile also keeps the last
 200 lines in `Location Data/not-kept.log` (connection names and reasons only).
+Reasons name an error by its type, never its message. A process that has held
+session-only content writes no lines to that file, and its app-log notes are scrubbed
+([log privacy](access-privacy.md#logs-and-diagnostics)).
 
 ### Location cache manager
 
