@@ -133,3 +133,6 @@ coverage.xml
 
 # Local source snapshots for sharing with ChatGPT.
 /*-snapshot-*.zip
+
+# Scratch and machine-only files (a folder, or a link to one kept elsewhere)
+/local
