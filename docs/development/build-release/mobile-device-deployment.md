@@ -11,7 +11,7 @@ export PIP_FIND_LINKS="$TOOLS/release-wheels"
 
 The archive's build number remains authoritative. Export verifies captured version, capabilities, recursive signature, team, identity and provisioning membership. In the manager choose delivery from a saved run and select recipients again. The CLI equivalent is `retained-delivery RUN --destination ios-devices --run-value 'devices.ios=["SAVED-UDID"]' --output NEWPLAN.json`.
 
-The selected platform needs passing validation, preparation and cleanup. Verify retained/original artifact hashes and captured source. Missing input requires a fresh build. A new plan keeps original records and binds new recipients with new receipts. Explicit iOS provisioning updates permit profile/capability updates at export. Android recipients require a compatible saved Beta certificate. Availability defaults to **Try once (up to 90 seconds)**; **Wait until reachable** lets other recipients proceed. Review an uncertain install before retrying.
+The selected platform needs passing validation, preparation and cleanup. Verify retained/original artifact hashes and captured source. Missing input requires a fresh build. A new plan keeps original records and binds new recipients with new receipts. The iOS export signs through the Manager's shared Apple signing, which provisions the selected devices. Android recipients require a compatible saved Beta certificate. Availability defaults to **Try once (up to 90 seconds)**; **Wait until reachable** lets other recipients proceed. Review an uncertain install before retrying.
 
 ## Recover a retained device app after a failed build process
 

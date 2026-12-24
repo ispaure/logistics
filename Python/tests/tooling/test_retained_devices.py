@@ -57,6 +57,9 @@ class RetainedDeviceTests(unittest.TestCase):
                          'auth.testflight_reference': '/protected/API-reference.json'}
         self.resolve_execution_settings = retained.execution_settings
         self.enterContext(patch.object(retained, 'execution_settings', return_value=self.settings))
+        # The Manager's resolved apple_signing for the retained delivery request (manager_bridge).
+        self.enterContext(patch.dict(os.environ, {devices.APPLE_SIGNING: json.dumps(dict(
+            team='TEAM000001', bundle_id=devices.BUNDLE, profile='development-uuid', problems=[]))}))
         (self.mobile / '.device.json').write_text(json.dumps(dict(bundle_id=devices.BUNDLE, team_id='TEAM000001',
             device_ids=['ios-a', 'ios-b'], signing_identity={'application_identifier': 'TEAM000001.' + devices.BUNDLE})))
         self.certificate = 'c' * 64
@@ -209,24 +212,22 @@ class RetainedDeviceTests(unittest.TestCase):
             'from mobile_build.deployment.device_tools import VERSION;print(VERSION)'], cwd=phase.cwd, env=env, text=True)
         self.assertEqual(value.strip(), '0.1.0')
 
-    def test_explicit_provisioning_choices_separate_from_original_artifact_source(self):
-        plan = self.make(overrides={'devices.ios': '["ios-b"]', 'devices.ios_provisioning': 'update'})
-        proof = json.loads(Path(plan.settings['retained_delivery']['proof']).read_text())
-        recipe = json.loads(Path(next(iter(proof['recipes']))).read_text())
-        self.assertEqual(recipe['source'], self.source)
-        self.assertEqual(recipe['execution_choices']['devices.ios_provisioning'], 'update')
-        prepare = next(phase for phase in plan.phases if phase.kind == 'build')
-        self.assertIn('explicitly allow Apple profile/capability updates', prepare.description)
-        ios = NS(provisioning_auth_args=lambda: ['--reviewed-api-reference'])
-        self.assertEqual(devices.ios_provisioning_args(self.source, ios, recipe['execution_choices']),
-                         ['-allowProvisioningUpdates', '--reviewed-api-reference'])
-        self.assertEqual(devices.ios_provisioning_args(self.source, ios), [])
+    def test_retired_provisioning_choice_is_dropped_and_the_managers_signing_is_recorded(self):
+        for value in ('existing', 'update'):
+            plan = self.make(overrides={'devices.ios': '["ios-b"]', 'devices.ios_provisioning': value})
+            proof = json.loads(Path(plan.settings['retained_delivery']['proof']).read_text())
+            recipe = json.loads(Path(next(iter(proof['recipes']))).read_text())
+            self.assertEqual(recipe['source'], self.source)
+            self.assertNotIn('devices.ios_provisioning', recipe['execution_choices'])
+            self.assertEqual(devices.recipe_signing(recipe)['team'], 'TEAM000001')
+            prepare = next(phase for phase in plan.phases if phase.kind == 'build')
+            self.assertEqual(prepare.description, 'Reuse the selected Release build; no compilation')
 
-    def test_legacy_helper_without_provisioning_references_gives_explicit_choice(self):
-        (self.snapshot / 'mobile_build/deployment/device_tools.py').write_text(
-            'def validate_app(app, team, udid, *, build_number=None): return True\n')
-        with self.assertRaisesRegex(ValueError, 'Choose existing signing assets or rebuild'):
-            self.make(overrides={'devices.ios': '["ios-a"]', 'devices.ios_provisioning': 'update'})
+    def test_manager_signing_problems_stop_retained_delivery_before_any_device_step(self):
+        os.environ[devices.APPLE_SIGNING] = json.dumps(dict(team='', bundle_id=devices.BUNDLE,
+                                                            problems=['Enter the Apple development team ID.']))
+        with self.assertRaisesRegex(ValueError, r'Project settings › Apple signing\): Enter the Apple development team ID'):
+            self.make()
 
     def test_current_execution_reference_resolution_does_not_discover_hardware(self):
         from mobile_build.deployment import manager_settings as owner

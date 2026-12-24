@@ -66,10 +66,11 @@ recipient. Verify the package and recipient before approving an install.
 Signing and version conflicts stop the install without removing the installed
 app or clearing data.
 
-iOS profiles must cover the selected devices. The default uses existing
-profiles. For explicit Debug provisioning repair, the per-run
-`devices.ios_provisioning=update` setting lets Xcode update profiles without
-registering a device. Release exports use existing profiles.
+iOS device builds sign through the Manager's shared Apple signing: Xcode
+updates development profiles and registers the selected devices with the
+Manager's App Store Connect key. The Debug build and the Release export for
+devices are then checked with the Manager's signing helper, as well as
+Logistics' own launcher, plist and keychain checks, before any install.
 
 ## Mobile release preset without GitHub
 

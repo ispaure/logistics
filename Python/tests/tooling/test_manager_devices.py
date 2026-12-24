@@ -30,18 +30,14 @@ from logistics_build.manager_journeys import PlanningContext
 
 
 class ManagerDeviceTests(unittest.TestCase):
-    def test_provisioning_updates_require_explicit_captured_choice(self):
+    def test_retired_provisioning_choice_from_saved_presets_is_ignored(self):
         from logistics_build.manager_journeys import run_values
-        ios = Mock()
-        ios.provisioning_auth_args.return_value = ['-authenticationKeyPath', '/protected/key.p8']
-        self.assertEqual(devices.ios_provisioning_args({}, ios), [])
-        ios.provisioning_auth_args.assert_not_called()
-        values = run_values({'devices.ios_provisioning': 'update'})
-        args = devices.ios_provisioning_args({'run_overrides': values}, ios)
-        self.assertIn('-allowProvisioningUpdates', args)
-        self.assertNotIn('-allowProvisioningDeviceRegistration', args)
-        with self.assertRaises(ValueError):
-            run_values({'devices.ios_provisioning': 'automatic'})
+        for value in ('existing', 'update', 'anything'):
+            self.assertEqual(run_values({'devices.ios_provisioning': value, 'devices.availability': 'wait'}),
+                             {'devices.availability': 'wait'})
+        self.assertIn('devices.ios_provisioning', devices.RETIRED_CHOICES)
+        declared = json.loads((Path(devices.__file__).resolve().parents[1] / 'build-project.json').read_text())
+        self.assertNotIn('devices.ios_provisioning', json.dumps(declared))
 
     def setUp(self):
         self.temp = TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
@@ -235,10 +231,11 @@ class ManagerDeviceTests(unittest.TestCase):
                 patch.dict(os.environ, manager_signing()):
             plan = devices.make_plan(project, 'ios', target, context, 'working-tree')
         recipe = json.loads((Path(plan.workspace) / 'recipe.json').read_text())
-        self.assertEqual(recipe['apple'], dict(team='ABCDEFGHIJ', authentication=KEY))
+        self.assertEqual(recipe['apple'], helper_values())
+        self.assertEqual(recipe['apple']['authentication'], KEY)
         with patch('logistics_build.build_snapshots.materialize', side_effect=snapshot), \
                 patch.dict(os.environ, manager_signing(problems=['The profile lacks com.apple.developer.networking.wifi-info.'])), \
-                self.assertRaisesRegex(ValueError, 'profile lacks'):
+                self.assertRaisesRegex(ValueError, r'Project settings › Apple signing\): The profile lacks'):
             devices.make_plan(project, 'ios', target, context, 'working-tree')
 
     def test_new_android_workspace_refuses_linked_parent(self):
@@ -421,48 +418,46 @@ class ManagerDeviceTests(unittest.TestCase):
         self.assertEqual(plan.phases[1].effect, 'inspect')
         self.assertEqual(plan.phases[2].effect, 'deploy')
 
-    def test_shared_ios_release_exports_existing_archive_without_compiling_or_devices(self):
-        self.check_shared_ios_release_export('existing')
-
-    def test_shared_ios_export_honors_captured_profile_update_and_api_references(self):
-        self.check_shared_ios_release_export('update')
-
-    def check_shared_ios_release_export(self, mode):
+    def test_shared_ios_release_exports_existing_archive_with_the_managers_signing(self):
         from mobile_build.deployment import device_tools as ios
         workspace = self.root / 'workspace'; workspace.mkdir()
         config = self.mobile / '.device.json'
+        targets = [dict(id='udid-1',name='iPhone')]
         data = dict(self.data, platform='ios', workspace=str(workspace), shared_report='archive.json',
-            config=str(config), config_sha256=file_sha256(config), targets=[dict(id='udid-1',name='iPhone')],
-            source={'run_overrides': {'devices.ios_provisioning': mode}})
+            config=str(config), config_sha256=file_sha256(config), targets=targets, apple=helper_values())
         identity = dict(team_id='ABCDEFGHIJ', bundle_id=devices.BUNDLE)
-        auth_args = ['-authenticationKeyPath', '/fixture/AuthKey.p8',
-            '-authenticationKeyID', 'fixture-key', '-authenticationKeyIssuerID', 'fixture-issuer']
         def export(command, **kwargs):
             output = Path(command[command.index('-exportPath')+1]); output.mkdir(); (output / 'app.ipa').write_bytes(b'ipa')
         def ditto(command, **kwargs):
             if '-x' in command:(Path(command[-1]) / 'Payload/Logistics Mobile.app').mkdir(parents=True)
             else:Path(command[-1]).write_bytes(b'provisioned app')
+        app = workspace / 'exported-app/Payload/Logistics Mobile.app'
         with patch('logistics_build.manager_packages.checked_archive', return_value=(dict(workspace=str(self.root/'release')),dict(identity=identity, build=dict(build_number='captured-123')))), \
                 patch.object(ios, 'installed', return_value=[]), patch.object(ios, 'choose', return_value=('/fake/xcode','sdk')), \
-                patch.object(ios, 'provisioning_auth_args', return_value=auth_args) as auth, \
                 patch.object(ios, 'run', side_effect=export) as run, patch.object(ios, 'validate_app', return_value=identity) as validate, \
+                patch.object(devices, 'verify_signed') as verify, \
                 patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), patch('subprocess.run', side_effect=ditto):
             devices.prepare_shared(data)
         self.assertEqual(data['build_number'], 'captured-123')
-        validate.assert_called_once_with(workspace / 'exported-app/Payload/Logistics Mobile.app', 'ABCDEFGHIJ', 'udid-1', build_number='captured-123')
-        self.assertIn('-exportArchive', run.call_args.args[0])
-        self.assertNotIn('archive', run.call_args.args[0]); self.assertNotIn('build', run.call_args.args[0])
+        validate.assert_called_once_with(app, 'ABCDEFGHIJ', 'udid-1', build_number='captured-123')
+        verify.assert_called_once_with(app, helper_values(), targets)
         command = run.call_args.args[0]
-        self.assertNotIn('-allowProvisioningDeviceRegistration', command)
-        if mode == 'update':
-            self.assertEqual(command[-len(auth_args)-1:], ['-allowProvisioningUpdates', *auth_args])
-            auth.assert_called_once_with()
-        else:
-            self.assertNotIn('-allowProvisioningUpdates', command)
-            self.assertNotIn('-authenticationKeyPath', command)
-            auth.assert_not_called()
+        self.assertIn('-exportArchive', command)
+        self.assertNotIn('archive', command); self.assertNotIn('build', command)
+        # Xcode provisions the selected devices with the Manager's key; no build settings on an export.
+        self.assertEqual(command[-len(KEY)-2:], ['-allowProvisioningUpdates', '-allowProvisioningDeviceRegistration', *KEY])
+        self.assertFalse(any('=' in part for part in command))
+        options = plistlib.loads((workspace / 'DeviceExportOptions.plist').read_bytes())
+        self.assertEqual((options['method'], options['signingStyle'], options['teamID'], options['manageAppVersionAndBuildNumber']),
+                         ('debugging', 'automatic', 'ABCDEFGHIJ', False))
         self.assertEqual(Path(data['package']).read_bytes(), b'provisioned app')
         self.assertFalse((workspace/'exported-app').exists())
+
+    def test_device_plans_from_before_the_signing_helper_are_refused(self):
+        for apple in (None, dict(team='ABCDEFGHIJ', authentication=KEY)):
+            data = {} if apple is None else dict(apple=apple)
+            with self.assertRaisesRegex(ValueError, 'predates the Manager'):
+                devices.recipe_signing(data)
 
     def test_actual_ios_preparation_separates_archive_from_export_and_keeps_one_build_number(self):
         project = LogisticsProject(self.root)
@@ -481,11 +476,17 @@ class ManagerDeviceTests(unittest.TestCase):
         self.assertTrue(all(p.effect == 'build' for p in plan.phases))
         self.assertNotIn('upload', archive.argv); self.assertNotIn('upload', export.argv)
         self.assertNotIn('--team', archive.argv)
+        self.assertNotIn(devices.APPLE_SIGNING, export.environment)
         with patch.dict(os.environ, manager_signing()):
-            archive, _ = project.mobile_plan('Prepare TestFlight', 'ios', {'dirty':False}, snapshot,
-                                             self.root / 'workspace', options, {}, '', '42', False).phases
+            archive, export = project.mobile_plan('Prepare TestFlight', 'ios', {'dirty':False}, snapshot,
+                                                  self.root / 'workspace', options, {}, '', '42', False).phases
         # The Manager's Apple team signs the archive; the release identity check still guards it.
         self.assertEqual(archive.argv[archive.argv.index('--team')+1], 'ABCDEFGHIJ')
+        # The export verifies against the Manager's signing, without the App Store Connect key.
+        checked = json.loads(export.environment[devices.APPLE_SIGNING])
+        self.assertEqual(checked['targets'], TARGETS)
+        self.assertNotIn('xcodebuild_authentication', checked)
+        self.assertNotIn(devices.APPLE_SIGNING, archive.environment)
 
     def test_shared_archive_integrity_is_checked_before_either_export(self):
         from logistics_build import manager_packages as packages
@@ -558,24 +559,23 @@ class ManagerDeviceTests(unittest.TestCase):
         self.assertFalse(self.receipt.exists())
         self.assertEqual(json.loads(self.receipt.with_suffix('.attempt.json').read_text())['status'], 'unknown')
 
-    def test_ios_preparation_builds_generic_target_without_contacting_or_registering_devices(self):
+    def test_ios_preparation_builds_generic_target_without_contacting_devices(self):
         from mobile_build.deployment import device_tools as ios
         workspace = self.root / 'workspace'; workspace.mkdir()
         config = self.mobile / '.device.json'
         data = dict(self.data, platform='ios', root=str(self.root), workspace=str(workspace), config=str(config),
-                    config_sha256=file_sha256(config), targets=[dict(id='udid-1',name='iPhone')])
+                    config_sha256=file_sha256(config), targets=[dict(id='udid-1',name='iPhone')], apple=helper_values())
         recipe = self.root / 'recipe.json'; recipe.write_text(json.dumps(data))
         def archive(command, **kwargs):Path(command[-1]).write_bytes(b'archive')
         with patch.object(devices, 'check_source'), patch.object(ios, 'installed', return_value=[]), \
                 patch.object(ios, 'choose', return_value=('/fake/xcode','sdk')), \
                 patch.object(ios, 'refresh_sources'), patch.object(ios, 'prepare_project'), \
                 patch.object(ios, 'run') as build, patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), \
+                patch.object(devices, 'verify_signed'), \
                 patch.object(ios, 'validate_app', return_value={'team_id':'ABCDEFGHIJ'}), patch('subprocess.run', side_effect=archive):
             devices.prepare(recipe, file_sha256(recipe))
         command = build.call_args.args[0]
         self.assertIn('generic/platform=iOS', command)
-        self.assertNotIn('-allowProvisioningDeviceRegistration', command)
-        self.assertNotIn('-allowProvisioningUpdates', command)
         self.assertNotIn('udid-1', command)
 
 
@@ -583,65 +583,78 @@ KEY = ['-authenticationKeyPath', '/protected/AuthKey.p8', '-authenticationKeyID'
        '-authenticationKeyIssuerID', 'issuer']
 
 
+GROUP = 'group.' + devices.BUNDLE
+TARGETS = [dict(name=name, bundle_id=devices.BUNDLE + suffix, platform=platform, profile=name + '-profile', app_groups=[GROUP])
+           for name, suffix, platform in (('inbox', '.inbox', 'ios'), ('widgets', '.widgets', 'ios'),
+                                          ('widget_actions', '.widget-actions', 'ios'), ('watch', '.watchkitapp', 'watchos'),
+                                          ('watch_widgets', '.watchkitapp.widgets', 'watchos'))]
+
+
 def manager_signing(**values):
+    """The Manager's resolved apple_signing for a request, as the bridge receives it."""
     signing = dict(team='ABCDEFGHIJ', bundle_id=devices.BUNDLE, profile='uuid', icloud_container='',
-                   entitlements=['com.apple.developer.networking.wifi-info'], problems=[],
-                   xcodebuild_authentication=KEY)
+                   entitlements=['com.apple.developer.networking.wifi-info'], app_groups=[GROUP],
+                   targets=TARGETS, problems=[], xcodebuild_authentication=KEY)
     return {devices.APPLE_SIGNING: json.dumps(dict(signing, **values))}
 
 
+def helper_values(**values):
+    from build_manager.buildkit import signing as apple
+    return apple.values(json.loads(manager_signing(**values)[devices.APPLE_SIGNING]))
+
+
 class ManagerAppleSigningTests(unittest.TestCase):
-    """The Manager's shared Apple signing supplies the team and key; Logistics still verifies."""
+    """The Manager's shared Apple signing and its helper sign device builds; Logistics still verifies."""
 
     def setUp(self):
         self.enterContext(patch.dict(os.environ))
         os.environ.pop(devices.APPLE_SIGNING, None)
 
-    def test_manager_team_and_key_reference_reach_the_device_tool(self):
+    def test_manager_values_reach_the_device_recipe(self):
         os.environ.update(manager_signing())
-        signing = devices.ios_signing(dict(bundle_id=devices.BUNDLE))
-        self.assertEqual(signing, dict(team='ABCDEFGHIJ', authentication=KEY))
-        self.assertEqual(devices.signing_environment(signing), dict(
-            ASC_KEY_PATH='/protected/AuthKey.p8', ASC_KEY_ID='KEYID', ASC_ISSUER_ID='issuer'))
+        values = devices.ios_signing(dict(bundle_id=devices.BUNDLE))
+        self.assertEqual(values, helper_values())
+        self.assertEqual((values['team'], values['authentication']), ('ABCDEFGHIJ', KEY))
+        self.assertEqual([row['bundle_id'] for row in values['targets']], [row['bundle_id'] for row in TARGETS])
 
-    def test_problems_refuse_the_device_build(self):
-        os.environ.update(manager_signing(problems=['Enter the Apple development team ID.']))
-        with self.assertRaisesRegex(ValueError, 'Apple signing: Enter the Apple development team ID.'):
+    def test_problems_refuse_the_device_build_and_name_the_setting(self):
+        os.environ.update(manager_signing(team='', problems=['Enter the Apple development team ID.']))
+        with self.assertRaisesRegex(ValueError, r'^Apple signing \(Build Manager › Project settings › Apple signing\): '
+                                                r'Enter the Apple development team ID\.$'):
             devices.ios_signing(dict(bundle_id=devices.BUNDLE, team_id='ABCDEFGHIJ'))
+
+    def test_a_missing_team_names_the_setting(self):
+        os.environ.update(manager_signing(team=''))
+        with self.assertRaisesRegex(ValueError, 'Enter the Apple development team in the Build Manager › Project settings › Apple signing'):
+            devices.ios_signing({})
 
     def test_a_team_other_than_the_installed_apps_is_refused(self):
         os.environ.update(manager_signing(team='ZZZZZZZZZZ'))
         with self.assertRaisesRegex(ValueError, 'refusing to change the app identity'):
             devices.ios_signing(dict(bundle_id=devices.BUNDLE, team_id='ABCDEFGHIJ'))
 
-    def test_another_app_or_unexpected_key_arguments_are_refused(self):
+    def test_another_app_is_refused(self):
         os.environ.update(manager_signing(bundle_id='org.example.other'))
         with self.assertRaisesRegex(ValueError, 'another app'):
             devices.ios_signing({})
-        os.environ.update(manager_signing(xcodebuild_authentication=['-allowProvisioningDeviceRegistration']))
-        with self.assertRaisesRegex(ValueError, 'Unexpected App Store Connect key'):
+
+    def test_without_a_request_the_helpers_own_settings_sign(self):
+        own = json.loads(manager_signing()[devices.APPLE_SIGNING])
+        with patch.dict(os.environ, BUILD_MANAGER_SETTINGS=json.dumps({'apple.' + key: value for key, value in own.items()})):
+            self.assertEqual(devices.ios_signing(dict(team_id='ABCDEFGHIJ')), helper_values())
+        with patch.dict(os.environ, BUILD_MANAGER_SETTINGS='{}'), \
+                self.assertRaisesRegex(ValueError, 'Enter the Apple development team'):
             devices.ios_signing({})
 
-    def test_outside_the_manager_the_saved_team_still_signs(self):
-        self.assertEqual(devices.ios_signing(dict(team_id='ABCDEFGHIJ')), dict(team='ABCDEFGHIJ', authentication=[]))
-        with self.assertRaisesRegex(ValueError, 'Apple signing'):
-            devices.ios_signing({})
-        self.assertEqual(devices.recipe_team({}, dict(team_id='ABCDEFGHIJ')), 'ABCDEFGHIJ')
-        self.assertEqual(devices.recipe_team(dict(apple=dict(team='ABCDEFGHIJ')), {}), 'ABCDEFGHIJ')
-
-    def test_ios_preparation_signs_with_the_recipe_team_and_manager_key(self):
-        from logistics_build.manager_journeys import run_values
+    def test_ios_preparation_signs_with_the_helpers_arguments_and_verifies(self):
         from mobile_build.deployment import device_tools as ios
         with TemporaryDirectory() as folder:
             root = Path(folder); workspace = root / 'workspace'; workspace.mkdir()
             config = root / '.device.json'
             config.write_text(json.dumps(dict(bundle_id=devices.BUNDLE, device_id='udid-1')))
-            key = root / 'AuthKey.p8'; key.write_text('synthetic')
-            authentication = [key if value == KEY[1] else value for value in KEY]
+            targets = [dict(id='udid-1', name='iPhone')]
             data = dict(schema=1, platform='ios', root=str(root), workspace=str(workspace), config=str(config),
-                        config_sha256=file_sha256(config), source=dict(run_overrides=run_values({'devices.ios_provisioning': 'update'})),
-                        targets=[dict(id='udid-1', name='iPhone')],
-                        apple=dict(team='ABCDEFGHIJ', authentication=[str(value) for value in authentication]))
+                        config_sha256=file_sha256(config), source={}, targets=targets, apple=helper_values())
             recipe = root / 'recipe.json'; recipe.write_text(json.dumps(data))
             def archive(command, **kwargs):Path(command[-1]).write_bytes(b'archive')
             with patch.object(devices, 'check_source'), patch.object(ios, 'installed', return_value=[]), \
@@ -649,11 +662,34 @@ class ManagerAppleSigningTests(unittest.TestCase):
                     patch.object(ios, 'refresh_sources'), patch.object(ios, 'prepare_project') as prepare_project, \
                     patch.object(ios, 'run') as build, patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), \
                     patch.object(ios, 'validate_app', return_value={'team_id': 'ABCDEFGHIJ'}) as validate, \
+                    patch.object(devices, 'verify_signed') as verify, \
                     patch('subprocess.run', side_effect=archive):
                 devices.prepare(recipe, file_sha256(recipe))
         prepare_project.assert_called_once_with('ABCDEFGHIJ')
         self.assertEqual(validate.call_args.args[1], 'ABCDEFGHIJ')
+        verify.assert_called_once_with(ios.APP, helper_values(), targets)
         command = build.call_args.args[0]
-        self.assertIn('-allowProvisioningUpdates', command)
-        self.assertEqual(command[command.index('-authenticationKeyPath') + 1], str(key))
+        for argument in ('-allowProvisioningUpdates', '-allowProvisioningDeviceRegistration', 'CODE_SIGN_STYLE=Automatic',
+                         'DEVELOPMENT_TEAM=ABCDEFGHIJ', 'BUILD_MANAGER_BUNDLE_ID_WIDGET_ACTIONS=' + devices.BUNDLE + '.widget-actions'):
+            self.assertIn(argument, command)
+        self.assertEqual(command[command.index('-authenticationKeyPath') + 1], KEY[1])
         self.assertEqual(command[command.index('-authenticationKeyID') + 1], 'KEYID')
+        self.assertEqual(command[-1], 'build')
+
+    def test_signed_app_is_verified_per_bundle_against_the_selected_devices(self):
+        from build_manager.buildkit import signing as apple
+        values = helper_values()
+        clean = dict(bundles=[], missing_targets=[], problems=[])
+        with patch.object(apple, 'verify', return_value=clean) as verify:
+            self.assertIs(devices.verify_signed('/built.app', values, [dict(id='udid-1'), dict(id='udid-2')]), clean)
+        app, checked = verify.call_args.args
+        self.assertEqual(app, '/built.app')
+        self.assertEqual(verify.call_args.kwargs, dict(devices=['udid-1', 'udid-2']))
+        # Automatic signing may refresh a profile while building; everything else is still checked.
+        self.assertEqual(checked['profile'], '')
+        self.assertTrue(all(row['profile'] == '' for row in checked['targets']))
+        self.assertEqual(dict(checked, profile=values['profile'], targets=values['targets']), values)
+        for report, message in ((dict(clean, problems=[devices.BUNDLE + '.inbox: The signed app lacks ' + GROUP + '.']), 'lacks'),
+                                (dict(clean, missing_targets=[devices.BUNDLE + '.widgets']), 'Missing signed target')):
+            with patch.object(apple, 'verify', return_value=report), self.assertRaisesRegex(ValueError, message):
+                devices.verify_signed('/built.app', values, [dict(id='udid-1')])

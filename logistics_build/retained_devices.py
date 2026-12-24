@@ -184,11 +184,11 @@ def _choices(project, destinations, overrides, shared):
     values = dict(overrides or {})
     reject_secrets(values)
     _require(set(values) <= CHOICES and all(isinstance(value, str) for value in values.values()),
-             'Retained delivery permits only recipient, transport, availability and provisioning choices.')
+             'Retained delivery permits only recipient, transport and availability choices.')
+    # A saved choice from before the Manager's signing helper; the helper always provisions.
+    values.pop('devices.ios_provisioning', None)
     values.setdefault('devices.availability', 'bounded')
-    values.setdefault('devices.ios_provisioning', 'existing')
     _require(values['devices.availability'] in {'bounded', 'wait'}, 'Choose Try once or Wait until reachable.')
-    _require(values['devices.ios_provisioning'] in {'existing', 'update'}, 'Choose existing assets or explicit provisioning updates.')
     targets = {}
     for destination in destinations:
         platform = DESTINATIONS[destination]
@@ -247,8 +247,6 @@ def make_plan(project, run_directory, destinations, run_overrides=None):
         _require(validator is not None and (validator.args.kwarg is not None or any(
             argument.arg == 'build_number' for argument in (*validator.args.args, *validator.args.kwonlyargs))),
             'Captured iOS helper cannot validate the archive build number. ' + REBUILD)
-        if choices['devices.ios_provisioning'] == 'update':
-            _require('provisioning_auth_args' in functions, 'Captured source cannot resolve protected provisioning references. Choose existing signing assets or rebuild with the current helper.')
     reject_secrets(execution)
     # Reuse the first owning device recipe workspace, already classified by
     # existing per-platform retention. Do not create a parallel cache hierarchy.
@@ -288,8 +286,6 @@ def make_plan(project, run_directory, destinations, run_overrides=None):
                 if execution.get(key): environment[name] = execution[key]
             for name in ('LOGISTICS_MANAGER_PROFILE', 'LOGISTICS_MANAGER_LEGACY_PROFILE', 'LOGISTICS_MANAGER_ACCOUNT_DEFAULTS'):
                 if os.environ.get(name):environment[name] = os.environ[name]
-            if platform == 'ios' and phase.id.endswith('.prepare-device-app') and choices['devices.ios_provisioning'] == 'update':
-                phase = replace(phase, description='Export the verified Release archive; explicitly allow Apple profile/capability updates; no compilation or device registration.')
             if phase.kind == 'connection':
                 phase = replace(phase, **devices.availability_policy(choices['devices.availability']))
             if phase.effect == 'deploy':

@@ -761,20 +761,6 @@
       "description": "Release uses captured current files and requires full release gates. Existing signing and app data are preserved; incompatible updates stop."
     },
     {
-      "id": "devices.ios_provisioning",
-      "label": "iOS development provisioning",
-      "kind": "choice",
-      "default": "existing",
-      "options": {
-        "existing": "Use existing signing assets",
-        "update": "Authorize Apple provisioning updates"
-      },
-      "destinations": [
-        "ios-devices"
-      ],
-      "description": "Explicitly permit Apple profile and capability updates for a Debug device build or an existing Release archive export using the configured API key. Does not register devices or recompile a retained archive; existing team and recipient provisioning checks remain required."
-    },
-    {
       "id": "testing.manager_source",
       "label": "Manager source for local tests",
       "kind": "choice",

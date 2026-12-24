@@ -751,16 +751,21 @@ class LogisticsProject:
                 archive_args = [arg for arg in arguments if arg != '--prepare-only']
                 from logistics_build.manager_devices import apple_signing
                 signing = apple_signing()
+                export_env = dict(env)
                 if signing and signing.get('team'):
                     # The Manager's Apple team; the archive still refuses one that differs from the installed app's.
                     archive_args += ['--team', signing['team']]
+                    # The export checks every signed bundle against the Manager's signing; it needs no key.
+                    from logistics_build.manager_devices import APPLE_SIGNING
+                    export_env[APPLE_SIGNING] = json.dumps({key: value for key, value in signing.items()
+                                                            if key != 'xcodebuild_authentication'})
                 command = (options['tools.mobile_python'], '-m', 'logistics_build.manager_packages')
                 archive = Phase('build-release-archive', (*command, 'archive', '--state', str(state), *archive_args),
                     str(snapshot), timeout=14400, environment=dict(env), kind='build', effect='build',
                     artifacts=(str(state),), label='Build iOS Release archive',
                     description='Shared compiled archive · device exports use separate provisioning')
                 export = Phase('prepare-verified-artifact', (*command, 'export-testflight', '--state', str(state)),
-                    str(snapshot), timeout=14400, dependencies=(archive.id,), environment=dict(env),
+                    str(snapshot), timeout=14400, dependencies=(archive.id,), environment=export_env,
                     kind='build', effect='build', artifacts=(str(artifact),), label='Export & sign for TestFlight',
                     description='App Store distribution package · no upload')
                 return Plan('Logistics', operation, source, (archive, export), str(workspace), backend='This Mac', effect='build')

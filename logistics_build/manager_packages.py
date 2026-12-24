@@ -57,6 +57,28 @@ def checked_archive(state):
     return data, json.loads((workspace / 'release.json').read_text())
 
 
+def verify_distribution(workspace):
+    """Check every signed bundle of the App Store export against the Manager's signing, beside Logistics' checks.
+
+    Each bundle must carry an unexpired App Store profile for the team and its app ID, be signed
+    with a certificate that profile names, and keep its declared entitlements and App Groups.
+    """
+    from logistics_build.manager_devices import apple_signing
+    signing = apple_signing()
+    if signing is None:
+        return None  # Outside the Manager: Logistics' own export checks stand alone.
+    from build_manager.buildkit import signing as apple
+    ipas = list((Path(workspace) / 'export').glob('*.ipa'))
+    if len(ipas) != 1:
+        raise ValueError('Expected one App Store export to verify.')
+    report = apple.verify(ipas[0], apple.values(signing), distribution=True)
+    problems = list(report['problems']) + ['Missing signed target ' + bundle for bundle in report['missing_targets']]
+    save_json(Path(workspace) / 'signing-verified.json', dict(report, ipa=str(ipas[0])))
+    if problems:
+        raise ValueError('App Store export does not match the Manager signing: ' + '; '.join(problems))
+    return report
+
+
 def export_testflight(state):
     from mobile_build.deployment import testflight_tools as tools
     from mobile_build.deployment.manager_settings import record_prepared_artifact
@@ -65,6 +87,7 @@ def export_testflight(state):
     workspace = Path(data['workspace'])
     subprocess.run([sys.executable, '-m', 'mobile_build.deployment.testflight_tools', 'export',
                     '--build-number', data['build_number']], cwd=tools.ROOT.parent, check=True)
+    verify_distribution(workspace)
     record_prepared_artifact(dict(provider='TestFlight', release=record,
         verified=json.loads((workspace / 'export-verified.json').read_text()),
         destination=settings(), workspace=str(workspace)))
