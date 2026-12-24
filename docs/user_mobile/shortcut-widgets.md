@@ -27,8 +27,8 @@ unlock the phone and publish again.
 ## Apple Watch
 
 On watchOS 10 or later, install the companion through the iPhone Watch app and
-open it once. Signed builds need both Watch provisioning profiles
-(`signing.watch_profile` and `signing.watch_widget_profile`). Add **Sync
+open it once. Signed builds include the Watch app and its widgets when the
+Build Manager's Apple signing has App Store profiles for both. Add **Sync
 Widget Values to Watch** immediately after **Set Widget Value**. Run **Show Fold
 Count** with both actions to send the current count.
 

@@ -41,6 +41,122 @@ class TestFlightWorkflowTests(unittest.TestCase):
                         tools.archive_release(args, root / 'archive', self.identity, {})
                     self.assertEqual(configure.call_args.kwargs, {'include_watch': expected})
 
+    def manager_archive(self, root, signing, *, checked=None, args=None):
+        """Run archive_release with the Manager's signing up to the archive command; return its command and project."""
+        import json
+        import plistlib
+        from types import SimpleNamespace
+        from build_manager.buildkit import signing as apple
+        from logistics_build.manager_devices import APPLE_SIGNING
+        from mobile_build.deployment import testflight_tools as tools
+        (root / 'pyproject.toml').write_text('fixture')
+        project = root / 'archive/build/logisticsmobile/ios/xcode'
+        pbx = project / 'Logistics Mobile.xcodeproj/project.pbxproj'
+        ids = [signing['bundle_id'], *(row['bundle_id'] for row in signing['targets']), 'org.python.support']
+        data = dict(objects={str(index): dict(buildSettings=dict(PRODUCT_BUNDLE_IDENTIFIER=bundle))
+                             for index, bundle in enumerate(ids)})
+        seen = {}
+        def configure(path, include_watch):
+            seen['include_watch'] = include_watch
+            pbx.parent.mkdir(parents=True)
+            (project / 'LogisticsMobile').mkdir()
+            (project / 'LogisticsMobile/LogisticsMobile-Info.plist').write_bytes(plistlib.dumps({}))
+        def run(command, directory, env, log):
+            if command[-1] == 'archive':
+                seen['command'] = command
+                raise RuntimeError('stop before xcodebuild')
+        args = args or SimpleNamespace(watch_profile=None, watch_widget_profile=None, profile=None,
+                                       unsigned_check=False, build_number='123')
+        with patch.dict('os.environ', {APPLE_SIGNING: json.dumps(signing)}), \
+                patch.object(tools, 'ROOT', root), patch.object(tools, 'stage'), \
+                patch.object(tools.cloud_build, 'licenses'), patch.object(tools.cloud_build, 'run'), \
+                patch.object(tools.cloud_build, 'ios', side_effect=configure), patch.object(tools, 'run', side_effect=run), \
+                patch.object(tools.subprocess, 'check_output', return_value=json.dumps(data).encode()), \
+                patch.object(tools, 'signing_settings', side_effect=lambda value, team: value), \
+                patch.object(tools, 'normal_launcher', side_effect=lambda value: value), \
+                patch.object(apple, 'check_profiles', return_value=checked or dict(bundles=[], problems=[])), \
+                patch.object(tools, 'auth_args', side_effect=AssertionError('No App Store Connect key')):
+            with self.assertRaisesRegex(RuntimeError, 'stop before xcodebuild'):
+                tools.archive_release(args, root / 'archive', self.identity, {})
+        return seen, plistlib.loads(pbx.read_bytes())
+
+    def manager_signing(self):
+        group = 'group.' + BUNDLE
+        targets = [dict(name=name, bundle_id=BUNDLE + suffix, platform=platform, app_groups=[group],
+                        distribution_profile=name + '-store')
+                   for name, suffix, platform in (('inbox', '.inbox', 'ios'), ('widgets', '.widgets', 'ios'),
+                                                  ('widget_actions', '.widget-actions', 'ios'),
+                                                  ('watch', '.watchkitapp', 'watchos'),
+                                                  ('watch_widgets', '.watchkitapp.widgets', 'watchos'))]
+        return dict(team='ABCDEFGHIJ', bundle_id=BUNDLE, profile='development', distribution_profile='main-store',
+                    entitlements=['com.apple.developer.networking.wifi-info'], app_groups=[group], targets=targets,
+                    problems=[])
+
+    def test_manager_runs_archive_with_the_managers_app_store_profile_for_every_bundle(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        signing = self.manager_signing()
+        with TemporaryDirectory() as directory:
+            seen, pbx = self.manager_archive(Path(directory), signing)
+        command = seen['command']
+        self.assertTrue(seen['include_watch'])
+        self.assertIn('CODE_SIGN_STYLE=Manual', command)
+        self.assertIn('CODE_SIGN_IDENTITY=Apple Distribution', command)
+        self.assertIn('BUILD_MANAGER_PROFILE=main-store', command)
+        self.assertIn('BUILD_MANAGER_PROFILE_WATCH_WIDGETS=watch_widgets-store', command)
+        self.assertNotIn('-allowProvisioningUpdates', command)
+        settings = {row['buildSettings']['PRODUCT_BUNDLE_IDENTIFIER']: row['buildSettings'] for row in pbx['objects'].values()}
+        self.assertEqual(settings[BUNDLE]['PROVISIONING_PROFILE_SPECIFIER'], '$(BUILD_MANAGER_PROFILE)')
+        self.assertEqual(settings[BUNDLE + '.widget-actions']['PROVISIONING_PROFILE_SPECIFIER'],
+                         '$(BUILD_MANAGER_PROFILE_WIDGET_ACTIONS)')
+        self.assertNotIn('PROVISIONING_PROFILE_SPECIFIER', settings['org.python.support'])
+        # Without watch targets in the Manager's signing, the package omits the Watch app.
+        signing['targets'] = [row for row in signing['targets'] if row['platform'] == 'ios']
+        with TemporaryDirectory() as directory:
+            seen, _ = self.manager_archive(Path(directory), signing)
+        self.assertFalse(seen['include_watch'])
+
+    def test_manager_runs_refuse_unready_store_signing_and_profile_files(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        signing = self.manager_signing()
+        problem = dict(bundles=[], problems=[BUNDLE + ': It lacks com.apple.security.application-groups.'])
+        for checked, args, message in (
+                (problem, None, 'App Store signing is not ready: .*application-groups'),
+                (None, SimpleNamespace(watch_profile=None, watch_widget_profile=None, profile=Path('main'),
+                                       unsigned_check=False, build_number='123'), 'profile files are for runs outside'),
+                (None, None, "Manager's Apple team differs")):
+            with self.subTest(message=message), TemporaryDirectory() as directory:
+                root = Path(directory)
+                values = dict(signing, team='ZZZZZZZZZZ') if 'team differs' in message else signing
+                with self.assertRaisesRegex(ValueError, message):
+                    self.manager_archive(root, values, checked=checked, args=args)
+                self.assertFalse((root / 'archive').exists())
+
+    def test_manager_signed_archive_exports_with_exactly_its_profiles(self):
+        import json
+        import plistlib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from mobile_build.deployment import testflight_tools as tools
+        profiles = {BUNDLE: 'main-store', BUNDLE + '.inbox': 'inbox-store'}
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            record = dict(identity=self.identity, build={'signed': True, 'build_number': '123'}, profile_uuid=None,
+                          extension_profile_uuids={}, distribution_profiles=profiles)
+            (workspace / 'release.json').write_text(json.dumps(record))
+            with patch.object(tools, 'release_identity', return_value=self.identity), \
+                    patch.object(tools, 'inspect_app'), patch.object(tools, 'auth_args', return_value=[]), \
+                    patch.object(tools, 'run', side_effect=RuntimeError('stop before external tools')):
+                with self.assertRaisesRegex(RuntimeError, 'stop before external tools'):
+                    tools.export_release(workspace, {})
+            options = plistlib.loads((workspace / 'ExportOptions.plist').read_bytes())
+        self.assertEqual(options['provisioningProfiles'], profiles)
+        self.assertEqual((options['signingStyle'], options['signingCertificate'], options['destination']),
+                         ('manual', 'Apple Distribution', 'export'))
+        self.assertFalse(options['manageAppVersionAndBuildNumber'])
+
     def test_partial_watch_signing_is_rejected_before_archive_creation(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

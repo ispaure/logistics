@@ -59,9 +59,6 @@ def defaults(root):
         'auth.testflight_reference': str(root / '.testflight-auth.json'),
         'auth.key_reference': auth.get('key_path', ''),
         'auth.github_reference': '', 'auth.github_kind': 'auto',
-        'signing.app_profile': '', 'signing.inbox_profile': '',
-        'signing.widget_profile': '', 'signing.widget_actions_profile': '',
-        'signing.watch_profile': '', 'signing.watch_widget_profile': '',
         'github.repository': 'ispaure/logistics', 'github.token_environment': 'GH_TOKEN',
         'github.authentication': 'existing git credential helper',
         'github.workflow': 'release.yml',
@@ -99,11 +96,14 @@ TIMING_FIELDS = ('testflight.poll_interval_seconds', 'testflight.processing_time
 
 # The Manager keeps its shared Apple signing values (apple.*) in this same profile.
 MANAGER_OWNED = ('apple.',)
+# App Store profiles now come from the Manager's Apple signing. Saved values stay untouched and unused.
+RETIRED_SIGNING = frozenset({'signing.app_profile', 'signing.inbox_profile', 'signing.widget_profile',
+                             'signing.widget_actions_profile', 'signing.watch_profile', 'signing.watch_widget_profile'})
 
 
 def current_settings(values):
-    """Discard retired Ubuntu selectors and the Manager's own values from saved profiles and captured overrides."""
-    return {key: value for key, value in values.items() if key not in {'vm.linux', 'vm.linux_scope'}
+    """Discard retired selectors and the Manager's own values from saved profiles and captured overrides."""
+    return {key: value for key, value in values.items() if key not in {'vm.linux', 'vm.linux_scope', *RETIRED_SIGNING}
             and not key.startswith(('testing.', *MANAGER_OWNED))}
 
 
@@ -242,8 +242,8 @@ def save(root, changes, *, resets=()):
             incoming[name] = values[name]
         if environment_changes:
             save_environments(Path(root).parent, environment_changes)
-        # Saving project values never drops what the Manager stored beside them.
-        kept = {key: value for key, value in current.items() if key.startswith(MANAGER_OWNED)}
+        # Saving project values never drops what the Manager stored beside them, or retired values.
+        kept = {key: value for key, value in current.items() if key.startswith(MANAGER_OWNED) or key in RETIRED_SIGNING}
         save_profile(path, dict(incoming, **kept), allowed=base.keys() | kept.keys())
 
 

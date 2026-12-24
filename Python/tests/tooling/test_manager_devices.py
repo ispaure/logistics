@@ -462,8 +462,7 @@ class ManagerDeviceTests(unittest.TestCase):
     def test_actual_ios_preparation_separates_archive_from_export_and_keeps_one_build_number(self):
         project = LogisticsProject(self.root)
         snapshot = self.root / 'snapshot'; (snapshot / 'mobile_build').mkdir(parents=True)
-        options = {'tools.mobile_python':sys.executable, 'tools.xcode':'', 'tools.android_sdk':'',
-                   'tools.java':'', 'signing.app_profile':'', 'signing.inbox_profile':''}
+        options = {'tools.mobile_python':sys.executable, 'tools.xcode':'', 'tools.android_sdk':'', 'tools.java':''}
         plan = project.mobile_plan('Prepare TestFlight', 'ios', {'dirty':False}, snapshot,
                                   self.root / 'workspace', options, {}, '', '42', False)
         archive, export = plan.phases
@@ -477,16 +476,21 @@ class ManagerDeviceTests(unittest.TestCase):
         self.assertNotIn('upload', archive.argv); self.assertNotIn('upload', export.argv)
         self.assertNotIn('--team', archive.argv)
         self.assertNotIn(devices.APPLE_SIGNING, export.environment)
-        with patch.dict(os.environ, manager_signing()):
-            archive, export = project.mobile_plan('Prepare TestFlight', 'ios', {'dirty':False}, snapshot,
-                                                  self.root / 'workspace', options, {}, '', '42', False).phases
+        def planned(**values):
+            with patch.dict(os.environ, manager_signing(**values)):
+                return project.mobile_plan('Prepare TestFlight', 'ios', {'dirty':False}, snapshot,
+                                           self.root / 'workspace', options, {}, '', '42', False).phases
+        archive, export = planned()
         # The Manager's Apple team signs the archive; the release identity check still guards it.
         self.assertEqual(archive.argv[archive.argv.index('--team')+1], 'ABCDEFGHIJ')
-        # The export verifies against the Manager's signing, without the App Store Connect key.
-        checked = json.loads(export.environment[devices.APPLE_SIGNING])
-        self.assertEqual(checked['targets'], TARGETS)
-        self.assertNotIn('xcodebuild_authentication', checked)
-        self.assertNotIn(devices.APPLE_SIGNING, archive.environment)
+        self.assertFalse([arg for arg in archive.argv if 'profile' in arg])
+        # Archive and export sign and verify with the Manager's signing, without the App Store Connect key.
+        for phase in (archive, export):
+            checked = json.loads(phase.environment[devices.APPLE_SIGNING])
+            self.assertEqual(checked['targets'], TARGETS)
+            self.assertNotIn('xcodebuild_authentication', checked)
+        with self.assertRaisesRegex(ValueError, 'Apple signing .*No App Store profile'):
+            planned(problems=['No App Store profile grants the App Group.'])
 
     def test_shared_archive_integrity_is_checked_before_either_export(self):
         from logistics_build import manager_packages as packages

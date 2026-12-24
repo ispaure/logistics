@@ -79,6 +79,42 @@ def export_options(team, profile=None, *, upload=False, inbox_profile=None, widg
     return options
 
 
+def manager_signing():
+    """The Manager's App Store signing for a Manager run, as its signing helper reads it; None outside one.
+
+    Hosted workflows have no Manager: they keep passing installed profile files (--profile and the rest).
+    """
+    from logistics_build.manager_devices import APPLE_SIGNING
+    value = os.environ.get(APPLE_SIGNING)
+    if not value:
+        return None
+    from build_manager.buildkit import signing as apple
+    values = apple.values(json.loads(value))
+    if values['bundle_id'] != BUNDLE:
+        raise ValueError("The Manager's Apple signing names another app.")
+    return values
+
+
+def manager_export_options(team, profiles, *, upload=False):
+    """Manual App Store export with the profiles the archive was signed with, keeping its build number."""
+    return dict(method='app-store-connect', destination='upload' if upload else 'export', teamID=team,
+                signingStyle='manual', signingCertificate='Apple Distribution', provisioningProfiles=dict(profiles),
+                manageAppVersionAndBuildNumber=False, uploadSymbols=True)
+
+
+def manager_profile_settings(data, signing):
+    """Point each declared bundle's build settings at its App Store profile variable from the helper."""
+    from build_manager.buildkit import signing as apple
+    names = {row['bundle_id']: row['name'] for row in apple.bundles(signing, 'ios')}
+    for obj in data['objects'].values():
+        settings = obj.get('buildSettings', {})
+        name = names.get(settings.get('PRODUCT_BUNDLE_IDENTIFIER'))
+        if name is not None:
+            settings.update(CODE_SIGN_STYLE='Manual', CODE_SIGN_IDENTITY='Apple Distribution',
+                            PROVISIONING_PROFILE_SPECIFIER='$(' + apple.variable('BUILD_MANAGER_PROFILE', name) + ')')
+    return data
+
+
 def validate_profile(profile, identity):
     entitlements = profile.get('Entitlements', {})
     # Profiles authorize groups (often PREFIX.*); the signed app must still
@@ -164,6 +200,22 @@ def archive_release(args, workspace, identity, env):
     watch_profiles = (getattr(args, 'watch_profile', None), getattr(args, 'watch_widget_profile', None))
     if any(watch_profiles) and not all(watch_profiles):
         raise ValueError('Watch signing requires both --watch-profile and --watch-widget-profile.')
+    signing = manager_signing()
+    include_watch = all(watch_profiles)
+    distribution = {}
+    if signing is not None:
+        from build_manager.buildkit import signing as apple
+        if args.profile or any(watch_profiles) or args.unsigned_check:
+            raise ValueError("Manager runs sign with the Manager's Apple signing; profile files are for runs outside it.")
+        if signing['team'] != identity['team_id']:
+            raise ValueError("The Manager's Apple team differs from the release identity.")
+        # Every bundle needs an installed, unexpired App Store profile for the team before compiling.
+        checked = apple.check_profiles(signing, distribution=True)
+        if checked['problems']:
+            raise ValueError('App Store signing is not ready: ' + '; '.join(checked['problems']))
+        rows = apple.bundles(signing, 'ios')
+        distribution = {row['bundle_id']: row['distribution_profile'] for row in rows}
+        include_watch = any(row['platform'] == 'watchos' for row in rows)
     if workspace.exists():
         raise ValueError('Release workspace already exists; select a new build number. Existing archives are preserved.')
     workspace.mkdir(parents=True)
@@ -174,12 +226,14 @@ def archive_release(args, workspace, identity, env):
         run([sys.executable, '-m', 'briefcase', 'create', 'iOS', '--no-input'], workspace, env, workspace / 'logs/create.log')
         project = workspace / 'build/logisticsmobile/ios/xcode'
         cloud_build.run('go', 'test', './...', env=env)
-        cloud_build.ios(project, include_watch=all(watch_profiles))
+        cloud_build.ios(project, include_watch=include_watch)
         pbx = project / 'Logistics Mobile.xcodeproj/project.pbxproj'
         data = signing_settings(json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', str(pbx)])), identity['team_id'])
         profile = None
         extension_profiles = {}
-        if args.profile:
+        if signing is not None:
+            manager_profile_settings(data, signing)
+        elif args.profile:
             profile = plistlib.loads(subprocess.check_output(['security', 'cms', '-D', '-i', str(args.profile.resolve())]))
             validate_profile(profile, identity)
             for suffix, argument in (('.inbox', 'inbox_profile'), ('.widgets', 'widget_profile'),
@@ -227,6 +281,9 @@ def archive_release(args, workspace, identity, env):
                    '-derivedDataPath', str(workspace / 'derived'), '-archivePath', str(workspace / 'Logistics.xcarchive')]
         if args.unsigned_check:
             command += ['CODE_SIGNING_ALLOWED=NO', 'EXPANDED_CODE_SIGN_IDENTITY=-']
+        elif signing is not None:
+            # Manual Apple Distribution signing with each bundle's App Store profile, from the helper.
+            command += apple.xcodebuild_arguments(signing, distribution=True)
         elif not profile:
             command += ['-allowProvisioningUpdates', *auth_args()]
         command += ['archive']
@@ -236,11 +293,16 @@ def archive_release(args, workspace, identity, env):
         record = dict(identity=identity, build=report, source=manifest, profile_uuid=profile['UUID'] if profile else None,
                       inbox_profile_uuid=extension_profiles.get('.inbox', {}).get('UUID'),
                       extension_profile_uuids={suffix: p['UUID'] for suffix, p in extension_profiles.items()})
+        if signing is not None:
+            record['distribution_profiles'] = distribution
+            options = manager_export_options(identity['team_id'], distribution)
+        else:
+            options = export_options(identity['team_id'], profile,
+                inbox_profile=extension_profiles.get('.inbox'), widget_profile=extension_profiles.get('.widgets'),
+                widget_actions_profile=extension_profiles.get('.widget-actions'),
+                watch_profile=extension_profiles.get('.watchkitapp'), watch_widget_profile=extension_profiles.get('.watchkitapp.widgets'))
         (workspace / 'release.json').write_text(json.dumps(record, indent=2) + '\n')
-        (workspace / 'ExportOptions.plist').write_bytes(plistlib.dumps(export_options(identity['team_id'], profile,
-            inbox_profile=extension_profiles.get('.inbox'), widget_profile=extension_profiles.get('.widgets'),
-            widget_actions_profile=extension_profiles.get('.widget-actions'),
-            watch_profile=extension_profiles.get('.watchkitapp'), watch_widget_profile=extension_profiles.get('.watchkitapp.widgets'))))
+        (workspace / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
         print('Archive prepared: ' + str(workspace))
     except Exception:
         print('Incomplete workspace and diagnostics retained: ' + str(workspace), file=sys.stderr)
@@ -274,10 +336,14 @@ def export_release(workspace, env, *, upload=False):
         extensions.setdefault('.inbox', record['inbox_profile_uuid'])
     def extension_profile(suffix):
         return {'UUID': extensions[suffix]} if extensions.get(suffix) else None
-    options = export_options(identity['team_id'], profile, upload=upload,
-        inbox_profile=extension_profile('.inbox'), widget_profile=extension_profile('.widgets'),
-        widget_actions_profile=extension_profile('.widget-actions'),
-        watch_profile=extension_profile('.watchkitapp'), watch_widget_profile=extension_profile('.watchkitapp.widgets'))
+    if record.get('distribution_profiles'):
+        # Archived with the Manager's App Store signing: export with exactly those profiles.
+        options = manager_export_options(identity['team_id'], record['distribution_profiles'], upload=upload)
+    else:
+        options = export_options(identity['team_id'], profile, upload=upload,
+            inbox_profile=extension_profile('.inbox'), widget_profile=extension_profile('.widgets'),
+            widget_actions_profile=extension_profile('.widget-actions'),
+            watch_profile=extension_profile('.watchkitapp'), watch_widget_profile=extension_profile('.watchkitapp.widgets'))
     destination = workspace / ('UploadOptions.plist' if upload else 'ExportOptions.plist')
     destination.write_bytes(plistlib.dumps(options))
     run(['xcodebuild', '-exportArchive', '-archivePath', str(workspace / 'Logistics.xcarchive'),

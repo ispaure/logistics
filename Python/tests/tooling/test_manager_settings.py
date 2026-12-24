@@ -68,6 +68,22 @@ class ManagerSettingsTests(unittest.TestCase):
         self.assertEqual(saved['apple.profile'], 'automatic')
         self.assertEqual(saved['vm.fedora'], 'detected UUID')
 
+    def test_retired_app_store_profile_settings_are_unused_and_kept_on_save(self):
+        import os
+        profile = self.root / 'Application Support/project/profile.json'
+        retired = {name: '/fixture/' + name + '.mobileprovision' for name in settings.RETIRED_SIGNING}
+        settings.save_profile(profile, dict(retired, **{'firebase.group': 'Saved group'}),
+                              allowed={*retired, 'firebase.group'})
+        self.assertNotIn('signing.app_profile', settings.defaults(self.root))
+        with patch.dict(os.environ, {'LOGISTICS_MANAGER_PROFILE': str(profile)}):
+            values, _ = settings.settings(self.root)
+            self.assertFalse(set(values) & settings.RETIRED_SIGNING)
+            settings.save(self.root, {'vm.fedora': 'detected UUID', 'signing.app_profile': '/elsewhere'})
+            saved = settings.load_profile(profile)
+        # App Store profiles come from the Manager's Apple signing; stored values stay as they were.
+        self.assertEqual({name: saved[name] for name in settings.RETIRED_SIGNING}, retired)
+        self.assertEqual(saved['vm.fedora'], 'detected UUID')
+
     def test_empty_guests_detect_owned_machines_and_preserve_explicit_selectors(self):
         import os
         with patch.dict(os.environ, {'LOGISTICS_MANAGER_CHECKOUT': '/reviewed/manager'}), \
@@ -127,7 +143,7 @@ class ManagerSettingsTests(unittest.TestCase):
         import os
         group = 'firebase.group'
         timing = 'testflight.poll_interval_seconds'
-        signing = 'signing.app_profile'
+        signing = 'auth.github_reference'
         defaults = settings.defaults(self.root)
         with patch.dict(os.environ, {}, clear=True):
             settings.save(self.root, {group: 'Saved group', signing: '/fixture/reference.mobileprovision'})

@@ -730,38 +730,22 @@ class LogisticsProject:
             if build_override:
                 arguments += ['--build-number' if target == 'ios' else '--version-code', build_override]
             if target == 'ios':
-                for key, flag in [('signing.app_profile', '--profile'), ('signing.inbox_profile', '--inbox-profile'),
-                                  ('signing.widget_profile', '--widget-profile'), ('signing.widget_actions_profile', '--widget-actions-profile'),
-                                  ('signing.watch_profile', '--watch-profile'), ('signing.watch_widget_profile', '--watch-widget-profile')]:
-                    if options.get(key):
-                        arguments += [flag, options[key]]
-            if target == 'ios':
-                if options.get('signing.app_profile'):
-                    required = ['signing.inbox_profile']
-                    if (snapshot / 'mobile_build/build_support/widget_build.py').is_file():
-                        required += ['signing.widget_profile', 'signing.widget_actions_profile']
-                    # Watch source is retained for opt-in fixtures, but normal
-                    # packages omit it. Archive preparation checks profiles for
-                    # the targets actually present in the generated project.
-                    missing = [name for name in required if not options.get(name)]
-                    if missing:
-                        raise ValueError('Manual iOS signing requires all extension profiles: ' + ', '.join(missing)
-                            + '. Configure those protected references, or clear all signing profile references for automatic signing.')
                 state = artifact.with_name(artifact.stem + '-archive.json')
                 archive_args = [arg for arg in arguments if arg != '--prepare-only']
-                from logistics_build.manager_devices import apple_signing
+                from logistics_build.manager_devices import APPLE_SIGNING, SIGNING_SETTING, apple_signing
                 signing = apple_signing()
-                export_env = dict(env)
-                if signing and signing.get('team'):
-                    # The Manager's Apple team; the archive still refuses one that differs from the installed app's.
+                archive_env, export_env = dict(env), dict(env)
+                if signing is not None:
+                    if signing.get('problems'):
+                        raise ValueError('Apple signing (' + SIGNING_SETTING + '): ' + ' '.join(signing['problems']))
+                    # The Manager's App Store signing: its team, and each bundle's installed App Store
+                    # profile through the signing helper. Archive and export need no App Store Connect key.
                     archive_args += ['--team', signing['team']]
-                    # The export checks every signed bundle against the Manager's signing; it needs no key.
-                    from logistics_build.manager_devices import APPLE_SIGNING
-                    export_env[APPLE_SIGNING] = json.dumps({key: value for key, value in signing.items()
-                                                            if key != 'xcodebuild_authentication'})
+                    archive_env[APPLE_SIGNING] = export_env[APPLE_SIGNING] = json.dumps(
+                        {key: value for key, value in signing.items() if key != 'xcodebuild_authentication'})
                 command = (options['tools.mobile_python'], '-m', 'logistics_build.manager_packages')
                 archive = Phase('build-release-archive', (*command, 'archive', '--state', str(state), *archive_args),
-                    str(snapshot), timeout=14400, environment=dict(env), kind='build', effect='build',
+                    str(snapshot), timeout=14400, environment=archive_env, kind='build', effect='build',
                     artifacts=(str(state),), label='Build iOS Release archive',
                     description='Shared compiled archive · device exports use separate provisioning')
                 export = Phase('prepare-verified-artifact', (*command, 'export-testflight', '--state', str(state)),

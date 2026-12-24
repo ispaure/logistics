@@ -27,9 +27,10 @@ container and the complication has inline, circular and rectangular variants.
 ## Build and signing
 
 Phone extensions require iOS 17. Watch targets require watchOS 10 and are opt-in
-via `configure_ios(..., include_watch=True)` or both Watch TestFlight profiles.
-Manual signing needs exact app, Inbox, Widget, Widget Actions and any Watch
-profiles with the shared app group. If API-key provisioning fails, retry with
+via `configure_ios(..., include_watch=True)`, both Watch TestFlight profiles, or
+Watch targets in the Build Manager's Apple signing. Manual signing needs exact
+app, Inbox, Widget, Widget Actions and any Watch profiles with the shared app
+group; in Manager runs the Manager chooses them. If API-key provisioning fails, retry with
 the signed-in Xcode account via `--xcode-account`. Keep native Swift in the
 manifest and payload hashes.
 

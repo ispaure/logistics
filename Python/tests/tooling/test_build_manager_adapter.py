@@ -105,33 +105,17 @@ class ManagerAdapterTests(unittest.TestCase):
                 self.assertEqual(plan.phases[1].resources[shared], 1)
                 self.assertNotIn(shared, plan.phases[2].resources)
 
-    def test_ios_manual_signing_forwards_every_extension_and_rejects_missing_profiles(self):
+    def test_ios_release_archive_ignores_retired_profile_settings(self):
         project = LogisticsProject(Path(__file__).resolve().parents[3])
         with TemporaryDirectory() as directory:
             root = Path(directory)
             snapshot = root / 'snapshot'
-            support = snapshot / 'mobile_build/build_support'
-            support.mkdir(parents=True)
-            (support / 'widget_build.py').touch()
-            (support / 'watch_build.py').touch()  # Retained source is not a shipped target.
+            (snapshot / 'mobile_build/build_support').mkdir(parents=True)
             values = manager_settings.defaults(project.mobile)
-            references = dict(app_profile='main', inbox_profile='inbox',
-                              widget_profile='widgets', widget_actions_profile='actions')
-            values.update({'signing.' + key: value for key, value in references.items()})
-            def prepare():
-                return project.mobile_plan('Prepare TestFlight', 'ios', {}, snapshot,
-                    root / 'ios', values, {}, '', '', False)
-            plan = prepare()
-            for key, value in references.items():
-                flag = '--profile' if key == 'app_profile' else '--' + key.replace('_', '-')
-                argv = plan.phases[0].argv
-                self.assertEqual(argv[argv.index(flag) + 1], value)
-            values['signing.widget_profile'] = ''
-            with self.assertRaisesRegex(ValueError, 'Manual iOS signing requires all extension profiles'):
-                prepare()
-            values.update({'signing.' + key: '' for key in references})
-            automatic = prepare()
-            self.assertNotIn('--profile', automatic.phases[0].argv)
+            # A stale value from before the Manager's Apple signing must not reach the archive.
+            values.update({name: '/stale/' + name for name in manager_settings.RETIRED_SIGNING})
+            plan = project.mobile_plan('Prepare TestFlight', 'ios', {}, snapshot, root / 'ios', values, {}, '', '', False)
+            self.assertFalse([arg for arg in plan.phases[0].argv if 'profile' in arg or arg.startswith('/stale/')])
 
     def test_prepared_report_keeps_embedded_identity_after_profile_changes(self):
         with TemporaryDirectory() as directory:

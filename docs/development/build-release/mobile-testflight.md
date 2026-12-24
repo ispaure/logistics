@@ -22,9 +22,15 @@ TESTFLIGHT_UPLOAD=1 python -m mobile_build.deployment.testflight_tools upload --
 
 `plan` inspects locally. `archive` creates isolated `mobile_build/build/testflight/<number>/`; use a new number for a new archive. `export` verifies recursive signatures, profile, launcher, entitlements, identity and version, and records archive/IPA hashes. Upload requires those unchanged hashes. `archive --unsigned-check` exercises packaging without producing an exportable archive.
 
-### App and Inbox profiles must match
+### App Store signing in the manager
 
-Enable `group.io.github.ispaure.logisticsmobile` on the app and Inbox extension under the existing team. Refresh both profiles. Manual signing requires that App Group on every included extension profile. If automatic export lacks certificate permission, use the existing distribution identity and one profile per target:
+Manager runs take the team and every bundle's App Store profile from the Build Manager's Apple signing (Build Manager › Project settings › Apple signing). `build-project.json` declares the app, its extensions and Watch targets, their Wi-Fi information entitlement and `group.io.github.ispaure.logisticsmobile`. The Manager picks, for each bundle, an installed App Store profile that grants those, and reports a problem when none does; planning stops on that problem. The archive signs manually with Apple Distribution and those profiles, and the export uses exactly the profiles the archive was signed with. After export, the Manager's signing helper verifies every nested bundle (team, app ID, profile kind and expiry, certificate, entitlements and App Group) beside Logistics' own checks, and keeps its report as `signing-verified.json` in the release workspace. The Watch app is packaged when the Manager's signing declares Watch targets. The former `signing.*_profile` project settings are retired; saved values are kept but unused.
+
+To refresh a profile, enable the capability for the bundle under the existing team, download the new App Store profile into Xcode, and plan again.
+
+### Profiles outside the manager
+
+Hosted workflows and runs by hand have no Manager signing. Enable `group.io.github.ispaure.logisticsmobile` on the app and every extension under the existing team. If automatic export lacks certificate permission, use the existing distribution identity and one profile per target:
 
 ```sh
 python -m mobile_build.deployment.testflight_deploy --prepare-only \
