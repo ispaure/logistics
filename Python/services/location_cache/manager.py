@@ -45,7 +45,7 @@ def retire_app_playlists(history_root):
             return False
         shutil.rmtree(folder)
     except OSError as error:
-        location_data.note(f'Playlists from earlier versions: not removed: {error}')
+        location_data.note(f'Playlists from earlier versions: not removed: {type(error).__name__}')
         return False
     return True
 
@@ -92,7 +92,7 @@ class LocationCache:
             try:
                 counts = store.counts(self)
             except Exception as error:
-                location_data.note(f'{store.title}: could not be counted: {type(error).__name__}: {error}')
+                location_data.note(f'{store.title}: could not be counted: {type(error).__name__}')
                 continue
             for place, (count, size) in counts.items():
                 if not count:
@@ -149,7 +149,7 @@ class LocationCache:
             try:
                 moved += store.claim(self, owners)
             except (OSError, ValueError, RuntimeError) as error:
-                location_data.note(f'{store.title}: sorting older data failed: {type(error).__name__}: {error}')
+                location_data.note(f'{store.title}: sorting older data failed: {type(error).__name__}')
         if moved:
             self._summary = None
             location_data.note(f'sorted {moved} older file(s) with ' + ', '.join(label for _, label, _ in owners))
@@ -178,7 +178,7 @@ class LocationCache:
             try:
                 moved = store.migrate(self)
             except (OSError, ValueError, RuntimeError) as error:
-                location_data.note(f'{store.title}: migration failed: {type(error).__name__}: {error}')
+                location_data.note(f'{store.title}: migration failed: {type(error).__name__}')
                 continue
             if moved:
                 result[store.key] = moved

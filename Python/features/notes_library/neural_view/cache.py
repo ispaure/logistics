@@ -87,7 +87,7 @@ class NeuralViewCache:
         try:
             self.location = locate(library.provider, library.root, root=root or default_root(), app=app)
         except Exception as error:
-            note(f'Neural view cache unavailable: {type(error).__name__}: {error}')
+            note(f'Neural view cache unavailable: {type(error).__name__}')
             self.location = None
 
     def load(self):

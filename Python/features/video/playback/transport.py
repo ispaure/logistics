@@ -199,6 +199,12 @@ class VideoHTTPServer(ThreadingHTTPServer):
             if not self._stopping.is_set():
                 raise
 
+    def handle_error(self, request, address):
+        # socketserver would print the client and a full traceback: the video can be session-only,
+        # and a provider or remux error can name it. Only the error's kind is reported.
+        import sys
+        print('Video request failed: ' + type(sys.exc_info()[1]).__name__, file=sys.stderr)
+
     def close(self):
         # Every caller must wait for the same drain before releasing a source.
         with self._closing:

@@ -141,7 +141,7 @@ def install(parent, features_path=None, *, include_off=False):
                 hook()
         except Exception as error:
             # The parent keeps working without a sub-feature that cannot load.
-            logging.warning('Sub-feature %s could not be installed: %s', feature_id, error)
+            logging.warning('Sub-feature %s could not be installed: %s', feature_id, error)  # log-privacy: loading code, not content
 
 
 class ExtensionSlot:

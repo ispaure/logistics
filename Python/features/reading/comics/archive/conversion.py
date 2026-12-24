@@ -72,7 +72,7 @@ def convert_cbr_to_cbz(target_file_path: Path) -> bool:
             raise OSError(f'CBZ created, but original CBR could not be deleted: {source}')
         return True
     except Exception as error:
-        log(Severity.ERROR, 'CBR conversion', f'Could not convert "{source}": {error}')
+        log(Severity.ERROR, 'CBR conversion', f'Could not convert "{source}": {error}')  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
         return False
 
 

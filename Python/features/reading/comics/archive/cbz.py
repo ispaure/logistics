@@ -164,7 +164,7 @@ class CBZFile(ComicBrowserMixin, CBZSanitizationMixin, zipType.ZIPFile):
                                               preserve_animated_and_multipage_originals, progress)
         except Exception as error:
             self.last_error = str(error)
-            log(Severity.ERROR, tool_name, f'Compression failed for "{self.path}": {error}')
+            log(Severity.ERROR, tool_name, f'Compression failed for "{self.path}": {error}')  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
             return False
 
     def _collect_compression_pages(self, source_dir: Path, preserve_originals: bool) -> tuple[list[CBZImageFile], set[Path]]:
@@ -361,7 +361,7 @@ def _compress_cbz_paths(paths, always_keep_compressed, preserve_animated_and_mul
         except Exception as error:
             compression_stats.error_during_compression += 1
             compression_stats.failed[path] = str(error)
-            log(Severity.ERROR, tool_name, f'Cannot compress "{path}": {error}')
+            log(Severity.ERROR, tool_name, f'Cannot compress "{path}": {error}')  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
         compression_stats.processed_file_count += 1
         progress(index + 1, len(paths), f'{index + 1} / {len(paths)} comics processed')
     compression_stats.print_summary()

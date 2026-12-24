@@ -93,7 +93,7 @@ def open_yac_reader_library(folder: LocalFolder) -> bool:
     try:
         files.File(yac_reader_library_ini).copy_file(Path(yac_prefs_dir_path, 'YACReaderLibrary.ini'))
     except OSError as error:
-        log(Severity.ERROR, 'open_yac_reader_library', f'Could not copy preferences: {error}')
+        log(Severity.ERROR, 'open_yac_reader_library', f'Could not copy preferences: {error}')  # log-privacy: reader preferences, not content
         return False
 
     exec_path = Path('/Applications', 'YACReaderLibrary.app', 'Contents', 'MacOS', 'YACReaderLibrary')

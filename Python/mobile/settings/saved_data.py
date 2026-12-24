@@ -123,7 +123,7 @@ def _snapshot(app):
     try:
         return app.folder_controller().discovery_snapshot()
     except Exception as error:
-        location_data.note(f'Folders hub unavailable: {type(error).__name__}: {error}')
+        location_data.note(f'Folders hub unavailable: {type(error).__name__}')
         return None
 
 
@@ -385,7 +385,7 @@ def _count(app, status, *, opening=False):
             else:
                 counts = await task
         except Exception as error:
-            location_data.note(f'Cache & history could not be counted: {type(error).__name__}: {error}')
+            location_data.note(f'Cache & history could not be counted: {type(error).__name__}')
             counts = dict(found=[], unsorted=([], []), error=str(error))
         if not shown:
             if not still_opening():

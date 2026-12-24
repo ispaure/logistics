@@ -162,7 +162,8 @@ def resolve_password(path, *, password=None, configured_only=False, cancelled=la
         return candidate
     if last_error:
         raise last_error
-    raise ArchivePasswordError(f'Archive password required: {Path(path).name}')
+    # The archive can be session-only; its name never travels in the error (or a log of it).
+    raise ArchivePasswordError('Archive password required: this archive is encrypted.')
 
 
 def is_password_error(message):

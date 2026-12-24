@@ -173,11 +173,15 @@ diagnostic_log = None
 
 def note(message):
     """A Saved data diagnostic: the app log, plus ``diagnostic_log`` (last 200 lines)."""
-    from commonUtils.runtime.diagnostics import Severity, log
+    from commonUtils.runtime.diagnostics import Severity, log, privacy
+    from services import log_privacy
     log(Severity.INFO, 'Saved data', message)
     path = diagnostic_log
-    if path is None:
+    if path is None or log_privacy.protected():
+        # A protected process keeps no note file: even a scrubbed line would record when and how
+        # session-only content was used. The app log above still gets the scrubbed note.
         return
+    message = privacy.scrub(privacy.withhold(str(message)))
     try:
         path = Path(path)
         lines = path.read_text().splitlines()[-199:] if path.is_file() and not path.is_symlink() else []
@@ -1497,7 +1501,7 @@ def index_tracker(provider, index_folder):
             return None
     except Exception as error:
         try:
-            _not_saved(provider, f'name index tracking failed ({type(error).__name__}: {error})')
+            _not_saved(provider, f'name index tracking failed ({type(error).__name__})')
         except Exception:
             pass
         return None

@@ -145,7 +145,7 @@ def batch_compress_image(
     try:
         require_safe_folder(target_dir, recursive=recursive)
     except (OSError, ValueError) as error:
-        log(Severity.ERROR, "Image compression", str(error))
+        log(Severity.ERROR, "Image compression", str(error))  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
         return False
 
     # --------------------------------------------------------------------------------------------------------------
@@ -171,7 +171,7 @@ def batch_compress_image(
                 image_file_cls = ImageFile(file.path)
                 original_img_file_cls_lst.append(image_file_cls)
     except Exception as error:
-        log(Severity.ERROR, "Image compression", f"Could not inspect input: {error}")
+        log(Severity.ERROR, "Image compression", f"Could not inspect input: {error}")  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
         return False
 
     for image in original_img_file_cls_lst:
@@ -186,7 +186,7 @@ def batch_compress_image(
                 preserve_animated_and_multipage_originals=preserve_animated_and_multipage_originals,
             )
         except Exception as error:
-            log(Severity.ERROR, f"services.image_tools.{func_name}", str(error))
+            log(Severity.ERROR, f"services.image_tools.{func_name}", str(error))  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
             return False
 
     log(

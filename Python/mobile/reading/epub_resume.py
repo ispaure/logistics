@@ -89,7 +89,7 @@ def resume_visible_reader(app, *, wake=False):
                     + ' && !window.reader.disposed && window.reader.resume())'), timeout=1)
                 reload_page = not result
             except Exception as error:
-                logging.getLogger(__name__).debug('EPUB layout did not resume: %s', error)
+                logging.getLogger(__name__).debug('EPUB layout did not resume: %s', type(error).__name__)
                 reload_page = True
         if not current():
             return

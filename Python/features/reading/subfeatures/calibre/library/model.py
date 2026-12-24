@@ -24,7 +24,7 @@ class CalibreLibrary(Directory):
         try:
             launch_library(self.path)
         except (OSError, TimeoutExpired) as error:
-            log(Severity.ERROR, 'Open Calibre', str(error), popup=True)
+            log(Severity.ERROR, 'Open Calibre', str(error), popup=True)  # log-privacy: a Calibre library the user chose; shown in a popup
             return False
         return True
 

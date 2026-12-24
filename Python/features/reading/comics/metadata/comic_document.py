@@ -66,7 +66,7 @@ class ComicDocument:
             if protected and self.password is None:
                 self.password = (password_lookup or source.archive_password)(self.path)
             if protected and self.password is None:
-                raise ArchivePasswordError('Archive password required: ' + self.path.name)
+                raise ArchivePasswordError('Archive password required: this archive is encrypted.')
             if protected:
                 with source.open(self.path) as stream:
                     authenticate(stream, self.password)

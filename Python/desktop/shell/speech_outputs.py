@@ -47,8 +47,10 @@ def stop_private_speech():
                         # The playlist's override also invalidates pending loads.
                         try:
                             control.stop()
-                        except Exception:
-                            logging.getLogger(__name__).exception('Could not stop a protected speech control.')
+                        except Exception as error:
+                            # A protected document's speech: the error's kind only, never its text.
+                            logging.getLogger(__name__).error('Could not stop a protected speech control: %s',
+                                                              type(error).__name__)
 
 
 def monitor_private_speech(app):

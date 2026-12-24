@@ -330,7 +330,7 @@ class PageFooter:
             atomic_write_json(Path(app.paths.cache)/'logistics-native-ui-reader-edge-timers.json',
                               dict(schema=1,diagnostic_only=True,recent=state['recent']))
             if state['emitted'] < 128:
-                print('LOGISTICS_READER_EDGE_TIMER='+json.dumps(row),flush=True)
+                print('LOGISTICS_READER_EDGE_TIMER='+json.dumps(row),flush=True)  # log-privacy: QA app only; timer counters, no content
                 state['emitted'] += 1
         except Exception:
             pass  # Observing the scheduler must never replace a layout result.

@@ -77,5 +77,5 @@ def notify(kind, value):
     for view in tuple(_watchers):
         try:
             view.paper_changed(kind, value)
-        except Exception:  # noqa: BLE001 - one closed view must not stop the others
-            logging.getLogger(__name__).debug("Paper appearance refresh failed", exc_info=True)
+        except Exception as error:  # noqa: BLE001 - one closed view must not stop the others
+            logging.getLogger(__name__).debug("Paper appearance refresh failed: %s", type(error).__name__)

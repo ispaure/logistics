@@ -64,8 +64,10 @@ class PlaybackControls:
     def finished(self, task):
         self.jobs.discard(task)
         if not task.cancelled() and task.exception() is not None:
+            # A browse or open can fail on a session-only video: report the error's kind, never
+            # the exception (its message and repr can name the file).
             self.owner.app.loop.call_exception_handler(
-                dict(message="Video control failed", exception=task.exception())
+                dict(message='Video control failed: ' + type(task.exception()).__name__)
             )
 
     async def finish(self):

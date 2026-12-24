@@ -56,7 +56,7 @@ def _replace_tag(file_path: Path, tag: str, search: str, replacement: str) -> bo
             replace_archive(extracted, file_path, expected_stat=original_stat, password=password)
         return True
     except Exception as error:
-        log(Severity.ERROR, 'ComicInfo edit', f'Could not update "{file_path}": {error}')
+        log(Severity.ERROR, 'ComicInfo edit', f'Could not update "{file_path}": {error}')  # log-privacy: a folder the user chose, never session-only content; protected processes withhold error text
         return False
 
 

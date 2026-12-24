@@ -156,7 +156,7 @@ def dispatch(args, store, run, result, token, cancelled):
     preview = json.dumps(notice, ensure_ascii=True)
     if token and contains_secret(notice, token):
         raise Denied('Session credential overlaps the scope description.')
-    print(preview, file=sys.stderr, flush=True)
+    print(preview, file=sys.stderr, flush=True)  # log-privacy: the delegation protocol's scope notice; it names registered project folders, never session-only content
     if cancelled():
         raise KeyboardInterrupt
     raw = read_input(sys.stdin.buffer, 65536)
@@ -237,7 +237,7 @@ def main(argv=None):
     if token and contains_secret(result, token):
         result.update(result='Session credential withheld.', changed_paths=[], diff_ref=None)
         result.pop('proposed_paths', None)
-    print(json.dumps(result, ensure_ascii=True), flush=True)
+    print(json.dumps(result, ensure_ascii=True), flush=True)  # log-privacy: the delegation protocol's reply to its caller, not a log
     if result['status'] == 'cancelled':
         return 130
     return 0 if result['status'] in ('complete', 'preview', 'applied', 'undone') else 1

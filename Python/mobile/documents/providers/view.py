@@ -59,9 +59,10 @@ class ProviderView:
             if control is not None:
                 try:
                     control.dispose()
-                except Exception:
-                    # Retire the remaining controls without masking the opening failure.
-                    logging.getLogger(__name__).exception('Could not retire unpublished %s', name)
+                except Exception as error:
+                    # Retire the remaining controls without masking the opening failure. These
+                    # controls hold private documents: log the control and the error's kind only.
+                    logging.getLogger(__name__).error('Could not retire unpublished %s: %s', name, type(error).__name__)  # log-privacy: name is one of the fixed control attributes above
 
 
 class ProviderDocumentView:

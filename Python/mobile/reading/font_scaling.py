@@ -86,7 +86,7 @@ class FontBinding(TextSizeBinding):
             key = font_key(self.kind()).replace('_font_size', '_justify')
             return 'justify' if current is not None and current.preferences.values.get(key, 'false') == 'true' else 'start'
         def report(error):
-            logging.getLogger(__name__).warning('Could not save text size: %s', error)
+            logging.getLogger(__name__).warning('Could not save text size: %s', type(error).__name__)
             status = getattr(owner(), 'settings_status', None)
             if status is not None:
                 status.text = str(error)

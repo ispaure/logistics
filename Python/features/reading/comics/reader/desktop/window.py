@@ -268,7 +268,8 @@ class ComicReaderWindow(qt.QMainWindow):
             self.canvas.message = f'Cannot read page: {error}'
             self.statusBar().showMessage(self.canvas.message)
             self.canvas.setToolTip(self.canvas.message)
-            log(Severity.ERROR, 'Comic Reader', self.canvas.message)
+            # The error can quote an entry or archive name; the log keeps only its kind.
+            log(Severity.ERROR, 'Comic Reader', 'Cannot read page: ' + type(error).__name__)
             self.page = self.shown_page
             self.canvas.update()
             self._update_controls()

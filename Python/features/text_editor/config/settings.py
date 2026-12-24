@@ -64,7 +64,8 @@ class Preferences:
             try:
                 migration_ledger(self.store).run('text-editor-v1', migrate, already_applied=already_applied)
             except (OSError, UnicodeError, Error, ValueError) as error:
-                logging.getLogger(__name__).warning('Could not migrate editor preferences; original file preserved: %s', error)
+                logging.getLogger(__name__).warning('Could not migrate editor preferences; original file preserved: %s',
+                                                    type(error).__name__)
 
     @property
     def font_path(self):

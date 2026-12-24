@@ -34,7 +34,7 @@ def preview_failure(error, cancelled):
     if isinstance(error, (OSError, ValueError)):
         return {"text": str(error)}
     import logging
-    logging.getLogger(__name__).debug("Card preview failed", exc_info=error)
+    logging.getLogger(__name__).debug("Card preview failed", exc_info=error)  # log-privacy: debug only; protected processes withhold error text
     return {"text": "No preview for this file."}
 
 

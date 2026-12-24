@@ -117,4 +117,4 @@ def record(app, category, entries, places, *, complete):
         try:
             cache.replace(*key, category, found, keep)
         except (OSError, ValueError, PermissionError, RuntimeError) as error:
-            location_data.note(f'Library cache for {key[1]}: not kept: {type(error).__name__}: {error}')
+            location_data.note(f'Library cache for {key[1]}: not kept: {type(error).__name__}')

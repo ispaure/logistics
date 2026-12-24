@@ -403,7 +403,7 @@ class MKVStream:
                 if not self.allowed():
                     return None, None
                 if media is None:
-                    logging.getLogger(__name__).warning('AirPlay fragment unavailable: index=%d track=%d', index, track)
+                    logging.getLogger(__name__).warning('AirPlay fragment unavailable.')
                     return None, None
                 self.cached[key[0]] = previous = key, py_from_ns(media)
             return previous[1], 'video/iso.segment' if track < 0 else 'audio/mp4'

@@ -99,7 +99,7 @@ class ComicInfoXML(xmlType.XMLFile):
             if validated.findtext(count_tag) != str(len(cbz_image_file_lst)):
                 raise ValueError('ComicInfo PageCount was not updated')
         except (ElementTree.ParseError, ValueError) as error:
-            log(Severity.ERROR, tool_name, f'Invalid ComicInfo.xml: {error}')
+            log(Severity.ERROR, tool_name, f'Invalid ComicInfo.xml: {error}')  # log-privacy: parser error text, not a file name
             return False
 
         self.line_lst = serialized.split('\n')
