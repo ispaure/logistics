@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "adapter_api": 1,
+  "buildkit_api": "1.4",
   "project_id": "io.github.ispaure.logistics",
   "name": "Logistics",
   "interpreter": {
