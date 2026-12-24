@@ -341,6 +341,66 @@ class SessionLogPrivacyTests(unittest.TestCase):
         self.assertNoCanary(str(session.exception))
         self.assertIn(NAME, str(saved.exception))  # Saved remotes keep rclone's own detail.
 
+    # ---- outside Python's streams ----------------------------------------------------------------
+
+    def test_no_rclone_process_names_a_folder_or_file_in_its_arguments(self):
+        # Every user of a computer can read a process's arguments (ps, process-creation audits).
+        from features.rclone.remote import executable, resources
+        binary = executable.get_rclone_path()
+        if not Path(binary).is_file():
+            self.skipTest('The pinned rclone is required')
+        remote_root = self.folder / 'remote'; (remote_root / FOLDER).mkdir(parents=True)
+        (remote_root / FOLDER / f'{NAME}.txt').write_bytes(b'canary payload')
+        local = self.folder / 'outgoing' / f'{NAME} copy.txt'; local.parent.mkdir(); local.write_bytes(b'upload')
+        config = self.folder / 'fixture.conf'
+        config.write_text(f'[{REMOTE}]\ntype = alias\nremote = {remote_root}\n')
+        launched, real = [], resources.run_bytes
+        def recording(arguments, **options):
+            launched.append(list(arguments))
+            return real(arguments, **options)
+        provider = resources.RemoteResources(config, REMOTE, binary=binary)
+        self.addCleanup(provider.close)
+        with patch.object(resources, 'run_bytes', recording):
+            self.assertEqual([row['name'] for row in provider.list(FOLDER)], [f'{NAME}.txt'])
+            self.assertFalse(provider.stat(f'{FOLDER}/{NAME}.txt')['IsDir'])
+            self.assertTrue(provider.stat(FOLDER)['IsDir'])
+            self.assertEqual(provider.read_bytes(f'{FOLDER}/{NAME}.txt'), b'canary payload')
+            provider.upload(local, FOLDER)
+        self.assertEqual((remote_root / FOLDER / local.name).read_bytes(), b'upload')
+        self.assertGreater(len(launched), 4)
+        for arguments in launched:
+            for canary in (NAME, FOLDER, str(remote_root)):
+                self.assertFalse(any(canary in argument for argument in arguments), arguments)
+
+    def test_library_messages_and_warnings_keep_only_their_kind_once_protected(self):
+        import warnings
+        self.protect()
+        with self.sinks.capture():
+            # pypdf quoting an outline title it could not resolve, and zipfile naming a member.
+            logging.getLogger('pypdf._doc_common').warning('Unknown destination: %r', f'{NAME} chapter')
+            warnings.warn(f'Duplicate name: {NAME!r}', UserWarning)
+            # Logistics' own fixed-text logs keep their text.
+            logging.getLogger('features.reading').warning('Outline unavailable')
+        self.assertIn('Outline unavailable', self.sinks.text())
+        self.assertIn('UserWarning', self.sinks.stderr.getvalue())
+        self.assertNoCanary()
+
+    def test_the_folder_index_host_always_withholds_error_text_and_rotates_its_log(self):
+        from services.folders import index_host
+        with patch.object(index_host, 'run'), patch.object(log_privacy, 'install') as install, \
+                patch.object(index_host.sys, 'stdin', SimpleNamespace(buffer=io.BytesIO())):
+            self.assertEqual(index_host.main([str(self.folder / 'index.db')]), 0)
+        self.assertTrue(install.call_args.args[0]())  # The host is always a protected process.
+        from desktop.shell import folder_indexing
+        log = self.folder / 'index.host.log'
+        log.write_bytes(b'x' * (folder_indexing.HOST_LOG_LIMIT + 1))
+        host = SimpleNamespace()
+        with patch.object(folder_indexing.directory_cache, 'database', self.folder / 'index.db'), \
+                patch.object(folder_indexing.subprocess, 'Popen', return_value=host):
+            self.assertIs(folder_indexing.IndexService._start_host(None), host)
+        self.assertTrue((self.folder / 'index.host.log.1').exists())
+        self.assertEqual(log.stat().st_size, 0)
+
     def test_session_remotes_are_never_mounted_as_folders(self):
         from features.rclone.subfeatures.fuse.mounts import manager
         with self.sinks.capture(), patch.object(manager, 'is_mount_path_mounted', side_effect=AssertionError('no mount')):

@@ -140,11 +140,32 @@ and mobile startup, before anything logs. It works in three ways:
   - Session-only remotes are never mounted as folders.
   - The native video players skip playback-timing logs for restricted videos.
 
+Text that never passes through Python's streams is covered where it starts:
+- **Libraries and warnings.** While protected, libraries' log records (pypdf quoting a PDF's
+  titles, say) keep only their logger, level and error type. `warnings` show only their
+  category and location. Archives that list a member name twice are refused rather than
+  rewritten.
+- **Qt.** Qt's own messages are scrubbed before its native handler writes them; while
+  protected, they keep only their category.
+- **The mobile bridge.** Every goroutine the Go bridge starts recovers a panic without
+  printing it. Crashes print no goroutine stacks.
+- **The folder-index host.** Its process always withholds error text. Its log is rotated
+  past 1 MiB, and its job records keep an error's type only.
+- **Desktop rclone arguments.** Every user of the computer can read a process's arguments,
+  so session runs move folders into a per-process `alias` remote in the environment.
+  - Folder listings, folder uploads and file stat, read and upload calls name no path at
+    all. A file is named to rclone on standard input (`--files-from-raw -`).
+  - Syncs, downloads, reviews and LocalCrypt commands still name the last path component.
+  - LocalCrypt's `backend encode` still names the plaintext names it encodes.
+
 `Python/tests/tooling/test_session_log_privacy_static.py` flags any log call in a
 session-only module that passes a plain value. Give a safe exception a
-`# log-privacy: <reason>` comment. `Python/tests/services/test_session_log_privacy.py`
-drives listings, decoding, credentials, failed syncs and protected-process failures
-with canary names while capturing every sink.
+`# log-privacy: <reason>` comment. It also refuses caught-error text in log and note calls
+anywhere content can be opened, and checks that bridge goroutines recover.
+`Python/tests/services/test_session_log_privacy.py` drives listings, decoding, credentials,
+failed syncs, bridge errors, the comic reader, notes, library warnings, the index host and
+protected-process failures with canary names while capturing every sink. It also runs real
+rclone and checks that no child's arguments name a folder or file.
 
 ## Validation scope
 

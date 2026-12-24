@@ -212,6 +212,26 @@ class SessionLogPrivacyStaticTests(unittest.TestCase):
         self.assertEqual(android.count('android.util.Log.d("VideoPlayback"'), 1)
         self.assertIn('if (!restricted) android.util.Log.d("VideoPlayback", message);', android)
 
+    def test_bridge_goroutines_recover_without_printing_the_panic(self):
+        # Android sends a crashing process's output, the panic's value and stacks, to the system log.
+        bridge = REPOSITORY / 'mobile_build/rclone_bridge'
+        self.assertIn('debug.SetTraceback("none")', (bridge / 'panics.go').read_text(encoding='utf-8'))
+        unguarded = []
+        for file in sorted(bridge.glob('*.go')):
+            if file.name.endswith('_test.go'):
+                continue
+            source = file.read_text(encoding='utf-8')
+            for match in re.finditer(r'\bgo func\(\) \{', source):
+                # Its first statements defer a recover, before any work.
+                if 'recover' not in '\n'.join(source[match.end():].split('\n')[:4]):
+                    unguarded.append(f'{file.name}:{source.count(chr(10), 0, match.start()) + 1}')
+            for name in set(re.findall(r'\bgo ([A-Za-z_]\w*)\(', source)) - {'func'}:
+                definition = re.search(r'func ' + name + r'\([^)]*\) \{\n\tdefer recoverQuietly\(\)', ''.join(
+                    other.read_text(encoding='utf-8') for other in bridge.glob('*.go')))
+                if definition is None:
+                    unguarded.append(f'{file.name}: go {name}')
+        self.assertEqual(unguarded, [])
+
     def test_every_listed_module_exists(self):
         for entry in SESSION_ONLY:
             self.assertTrue((ROOT / entry).exists(), entry)
