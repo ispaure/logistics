@@ -1,9 +1,9 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # LOGISTICS LOCAL / PRIVATE RESOURCES
 
-/Software/
+/Software
 /Addons/
-/Credentials/
+/Credentials
 /RemoteCredentials/
 /.aws/
 *.conf
