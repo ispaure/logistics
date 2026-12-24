@@ -32,7 +32,7 @@ try:
         raise ImportError('Unsupported manager adapter API')
 except ImportError as error:
     raise RuntimeError('Install the external build-deployment-manager into this project environment '
-                       'with python -m pip install --no-deps -e /path/to/build-deployment-manager/Python; '
+                       'with python -m pip install --no-deps -e /path/to/build-deployment-manager; '
                        'adapter API 1 is required.') from error
 from mobile_build.deployment import manager_settings
 from logistics_build.locations import (RUN_WORKSPACES, VERIFICATION, cpython_cache, firebase_cli, go_bin,

@@ -107,6 +107,29 @@ class InputIdentityTests(unittest.TestCase):
             (source.parent / 'test_new.py').write_text('new test\n')
             self.assertNotEqual(key_for(phase, runtime=runtime), original)
 
+    def test_manager_sources_in_either_layout_key_release_tooling(self):
+        import build_manager
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / 'source'
+            subprocess.run(['git', 'init', '-q', str(root)], check=True)
+            (root / '.github/scripts').mkdir(parents=True)
+            (root / '.github/scripts/check.py').write_text('pass\n')
+            subprocess.run(['git', '-C', str(root), 'add', '.github'], check=True)
+            phase = Phase('release-tooling', ('python', '-m', 'unittest'), str(root), effect='test')
+            runtime = dict(python='same', os='same')
+            for package in ('src/build_manager', 'Python/build_manager'):
+                manager = Path(directory) / package.replace('/', '-')
+                subprocess.run(['git', 'init', '-q', str(manager)], check=True)
+                init = manager / package / '__init__.py'
+                init.parent.mkdir(parents=True)
+                init.write_text('value = 1\n')
+                subprocess.run(['git', '-C', str(manager), 'add', '.'], check=True)
+                with patch.object(build_manager, '__file__', str(init)):
+                    original = key_for(phase, runtime=runtime)
+                    self.assertTrue(original)
+                    init.write_text('value = 2\n')
+                    self.assertNotEqual(key_for(phase, runtime=runtime), original, package)
+
     def test_tracked_removal_runs_fresh_instead_of_reusing_or_blocking_planning(self):
         import sys
         from build_manager import Plan

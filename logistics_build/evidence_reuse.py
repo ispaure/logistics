@@ -177,7 +177,9 @@ def key_for(phase, *, runtime=None):
         scopes = [*scopes, 'test-environments.json']
     try:
         input_identity = inputs(root, scopes)
-        manager_identity = inputs(manager, ['Python']) if suite in {'manager-contracts', 'logistics', 'release-tooling'} else None
+        # The Manager's package, tests and shared library: src/, tests/ and vendor/, or Python/ in older checkouts.
+        layout = ['src', 'tests', 'vendor'] if (Path(manager) / 'src/build_manager').is_dir() else ['Python']
+        manager_identity = inputs(manager, layout) if suite in {'manager-contracts', 'logistics', 'release-tooling'} else None
     except UnverifiableInputs:
         # Tracked removals are valid captured working-tree changes. Run the
         # complete suite fresh when the index cannot prove reusable inputs.

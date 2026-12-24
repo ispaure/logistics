@@ -26,8 +26,8 @@ def google_play():
         pass
     candidates = [os.environ.get('BUILD_MANAGER_PYTHONPATH', '')]
     if os.environ.get('LOGISTICS_MANAGER_CHECKOUT'):
-        candidates.append(str(Path(os.environ['LOGISTICS_MANAGER_CHECKOUT']) / 'Python'))
-    candidates.append(str(ROOT.parents[1] / 'build-deployment-manager/Python'))
+        candidates.append(str(Path(os.environ['LOGISTICS_MANAGER_CHECKOUT']) / 'src'))
+    candidates.append(str(ROOT.parents[1] / 'build-deployment-manager/src'))
     for candidate in filter(None, candidates):
         path = Path(candidate) / 'build_manager/google_play.py'
         if path.is_file():

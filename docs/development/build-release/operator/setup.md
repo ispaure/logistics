@@ -46,7 +46,7 @@ install, initialize the Manager checkout's pinned submodules and use uv with
 a cached build backend. Repeat for each interpreter.
 
 ```sh
-uv pip install --offline --python .venv/bin/python --no-deps -e /path/to/build-deployment-manager/Python
+uv pip install --offline --python .venv/bin/python --no-deps -e /path/to/build-deployment-manager
 ```
 
 ### Project tooling readiness and repair
