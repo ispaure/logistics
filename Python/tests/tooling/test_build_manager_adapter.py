@@ -163,6 +163,37 @@ class ManagerAdapterTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'missing'):
                     testflight_external.credentials()
 
+    def test_a_key_file_named_for_another_key_id_is_refused(self):
+        from logistics_build.manager_devices import APPLE_SIGNING
+        from mobile_build.deployment import testflight_tools
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            older, general = root / 'AuthKey_OLDKEY0001.p8', root / 'AuthKey_GENERAL001.p8'
+            older.touch(); general.touch()
+            auth = root / 'credentials.json'
+            auth.write_text(json.dumps(dict(key_path=str(general), key_id='GENERAL001',
+                issuer_id='00000000-0000-0000-0000-000000000001')))
+            # The saved key path names one key while the saved key ID is another's.
+            manager_settings.save_profile(root / 'profile.json', {'auth.testflight_reference': str(auth),
+                'auth.key_reference': str(older)}, allowed={'auth.testflight_reference', 'auth.key_reference'})
+            with patch.object(testflight_external, 'ROOT', root), \
+                    patch.object(testflight_external, 'AUTH', root / '.testflight-auth.json'), \
+                    patch.object(testflight_tools, 'EXTERNAL_AUTH', root / '.testflight-auth.json'), \
+                    patch.dict(os.environ, {'LOGISTICS_MANAGER_PROFILE': str(root / 'profile.json')}):
+                for name in ('ASC_KEY_PATH', 'ASC_KEY_ID', 'ASC_ISSUER_ID', APPLE_SIGNING):
+                    os.environ.pop(name, None)
+                for call in (testflight_external.credentials, testflight_tools.auth_args):
+                    with self.subTest(call=call.__name__), \
+                            self.assertRaisesRegex(ValueError, 'key file is for key OLDKEY0001, but the key ID is GENERAL001'):
+                        call()
+                # A matching file name, or one without an Apple key ID, passes.
+                for path in (general, root / 'renamed.p8'):
+                    path.touch()
+                    manager_settings.save_profile(root / 'profile.json', {'auth.testflight_reference': str(auth),
+                        'auth.key_reference': str(path)}, allowed={'auth.testflight_reference', 'auth.key_reference'})
+                    with self.subTest(path=path.name):
+                        self.assertEqual(testflight_tools.auth_args()[1], str(path))
+
     def test_manager_runs_use_only_the_managers_app_store_connect_key(self):
         from logistics_build.manager_devices import APPLE_SIGNING
         from mobile_build.deployment import testflight_tools

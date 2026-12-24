@@ -64,6 +64,17 @@ def manager_key():
     return key
 
 
+def check_key_pair(key_path, key_id):
+    """Refuse a private key whose Apple file name (AuthKey_<ID>.p8) names another key ID.
+
+    Apple rejects a key signed under another key's ID only as an opaque authentication failure.
+    """
+    named = re.fullmatch(r'AuthKey_([A-Z0-9]{10})\.p8', Path(key_path).name)
+    if named and named.group(1) != key_id:
+        raise ValueError(f'The App Store Connect key file is for key {named.group(1)}, but the key ID is {key_id}. '
+                         'Point the key path and the key ID at the same key.')
+
+
 def credentials():
     key = manager_key()
     reference = auth_reference()
@@ -80,6 +91,7 @@ def credentials():
                          'Configure mobile_build/deployment/testflight_external.py or set ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID.')
     if not re.fullmatch(r'[A-Z0-9]{10}', value['key_id']):
         raise ValueError('Invalid App Store Connect key ID.')
+    check_key_pair(value['key_path'], value['key_id'])
     UUID(value['issuer_id'])
     if not Path(value['key_path']).is_file():
         raise ValueError('App Store Connect private key file is missing.')

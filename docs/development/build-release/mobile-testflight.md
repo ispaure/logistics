@@ -28,6 +28,8 @@ Manager runs take the team and every bundle's App Store profile from the Build M
 
 To refresh a profile, enable the capability for the bundle under the existing team, download the new App Store profile into Xcode, and plan again.
 
+Manager runs also take the App Store Connect key from the Manager's Apple signing: the export, the upload and the TestFlight API (tester groups, waiting for processing) all use it, and a run whose Apple signing has no key stops instead of using another. Outside the Manager, `auth.testflight_reference` and `auth.key_reference` name the key, and `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID` override them. A key file named `AuthKey_<ID>.p8` must match the key ID it is used with; a mismatch is refused, since Apple reports it only as an authentication failure.
+
 ### Profiles outside the manager
 
 Hosted workflows and runs by hand have no Manager signing. Enable `group.io.github.ispaure.logisticsmobile` on the app and every extension under the existing team. If automatic export lacks certificate permission, use the existing distribution identity and one profile per target:

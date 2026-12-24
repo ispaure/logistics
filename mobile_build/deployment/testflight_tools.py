@@ -184,6 +184,8 @@ def auth_args():
         values = [key['key_path'], key['key_id'], key['issuer_id']]
     if not Path(values[0]).is_file():
         raise ValueError('App Store Connect API key file is missing.')
+    from .testflight_external import check_key_pair
+    check_key_pair(values[0], values[1])
     return ['-authenticationKeyPath', values[0], '-authenticationKeyID', values[1], '-authenticationKeyIssuerID', values[2]]
 
 
