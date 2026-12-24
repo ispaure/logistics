@@ -76,7 +76,8 @@ class CryptCommand:
         # amortize process/crypt initialization across larger bounded batches.
         return map_path_entries(((path, False) for path in relatives), resolve, check=self.validate,
                                 batch_size=512 if os.name != 'nt' else 128,
-                                max_bytes=64 * 1024 if os.name != 'nt' else 24 * 1024)
+                                max_bytes=64 * 1024 if os.name != 'nt' else 24 * 1024,
+                                plaintext='input' if operation == 'encode' else 'result')
 
     def encode(self, relative):
         return self.encode_many([relative])[0]

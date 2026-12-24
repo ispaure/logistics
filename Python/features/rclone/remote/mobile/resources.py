@@ -37,6 +37,9 @@ class NativeRemoteResources:
         self._privacy_gate = remote_privacy_gate(client, self.remote, self.identity)
         self.location = NativeRemoteLocation(self.remote, self.identity, self.generation)
         self.root = Path('/remote') / str(self.generation) / self.remote
+        if self.session_only:
+            from services.log_privacy import register_remotes
+            register_remotes(self.remote, roots=[self.root])
 
     @property
     def session_only(self):
@@ -109,11 +112,17 @@ class NativeRemoteResources:
                 result.append(dict(row, path=key, name=Path(key).name,
                                    modified=row.get('modified', ''), size=row.get('size', 0)))
             self.check()
+            if self.session_only:
+                from services.log_privacy import register_entries
+                register_entries(result)
             return result
 
     def entry(self, path):
         self.check()
         key = self.relative(path)
+        if self.session_only:
+            from services.log_privacy import register_paths
+            register_paths(key)
         row = self.client.request('remote_stat', remote=self.remote, path=key, identity=self.identity)
         self.check()
         return dict(row, name=Path(key).name, path=key, directory=False, modified='')

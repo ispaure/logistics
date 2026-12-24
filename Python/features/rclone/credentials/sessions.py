@@ -108,6 +108,12 @@ class CredentialSessions:
                 self._known_packages[Path(config_path)] = Path(package_path)
             if private:
                 self._private.add(Path(config_path))
+        if private or config_path.suffix == '.session':
+            # Session-only remotes: their names, ``name:path`` and the package's name never reach a log.
+            from services.log_privacy import mark_protected, register_paths, register_remotes
+            mark_protected()
+            register_remotes(*values)
+            register_paths(Path(package_path).name if package_path else None)
         # Observers see the complete replacement and run outside the registry lock.
         _notify(callbacks)
 
@@ -200,10 +206,12 @@ class CredentialSessions:
                 name: f"logistics_{identity}_{index}"
                 for index, name in enumerate(values)
             }
+            # No inherited rclone setting reaches a session run: RCLONE_LOG_FILE, RCLONE_LOG_LEVEL,
+            # RCLONE_DUMP or RCLONE_STATS_* would make rclone itself log its session-only paths.
             environment = {
                 key: value
                 for key, value in os.environ.items()
-                if not key.upper().startswith("RCLONE_CONFIG")
+                if not key.upper().startswith("RCLONE_")
             }
             for name, options in values.items():
                 for key, value in options.items():

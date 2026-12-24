@@ -89,6 +89,21 @@ class CloudClient:
                 return self._request(action, **values)
         return self._request(action, **values)
 
+    def _session_request(self, action, values):
+        """Whether a request reads a session-only remote (or alias) or its content.
+
+        Credential management keeps the bridge's own guidance: it describes the package, not content.
+        """
+        if action in {'import', 'clear', 'vault_open', 'add_smb', 'remove_smb', 'forget_package', 'vault_info'}:
+            return False
+        names = {values.get(key) for key in ('remote', 'source_remote', 'destination_remote') if values.get(key)}
+        for item in getattr(self.credential_state, 'package_records', ()):
+            if not item.get('saved', False):
+                aliases = item.get('aliases', {})
+                if names & {*item.get('remotes', ()), *aliases.keys(), *aliases.values()}:
+                    return True
+        return False
+
     def _request(self, action, **values):
         if action not in ACTIONS:
             raise ValueError('Unsupported remote operation.')
@@ -117,7 +132,14 @@ class CloudClient:
             if reply.get('error_code') == 'archive_password':
                 from commonUtils.archives.zip_access import ArchivePasswordError
                 raise ArchivePasswordError(reply.get('error', 'Inner ZIP password required.'))
-            raise ValueError(reply.get('error', 'Remote operation failed.'))
+            message = reply.get('error', 'Remote operation failed.')
+            if self._session_request(action, values):
+                # The bridge relays rclone's own error text, which quotes remote and decrypted
+                # paths. A session-only remote's error is shown, and can be logged, as fixed text.
+                from types import SimpleNamespace
+                from ..failures import remote_failure
+                message = remote_failure(SimpleNamespace(stderr=str(message).encode()))
+            raise ValueError(message)
         if action in {'import', 'clear', 'vault_open', 'add_smb', 'remove_smb', 'forget_package'}:
             info = reply.get('credential_state')
             if not isinstance(info, dict):

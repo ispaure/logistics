@@ -131,7 +131,10 @@ def validate_localcrypt_push(item, binary, *, cancelled=lambda: False, report=la
                             decoded_files.add(row['path'])
                             if row['name'].casefold() in CLEANUP_NAMES:
                                 if not cleanup:
-                                    raise ValueError('LocalCrypt contains encrypted generated junk. A real push will remove it: ' + row['path'])
+                                    # Name only the generated file's kind and its encrypted path, never the
+                                    # decrypted folder it sits in.
+                                    raise ValueError('LocalCrypt contains encrypted generated junk. A real push will remove '
+                                                     f'{row["name"]} at its encrypted path {physical}.')
                                 encrypted_junk.append((physical, row['path'], inventory(provider, row['path'], cancelled=cancelled)))
                 unexpected = set(before) - expected
                 if unexpected or expected - set(before):

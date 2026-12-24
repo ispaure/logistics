@@ -14,8 +14,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 
-def map_path_entries(entries, resolve, *, check, batch_size=128, max_bytes=24 * 1024):
-    """Deduplicate pairs, bound requests by count and bytes, preserve input order."""
+def map_path_entries(entries, resolve, *, check, batch_size=128, max_bytes=24 * 1024, plaintext=None):
+    """Deduplicate pairs, bound requests by count and bytes, preserve input order.
+
+    ``plaintext`` names the decrypted side, ``'input'`` (encoding) or ``'result'`` (decoding):
+    those names are registered so no log can show them.
+    """
     check()
     entries = list(entries)
     if batch_size < 1 or max_bytes < 1:
@@ -52,6 +56,9 @@ def map_path_entries(entries, resolve, *, check, batch_size=128, max_bytes=24 * 
     if batch:
         flush()
     check()
+    if plaintext is not None:
+        from services.log_privacy import register_paths
+        register_paths(*(entry[0] if plaintext == 'input' else path for entry, path in unique.items()))
     return [unique[entry] for entry in entries]
 
 
@@ -61,4 +68,4 @@ def native_path_entries(client, remote, identity, entries, *, check, encode=Fals
         values = [dict(path=path, directory=directory, **({'encode': True} if encode else {}))
                   for path, directory in batch]
         return client.request('crypt_paths', remote=remote, identity=identity, entries=values)
-    return map_path_entries(entries, resolve, check=check, batch_size=256)
+    return map_path_entries(entries, resolve, check=check, batch_size=256, plaintext='input' if encode else 'result')

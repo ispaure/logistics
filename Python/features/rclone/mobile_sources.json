@@ -17,6 +17,7 @@
     "credentials/mobile/adapter.py",
     "credentials/mobile/retention.py",
     "remote/access.py",
+    "remote/failures.py",
     "remote/mobile/resources.py",
     "localcrypt/mobile/__init__.py",
     "localcrypt/mobile/archive_source.py",

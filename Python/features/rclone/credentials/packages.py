@@ -82,7 +82,8 @@ def load_remote_from_zip_to_config(zip_path: str | Path, zip_pw: str, *, remembe
         ui.display_msg_box_ok('Load Remote Credential',
             'Could not load the credential ZIP. Check the password and local file access. Every credential TXT must be password-protected.')
         return False
-    print_debug_msg(f'Successfully loaded remote credentials to "{config_path.name}"!', True)
+    # The package's name can describe its content; the console gets fixed text only.
+    print_debug_msg('Loaded the remote credential package.', True)
     return True
 
 

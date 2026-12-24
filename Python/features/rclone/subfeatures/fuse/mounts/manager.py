@@ -137,6 +137,10 @@ def mount_remote(
     """Start mounting a specific rclone remote at the given path."""
 
     validate_remote_name(remote_name)
+    if Path(config_path).suffix == '.session':
+        # A mounted folder would hand session-only names to the system, its indexers and these logs.
+        log(Severity.WARNING, 'rclone mount', 'Session-only remotes are never mounted as folders.')
+        return False
     if get_os() not in (OS.WIN, OS.MAC, OS.LINUX):
         return False
     if is_mount_path_mounted(mount_path):
@@ -195,7 +199,7 @@ def mount_remote(
             subprocess.Popen(arguments, stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-        log(Severity.ERROR, 'mount_remote', str(error))
+        log(Severity.ERROR, 'mount_remote', str(error))  # log-privacy: mounts refuse session-only remotes
         _remove_empty_mount_path(mount_path)
         return False
     if not binding.matches(config_path, remote_name):
@@ -257,7 +261,7 @@ def unmount_remote(remote_name: str, wait_timeout: float = 5, *, config_path=Non
     try:
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=wait_timeout)
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-        log(Severity.ERROR, 'unmount_remote', str(error))
+        log(Severity.ERROR, 'unmount_remote', str(error))  # log-privacy: mounts refuse session-only remotes
         return False
     if result.returncode:
         log(Severity.ERROR, 'unmount_remote', f'Unmount failed: {result.stderr.strip()}')

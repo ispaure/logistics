@@ -59,6 +59,17 @@ class DirectoryNameMemory:
                 self.size -= len(self.rows.pop(oldest)[1])
 
 
+def _register_session_remotes(records):
+    """Session-only packages' remote names and aliases never reach a log (``remote:path`` included)."""
+    from services.log_privacy import mark_protected, register_paths, register_remotes
+    for item in records:
+        if not item.get('saved', False):
+            mark_protected()
+            aliases = item.get('aliases', {})
+            register_remotes(*item.get('remotes', ()), *aliases.keys(), *aliases.values())
+            register_paths(item.get('package_name'))
+
+
 class NativeCredentialState:
     def __init__(self):
         self.generation = 0
@@ -147,6 +158,7 @@ class NativeCredentialState:
                 self.package_records = ()
             else:
                 self.package_records = records
+                _register_session_remotes(records)
                 if action in {'import', 'add_smb'}:
                     if gate is not None:
                         self.package_privacy[label] = gate

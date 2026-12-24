@@ -296,7 +296,8 @@ def _verify(stage, files, job, check, progress):
         try:
             before, digest = _verify_bytes(path, version['size'], check, progress=report)
         except (OSError, ValueError) as error:
-            raise ValueError(f'Could not verify the saved file {path.name}. {error}') from error
+            # The file's name and the error's path are the folder's own content: neither is quoted.
+            raise ValueError('Could not verify a saved file in the partial folder. Retry the download.') from None
         snapshots[path] = before
         previous = _extend(previous, name, digest)
         measured += version['size']

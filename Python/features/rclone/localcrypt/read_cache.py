@@ -54,6 +54,8 @@ class PrivateReadCache:
             return target
 
     def remember_path(self, relative, target, *, directory=False):
+        from services.log_privacy import register_paths
+        register_paths(relative)  # A decrypted name: never in a log; only its ciphertext target may be.
         with self._lock:
             self._check()
             self._paths[relative] = target

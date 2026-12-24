@@ -23,7 +23,7 @@ def report_failure(operation, error):
     try:
         frames = traceback.extract_tb(error.__traceback__)
         locations = " -> ".join(f"{frame.name}:{frame.lineno}" for frame in frames)
-        log(
+        log(  # log-privacy: a caller's fixed operation, the error's type and code locations only
             Severity.ERROR,
             "rclone credentials",
             f"{operation}: {type(error).__name__} at {locations}",

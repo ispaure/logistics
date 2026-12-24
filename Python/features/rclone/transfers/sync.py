@@ -175,11 +175,16 @@ def _execute_sync(
         if not result.success or cancelled():
             if cancelled():
                 detail = 'Cancelled'
+            elif environment is not None and result.stderr:
+                # rclone's errors quote session-only paths and names; keep only fixed text.
+                from types import SimpleNamespace
+                from ..remote.resources import remote_failure
+                detail = remote_failure(SimpleNamespace(stderr='\n'.join(result.stderr).encode(), returncode=result.returncode))
             else:
                 detail = '\n'.join(result.stderr) or ('Cancelled' if result.cancelled else f'Exit status {result.returncode}')
             if mode is LaunchMode.PREVIEW:
                 raise RuntimeError(f'rclone preview failed: {detail}')
-            log(Severity.ERROR, 'rclone sync', detail)
+            log(Severity.ERROR, 'rclone sync', detail)  # log-privacy: a session's detail is remote_failure's fixed text; saved remotes keep rclone's
             return SyncOutcome(SyncState.CANCELLED if cancelled() or result.cancelled else SyncState.FAILED)
         if mode is LaunchMode.PREVIEW:
             return SyncOutcome(SyncState.PREVIEW, rclone_sync_process_query(source_path_str, destination_path_str, result.lines))
