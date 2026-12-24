@@ -41,8 +41,9 @@ class PlatformCheckTests(unittest.TestCase):
             self.assertIn('Worker limits changed', (root / 'rejected.log').read_text())
 
     def test_native_check_admits_reviewed_shared_runner_through_host_budget(self):
-        from build_manager import resources, test_workers
-        # Posing as macOS must not reach macOS-only APIs, such as clonefile for artifacts.
+        from build_manager import host_tools, resources, test_workers  # noqa: F401
+        # Posing as macOS must not reach macOS-only APIs, such as clonefile for artifacts. The executor
+        # imports host_tools lazily; it is loaded above, since urllib.request reads the platform on import.
         plain_copies = (nullcontext() if sys.platform == 'darwin' else
                         patch('build_manager.executor.copy_artifact', side_effect=shutil.copyfile))
         with TemporaryDirectory() as folder, plain_copies, patch.object(sys, 'platform', 'darwin'):

@@ -76,6 +76,9 @@ class JourneyAdapterTests(unittest.TestCase):
         engine = dict(api=1,
                       manager=dict(commit='c' * 40, dirty=False, fingerprint='manager-fixture'),
                       commonUtils=dict(commit='b' * 40, dirty=False, fingerprint='commonutils-fixture'))
+        # Posing as macOS below changes sys.platform for every module. Load what the executor imports
+        # lazily first: urllib.request reads the platform on import and needs a macOS-only module there.
+        import build_manager.host_tools  # noqa: F401
         for target, options in (
                 ('build_manager.identity.capture_engine_source_identity', {'return_value': engine}),
                 ('build_manager.resources.default_directory', {'return_value': self.root / 'resources'}),
