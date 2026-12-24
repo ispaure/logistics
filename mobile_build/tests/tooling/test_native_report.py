@@ -316,6 +316,11 @@ class NativeReportTests(unittest.TestCase):
     def test_direct_owned_cleanup_bootstraps_real_manager_without_pythonpath(self):
         import sys, shutil
         import build_manager
+        from logistics_build.guest_source_readiness import SHARED
+
+        package = Path(build_manager.__file__).resolve().parent
+        checkout = package.parents[1]
+        shared = next(path for path in SHARED if (checkout / path / '__init__.py').is_file())
         code = '''
 import runpy, sys
 from pathlib import Path
@@ -326,15 +331,14 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 '''
         with TemporaryDirectory() as directory:
             manager = Path(directory) / 'manager'
-            shutil.copytree(Path(build_manager.__file__).parent, manager / 'build_manager',
+            staged_package = manager / package.relative_to(checkout)
+            shutil.copytree(package, staged_package,
                             ignore=shutil.ignore_patterns('__pycache__'))
-            # Preserve the real manager's pinned dependency beside its package,
-            # matching the extracted checkout layout in an isolated interpreter.
-            shutil.copytree(Path(build_manager.__file__).parent.parent / 'commonUtils',
-                            manager / 'commonUtils',
+            # The imported SDK resolves its pinned dependency relative to its checkout.
+            shutil.copytree(checkout / shared, manager / shared,
                             ignore=shutil.ignore_patterns('__pycache__', '.git', 'tests'))
             result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', code,
-                str(manager), str(REPO / 'mobile_build/validation/native_suite/runner.py')],
+                str(staged_package.parent), str(REPO / 'mobile_build/validation/native_suite/runner.py')],
                 cwd=directory, capture_output=True, text=True, encoding='utf-8', timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
