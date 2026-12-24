@@ -85,19 +85,27 @@ def development_export(values):
     return ['-allowProvisioningUpdates', '-allowProvisioningDeviceRegistration', *values['authentication']]
 
 
-def verify_signed(app, values, targets):
+def verify_signed(app, values, targets, record=None):
     """The helper's check of the app and every nested bundle, beside Logistics' own validate_app.
 
     Xcode signs device builds automatically and may refresh a development profile while it builds
     or exports, so the helper accepts a profile the Manager had not resolved when it passes every
-    other check: team, app ID, devices, certificate, entitlements and App Groups.
+    other check: team, app ID, devices, certificate, entitlements and App Groups. Every bundle,
+    framework and library must also be signed with the one Apple Development certificate the
+    Manager signs with (the team's newest), so a build signed with an older one never installs.
+    Returns a short summary; with ``record``, the whole report is saved there.
     """
     from build_manager.buildkit import signing as apple
-    report = apple.verify(app, values, automatic=True, devices=[target['id'] for target in targets])
+    certificate = apple.identity(purpose='development', team=values['team'])[0]
+    report = apple.verify(app, values, automatic=True, devices=[target['id'] for target in targets],
+                          certificate=certificate)
+    if record is not None:
+        save_json(record, dict(report, certificate=certificate))
     problems = list(report['problems']) + ['Missing signed target ' + bundle for bundle in report['missing_targets']]
     if problems:
         raise ValueError('Signed iOS app does not match the Manager signing: ' + '; '.join(problems))
-    return report
+    return dict(certificate=certificate, bundles=[dict(bundle_id=row['bundle_id'], profile=row['profile'],
+                                                       kind=row['kind']) for row in report['bundles']])
 
 
 def read_json(path, default=None):
@@ -389,7 +397,7 @@ def prepare(path, digest):
         identities = [ios.validate_app(ios.APP, team, target['id']) for target in data['targets']]
         if config.get('signing_identity') and any(row != config['signing_identity'] for row in identities):
             raise ValueError('Existing device signing identity differs; installation is blocked.')
-        verify_signed(ios.APP, values, data['targets'])
+        data['signing'] = verify_signed(ios.APP, values, data['targets'], workspace / 'signing-verified.json')
         data['identity'] = identities[0]
         package = workspace / 'app.zip'
         subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(ios.APP), str(package)], check=True)
@@ -498,7 +506,7 @@ def prepare_shared(data):
             if config.get('signing_identity') and any(row != config['signing_identity'] for row in identities):
                 raise ValueError('Existing device signing identity differs.')
             # Every nested extension and watch bundle must also provision every selected device.
-            verify_signed(apps[0], values, data['targets'])
+            data['signing'] = verify_signed(apps[0], values, data['targets'], workspace / 'signing-verified.json')
             data['identity'] = identities[0]
             package = workspace / 'app.zip'
             subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(apps[0]), str(package)], check=True)

@@ -71,6 +71,10 @@ updates development profiles and registers the selected devices with the
 Manager's App Store Connect key. The Debug build and the Release export for
 devices are then checked with the Manager's signing helper, as well as
 Logistics' own launcher, plist and keychain checks, before any install.
+Every bundle, framework and library must be signed with the one Apple
+Development certificate the Manager signs with, the team's newest; a build
+signed with another stops before installing. Each prepared package keeps the
+helper's report as `signing-verified.json` in its device workspace.
 TestFlight packages use the same Apple signing with each bundle's App Store
 profile, chosen by the Manager; see [the TestFlight
 workflow](../mobile-testflight.md#app-store-signing-in-the-manager).

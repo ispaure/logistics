@@ -435,12 +435,13 @@ class ManagerDeviceTests(unittest.TestCase):
         with patch('logistics_build.manager_packages.checked_archive', return_value=(dict(workspace=str(self.root/'release')),dict(identity=identity, build=dict(build_number='captured-123')))), \
                 patch.object(ios, 'installed', return_value=[]), patch.object(ios, 'choose', return_value=('/fake/xcode','sdk')), \
                 patch.object(ios, 'run', side_effect=export) as run, patch.object(ios, 'validate_app', return_value=identity) as validate, \
-                patch.object(devices, 'verify_signed') as verify, \
+                patch.object(devices, 'verify_signed', return_value=SIGNED) as verify, \
                 patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), patch('subprocess.run', side_effect=ditto):
             devices.prepare_shared(data)
         self.assertEqual(data['build_number'], 'captured-123')
         validate.assert_called_once_with(app, 'ABCDEFGHIJ', 'udid-1', build_number='captured-123')
-        verify.assert_called_once_with(app, helper_values(), targets)
+        verify.assert_called_once_with(app, helper_values(), targets, workspace / 'signing-verified.json')
+        self.assertEqual(data['signing'], SIGNED)
         command = run.call_args.args[0]
         self.assertIn('-exportArchive', command)
         self.assertNotIn('archive', command); self.assertNotIn('build', command)
@@ -576,7 +577,7 @@ class ManagerDeviceTests(unittest.TestCase):
                 patch.object(ios, 'choose', return_value=('/fake/xcode','sdk')), \
                 patch.object(ios, 'refresh_sources'), patch.object(ios, 'prepare_project'), \
                 patch.object(ios, 'run') as build, patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), \
-                patch.object(devices, 'verify_signed'), \
+                patch.object(devices, 'verify_signed', return_value=SIGNED), \
                 patch.object(ios, 'validate_app', return_value={'team_id':'ABCDEFGHIJ'}), patch('subprocess.run', side_effect=archive):
             devices.prepare(recipe, file_sha256(recipe))
         command = build.call_args.args[0]
@@ -589,6 +590,7 @@ KEY = ['-authenticationKeyPath', '/protected/AuthKey.p8', '-authenticationKeyID'
 
 
 GROUP = 'group.' + devices.BUNDLE
+SIGNED = dict(certificate='A' * 40, bundles=[dict(bundle_id=devices.BUNDLE, profile='uuid', kind='development')])
 TARGETS = [dict(name=name, bundle_id=devices.BUNDLE + suffix, platform=platform, profile=name + '-profile', app_groups=[GROUP])
            for name, suffix, platform in (('inbox', '.inbox', 'ios'), ('widgets', '.widgets', 'ios'),
                                           ('widget_actions', '.widget-actions', 'ios'), ('watch', '.watchkitapp', 'watchos'),
@@ -667,12 +669,14 @@ class ManagerAppleSigningTests(unittest.TestCase):
                     patch.object(ios, 'refresh_sources'), patch.object(ios, 'prepare_project') as prepare_project, \
                     patch.object(ios, 'run') as build, patch.object(ios, 'device_json', side_effect=AssertionError('No devices')), \
                     patch.object(ios, 'validate_app', return_value={'team_id': 'ABCDEFGHIJ'}) as validate, \
-                    patch.object(devices, 'verify_signed') as verify, \
+                    patch.object(devices, 'verify_signed', return_value=SIGNED) as verify, \
                     patch('subprocess.run', side_effect=archive):
-                devices.prepare(recipe, file_sha256(recipe))
+                prepared = devices.prepare(recipe, file_sha256(recipe))
         prepare_project.assert_called_once_with('ABCDEFGHIJ')
         self.assertEqual(validate.call_args.args[1], 'ABCDEFGHIJ')
-        verify.assert_called_once_with(ios.APP, helper_values(), targets)
+        verify.assert_called_once_with(ios.APP, helper_values(), targets, workspace / 'signing-verified.json')
+        # The certificate and each bundle's profile travel with the reviewed package.
+        self.assertEqual(prepared['signing'], SIGNED)
         command = build.call_args.args[0]
         for argument in ('-allowProvisioningUpdates', '-allowProvisioningDeviceRegistration', 'CODE_SIGN_STYLE=Automatic',
                          'DEVELOPMENT_TEAM=ABCDEFGHIJ', 'BUILD_MANAGER_BUNDLE_ID_WIDGET_ACTIONS=' + devices.BUNDLE + '.widget-actions'):
@@ -682,19 +686,33 @@ class ManagerAppleSigningTests(unittest.TestCase):
         self.assertEqual(command[-1], 'build')
 
     def test_signed_app_is_verified_per_bundle_against_the_selected_devices(self):
+        import inspect
         from build_manager.buildkit import signing as apple
         values = helper_values()
-        clean = dict(bundles=[], missing_targets=[], problems=[])
-        with patch.object(apple, 'verify', return_value=clean) as verify:
-            self.assertIs(devices.verify_signed('/built.app', values, [dict(id='udid-1'), dict(id='udid-2')]), clean)
+        newest = 'A' * 40
+        row = dict(bundle_id=devices.BUNDLE, profile='refreshed', kind='development', team='ABCDEFGHIJ', problems=[])
+        clean = dict(bundles=[row], missing_targets=[], problems=[])
+        folder = TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        record = Path(folder.name) / 'signing-verified.json'
+        with patch.object(apple, 'identity', return_value=(newest, 'Apple Development: Fixture')) as identity, \
+                patch.object(apple, 'verify', return_value=clean) as verify:
+            summary = devices.verify_signed('/built.app', values, [dict(id='udid-1'), dict(id='udid-2')], record)
+        identity.assert_called_once_with(purpose='development', team='ABCDEFGHIJ')
         app, checked = verify.call_args.args
         self.assertEqual(app, '/built.app')
-        # Xcode may refresh a profile while building; the helper still checks everything else.
-        self.assertEqual(verify.call_args.kwargs, dict(automatic=True, devices=['udid-1', 'udid-2']))
+        # Xcode may refresh a profile while building; the helper still checks everything else, and
+        # every bundle, framework and library must carry the Manager's one development certificate.
+        self.assertEqual(verify.call_args.kwargs, dict(automatic=True, devices=['udid-1', 'udid-2'], certificate=newest))
         self.assertEqual(checked, values)
-        import inspect
-        self.assertIn('automatic', inspect.signature(apple.verify).parameters)
+        self.assertEqual(summary, dict(certificate=newest, bundles=[dict(bundle_id=devices.BUNDLE, profile='refreshed',
+                                                                          kind='development')]))
+        self.assertIn(newest, record.read_text())  # The whole report, with the certificate, is kept.
+        self.assertTrue({'automatic', 'certificate'} <= set(inspect.signature(apple.verify).parameters))
+        self.assertIn('team', inspect.signature(apple.identity).parameters)
+        older = devices.BUNDLE + '.app/Frameworks/Python.framework: It does not satisfy certificate leaf = H"' + newest + '".'
         for report, message in ((dict(clean, problems=[devices.BUNDLE + '.inbox: The signed app lacks ' + GROUP + '.']), 'lacks'),
-                                (dict(clean, missing_targets=[devices.BUNDLE + '.widgets']), 'Missing signed target')):
-            with patch.object(apple, 'verify', return_value=report), self.assertRaisesRegex(ValueError, message):
+                                (dict(clean, missing_targets=[devices.BUNDLE + '.widgets']), 'Missing signed target'),
+                                (dict(clean, problems=[older]), 'certificate leaf')):
+            with patch.object(apple, 'identity', return_value=(newest, 'Apple Development: Fixture')), \
+                    patch.object(apple, 'verify', return_value=report), self.assertRaisesRegex(ValueError, message):
                 devices.verify_signed('/built.app', values, [dict(id='udid-1')])
