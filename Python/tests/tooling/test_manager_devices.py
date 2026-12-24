@@ -688,11 +688,11 @@ class ManagerAppleSigningTests(unittest.TestCase):
             self.assertIs(devices.verify_signed('/built.app', values, [dict(id='udid-1'), dict(id='udid-2')]), clean)
         app, checked = verify.call_args.args
         self.assertEqual(app, '/built.app')
-        self.assertEqual(verify.call_args.kwargs, dict(devices=['udid-1', 'udid-2']))
-        # Automatic signing may refresh a profile while building; everything else is still checked.
-        self.assertEqual(checked['profile'], '')
-        self.assertTrue(all(row['profile'] == '' for row in checked['targets']))
-        self.assertEqual(dict(checked, profile=values['profile'], targets=values['targets']), values)
+        # Xcode may refresh a profile while building; the helper still checks everything else.
+        self.assertEqual(verify.call_args.kwargs, dict(automatic=True, devices=['udid-1', 'udid-2']))
+        self.assertEqual(checked, values)
+        import inspect
+        self.assertIn('automatic', inspect.signature(apple.verify).parameters)
         for report, message in ((dict(clean, problems=[devices.BUNDLE + '.inbox: The signed app lacks ' + GROUP + '.']), 'lacks'),
                                 (dict(clean, missing_targets=[devices.BUNDLE + '.widgets']), 'Missing signed target')):
             with patch.object(apple, 'verify', return_value=report), self.assertRaisesRegex(ValueError, message):

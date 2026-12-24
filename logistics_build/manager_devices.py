@@ -88,13 +88,12 @@ def development_export(values):
 def verify_signed(app, values, targets):
     """The helper's check of the app and every nested bundle, beside Logistics' own validate_app.
 
-    Automatic signing may refresh a development profile while it builds or exports, so the
-    profile the Manager resolved before is not required; each bundle's team, app ID, devices,
-    certificate, entitlements and App Groups are.
+    Xcode signs device builds automatically and may refresh a development profile while it builds
+    or exports, so the helper accepts a profile the Manager had not resolved when it passes every
+    other check: team, app ID, devices, certificate, entitlements and App Groups.
     """
     from build_manager.buildkit import signing as apple
-    refreshed = dict(values, profile='', targets=[dict(row, profile='') for row in values['targets']])
-    report = apple.verify(app, refreshed, devices=[target['id'] for target in targets])
+    report = apple.verify(app, values, automatic=True, devices=[target['id'] for target in targets])
     problems = list(report['problems']) + ['Missing signed target ' + bundle for bundle in report['missing_targets']]
     if problems:
         raise ValueError('Signed iOS app does not match the Manager signing: ' + '; '.join(problems))
