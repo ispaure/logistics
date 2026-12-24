@@ -122,13 +122,29 @@ class RemoteResources:
         self.closed = True
         session.forget(self.context)
 
-    def command(self, operation, path='', *flags, limit=8 * 1024 * 1024, cancelled=lambda: False):
-        return self._run(operation, (self.remote + ':' + self.relative(path),), flags, limit=limit, cancelled=cancelled)
+    def command(self, operation, path='', *flags, limit=8 * 1024 * 1024, cancelled=lambda: False, whole=False):
+        """Run ``operation`` on ``path``. rclone's arguments keep only its last component, or with
+        ``whole`` (a folder, never a file), no path at all. ``file_command`` hides a file's name."""
+        return self._run(operation, (self.remote + ':' + self.relative(path),), flags, limit=limit,
+                         cancelled=cancelled, whole=whole)
 
-    def _run(self, operation, locations, flags=(), *, limit=8 * 1024 * 1024, cancelled=lambda: False, timeout=60):
+    def file_command(self, operation, path, *flags, limit=8 * 1024 * 1024, cancelled=lambda: False, missing=False):
+        """Run ``operation`` on one file, named to rclone on standard input instead of its arguments.
+
+        rclone selects the file in its folder with ``--files-from-raw -``. With ``missing``, a
+        missing folder is reported as ``FileNotFoundError``.
+        """
+        folder, _, name = self.relative(path).rpartition('/')
+        if not name or '\n' in name or '\r' in name:
+            raise ValueError('Remote returned an invalid filename.')
+        return self._run(operation, (self.remote + ':' + folder,), ('--files-from-raw', '-', *flags), limit=limit,
+                         cancelled=cancelled, whole=True, input_data=(name + '\n').encode(), missing=missing)
+
+    def _run(self, operation, locations, flags=(), *, limit=8 * 1024 * 1024, cancelled=lambda: False, timeout=60,
+             whole=False, input_data=None, missing=False):
         """Run one rclone operation on one or two locations; remote ones are already ``remote:path``."""
         self._check_active()
-        launched = session.launch(self.context, *locations, *(('',) if len(locations) == 1 else ()))
+        launched = session.launch(self.context, *locations, *(('',) if len(locations) == 1 else ()), whole=whole)
         if launched is None:
             raise ValueError('The remote credential session has ended.')
         environment, *translated = launched
@@ -137,12 +153,12 @@ class RemoteResources:
             result = run_bytes([str(self.binary), '--config', session.NULL_CONFIG,
                 '--log-level', 'ERROR', '--retries', '1', '--low-level-retries', '1',
                 '--contimeout', '15s', '--timeout', '30s', operation, *flags, '--', *translated],
-                environment=environment, max_output=limit, max_stderr=64 * 1024, timeout=timeout,
+                environment=environment, input_data=input_data, max_output=limit, max_stderr=64 * 1024, timeout=timeout,
                 cancelled=lambda: cancelled() or self.closed or session.credentials(self.context) is None
                 or self._cancellation.current())
         except BinaryCommandError as error:
             self._check_active()
-            if operation == 'lsjson' and '--stat' in flags and error.returncode in {3, 4}:
+            if (missing or operation == 'lsjson' and '--stat' in flags) and error.returncode in {3, 4}:
                 message = remote_failure(error, smb=True) if self.smb else 'The remote file was not found.'
                 raise FileNotFoundError(message) from None
             raise OSError(remote_failure(error, smb=self.smb)) from None
@@ -156,7 +172,8 @@ class RemoteResources:
 
     def list(self, path='', *, cancelled=lambda: False):
         prefix = self.relative(path)
-        rows = json.loads(self.command('lsjson', prefix, '--max-depth', '1', '--no-mimetype', cancelled=cancelled))
+        rows = json.loads(self.command('lsjson', prefix, '--max-depth', '1', '--no-mimetype', cancelled=cancelled,
+                                       whole=True))
         if not isinstance(rows, list) or len(rows) > 10000:
             raise ValueError('Folder listing exceeds 10,000 entries.')
         result = []
@@ -178,7 +195,18 @@ class RemoteResources:
         return row.get('ID'), row['Size'], row.get('ModTime'), tuple(sorted((row.get('Hashes') or {}).items()))
 
     def stat(self, path):
-        row = json.loads(self.command('lsjson', path, '--stat', '--no-mimetype'))
+        key = self.relative(path)
+        if not key:
+            row = json.loads(self.command('lsjson', '', '--stat', '--no-mimetype'))
+        else:
+            # A file is selected by name on standard input; a folder, from its parent's folders.
+            rows = json.loads(self.file_command('lsjson', key, '--no-mimetype', missing=True))
+            if not rows:
+                folder, _, name = key.rpartition('/')
+                rows = [row for row in json.loads(self._run('lsjson', (self.remote + ':' + folder,),
+                        ('--max-depth', '1', '--dirs-only', '--no-mimetype'), whole=True, missing=True))
+                        if row.get('Name') == name]
+            row = rows[0] if rows else None
         if row is None:
             raise FileNotFoundError('The remote file was not found.')
         return row
@@ -231,8 +259,19 @@ class RemoteResources:
             # A confirmed replace always transfers: rclone would otherwise skip
             # files whose size and modification time happen to match.
             options += ('--ignore-times',)
-        self._run(operation, (str(local), self.remote + ':' + target), options, limit=1024 * 1024,
-                  cancelled=cancelled, timeout=UPLOAD_TIMEOUT)
+        if directory:
+            self._run(operation, (str(local), self.remote + ':' + target), options, limit=1024 * 1024,
+                      cancelled=cancelled, timeout=UPLOAD_TIMEOUT, whole=True)
+        elif local.name != name or '\n' in name or '\r' in name:
+            # A name rclone spells differently: ``copyto``, whose arguments keep only the names.
+            self._run(operation, (str(local), self.remote + ':' + target), options, limit=1024 * 1024,
+                      cancelled=cancelled, timeout=UPLOAD_TIMEOUT)
+        else:
+            # ``copy`` of the one file named on standard input is ``copyto`` under the same name,
+            # with neither name nor folder in rclone's arguments.
+            self._run('copy', (str(local.parent), self.remote + ':' + folder), ('--files-from-raw', '-', *options),
+                      limit=1024 * 1024, cancelled=cancelled, timeout=UPLOAD_TIMEOUT, whole=True,
+                      input_data=(name + '\n').encode())
         return target
 
     def version(self, path):
@@ -249,7 +288,7 @@ class RemoteResources:
         def read(offset, count):
             if self.version(path) != expected:
                 raise ValueError('The remote file changed. Reopen it.')
-            data = self.command('cat', path, '--offset', str(offset), '--count', str(count), limit=count)
+            data = self.file_command('cat', path, '--offset', str(offset), '--count', str(count), limit=count)
             if self.version(path) != expected:
                 raise ValueError('The remote file changed while reading. Reopen it.')
             return data

@@ -24,6 +24,12 @@ from services.location_cache.sealing import keeping_for, session_only
 from .download_recovery import DownloadQueue, RestartRequired
 
 
+def _file_command(provider, operation, path, *flags, **options):
+    """``operation`` on one file, named on rclone's standard input where the provider can."""
+    run = getattr(provider, 'file_command', None) or provider.command
+    return run(operation, path, *flags, **options)
+
+
 def desktop_queue(provider):
     provider.check()
     authority = [str(provider.config_path), provider.remote, credential_authority(provider)]
@@ -138,13 +144,19 @@ class DesktopRanges:
                         info.st_size, info.st_mtime_ns, info.st_ctime_ns])
         if self.backing:
             backing, raw_path = self.backing
-            header = backing.command('cat', raw_path, '--offset', '0', '--count', '32', limit=32)
+            header = _file_command(backing, 'cat', raw_path, '--offset', '0', '--count', '32', limit=32)
             if len(header) != 32 or not header.startswith(b'RCLONE\x00\x00'):
                 raise ValueError('Invalid encrypted source header.')
             row = self.provider.entry(self.path)
             return dict(size=row['size'], encoded=False, version=[header.hex(), row['modified']])
         if self.cloud_hash:
-            row = json.loads(self.provider.command('lsjson', self.path, '--stat', '--hash', '--no-mimetype'))
+            if hasattr(self.provider, 'file_command'):
+                rows = json.loads(self.provider.file_command('lsjson', self.path, '--hash', '--no-mimetype', missing=True))
+                if not rows:
+                    raise FileNotFoundError('The remote file was not found.')
+                row = rows[0]
+            else:
+                row = json.loads(self.provider.command('lsjson', self.path, '--stat', '--hash', '--no-mimetype'))
             hashes = {key.lower(): value for key, value in (row.get('Hashes') or {}).items()}
             for algorithm, digits in (('sha256', 64), ('sha1', 40), ('md5', 32)):
                 checksum = hashes.get(algorithm, '')
@@ -167,4 +179,4 @@ class DesktopRanges:
         self.provider.check()
         if (self.raw_local is not None or self.backing) and self.stat() != version:
             raise ValueError('The source changed. Inspect the interrupted download.')
-        return self.provider.command('cat', self.path, '--offset', str(offset), '--count', str(count), limit=count)
+        return _file_command(self.provider, 'cat', self.path, '--offset', str(offset), '--count', str(count), limit=count)

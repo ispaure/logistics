@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from copy import deepcopy
 import os
-from pathlib import Path
+from pathlib import Path, PurePath
 import threading
 import weakref
 from uuid import uuid4
@@ -195,8 +195,16 @@ class CredentialSessions:
                 context = self._parents.get(context)
         return False
 
-    def launch(self, config_path, source, destination):
-        """Return process-private env and alias paths. Human names remain in UI."""
+    def launch(self, config_path, source, destination, *, whole=False):
+        """Return process-private env and alias paths. Human names remain in UI.
+
+        A process's arguments are visible to every user of the computer (``ps``, the Windows
+        process-creation audit), its environment only to its owner. So each location's folders
+        move into a per-process ``alias`` remote defined in the environment, and the arguments
+        keep only the alias and the last path component: ``P:leaf`` is ``remote:folder/leaf`` to
+        every rclone command. With ``whole``, the alias covers the whole location (a folder
+        listed, copied or synced as a folder), and the arguments name no path at all.
+        """
         with self._lock:
             item = self._sets.get(Path(config_path))
             if item is None:
@@ -223,12 +231,30 @@ class CredentialSessions:
                         f"RCLONE_CONFIG_{aliases[name].upper()}_{key.upper()}"
                     ] = value
 
+            placed = []
+
             def translate(value):
                 text = str(value)
                 name, colon, suffix = text.partition(":")
-                return (
-                    aliases[name] + ":" + suffix if colon and name in aliases else value
-                )
+                if colon and name in aliases:
+                    base = aliases[name] + ":"
+                    if whole:
+                        folder, leaf = suffix.rstrip("/"), ""
+                    else:
+                        folder, _, leaf = suffix.rstrip("/").rpartition("/")
+                        if not folder:
+                            return base + suffix  # A name at the remote's root.
+                elif text and os.path.isabs(text):
+                    local = PurePath(text)
+                    base = ""
+                    folder, leaf = (str(local), "") if whole else (str(local.parent), local.name)
+                else:
+                    return value
+                key = f"logistics_{identity}_path{len(placed)}"
+                placed.append(key)
+                environment[f"RCLONE_CONFIG_{key.upper()}_TYPE"] = "alias"
+                environment[f"RCLONE_CONFIG_{key.upper()}_REMOTE"] = base + folder
+                return key + ":" + leaf
 
             return environment, translate(source), translate(destination)
 

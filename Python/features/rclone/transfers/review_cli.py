@@ -133,14 +133,14 @@ def scanner(binary, source, destination, config_path, options=TransferOptions(),
         # Record both trees for stale-review detection, including matching files.
         # Metadata is streamed to RAM, never written to plaintext report files.
         trees = []
-        for is_destination, target in enumerate((src, dst)):
+        for is_destination, (target, original) in enumerate(((src, str(source)), (dst, str(destination)))):
             # Excluded destination entries are in scope for deletion on Push.
             excludes = () if is_destination and delete_excluded else (DOWNLOAD_PARTIAL, *options.excludes)
             chunks = []
             def inventory(line):
                 chunks.append(line)
             # lsjson of a nonexistent new Local destination is an empty tree.
-            if Path(target).is_absolute() and not Path(target).exists():
+            if Path(original).is_absolute() and not Path(original).exists():  # A session's target is an alias.
                 rows = []
             else:
                 _lines([str(binary), 'lsjson', target, '--config', config, '-R', '--no-mimetype',

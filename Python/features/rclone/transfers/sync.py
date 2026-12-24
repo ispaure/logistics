@@ -160,15 +160,15 @@ def _execute_sync(
     import subprocess
     baseline = subprocess.list2cmdline(arguments) if get_os() == OS.WIN else shlex.join(arguments)
 
-    if mode is not LaunchMode.PREVIEW and not dry_run and not Path(destination_path).exists():
+    if mode is not LaunchMode.PREVIEW and not dry_run and not Path(destination_path_str).exists():
         match get_os():
             case OS.WIN:
                 if len(destination_path_str) > 1 and destination_path_str[1] == ':':
-                    Path(destination_path).mkdir(parents=True, exist_ok=True)
+                    Path(destination_path_str).mkdir(parents=True, exist_ok=True)
 
             case OS.MAC | OS.LINUX:
                 if destination_path_str.startswith('/'):
-                    Path(destination_path).mkdir(parents=True, exist_ok=True)
+                    Path(destination_path_str).mkdir(parents=True, exist_ok=True)
 
     if mode in (LaunchMode.PREVIEW, LaunchMode.WAIT):
         result = cmdShellWrapper.run_command(arguments, cancelled=cancelled, **({'environment': environment} if environment is not None else {}))
