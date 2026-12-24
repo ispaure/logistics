@@ -270,5 +270,14 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
     saved_files_summary = OwnedAttribute('saved_files', 'saved_files_summary')
 
 
+def _credential_protection():
+    from features.rclone.remote.mobile.cloud_bridge import CloudClient
+    state = CloudClient.credential_state
+    return bool(state.privacy_gates()) or any(not item.get('saved', False) for item in state.package_records)
+
+
 def main():
+    # Before anything can log: session-only names never reach the system log or a traceback.
+    from services import log_privacy
+    log_privacy.install(_credential_protection)
     return LogisticsMobile('Logistics Mobile', 'io.github.ispaure.logisticsmobile')

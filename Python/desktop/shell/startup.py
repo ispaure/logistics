@@ -32,6 +32,10 @@ from desktop.shell.folder_indexing import IndexService
 
 
 def main() -> int:
+    # Before anything can log: session-only names never reach the console, logging or a traceback.
+    from services import log_privacy
+    from services.desktop_video_access import session_contexts
+    log_privacy.install(lambda: bool(session_contexts()))
     log(Severity.INFO, 'Logistics', 'Executing launch.py')
 
     # Startup errors may show a dialog, so Qt must exist before feature hooks run.
