@@ -89,6 +89,11 @@ public final class VideoPlayer {
     private boolean playbackFailed, optionsReloadPending;
     Listener listener;
     private final boolean restricted;
+
+    /** Playback timing is about a private session when the video is restricted: never logged then. */
+    private void trace(String message) {
+        if (!restricted) android.util.Log.d("VideoPlayback", message);
+    }
     private final LibVLC vlc;
     final MediaPlayer player;
     private final InlineSubtitles inlineSubtitles;
@@ -1592,7 +1597,7 @@ public final class VideoPlayer {
         if (audioTrackSwitch != null) audioTrackSwitch.playing(true, lastPlaybackProgress);
         updatePlayIcon();
         networkResumePending = false;
-        android.util.Log.d("VideoPlayback", "play target=" + resume + " current=" + player.getTime());
+        trace("play target=" + resume + " current=" + player.getTime());
         player.play();
     }
 
@@ -1601,7 +1606,7 @@ public final class VideoPlayer {
         networkWaiting = waiting;
         // Network chunks are not a guarantee of decoded frames. Do not force
         // a pause, seek, or decoder restart when the read-ahead queue refills.
-        android.util.Log.d("VideoPlayback", "networkWait=" + waiting + " clock=" + player.getTime());
+        trace("networkWait=" + waiting + " clock=" + player.getTime());
     }
 
     private void updatePlaybackProgress() {
@@ -1722,7 +1727,7 @@ public final class VideoPlayer {
         buffering = stalled;
         if (changed) updateBufferingOverlay();
         if (changed) {
-            android.util.Log.d("VideoPlayback", (stalled ? "stalled" : "recovered") +
+            trace((stalled ? "stalled" : "recovered") +
                 " clock=" + clock + " renderedClock=" + lastRenderedClock +
                 " frames=" + frames + " waiting=" + networkWaiting);
             if (stalled) setControlsVisible(true); else scheduleControls();
@@ -2285,7 +2290,7 @@ public final class VideoPlayer {
             resume = Math.max(0, target);
             if (confirmed >= 0) pausedConfirmedPosition = target;
         }
-        android.util.Log.d("VideoPlayback", "pause target=" + resume + " waiting=" + networkWaiting);
+        trace("pause target=" + resume + " waiting=" + networkWaiting);
         if (externalDisplay == null) pausePresentation.hold();
         root.setKeepScreenOn(false);
         manualResumeRequired = true;

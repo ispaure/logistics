@@ -23,6 +23,9 @@
 #import <UIKit/UIViewReservedRegion.h>
 #endif
 
+// Playback timing is about a private session when the video is restricted (session-only): never logged then.
+#define LGPlaybackTrace(...) do { if (!self.restricted) NSLog(__VA_ARGS__); } while (0)
+
 #import "ScreenAwake.m"
 #import "CastDiscovery.m"
 
@@ -997,7 +1000,7 @@ static char LGVideoCastMenuKey;
         self.startMilliseconds = MAX(0, position);
         if (confirmed >= 0) self.pausedConfirmedPosition = position;
     }
-    NSLog(@"[VideoPlayback] pause target=%lld waiting=%d frames=%llu", self.startMilliseconds, self.networkWaiting, (unsigned long long)self.observedFrames);
+    LGPlaybackTrace(@"[VideoPlayback] pause target=%lld waiting=%d frames=%llu", self.startMilliseconds, self.networkWaiting, (unsigned long long)self.observedFrames);
     // VLCKit pause is an explicit pause, but coalesce duplicate OS/lifecycle events.
     self.manualResumeRequired = YES;
     self.playRequested = NO;
@@ -1229,7 +1232,7 @@ static char LGVideoCastMenuKey;
     self.lastPlaybackProgress = self.lastFrameProgress = NSProcessInfo.processInfo.systemUptime;
     [self updatePlayButton];
     self.networkResumePending = NO;
-    NSLog(@"[VideoPlayback] play target=%lld current=%lld", self.startMilliseconds, [self nativeTimeMilliseconds]);
+    LGPlaybackTrace(@"[VideoPlayback] play target=%lld current=%lld", self.startMilliseconds, [self nativeTimeMilliseconds]);
     [self logHDRTransition:@"play-request"];
     if (!self.rateChangePending && (freshInput || !self.player.isPlaying)) [self.player play];
     [self tick:nil];
@@ -1246,7 +1249,7 @@ static char LGVideoCastMenuKey;
     _networkWaiting = waiting;
     // HTTP read-ahead availability is not decoded-video readiness. In particular,
     // do not pause VLC or restart it when a single chunk arrives.
-    NSLog(@"[VideoPlayback] networkWait=%d clock=%lld frames=%llu", waiting,
+    LGPlaybackTrace(@"[VideoPlayback] networkWait=%d clock=%lld frames=%llu", waiting,
           [self nativeTimeMilliseconds], (unsigned long long)self.observedFrames);
 }
 - (void)updatePlaybackProgress {
@@ -1302,10 +1305,10 @@ static char LGVideoCastMenuKey;
     self.buffering = stalled;
     if (changed) {
         if (stalled)
-            NSLog(@"[VideoPlayback] stalled clock=%lld renderedClock=%lld frames=%llu waiting=%d",
+            LGPlaybackTrace(@"[VideoPlayback] stalled clock=%lld renderedClock=%lld frames=%llu waiting=%d",
                   clock, self.lastRenderedClock, (unsigned long long)frames, self.networkWaiting);
         else
-            NSLog(@"[VideoPlayback] recovered clock=%lld frames=%llu", clock, (unsigned long long)frames);
+            LGPlaybackTrace(@"[VideoPlayback] recovered clock=%lld frames=%llu", clock, (unsigned long long)frames);
     }
     if (self.localAudioInBackground) return;
     self.bufferLabel.text = switchingAudio ? @"Switching audio…" : @"";
@@ -1567,7 +1570,7 @@ static char LGVideoCastMenuKey;
     // the paused frame. Use the normal seek path once at the resume point.
     if (elapsed >= 1.5 && self.player.isPlaying && self.player.isSeekable &&
         stats.playedAudioBuffers > self.resumeVideoAudio && clock >= self.resumeVideoPosition + 300) {
-        NSLog(@"[VideoPlayback] recovering frozen resume at %lld", self.resumeVideoPosition);
+        LGPlaybackTrace(@"[VideoPlayback] recovering frozen resume at %lld", self.resumeVideoPosition);
         [self seekToMilliseconds:self.resumeVideoPosition];
     }
 }
