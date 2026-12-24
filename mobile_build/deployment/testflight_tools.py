@@ -175,11 +175,13 @@ def auth_args():
         raise ValueError('Set all of ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID, or use your signed-in Xcode account.')
     if not all(values):
         from . import testflight_external
-        reference = testflight_external.auth_reference() if EXTERNAL_AUTH == testflight_external.AUTH else EXTERNAL_AUTH
-        if not reference.exists():
-            return []
-        saved = external_credentials()
-        values = [saved['key_path'], saved['key_id'], saved['issuer_id']]
+        key = testflight_external.manager_key()  # In a Manager run, only the Manager's key.
+        if key is None:
+            reference = testflight_external.auth_reference() if EXTERNAL_AUTH == testflight_external.AUTH else EXTERNAL_AUTH
+            if not reference.exists():
+                return []
+            key = external_credentials()
+        values = [key['key_path'], key['key_id'], key['issuer_id']]
     if not Path(values[0]).is_file():
         raise ValueError('App Store Connect API key file is missing.')
     return ['-authenticationKeyPath', values[0], '-authenticationKeyID', values[1], '-authenticationKeyIssuerID', values[2]]

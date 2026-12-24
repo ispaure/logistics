@@ -739,10 +739,13 @@ class LogisticsProject:
                     if signing.get('problems'):
                         raise ValueError('Apple signing (' + SIGNING_SETTING + '): ' + ' '.join(signing['problems']))
                     # The Manager's App Store signing: its team, and each bundle's installed App Store
-                    # profile through the signing helper. Archive and export need no App Store Connect key.
+                    # profile through the signing helper. The archive needs no App Store Connect key;
+                    # the export, and the upload and TestFlight steps that copy its environment, use the
+                    # Manager's key.
                     archive_args += ['--team', signing['team']]
-                    archive_env[APPLE_SIGNING] = export_env[APPLE_SIGNING] = json.dumps(
+                    archive_env[APPLE_SIGNING] = json.dumps(
                         {key: value for key, value in signing.items() if key != 'xcodebuild_authentication'})
+                    export_env[APPLE_SIGNING] = json.dumps(signing)
                 command = (options['tools.mobile_python'], '-m', 'logistics_build.manager_packages')
                 archive = Phase('build-release-archive', (*command, 'archive', '--state', str(state), *archive_args),
                     str(snapshot), timeout=14400, environment=archive_env, kind='build', effect='build',

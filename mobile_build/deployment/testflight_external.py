@@ -42,10 +42,33 @@ def settings():
     return value
 
 
+KEY_ARGUMENTS = {'-authenticationKeyPath': 'key_path', '-authenticationKeyID': 'key_id',
+                 '-authenticationKeyIssuerID': 'issuer_id'}
+
+
+def manager_key():
+    """The Manager's App Store Connect key in a Manager run, from its Apple signing; None outside one.
+
+    Inside a Manager run Logistics uses only this key, so the Manager's one key serves signing,
+    export, upload and the TestFlight API. Its saved reference is for runs outside the Manager.
+    """
+    from logistics_build.manager_devices import APPLE_SIGNING, SIGNING_SETTING
+    value = os.environ.get(APPLE_SIGNING)
+    if not value:
+        return None
+    arguments = json.loads(value).get('xcodebuild_authentication') or []
+    pairs = dict(zip(arguments[::2], arguments[1::2]))
+    key = {name: pairs[flag] for flag, name in KEY_ARGUMENTS.items() if pairs.get(flag)}
+    if len(key) != len(KEY_ARGUMENTS):
+        raise ValueError('Add the App Store Connect key in ' + SIGNING_SETTING + '; Manager runs use only that key.')
+    return key
+
+
 def credentials():
+    key = manager_key()
     reference = auth_reference()
-    saved = json.loads(reference.read_text()) if reference.exists() else {}
-    if AUTH == ROOT / '.testflight-auth.json':
+    saved = key if key is not None else json.loads(reference.read_text()) if reference.exists() else {}
+    if key is None and AUTH == ROOT / '.testflight-auth.json':
         from .manager_settings import authentication_references
         profile = authentication_references(ROOT)
         if profile.get('auth.key_reference'):

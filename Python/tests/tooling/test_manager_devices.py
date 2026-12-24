@@ -484,11 +484,12 @@ class ManagerDeviceTests(unittest.TestCase):
         # The Manager's Apple team signs the archive; the release identity check still guards it.
         self.assertEqual(archive.argv[archive.argv.index('--team')+1], 'ABCDEFGHIJ')
         self.assertFalse([arg for arg in archive.argv if 'profile' in arg])
-        # Archive and export sign and verify with the Manager's signing, without the App Store Connect key.
+        # Archive and export sign and verify with the Manager's signing. Only the export, which the
+        # upload and TestFlight steps copy, carries the Manager's App Store Connect key.
         for phase in (archive, export):
-            checked = json.loads(phase.environment[devices.APPLE_SIGNING])
-            self.assertEqual(checked['targets'], TARGETS)
-            self.assertNotIn('xcodebuild_authentication', checked)
+            self.assertEqual(json.loads(phase.environment[devices.APPLE_SIGNING])['targets'], TARGETS)
+        self.assertNotIn('xcodebuild_authentication', json.loads(archive.environment[devices.APPLE_SIGNING]))
+        self.assertEqual(json.loads(export.environment[devices.APPLE_SIGNING])['xcodebuild_authentication'], KEY)
         with self.assertRaisesRegex(ValueError, 'Apple signing .*No App Store profile'):
             planned(problems=['No App Store profile grants the App Group.'])
 

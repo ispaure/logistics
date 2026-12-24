@@ -163,6 +163,41 @@ class ManagerAdapterTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'missing'):
                     testflight_external.credentials()
 
+    def test_manager_runs_use_only_the_managers_app_store_connect_key(self):
+        from logistics_build.manager_devices import APPLE_SIGNING
+        from mobile_build.deployment import testflight_tools
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            own, general = root / 'own.p8', root / 'general.p8'
+            own.touch(); general.touch()
+            auth = root / 'credentials.json'
+            auth.write_text(json.dumps(dict(key_path=str(own), key_id='OWNKEY0001',
+                issuer_id='00000000-0000-0000-0000-000000000001')))
+            manager_settings.save_profile(root / 'profile.json', {'auth.testflight_reference': str(auth),
+                'auth.key_reference': str(own)}, allowed={'auth.testflight_reference', 'auth.key_reference'})
+            issuer = '00000000-0000-0000-0000-000000000002'
+            arguments = ['-authenticationKeyPath', str(general), '-authenticationKeyID', 'GENERAL001',
+                         '-authenticationKeyIssuerID', issuer]
+            signing = dict(team='ABCDEFGHIJ', xcodebuild_authentication=arguments)
+            base = {'LOGISTICS_MANAGER_PROFILE': str(root / 'profile.json')}
+            with patch.object(testflight_external, 'ROOT', root), \
+                    patch.object(testflight_external, 'AUTH', root / '.testflight-auth.json'), \
+                    patch.object(testflight_tools, 'EXTERNAL_AUTH', root / '.testflight-auth.json'), \
+                    patch.dict(os.environ, base):
+                for name in ('ASC_KEY_PATH', 'ASC_KEY_ID', 'ASC_ISSUER_ID', APPLE_SIGNING):
+                    os.environ.pop(name, None)
+                # Outside the Manager: the project's own saved key.
+                self.assertEqual(testflight_external.credentials()['key_id'], 'OWNKEY0001')
+                os.environ[APPLE_SIGNING] = json.dumps(signing)
+                self.assertEqual(testflight_external.credentials(),
+                                 dict(key_path=str(general), key_id='GENERAL001', issuer_id=issuer))
+                self.assertEqual(testflight_tools.auth_args(), arguments)
+                # A Manager run without the Manager's key never falls back to the project's own.
+                os.environ[APPLE_SIGNING] = json.dumps(dict(signing, xcodebuild_authentication=[]))
+                for call in (testflight_external.credentials, testflight_tools.auth_args):
+                    with self.subTest(call=call.__name__), self.assertRaisesRegex(ValueError, 'App Store Connect key in Build Manager'):
+                        call()
+
     def test_github_plan_separates_published_ref_and_expected_commit(self):
         root = Path(__file__).resolve().parents[3]
         project = LogisticsProject(root)
