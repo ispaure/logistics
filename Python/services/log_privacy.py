@@ -30,6 +30,8 @@ from commonUtils.runtime.diagnostics.privacy import Private, path_parts
 
 __all__ = ['Private', 'install', 'mark_protected', 'protected', 'register_entries', 'register_paths', 'register_remotes']
 
+OWN_LOGGERS = ('root', '__main__', 'features', 'services', 'mobile', 'desktop', 'ui_toolkit', 'commonUtils',
+               'logisticsmobile', 'logistics')
 _hosts = []
 _seen = [False]
 _lock = Lock()
@@ -62,7 +64,9 @@ def install(protection=None):
             if protection not in _hosts:
                 _hosts.append(protection)
     privacy.protect(protected)
-    privacy.install()
+    # Only Logistics' own code is held to log fixed text. While protected, libraries' messages
+    # (pypdf quoting a PDF's titles, say) keep only their logger, level and error type.
+    privacy.install(own_loggers=OWN_LOGGERS)
 
 
 def mark_protected():

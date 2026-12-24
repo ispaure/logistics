@@ -52,7 +52,8 @@ class DirectoryIndexFailureTests(unittest.TestCase):
                 self.assertEqual(len(receipts), 1)
                 failed = coordinator.status(receipts[0])
                 self.assertEqual(failed['state'], 'error')
-                self.assertEqual(failed['error'], 'Synthetic corrupt writer')
+                # The receipt keeps the error's type only: its message can name the folder's files.
+                self.assertEqual(failed['error'], 'DatabaseError')
                 self.assertIsNone(coordinator.error)
             finally:
                 lease.close()

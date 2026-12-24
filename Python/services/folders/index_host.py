@@ -75,6 +75,10 @@ def main(argv=None):
     if len(arguments) != 1:
         print('usage: python -m services.folders.index_host DATABASE', file=sys.stderr)
         return 2
+    # This process's output goes to a log beside the index. It cannot tell whether the app holds
+    # session-only content, so it always withholds error text and keeps types and locations.
+    from services import log_privacy
+    log_privacy.install(lambda: True)
     stop = Event()
 
     def watch_parent():

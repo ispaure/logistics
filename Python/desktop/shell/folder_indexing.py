@@ -21,6 +21,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operations import Operation
 from services.directory_index import ScanPolicy, register, unregister
 
+HOST_LOG_LIMIT = 1024 * 1024  # The index host's log is rotated past this many bytes.
+
 
 class _PublishOnly:
     """The GUI publishes its own priorities; only the runner applies shared ones."""
@@ -66,6 +68,11 @@ class IndexService(qt.QObject):
             filter(None, (str(root), environment.get('PYTHONPATH'))))
         log = directory_cache.database.with_suffix('.host.log')
         log.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            if log.stat().st_size > HOST_LOG_LIMIT:
+                os.replace(log, log.with_suffix('.log.1'))  # One earlier log is kept, then dropped.
+        except FileNotFoundError:
+            pass
         with log.open('ab') as output:
             flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
             return subprocess.Popen(
