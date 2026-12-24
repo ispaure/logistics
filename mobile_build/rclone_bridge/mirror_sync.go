@@ -202,6 +202,7 @@ func mirrorRun(ctx context.Context, name, p, identity, localPath, run string, pu
 	}()
 	go func() {
 		defer close(stopped)
+		defer recoverQuietly()
 		ticker := time.NewTicker(200 * time.Millisecond)
 		defer ticker.Stop()
 		for {

@@ -125,12 +125,17 @@ func cryptStreamMetadata(ctx context.Context, name, encrypted, identity, passwor
 	pipeReader, pipeWriter := io.Pipe()
 	finished := make(chan error, 1)
 	go func() {
-		encryptedStream, err := source.cipher.EncryptData(pipeReader)
-		if err == nil {
-			_, err = io.Copy(target, contextReader{ctx, encryptedStream})
+		err := errWorkerFailed // What a panic reports, without its value.
+		defer func() {
+			_ = recover()
+			pipeReader.CloseWithError(err)
+			finished <- err
+		}()
+		encryptedStream, encryptErr := source.cipher.EncryptData(pipeReader)
+		if encryptErr == nil {
+			_, encryptErr = io.Copy(target, contextReader{ctx, encryptedStream})
 		}
-		pipeReader.CloseWithError(err)
-		finished <- err
+		err = encryptErr
 	}()
 	writer := stdzip.NewWriter(pipeWriter)
 	err = writer.SetComment(original.Comment)

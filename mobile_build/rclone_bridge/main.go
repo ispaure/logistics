@@ -308,6 +308,7 @@ func retireBackendClients() {
 }
 
 func retireClients(retired map[string]fs.Fs) {
+	defer recoverQuietly() // Runs as its own goroutine.
 	ctx, stop := context.WithTimeout(context.Background(), 15*time.Second)
 	defer stop()
 	for _, client := range retired {

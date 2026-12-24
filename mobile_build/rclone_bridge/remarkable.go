@@ -56,7 +56,7 @@ func scopedTabletRead(parent context.Context, action string, req bridgeRequest) 
 	}
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
-	go func() { var b [1]byte; signal.Read(b[:]); cancel() }()
+	go func() { defer recoverQuietly(); var b [1]byte; signal.Read(b[:]); cancel() }()
 	return tabletRead(ctx, action, req)
 }
 

@@ -115,6 +115,7 @@ func downloadSync(ctx context.Context, request bridgeRequest) (int64, error) {
 	done, stopped := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(stopped)
+		defer recoverQuietly()
 		ticker := time.NewTicker(200 * time.Millisecond)
 		defer ticker.Stop()
 		for {
