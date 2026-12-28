@@ -177,6 +177,8 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
         browser = view.file_browser
         install_view_button(browser)
         browser.compact_toolbar = CompactBrowserToolbar(browser, include_view_modes=False)
+    from commonUtils.ui.workspaces.workspace_menus import use_tab_menu
+    use_tab_menu(view)
     return view
 
 
@@ -194,8 +196,6 @@ def _new_browser_tab(workspace):
 
 
 def _browser_container(workspace):
-    if sys.platform != 'darwin' and workspace.is_detached:
-        workspace.window().workspace_menu_document = lambda: None
     workspace.index_status = WorkspaceIndexStatus(workspace)
     from .drop_targets import BrowserDropTargets
     BrowserDropTargets.register(workspace)
@@ -537,7 +537,7 @@ class FileBrowserWindow(_WorkspaceHost, qt.QMainWindow):
                                    policy=replace(BROWSER_POLICY, max_tabs=None if allow_new_tabs else 1),
                                    new_view=_new_browser_tab, setup_container=_browser_container)
         self.workspace.active_changed.connect(self._update_title)
-        self.workspace_menu_document = lambda: self.workspace.active_view if sys.platform == 'darwin' else None
+        self.workspace_menu_document = lambda: self.workspace.active_view
         self.workspace.tabs_changed.connect(self._update_title)
         self.setCentralWidget(self.workspace)
         _browser_container(self.workspace)

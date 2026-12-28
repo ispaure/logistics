@@ -23,6 +23,7 @@ class WorkspaceActionRecord(DocumentRecord):
 
 
 class WorkspaceActionsPage(DocumentsPage):
+    tab_menus = False
     record_type = WorkspaceActionRecord
 
     def __init__(self, activate, parent=None):

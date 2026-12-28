@@ -28,7 +28,7 @@ class DocumentPane(qt.QWidget):
     idle = qt.Signal()
     owns_dock_retirement = True
 
-    def __init__(self, window):
+    def __init__(self, window, *, tab_menus=False):
         super().__init__()
         self.document = window
         from desktop.browser.location_context import document_title, location_catalog
@@ -65,6 +65,9 @@ class DocumentPane(qt.QWidget):
         window.setAttribute(qt.Qt.WidgetAttribute.WA_QuitOnClose, False)
         window.setParent(self, qt.Qt.WindowType.Widget)
         layout.addWidget(window)
+        if tab_menus:
+            from commonUtils.ui.workspaces.workspace_menus import use_tab_menu
+            use_tab_menu(window)
         window.show()
 
     def refresh_title(self):
@@ -130,7 +133,7 @@ class DocumentPane(qt.QWidget):
 class DocumentWorkspace(Workspace):
     def __init__(self, page):
         self.page = page
-        super().__init__(DocumentPane, page, dock_group=page,
+        super().__init__(lambda window: DocumentPane(window, tab_menus=page.tab_menus), page, dock_group=page,
                          policy=WorkspacePolicy(show_single_tab_in_detached=False,
                                                 detached_title=page.detached_title),
                          new_view=page.new_document_chooser, setup_container=page.setup_workspace)
@@ -181,6 +184,7 @@ class _DocumentOrigin:
 
 
 class DocumentsPage(qt.QWidget):
+    tab_menus = True
     detached_close_shortcut = True
     detached_title = 'Documents: {title}'
     record_type = DocumentRecord
@@ -339,8 +343,6 @@ class DocumentsPage(qt.QWidget):
         return chooser
 
     def setup_workspace(self, workspace):
-        if sys.platform != 'darwin' and workspace.is_detached:
-            workspace.window().workspace_menu_document = lambda: None
         # Keep the empty dock as the drag target while showing useful launch cards.
         workspace.set_empty_content(self._make_chooser(workspace))
 
