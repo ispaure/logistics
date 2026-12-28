@@ -204,29 +204,16 @@ class ParallelIOSWorkflowTests(unittest.TestCase):
         self.assertIn('if: always()', workflow['native-gate'])
         self.assertNotIn('continue-on-error', ''.join(workflow.values()))
 
-    def test_release_package_accepts_only_fresh_success_or_verified_skips(self):
+    def test_release_checks_both_mobile_results_before_packaging(self):
         package = jobs(REPO / '.github/workflows/release.yml')['package']
-        expression = package.split('    if: >-\n', 1)[1].split('    runs-on:', 1)[0].strip()
-        expression = expression.replace('&&', ' and ').replace('||', ' or ').replace('!cancelled()', 'not cancelled()')
-        expression = compile(' '.join(expression.splitlines()), '<actual GitHub package condition>', 'eval')
-        class Needs(dict):
-            __getattr__ = dict.__getitem__
-        states = ('success', 'failure', 'cancelled', 'skipped')
-        for evidence_status, cancelled in itertools.product(states, (False, True)):
-            for results in itertools.product(states, repeat=3):
-                for proofs in itertools.product((False, True), repeat=3):
-                    names = ('validate', 'mobile-build', 'mobile-runtime')
-                    outputs = {name: 'true' if proof else 'false' for name, proof in zip(names, proofs)}
-                    # This exhaustive oracle models the normal, required-validation policy.
-                    outputs['hosted-skip'] = 'false'
-                    needs = Needs({name: SimpleNamespace(result=result) for name, result in zip(names, results)})
-                    needs['evidence'] = SimpleNamespace(result=evidence_status, outputs=Needs(outputs))
-                    expected = (not cancelled and evidence_status == 'success' and all(
-                        result == 'success' or (result == 'skipped' and proof)
-                        for result, proof in zip(results, proofs)))
-                    actual = eval(expression, {'__builtins__': {}},
-                                  dict(needs=needs, always=lambda: True, cancelled=lambda: cancelled))
-                    self.assertEqual(actual, expected, (evidence_status, cancelled, results, proofs))
+        self.assertIn("always() && !cancelled() && needs.evidence.result == 'success'", package)
+        gate = package.split('      - name: Check hosted validation results\n', 1)[1].split('\n      - ', 1)[0]
+        for key, name in (('MOBILE_BUILD', 'mobile-build'), ('MOBILE_RUNTIME', 'mobile-runtime')):
+            self.assertIn(f"{key}_RESULT: ${{{{ needs['{name}'].result }}}}", gate)
+            self.assertIn(f"{key}_REUSED: ${{{{ needs.evidence.outputs['{name}'] }}}}", gate)
+        self.assertIn('run: python .github/scripts/check_release_validation.py', gate)
+        self.assertNotIn('continue-on-error', package)
+        self.assertLess(package.index('Check hosted validation results'), package.index('Package tagged source'))
 
     @unittest.skipUnless(shutil.which('bash'), 'Workflow shell needs bash')
     def test_gate_rejects_each_failed_cancelled_or_required_skipped_result(self):
