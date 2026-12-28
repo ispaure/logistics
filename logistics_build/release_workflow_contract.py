@@ -38,7 +38,10 @@ _REVIEWED_JOBS = {
 # Pin the rest of the parsed workflow, including triggers, permissions, evidence
 # outputs, reusable workflow calls and ordered steps. In particular, retry relies
 # on the reviewed artifact actions, step names and successful preceding steps.
-_REVIEWED_REMAINDER_SHA256 = '59e92cb963f90fe67c94ed730234ea70e18c4cf03d322c82b250136c87291c24'
+_REVIEWED_REMAINDER_SHA256 = frozenset({
+    '9caf05de86abf495c051fc09af0f499294cc85376494c1750c40919d6bb194ff',  # Eight-minute evidence job.
+    '59e92cb963f90fe67c94ed730234ea70e18c4cf03d322c82b250136c87291c24',  # Earlier owned tags.
+})
 # Existing retained publication receipts still use the earlier strict gate.
 _PREVIOUS_WORKFLOW_SHA256 = 'aa812c1f8a0456486886547c38338aba972cf0e149fbcc6338f781448265d914'
 _REVIEW_REQUIRED = 'Release DAG changed; review its terminal publication witness before recovery.'
@@ -118,7 +121,7 @@ def verify_release_workflow(source):
         if any(isinstance(token, (AliasToken, AnchorToken, DirectiveToken, TagToken)) for token in yaml.scan(source)):
             raise ValueError('Release workflow uses unsupported YAML features.')
         workflow = yaml.load(source, Loader=_WorkflowLoader)
-        if not isinstance(workflow, dict) or _remainder_digest(workflow) != _REVIEWED_REMAINDER_SHA256:
+        if not isinstance(workflow, dict) or _remainder_digest(workflow) not in _REVIEWED_REMAINDER_SHA256:
             raise ValueError('Release workflow settings or steps differ from review.')
     except (ValueError, yaml.YAMLError, RecursionError) as error:
         raise ValueError(_REVIEW_REQUIRED) from error

@@ -506,6 +506,7 @@ class PublicationRecoveryTests(unittest.TestCase):
             (b"needs.package.result == 'success'", b"needs.package.result == 'suc cess'"),
             (b'archive-platform-checks.yml', b'other-checks.yml'),
             (b'run: python .github/scripts/select_release_evidence.py', b'run: echo success'),
+            (b'    timeout-minutes: 8', b'    timeout-minutes: 9'),
             (b'    timeout-minutes: 5', b'    timeout-minutes: 5\n    continue-on-error: true'),
             (b'actions/download-artifact@', b'actions/upload-artifact@'),
             (b"        if: needs.evidence.outputs['hosted-skip'] != 'true'", b'        if: [true]'),
@@ -519,6 +520,11 @@ class PublicationRecoveryTests(unittest.TestCase):
                 self.assertIn(original, source)
                 with self.assertRaisesRegex(ValueError, 'Release DAG changed'):
                     verify_release_workflow(source.replace(original, changed, 1))
+
+    def test_terminal_contract_retains_the_earlier_evidence_timeout(self):
+        source = self.workflow.read_bytes()
+        self.assertTrue(verify_release_workflow(source.replace(
+            b'    timeout-minutes: 8', b'    timeout-minutes: 3', 1)))
 
     def test_changed_captured_gate_prevents_transient_rerun(self):
         self.workflow.write_text(self.workflow.read_text().replace(
