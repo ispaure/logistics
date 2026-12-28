@@ -33,7 +33,9 @@ from services.documents.storage import DocumentResource
 from tests.support.local_crypt_fixture import crypt_fixture
 from features.notebooks.tests.desktop.image_fixtures import fixture_bytes
 from features.notebooks.tests.desktop.webengine_driver import javascript
-from mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks import ImageWorkflow, signature
+from mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks import (
+    ImageWorkflow, assert_notebook_is_protected, signature,
+)
 
 
 def main(output, rclone=None):
@@ -77,7 +79,7 @@ def main(output, rclone=None):
                     (output/(label+'-saved.rmdoc')).write_bytes(saved)
                     if provider.private:
                         ciphertext=provider.encrypted_path(name).read_bytes()
-                        assert b'%PDF' not in ciphertext and b'PNG' not in ciphertext
+                        assert_notebook_is_protected(ciphertext,saved,original_pdf)
                     workspace.dispose();workspace.close();workspace.deleteLater();workspace=None
                     resource=DocumentResource(provider,name,max_bytes=MAX_ARCHIVE)
                     workspace=NotebookWorkspace(root=work/'unused',library=False)

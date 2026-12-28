@@ -24,6 +24,14 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class ImageStageCleanupTests(unittest.IsolatedAsyncioTestCase):
+    def test_protected_file_check_distinguishes_headers_from_short_byte_sequences(self):
+        notebook = b'PK\x03\x04' + b'dummy notebook entry' * 3
+        pdf = b'%PDF-1.7\n' + b'dummy PDF objects' * 3
+        checks.assert_notebook_is_protected(b'\x80PNG\x02%PDF\xfe', notebook, pdf)
+        for unprotected in (b'', notebook, pdf, b'\x89PNG\r\n\x1a\n'):
+            with self.subTest(unprotected=unprotected), self.assertRaises(AssertionError):
+                checks.assert_notebook_is_protected(unprotected, notebook, pdf)
+
     async def run_failure(self, *, cancelled=False, private=False, provider_close_fails=False, late_unrelated=False, partial_open=False, partial_clone=False, provider_timeout=False):
         from features.notebooks.documents.notebook import Notebook
         from commonUtils.runtime.resources.local import LocalFiles

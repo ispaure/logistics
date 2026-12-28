@@ -16,6 +16,15 @@ import math
 from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 
+
+def assert_notebook_is_protected(stored, notebook, pdf):
+    """Check file headers without mistaking short ASCII strings for plaintext."""
+    assert stored, 'The protected notebook file is empty.'
+    assert notebook[:32] not in stored, 'The saved notebook archive is present in the raw file.'
+    assert pdf[:32] not in stored, 'The notebook PDF header is present in the raw file.'
+    assert b'\x89PNG\r\n\x1a\n' not in stored, 'A PNG header is present in the raw file.'
+
+
 HELPERS = r'''window.imageQA = {
   click(control) {
     if (!control?.getClientRects().length || control.disabled) {
@@ -588,7 +597,7 @@ async def exercise_notebook_images(app, *, output=None):
             (output/(label+'-saved.rmdoc')).write_bytes(saved)
             if label=='LocalCrypt':
                 ciphertext=provider._physical('images.rmdoc').read_bytes()
-                assert b'%PDF' not in ciphertext and b'PNG' not in ciphertext
+                assert_notebook_is_protected(ciphertext,saved,original_pdf)
             assert close_notebook(app,panel.session.id,'discard')
             report['phase']=label+':reopen'
             assert await open_notebook(app,resource=DocumentResource(provider,'images.rmdoc',max_bytes=MAX_ARCHIVE))
