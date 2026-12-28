@@ -109,10 +109,10 @@ class DocumentWorkspaceTests(QtTestCase):
     def test_mac_menus_follow_active_document_and_restore_host_actions(self):
         from commonUtils.ui.workspaces.workspace_menus import sync_native_menus
         original = self.host.menuBar().addMenu('Host').menuAction()
-        first = qt.QMainWindow(); first.menuBar().addMenu('File')
-        second = qt.QMainWindow(); second.menuBar().addMenu('View')
-        show_document(first); show_document(second)
         with patch('commonUtils.ui.workspaces.workspace_menus.sys.platform', 'darwin'):
+            first = qt.QMainWindow(); first.menuBar().addMenu('File')
+            second = qt.QMainWindow(); second.menuBar().addMenu('View')
+            show_document(first); show_document(second)
             sync_native_menus(self.host, first)
             self.assertEqual([action.text() for action in self.host.menuBar().actions()], ['File'])
             self.assertFalse(first.menuBar().isVisible())
