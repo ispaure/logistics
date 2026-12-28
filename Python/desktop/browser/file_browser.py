@@ -69,30 +69,34 @@ def _crypt_copies(root, record_revision, interval):
     return tuple(connections(root))
 
 
-def _crypt_location(path, *, root=None):
-    """Resolve raw paths/aliases only at the host's provider boundary."""
+def _crypt_boundaries(root=None):
     from features.rclone.localcrypt.mapping import storage_root
-    path = Path(path).absolute()
     configured_root = Path(root if root is not None else storage_root()).absolute()
-    # Compare one physical namespace: Windows long-path prefixes must not let
-    # a ciphertext file escape routing through its private browser.
-    root = native_path(configured_root).resolve()
-    resolved = native_path(path).resolve()
-    if resolved == root:
-        return None, False
     try:
         revision = (configured_root / '.connections').stat().st_mtime_ns
     except FileNotFoundError:
         revision = None
     copies = _crypt_copies(configured_root, revision, int(time.monotonic()))
-    for item in copies:
-        target = native_path(item.data).resolve()
-        if resolved == target or target in resolved.parents:
+    configured_root = native_path(configured_root)
+    return configured_root, configured_root.resolve(), tuple((native_path(item.data).resolve(), item) for item in copies)
+
+
+def _crypt_location(path, *, root=None, boundaries=None):
+    """Resolve raw paths/aliases only at the host's provider boundary."""
+    configured_root, root, copies = _crypt_boundaries(root) if boundaries is None else boundaries
+    path = native_path(Path(path).absolute())
+    # Compare one physical namespace, including aliases and Windows long paths.
+    resolved = path.resolve()
+    if resolved == root:
+        return None, False
+    parents = resolved.parents
+    for target, item in copies:
+        if resolved == target or target in parents:
             return item, True
-    if root not in resolved.parents and native_path(configured_root) not in native_path(path).parents:
+    if root not in parents and configured_root not in path.parents:
         return None, False
     # Schema-1 package containers are navigable to their mapped copy roots.
-    if any(resolved in native_path(item.data).resolve().parents for item in copies):
+    if any(resolved in target.parents for target, _ in copies):
         return None, False
     return None, True
 
@@ -169,7 +173,10 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
             view = BrowserView(root_path=initial, filesystem_scope=filesystem_scope)
     if view.file_browser is not None:
         from commonUtils.ui.file_browser.compact_toolbar import CompactBrowserToolbar
-        view.file_browser.compact_toolbar = CompactBrowserToolbar(view.file_browser)
+        from .header_commands import install_view_button
+        browser = view.file_browser
+        install_view_button(browser)
+        browser.compact_toolbar = CompactBrowserToolbar(browser, include_view_modes=False)
     return view
 
 
@@ -187,6 +194,8 @@ def _new_browser_tab(workspace):
 
 
 def _browser_container(workspace):
+    if sys.platform != 'darwin' and workspace.is_detached:
+        workspace.window().workspace_menu_document = lambda: None
     workspace.index_status = WorkspaceIndexStatus(workspace)
     from .drop_targets import BrowserDropTargets
     BrowserDropTargets.register(workspace)
@@ -205,6 +214,8 @@ class _BrowserHost:
                                        sqlite_write_allowed=_sqlite_write_allowed,
                                        sqlite_readonly_paths=_sqlite_readonly_paths,
                                        index_settings_path=Path(__file__).resolve().parents[2]/'configFile.ini')
+        if sys.platform == 'win32':
+            self.file_browser.model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         from ui_toolkit.qt.documents.markdown.window import activate_markdown
         self.file_browser.install_extension('markdown-reader', activation_handlers=(activate_markdown,))
         self.file_browser.model.fileRenamed.connect(self._relocate_renamed)
@@ -254,14 +265,13 @@ class _BrowserHost:
         # always uses the fresh resolver below.
         interval = int(time.monotonic())
         if getattr(self, '_boundary_interval', None) != interval:
-            from features.rclone.localcrypt.mapping import storage_root
+            self._boundary_snapshot = _crypt_boundaries()
             self._boundary_interval = interval
-            self._boundary_root = storage_root()
             self._boundary_paths = {}
         if path not in self._boundary_paths:
             if len(self._boundary_paths) >= 1024:
                 self._boundary_paths.clear()
-            self._boundary_paths[path] = _crypt_location(path, root=self._boundary_root)[1]
+            self._boundary_paths[path] = _crypt_location(path, boundaries=self._boundary_snapshot)[1]
         return self._boundary_paths[path]
 
     def _route_directory(self, path):
@@ -527,7 +537,7 @@ class FileBrowserWindow(_WorkspaceHost, qt.QMainWindow):
                                    policy=replace(BROWSER_POLICY, max_tabs=None if allow_new_tabs else 1),
                                    new_view=_new_browser_tab, setup_container=_browser_container)
         self.workspace.active_changed.connect(self._update_title)
-        self.workspace_menu_document = lambda: self.workspace.active_view
+        self.workspace_menu_document = lambda: self.workspace.active_view if sys.platform == 'darwin' else None
         self.workspace.tabs_changed.connect(self._update_title)
         self.setCentralWidget(self.workspace)
         _browser_container(self.workspace)

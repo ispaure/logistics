@@ -94,14 +94,15 @@ class PlatformCheckTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             late = root/'late'
-            child = 'import time;from pathlib import Path;time.sleep(2);Path('+repr(str(late))+').write_text("escaped")'
+            child = 'import time;from pathlib import Path;time.sleep(4);Path('+repr(str(late))+').write_text("escaped")'
             parent = 'import subprocess,sys,time;subprocess.Popen([sys.executable,"-c",'+repr(child)+']);print("started",flush=True);time.sleep(30)'
-            # The timeout is deliberate: on a busy host it must not count as CPU starvation and wait to retry.
+            # Allow Python and the descendant to start on a loaded Windows worker.
+            # This fixture exercises termination, with host-load retry disabled.
             with patch('build_manager.host_load.starved', return_value=False):
                 row = run_check('timeout',[sys.executable,'-c',parent],root=root,results=root,
-                                environment={},timeout=.3)
+                                environment={},timeout=3)
             self.assertEqual(row['status'],'timeout', (row, (root/'timeout.log').read_text()))
             self.assertEqual(row['exit_code'],124)
-            time.sleep(2.1)
+            time.sleep(4.1)
             self.assertFalse(late.exists())
             self.assertIn('started',(root/'timeout.log').read_text())

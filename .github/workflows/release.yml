@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -65,14 +66,7 @@ jobs:
 
   package:
     needs: [evidence, validate, mobile-build, mobile-runtime]
-    if: >-
-      always() && !cancelled() && needs.evidence.result == 'success' &&
-      ((needs.evidence.outputs['hosted-skip'] == 'true' &&
-        needs.validate.result == 'skipped' && needs['mobile-build'].result == 'skipped' && needs['mobile-runtime'].result == 'skipped') ||
-       (needs.evidence.outputs['hosted-skip'] != 'true' &&
-        (needs.validate.result == 'success' || (needs.validate.result == 'skipped' && needs.evidence.outputs.validate == 'true')) &&
-        (needs['mobile-build'].result == 'success' || (needs['mobile-build'].result == 'skipped' && needs.evidence.outputs['mobile-build'] == 'true')) &&
-        (needs['mobile-runtime'].result == 'success' || (needs['mobile-runtime'].result == 'skipped' && needs.evidence.outputs['mobile-runtime'] == 'true'))))
+    if: always() && !cancelled() && needs.evidence.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -84,6 +78,23 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12.2'
+      - name: Check hosted validation results
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HOSTED_SKIP: ${{ needs.evidence.outputs['hosted-skip'] }}
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          MOBILE_BUILD_RESULT: ${{ needs['mobile-build'].result }}
+          MOBILE_RUNTIME_RESULT: ${{ needs['mobile-runtime'].result }}
+          VALIDATE_REUSED: ${{ needs.evidence.outputs.validate }}
+          MOBILE_BUILD_REUSED: ${{ needs.evidence.outputs['mobile-build'] }}
+          MOBILE_RUNTIME_REUSED: ${{ needs.evidence.outputs['mobile-runtime'] }}
+        run: python .github/scripts/check_release_validation.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-hosted-validation
+          path: release-hosted-validation.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Test release tooling
         if: needs.evidence.outputs['hosted-skip'] != 'true'
         run: |

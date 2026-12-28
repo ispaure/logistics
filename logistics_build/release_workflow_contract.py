@@ -27,15 +27,8 @@ _REVIEWED_JOBS = {
     'validate': (('evidence',), f"{_HOSTED_SKIP} != 'true' && needs.evidence.outputs.validate != 'true'"),
     'mobile-build': (('evidence',), f"{_HOSTED_SKIP} != 'true' && needs.evidence.outputs['mobile-build'] != 'true'"),
     'mobile-runtime': (('evidence',), f"{_HOSTED_SKIP} != 'true' && needs.evidence.outputs['mobile-runtime'] != 'true'"),
-    'package': (('evidence', 'mobile-build', 'mobile-runtime', 'validate'), f"""
-        always() && !cancelled() && needs.evidence.result == 'success' &&
-        (({_HOSTED_SKIP} == 'true' &&
-          needs.validate.result == 'skipped' && needs['mobile-build'].result == 'skipped' && needs['mobile-runtime'].result == 'skipped') ||
-         ({_HOSTED_SKIP} != 'true' &&
-          (needs.validate.result == 'success' || (needs.validate.result == 'skipped' && needs.evidence.outputs.validate == 'true')) &&
-          (needs['mobile-build'].result == 'success' || (needs['mobile-build'].result == 'skipped' && needs.evidence.outputs['mobile-build'] == 'true')) &&
-          (needs['mobile-runtime'].result == 'success' || (needs['mobile-runtime'].result == 'skipped' && needs.evidence.outputs['mobile-runtime'] == 'true'))))
-    """),
+    'package': (('evidence', 'mobile-build', 'mobile-runtime', 'validate'),
+                "always() && !cancelled() && needs.evidence.result == 'success'"),
     'publish': (('package',), """
         always() && !cancelled() && needs.package.result == 'success' &&
         github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -45,7 +38,9 @@ _REVIEWED_JOBS = {
 # Pin the rest of the parsed workflow, including triggers, permissions, evidence
 # outputs, reusable workflow calls and ordered steps. In particular, retry relies
 # on the reviewed artifact actions, step names and successful preceding steps.
-_REVIEWED_REMAINDER_SHA256 = '34e5d43fc226382203a254ff06e23cd90a9dcd2cd3830de2fdcf941e1f76eda3'
+_REVIEWED_REMAINDER_SHA256 = '59e92cb963f90fe67c94ed730234ea70e18c4cf03d322c82b250136c87291c24'
+# Existing retained publication receipts still use the earlier strict gate.
+_PREVIOUS_WORKFLOW_SHA256 = 'aa812c1f8a0456486886547c38338aba972cf0e149fbcc6338f781448265d914'
 _REVIEW_REQUIRED = 'Release DAG changed; review its terminal publication witness before recovery.'
 _CONDITION_TOKEN = re.compile(r"'(?:[^']|'')*'|[A-Za-z0-9_-]+|==|!=|&&|\|\||[^ \t\r\n]")
 
@@ -113,10 +108,12 @@ def _remainder_digest(workflow):
 
 
 def verify_release_workflow(source):
-    """Fail closed unless the captured YAML agrees with the reviewed contract."""
+    """Verify the reviewed DAG and return whether it can admit runner exceptions."""
     try:
         if len(source) > 64 * 1024:
             raise ValueError('Release workflow exceeds its review bound.')
+        if hashlib.sha256(source).hexdigest() == _PREVIOUS_WORKFLOW_SHA256:
+            return False
         source = source.decode('utf-8')
         if any(isinstance(token, (AliasToken, AnchorToken, DirectiveToken, TagToken)) for token in yaml.scan(source)):
             raise ValueError('Release workflow uses unsupported YAML features.')
@@ -125,3 +122,4 @@ def verify_release_workflow(source):
             raise ValueError('Release workflow settings or steps differ from review.')
     except (ValueError, yaml.YAMLError, RecursionError) as error:
         raise ValueError(_REVIEW_REQUIRED) from error
+    return True

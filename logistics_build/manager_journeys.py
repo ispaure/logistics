@@ -260,6 +260,11 @@ class _JourneyBuilder:
         self._retain(plan)
         branch = [replace(phase, dependencies=tuple(dict.fromkeys((*phase.dependencies, *required_gates))))
                   for phase in _namespace(plan, 'github.delivery')]
+        local = tuple(argument for platform in sorted(platforms)
+                      if self.executions[platform]['backend'] != 'GitHub'
+                      for argument in ('--local-validation', platform))
+        branch = [replace(phase, argv=(*phase.argv, *local)) if phase.provider == 'github'
+                  and phase.id.endswith('release-source-and-gates') else phase for phase in branch]
         self.phases.extend(branch)
         self.evidence['github'] = dict(identity=values['github.repository'] + ' · ' + release_tag +
             ' · commit ' + source['logistics_commit'] +

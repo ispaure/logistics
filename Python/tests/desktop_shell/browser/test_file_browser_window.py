@@ -15,6 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from contextlib import closing
 
 import os
+import sys
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from io import BytesIO
 from pathlib import Path
@@ -746,6 +747,21 @@ class BrowserWindowTests(QtTestCase):
         ws = window.workspace
         window.resize(1320, 680)
         first, = ws.docks
+        view_button = window.file_browser.view_mode_button
+        self.assertTrue(view_button.isVisible())
+        self.assertFalse(view_button.icon().isNull())
+        actions = view_button.menu().actions()
+        self.assertEqual([action.text() for action in actions],
+                         ['List view', 'Tiles view', 'Columns view', 'Treemap view', 'Radial view'])
+        for action in actions:
+            self.assertTrue(action.isEnabled())
+            self.assertTrue(action.isIconVisibleInMenu())
+            image = action.icon().pixmap(qt.QSize(23, 23), 1.25).toImage()
+            self.assertTrue(any(image.pixelColor(x, y).alpha() for x in range(image.width())
+                                for y in range(image.height())), action.text())
+        if sys.platform != 'darwin':
+            self.assertFalse(window.menuBar().actions())
+            self.assertTrue(first.widget().menuBar().isVisible())
         ws.add_view(self.root)
         second = ws.active_dock
         self.assertTrue(ws.adopt(second, placement='right', anchor=first))
@@ -757,8 +773,9 @@ class BrowserWindowTests(QtTestCase):
         toolbar = window.file_browser.compact_toolbar
         self.assertTrue(toolbar.more.isVisible())
         self.assertTrue(window.file_browser.search_button.isVisible())
-        toolbar.more.menu().aboutToShow.emit()
-        next(action for action in toolbar.more.menu().actions() if action.text() == 'Tiles view').trigger()
+        view_button = window.file_browser.view_mode_button
+        self.assertTrue(view_button.isVisible())
+        view_button.menu().actions()[1].trigger()
         self.assertEqual(window.file_browser.view_selector.currentIndex(), 1)
         self.assertEqual(window.file_browser.navigation.directory, self.root)
         self.assertGreaterEqual(window.file_browser.navigation.breadcrumbs.width(), 100)

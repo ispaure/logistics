@@ -11,6 +11,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import sys
+
 from commonUtils.ui import pyside
 from commonUtils.configuration.settings import get_setting
 from feature_registry.application import registry
@@ -157,7 +159,7 @@ class MainWindow(pyside.Window):
             self._sync_menus()
 
             from .snow import SnowOverlay
-            self.snow = SnowOverlay(self.dlg)
+            self.snow = SnowOverlay(self.landing)
         except BaseException:
             self._cleanup_failed_startup()
             raise
@@ -643,6 +645,8 @@ class MainWindow(pyside.Window):
         if self.launch_stack.currentWidget() is self.landing:
             return None
         page = self.tabs.currentWidget()
+        if sys.platform != 'darwin' and (page is self.documents or isinstance(page, FileBrowserPage)):
+            return None
         workspace = getattr(page, 'workspace', None)
         view = workspace.active_view if workspace is not None else page
         document = view if isinstance(view, pyside.QMainWindow) else getattr(view, 'document', None)

@@ -821,6 +821,9 @@ def main():
     parser.add_argument('--no-test-reuse', action='store_true')
     parser.add_argument('--skip-hosted-validation', action='store_true',
                         help='Explicit reviewed GitHub source-publication bypass; local workflow gates remain unchanged.')
+    parser.add_argument('--local-validation', action='append', default=[],
+                        choices=('macos', 'linux', 'windows', 'ios', 'android'),
+                        help='Exact-source local tests required by the owning release journey.')
     parser.add_argument('--published-commit', action='store_true',
                         help='Tag an exact commit already published on GitHub without pushing development branches.')
     args = parser.parse_args()
@@ -897,7 +900,7 @@ def main():
     return release_source(args.root, client, args.tag, args.commit, cancelled,
                           reuse_test_results=not args.no_test_reuse, published_commit=args.published_commit,
                           operation_receipt=args.operation_receipt, publication_owner=args.publication_owner,
-                          skip_hosted_validation=args.skip_hosted_validation)
+                          skip_hosted_validation=args.skip_hosted_validation, local_validation=args.local_validation)
 
 
 def hosted_validation(client, values, args, cancelled):
@@ -1039,13 +1042,19 @@ def _publication_jobs(client, run_id, attempt, cancelled):
 def _publication_terminal(root, commit, jobs):
     from logistics_build.release_workflow_contract import REQUIRED_SUCCESS_JOBS, verify_release_workflow
     workflow = subprocess.check_output(['git', 'show', commit + ':.github/workflows/release.yml'], cwd=root, timeout=30)
-    verify_release_workflow(workflow)
-    if not jobs or any(row.get('status') != 'completed' or row.get('conclusion') not in {'success', 'skipped'} for row in jobs):
+    capacity_gate = verify_release_workflow(workflow)
+    if not jobs or any(row.get('status') != 'completed' for row in jobs):
         return False
     for name in REQUIRED_SUCCESS_JOBS:
         matches = [row for row in jobs if row.get('name') == name]
         if len(matches) != 1 or matches[0].get('conclusion') != 'success':
             return False
+    if any(row.get('conclusion') not in {'success', 'skipped'} for row in jobs):
+        # Only the reviewed, source-bound packaging gate can admit a failed
+        # matrix with proven no-runner exceptions. Keep the raw job outcomes.
+        package = next(row for row in jobs if row['name'] == 'package')
+        checks = [step for step in package.get('steps', ()) if step.get('name') == 'Check hosted validation results']
+        return capacity_gate and len(checks) == 1 and checks[0].get('conclusion') == 'success'
     return True
 
 
@@ -1061,7 +1070,13 @@ def _publication_transient(client, jobs):
     failed = [row for row in jobs if row.get('conclusion') not in {'success', 'skipped'}]
     if not failed or any(row.get('status') != 'completed' for row in jobs):
         return False
-    return _artifact_transient(client, failed) or _dependency_rate_limited(client, failed)
+    if _artifact_transient(client, failed):
+        return True
+    # Packaging now reports the upstream failure after examining its proof.
+    # The known Android repository rate-limit path still gets one retry.
+    upstream = [row for row in failed if row.get('name') != 'package'
+                or _failed_step(row) != 'Check hosted validation results']
+    return _dependency_rate_limited(client, upstream)
 
 
 def _failed_step(job):
@@ -1251,6 +1266,8 @@ class _RetainedPublication:
                 message += '\nBuild-Manager-Reuse: off'
             if github_validation == 'off':
                 message += '\nBuild-Manager-Hosted-Validation: off'
+            if platforms := binding.get('local_validation'):
+                message += '\nBuild-Manager-Local-Validation: ' + ','.join(platforms)
             # Local tags are adopted only after our prior durable create intent,
             # exact owner annotation and source prove this operation created them.
             local = subprocess.run(['git', 'rev-parse', '--verify', 'refs/tags/' + tag], cwd=root, capture_output=True, text=True, timeout=30)
@@ -1339,7 +1356,8 @@ class _RetainedPublication:
 
 
 def _owned_release_source(root, client, tag, commit, cancelled, *, receipt, owner,
-                          reuse_test_results, published_commit, github_validation='on', timeout=13600, poll=15):
+                          reuse_test_results, published_commit, github_validation='on', local_validation=(),
+                          timeout=13600, poll=15):
     """One retained publication operation; only its exact immutable tag may resume."""
     from build_manager.locking import workspace_lock
     import math
@@ -1365,6 +1383,10 @@ def _owned_release_source(root, client, tag, commit, cancelled, *, receipt, owne
                    commonUtils_commit=dependency, owner=owner, reuse_test_results=reuse_test_results,
                    github_validation=github_validation,
                    workflow='.github/workflows/release.yml')
+    if local_validation:
+        if not set(local_validation) <= {'macos', 'linux', 'windows', 'ios', 'android'}:
+            raise ValueError('Local release validation contains an unknown platform.')
+        binding['local_validation'] = sorted(set(local_validation))
     # Binding, tag effects and observation are one serialized transaction.
     with workspace_lock(receipt.with_suffix('.lock')):
         publication = _RetainedPublication(client, receipt, binding, cancelled)
@@ -1372,15 +1394,18 @@ def _owned_release_source(root, client, tag, commit, cancelled, *, receipt, owne
         return publication.observe(timeout=timeout, poll=poll)
 
 
-def release_source(root, client, tag, commit, cancelled, *, reuse_test_results=True, published_commit=False, operation_receipt=None, publication_owner=None, skip_hosted_validation=False):
+def release_source(root, client, tag, commit, cancelled, *, reuse_test_results=True, published_commit=False,
+                   operation_receipt=None, publication_owner=None, skip_hosted_validation=False, local_validation=()):
     if not re.fullmatch(r'v\d+\.\d+\.\d+-(?:alpha\.\d+|beta\.\d+|main\.\d+)', tag or ''):
         raise ValueError('Select an explicit supported release tag.')
     if operation_receipt is not None:
         return _owned_release_source(root, client, tag, commit, cancelled, receipt=operation_receipt,
             owner=publication_owner, reuse_test_results=reuse_test_results, published_commit=published_commit,
-            github_validation='off' if skip_hosted_validation else 'on')
+            github_validation='off' if skip_hosted_validation else 'on', local_validation=local_validation)
     if skip_hosted_validation:
         raise ValueError('Hosted validation bypass requires its reviewed publication journal and owner.')
+    if local_validation:
+        raise ValueError('Local validation requires its reviewed publication journal and owner.')
     if published_commit:
         if (not re.fullmatch(r'[0-9a-f]{40}', commit or '')
                 or client.request('GET', client.base + '/commits/' + commit).get('sha') != commit):

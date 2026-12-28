@@ -9,6 +9,8 @@ git push origin v1.0.0
 
 Open the workflow and confirm the exact published release and SHA-256-labelled `release.zip`. A manager release can select a full already-published commit without advancing development branches. See [retained publication recovery](build-manager.md#retained-source-publication-recovery). Preserve existing tags/assets. Correct binary content with a new tag.
 
+The Full Release preset runs its selected validation gates before tagging. A hosted job that GitHub explicitly reports as never acquired can be covered by the same commit's local validation for that platform. The release run records each exception in its summary and `release-hosted-validation` artifact. A test failure, timeout after assignment, or cancellation without that GitHub annotation blocks publication. GitHub can still display the cancelled jobs in a release run that published successfully.
+
 Three-part versions require reviewed `.github/release-notes/` Markdown. Exact notes win, then the closest lower numbered notes in the same version/channel. Main can fall back to that version's stable notes. Missing or invalid notes stop publication.
 
 ## Testing the package locally

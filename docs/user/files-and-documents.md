@@ -159,9 +159,14 @@ text navigation.
 When a File Browser window becomes too narrow for its split panes, the open
 folders share one tab strip. Switch tabs as usual. Widen the window to restore
 the split. Tabs opened in the meantime rejoin the group you opened them from.
-The **Browser view options** menu replaces the inline view and size controls
-when space is tight. The selection preview returns when there is room beside
-the file list.
+The **Change file browser view** toolbar icon offers List, Tiles, Columns,
+Treemap and Radial views, including in a single tab. When space is tight,
+**Browser view options** holds the icon size setting. The selection preview
+returns when there is room beside the file list.
+
+On Windows and Linux, each File Browser and document tab displays its menus
+inside its pane, below the tab strip. In the IDE the menu bar follows the
+active project and its current editor.
 
 The main File Browser keeps one attached tab. Closing the final tab in a
 detached browser also closes that window.

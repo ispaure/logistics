@@ -182,30 +182,23 @@ class HostedValidationPolicyTests(unittest.TestCase):
         self.assertIn('no hosted validation', summary)
         self.assertNotIn('reused [verified', summary)
 
-    def test_actual_package_expression_requires_strict_gates_or_distinct_opt_out(self):
-        from pathlib import Path
-        workflow = (Path(__file__).resolve().parents[1] / 'workflows/release.yml').read_text()
-        condition = workflow.split('\n  package:', 1)[1].split('    if: >-\n', 1)[1].split('    runs-on:', 1)[0]
-        def allows(skip, results, reuse=False, evidence='success'):
-            expression = condition.replace('always()', 'True').replace('!cancelled()', 'True')
-            values = {"needs.evidence.outputs['hosted-skip']": str(skip).lower(),
-                      'needs.evidence.result': evidence}
-            for name, result in zip(('validate', 'mobile-build', 'mobile-runtime'), results):
-                key = 'needs.validate.result' if name == 'validate' else "needs['" + name + "'].result"
-                output = 'needs.evidence.outputs.validate' if name == 'validate' else "needs.evidence.outputs['" + name + "']"
-                values[key] = result
-                values[output] = str(reuse).lower()
-            for key in sorted(values, key=len, reverse=True):
-                expression = expression.replace(key, repr(values[key]))
-            return eval(' '.join(expression.replace('&&', 'and').replace('||', 'or').split()), {'__builtins__': {}})
-        self.assertTrue(allows(False, ['success'] * 3))
-        self.assertTrue(allows(False, ['skipped'] * 3, reuse=True))
-        self.assertFalse(allows(False, ['skipped'] * 3))
-        self.assertTrue(allows(True, ['skipped'] * 3))
-        for failure in ('failure', 'cancelled', 'timed_out', 'in_progress'):
-            self.assertFalse(allows(False, [failure, 'success', 'success'], reuse=True))
-            self.assertFalse(allows(True, [failure, 'skipped', 'skipped']))
-        self.assertFalse(allows(True, ['skipped'] * 3, evidence='failure'))
+    def test_package_gate_requires_success_explicit_reuse_or_opt_out(self):
+        from check_release_validation import verify
+
+        def verify_results(result, *, reuse=False, skip=False):
+            def request(path):
+                self.fail(f'Unexpected GitHub request: {path}')
+            return verify(dict.fromkeys(REQUIRED, result), dict.fromkeys(REQUIRED, reuse),
+                          skip, set(), 'fixture/repo', request, '42')
+
+        self.assertEqual(verify_results('success'), {})
+        self.assertEqual(verify_results('skipped', reuse=True), {})
+        self.assertEqual(verify_results('skipped', skip=True), {})
+        for result in ('skipped', 'failure', 'cancelled', 'timed_out', 'in_progress'):
+            with self.subTest(result=result), self.assertRaises(ValueError):
+                verify_results(result)
+        with self.assertRaises(ValueError):
+            verify_results('failure', skip=True)
 
     def test_workflow_keeps_strict_default_and_separate_bypass_gate(self):
         from pathlib import Path
@@ -215,13 +208,57 @@ class HostedValidationPolicyTests(unittest.TestCase):
             self.assertIn("outputs['hosted-skip'] != 'true'", job)
         package = workflow.split('\n  package:\n', 1)[1].split('\n  publish:', 1)[0]
         self.assertIn("needs.evidence.result == 'success'", package)
-        self.assertIn("outputs['hosted-skip'] == 'true'", package)
         self.assertIn("outputs['hosted-skip'] != 'true'", package)
-        self.assertIn("needs.validate.result == 'success'", package)
+        self.assertIn('VALIDATE_RESULT: ${{ needs.validate.result }}', package)
+        self.assertLess(package.index('Check hosted validation results'), package.index('Package tagged source'))
         self.assertIn('Package tagged source and pinned submodules', package)
         tooling = package.split('- name: Test release tooling', 1)[1]
         self.assertTrue(tooling.lstrip().startswith("if: needs.evidence.outputs['hosted-skip'] != 'true'"))
         self.assertIn('release-validation-policy.json', workflow)
+
+
+class RunnerAdmissionTests(unittest.TestCase):
+    def test_only_annotated_unassigned_jobs_with_local_coverage_can_release(self):
+        from check_release_validation import IOS_MATRIX, IOS_SKIPPED, NATIVE_GATE, NATIVE_GATE_STEP
+        from check_release_validation import RUNNER_UNAVAILABLE, verify
+
+        family = 'mobile-build'
+        names = sorted((REQUIRED[family][1] - IOS_MATRIX) | {IOS_SKIPPED, 'environment / profile'})
+        jobs = [dict(id=i, name=f'{family} / {name}', status='completed', conclusion='success',
+                     runner_id=17, runner_name='Hosted', steps=[])
+                for i, name in enumerate(names, 1)]
+        build = next(row for row in jobs if row['name'].endswith('Build shared iOS test app'))
+        build.update(conclusion='cancelled', runner_id=0, runner_name='',
+                     check_run_url=f'https://api.github.com/repos/fixture/repo/check-runs/{build["id"]}')
+        next(row for row in jobs if row['name'].endswith(IOS_SKIPPED)).update(conclusion='skipped')
+        next(row for row in jobs if row['name'].endswith(NATIVE_GATE)).update(
+            conclusion='failure', steps=[dict(name=NATIVE_GATE_STEP, conclusion='failure')])
+        android = next(row for row in jobs if row['name'].endswith('Validate Android'))
+        results = dict.fromkeys(REQUIRED, 'success') | {family: 'failure'}
+        annotations = [dict(annotation_level='failure', message=RUNNER_UNAVAILABLE)]
+
+        def check(local):
+            def request(path):
+                if path == '/actions/runs/42/jobs?filter=latest&per_page=100':
+                    return dict(jobs=jobs, total_count=len(jobs))
+                self.assertEqual(path, f'/check-runs/{build["id"]}/annotations?per_page=100')
+                return annotations
+            return verify(results, dict.fromkeys(REQUIRED, False), False, local, 'fixture/repo', request, '42')
+
+        self.assertEqual(set(check({'ios'})), {build['name'], f'{family} / {NATIVE_GATE}'})
+        with self.assertRaises(ValueError):
+            check({'android'})
+        build['runner_id'] = 17
+        with self.assertRaises(ValueError):
+            check({'ios'})
+        build['runner_id'] = 0
+        android['conclusion'] = 'failure'
+        with self.assertRaisesRegex(ValueError, 'Validate Android'):
+            check({'ios'})
+        android['conclusion'] = 'success'
+        annotations[0]['message'] = 'The operation was canceled.'
+        with self.assertRaises(ValueError):
+            check({'ios'})
 
 
 class StandaloneSelectorTests(unittest.TestCase):

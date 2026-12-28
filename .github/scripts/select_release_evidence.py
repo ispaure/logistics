@@ -60,12 +60,12 @@ def select(request, repository, commit, *, now=None, max_age=timedelta(hours=24)
     return result
 
 
-def hosted_validation_mode(root, commit, ref, event):
-    """Only a source-bound, owned annotated push tag may opt out of validation."""
+def release_tag_lines(root, commit, ref):
+    """Read policy lines only from the tag that directly owns this source."""
     if not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('Validation policy requires an exact source commit.')
     if not ref.startswith('refs/tags/'):
-        return 'on'
+        return []
     if not re.fullmatch(r'refs/tags/v[A-Za-z0-9_.-]{1,199}', ref):
         raise ValueError('Invalid release tag for hosted validation policy.')
     def git(*args):
@@ -78,7 +78,7 @@ def hosted_validation_mode(root, commit, ref, event):
         raise ValueError('Release tag policy does not match the captured source.')
     kind = git('cat-file', '-t', ref).strip()
     if kind == b'commit':
-        return 'on'
+        return []
     if kind != b'tag':
         raise ValueError('Unsupported release tag policy object.')
     header, _, body = git('cat-file', '-p', ref).partition(b'\n\n')
@@ -86,14 +86,23 @@ def hosted_validation_mode(root, commit, ref, event):
     if (fields.get(b'object') != commit.encode() or fields.get(b'type') != b'commit'
             or fields.get(b'tag') != ref.removeprefix('refs/tags/').encode()):
         raise ValueError('Annotated release policy must directly identify this tag and source.')
-    lines = body.decode('utf-8').splitlines()
+    return body.decode('utf-8').splitlines()
+
+
+def owned_tag(lines):
+    owners = [line for line in lines if line.startswith('Build-Manager-Publication:')]
+    return len(owners) == 1 and bool(re.fullmatch(r'Build-Manager-Publication: [0-9a-f]{32}', owners[0]))
+
+
+def hosted_validation_mode(root, commit, ref, event):
+    """Only a source-bound, owned annotated push tag may opt out of validation."""
+    lines = release_tag_lines(root, commit, ref)
     policies = [line.strip() for line in lines if line.lower().startswith('build-manager-hosted-validation')]
     if len(policies) > 1 or policies and not re.fullmatch(r'Build-Manager-Hosted-Validation: (?:on|off)', policies[0]):
         raise ValueError('Malformed or ambiguous hosted validation mode in release tag.')
     mode = policies[0].rsplit(' ', 1)[1] if policies else 'on'
     if mode == 'off':
-        owners = [line for line in lines if line.startswith('Build-Manager-Publication:')]
-        if len(owners) != 1 or not re.fullmatch(r'Build-Manager-Publication: [0-9a-f]{32}', owners[0]):
+        if not owned_tag(lines):
             raise ValueError('Hosted validation opt-out requires an owned publication tag.')
         # A manual workflow cannot turn a validation run into a no-test release.
         if event != 'push':
@@ -106,12 +115,9 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def main():
-    repository, commit = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+def github_request(repository):
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository):
         raise ValueError('Invalid repository identity.')
-    mode = hosted_validation_mode(Path.cwd(), commit, os.environ.get('GITHUB_REF', ''),
-                                  os.environ.get('GITHUB_EVENT_NAME', ''))
     opener = build_opener(NoRedirect())
     def request(path):
         req = Request('https://api.github.com/repos/' + repository + path,
@@ -123,6 +129,14 @@ def main():
         if len(raw) > 4 * 1024 * 1024:
             raise ValueError('Evidence response exceeds the inspection budget.')
         return json.loads(raw)
+    return request
+
+
+def main():
+    repository, commit = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+    request = github_request(repository)
+    mode = hosted_validation_mode(Path.cwd(), commit, os.environ.get('GITHUB_REF', ''),
+                                  os.environ.get('GITHUB_EVENT_NAME', ''))
     try:
         policy = source_module('logistics_release_test_evidence', 'logistics_build/release_test_evidence.py')
         evidence = ({} if mode == 'off' else

@@ -339,6 +339,8 @@ class DocumentsPage(qt.QWidget):
         return chooser
 
     def setup_workspace(self, workspace):
+        if sys.platform != 'darwin' and workspace.is_detached:
+            workspace.window().workspace_menu_document = lambda: None
         # Keep the empty dock as the drag target while showing useful launch cards.
         workspace.set_empty_content(self._make_chooser(workspace))
 

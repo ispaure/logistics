@@ -22,8 +22,8 @@ FIELD = ('Appearance', 'seasonal_snow_bool')
 
 
 class SnowOverlay(qt.QWidget):
-    def __init__(self, window):
-        super().__init__(window)
+    def __init__(self, surface):
+        super().__init__(surface)
         self.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAttribute(qt.Qt.WidgetAttribute.WA_NoSystemBackground)
         self.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
@@ -39,30 +39,40 @@ class SnowOverlay(qt.QWidget):
         self.poll.setInterval(1000)
         self.poll.timeout.connect(self.refresh)
         self.poll.start()
-        window.installEventFilter(self)
+        surface.installEventFilter(self)
+        window = surface.window()
+        if window is not surface:
+            window.installEventFilter(self)
         self.style_hints = qt.QApplication.instance().styleHints()
         self.accessibility = self.style_hints.accessibility()
         self.accessibility.contrastPreferenceChanged.connect(self.refresh)
         self.refresh()
 
     def refresh(self, *args):
+        surface = self.parentWidget()
+        if not surface.isVisible():
+            self.hide()
+            self.animation.stop()
+            return
         high_contrast = (self.accessibility.contrastPreference() ==
                          qt.Qt.ContrastPreference.HighContrast)
         enabled = self.store.safe_values().get(FIELD, 'true').lower() == 'true'
-        active = snow_enabled(enabled, high_contrast) and self.parentWidget().isVisible()
+        active = snow_enabled(enabled, high_contrast)
         self.setVisible(active)
         if active:
-            self.setGeometry(self.parentWidget().rect())
+            self.setGeometry(surface.rect())
             self.raise_()
-        if active and not self.parentWidget().isMinimized() and self.parentWidget().isActiveWindow():
-            self.animation.start()
+        window = surface.window()
+        if active and not window.isMinimized() and window.isActiveWindow():
+            if not self.animation.isActive():
+                self.animation.start()
         else:
             self.animation.stop()
 
     def eventFilter(self, watched, event):
         if event.type() in (qt.QEvent.Type.Resize, qt.QEvent.Type.Show,
                             qt.QEvent.Type.Hide, qt.QEvent.Type.WindowActivate,
-                            qt.QEvent.Type.WindowDeactivate):
+                            qt.QEvent.Type.WindowDeactivate, qt.QEvent.Type.WindowStateChange):
             self.refresh()
         return False
 

@@ -289,4 +289,4 @@ Browsing a child keeps Actions scoped to the selected workspace root.
 
 Shared Qt initialization owns hover recovery. `services.seasonal.snow_enabled`
 owns the December 15–January 2 season and high-contrast exclusion.
-`desktop.shell.snow.SnowOverlay` stops drawing for inactive/minimized windows.
+`desktop.shell.snow.SnowOverlay` draws on the welcome screen while the window is active and visible.

@@ -14,6 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 
 import os
+import sys
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from unittest.mock import Mock, patch
 from shiboken6 import isValid
@@ -660,8 +661,10 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         page = window.tabs.widget(0)
         self.wait_browser(page)
         bar = window.dlg.menuBar()
-        self.assertEqual([action.text() for action in bar.actions()], ['Logistics', 'File', 'Edit', 'View', 'Navigate', 'Index', 'Help'])
-        self.assertTrue(page.workspace.active_view.menuBar().isHidden())
+        browser_labels = ['File', 'Edit', 'View', 'Navigate', 'Index', 'Help']
+        header_labels = ['Logistics', *browser_labels] if sys.platform == 'darwin' else ['Logistics']
+        self.assertEqual([action.text() for action in bar.actions()], header_labels)
+        self.assertEqual(page.workspace.active_view.menuBar().isHidden(), sys.platform == 'darwin')
         menus = page.workspace.active_view.header_menus
         page.file_browser.views.select_source(page.file_browser.model.index(str(self.root / 'file.txt')))
         menus.update()
@@ -681,7 +684,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         window.header_menus.destinations.actions()[0].trigger()
         self.app.processEvents()
         self.assertIs(window.tabs.currentWidget(), page)
-        self.assertEqual([action.text() for action in bar.actions()], ['Logistics', 'File', 'Edit', 'View', 'Navigate', 'Index', 'Help'])
+        self.assertEqual([action.text() for action in bar.actions()], header_labels)
         window.dlg.close(); self.app.processEvents()
 
     def test_hosted_rename_menus_and_presets_remain_accessible_without_sidebar(self):

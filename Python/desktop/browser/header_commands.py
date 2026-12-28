@@ -11,6 +11,46 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import desktop_actions, pyside as qt
+from commonUtils.ui.appearance.icons import set_painted_icon
+from commonUtils.ui.file_browser.controls import ViewIcon
+
+
+def install_view_button(browser):
+    """Keep the view switcher available at every toolbar width."""
+    selector = browser.view_selector
+    row = browser.workspace_controls
+    for widget in (selector, selector.storage_controls):
+        row.removeWidget(widget)
+        widget.hide()
+    button = browser.view_mode_button = qt.QToolButton(browser)
+    button.setIconSize(qt.QSize(23, 23))
+    button.setToolButtonStyle(qt.Qt.ToolButtonStyle.ToolButtonIconOnly)
+    button.setToolTip('Change file browser view')
+    button.setAccessibleName('Change file browser view')
+    button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
+    menu = qt.QMenu(button)
+    button.setMenu(menu)
+    modes = qt.QActionGroup(menu)
+    for index, source in sorted(selector.buttons.items()):
+        action = menu.addAction(source.icon(), source.toolTip())
+        action.setCheckable(True)
+        action.setIconVisibleInMenu(True)
+        action.setData(index)
+        modes.addAction(action)
+        action.triggered.connect(lambda checked=False, index=index: selector.setCurrentIndex(index))
+
+    def refresh(index):
+        set_painted_icon(button, ViewIcon, 5 if index == 4 else index)
+        for action in modes.actions():
+            mode = action.data()
+            action.setChecked(mode == index)
+            action.setEnabled(selector.buttons[mode].isEnabled())
+            action.setIcon(selector.buttons[mode].icon())
+
+    selector.currentIndexChanged.connect(refresh)
+    menu.aboutToShow.connect(lambda: refresh(selector.currentIndex()))
+    refresh(selector.currentIndex())
+    row.insertWidget(row.indexOf(browser.folder_size_button), button)
 
 
 class BrowserMenus(qt.QObject):

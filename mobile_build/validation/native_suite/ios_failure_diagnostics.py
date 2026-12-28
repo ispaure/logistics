@@ -212,11 +212,19 @@ def _capture_host_state(logs):
     """Retain host memory, VM statistics and WebKit/Simulator/app process rows."""
     for name, command in HOST_STATE_COMMANDS:
         with (logs / name).open('w') as stream:
-            subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, timeout=15, check=False)
-    processes = subprocess.run(['ps', '-axo', 'pid,ppid,state,%cpu,rss,comm'],
-                               capture_output=True, text=True, timeout=15, check=False)
-    (logs / 'host-webkit-processes.txt').write_text('\n'.join(line for line in processes.stdout.splitlines()
-        if any(name in line for name in HOST_PROCESS_NAMES)))
+            try:
+                subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, timeout=15, check=False)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                stream.write(f'\nHost diagnostic unavailable: {error}\n')
+    target = logs / 'host-webkit-processes.txt'
+    try:
+        processes = subprocess.run(['ps', '-axo', 'pid,ppid,state,%cpu,rss,comm'],
+                                   capture_output=True, text=True, timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        target.write_text(f'Host process list unavailable: {error}\n')
+    else:
+        target.write_text('\n'.join(line for line in processes.stdout.splitlines()
+                                    if any(name in line for name in HOST_PROCESS_NAMES)))
 
 
 def _copy_original_crash_reports(logs, recorded):

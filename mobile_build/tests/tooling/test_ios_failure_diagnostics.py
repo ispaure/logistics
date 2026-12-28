@@ -21,6 +21,20 @@ from mobile_build.validation.native_suite import ios_failure_diagnostics as diag
 
 
 class OriginalProcessTests(unittest.TestCase):
+    def test_slow_process_list_does_not_stop_crash_report_collection(self):
+        def probe(command, **options):
+            if command[0] == 'ps':
+                raise diagnostics.subprocess.TimeoutExpired(command, options['timeout'])
+            return SimpleNamespace(returncode=0)
+
+        with TemporaryDirectory() as directory:
+            logs = Path(directory)
+            with patch.object(diagnostics.subprocess, 'run', side_effect=probe), \
+                    patch.object(diagnostics, '_copy_original_crash_reports') as copy_reports:
+                diagnostics.collect_ios_failure_diagnostics(logs)
+            self.assertIn('Host process list unavailable', (logs / 'host-webkit-processes.txt').read_text())
+            copy_reports.assert_called_once_with(logs.resolve(), {})
+
     def fixture(self, root):
         source = dict(logistics_commit='a', commonUtils_commit='b', source_sha256='c')
         marker = dict(pid=123, started_ns=5_000_000_000, source=source)
