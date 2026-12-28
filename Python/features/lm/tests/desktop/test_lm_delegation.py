@@ -26,6 +26,8 @@ from services.personal_preferences import preferences_path
 TEST_STAGE = TestStage.REGRESSION
 ROOT = Path(__file__).resolve().parents[5]
 TOKEN = 'fixture-session-token'
+# A loaded Windows guest can take longer to start a fresh interpreter.
+CLI_TIMEOUT = 45 if os.name == 'nt' else 12
 
 
 def call(name, **arguments):
@@ -146,7 +148,7 @@ class DelegationTests(unittest.TestCase):
         self.save_policy()
 
     def invoke(self, *args, prompt='Short question', token=False, status='complete'):
-        options = dict(env=self.env, capture_output=True, text=True, input=prompt, timeout=12)
+        options = dict(env=self.env, capture_output=True, text=True, input=prompt, timeout=CLI_TIMEOUT)
         if token:
             r, w = os.pipe()
             try:
