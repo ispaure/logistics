@@ -89,7 +89,7 @@ def verify(results, reuse, skip, local, repository, request, run_id):
         result = results[family]
         if result == 'skipped' and (skip or reuse[family]) or result == 'success' and not skip:
             continue
-        if skip or result not in ('failure', 'cancelled') or not local:
+        if skip or result not in ('failure', 'cancelled', 'abandoned') or not local:
             raise ValueError(f'Required hosted validation did not pass: {family} ({result}).')
         inspect.append(family)
     if not inspect:

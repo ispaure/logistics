@@ -20,7 +20,7 @@ concurrency:
 jobs:
   evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     outputs:
       hosted-skip: ${{ steps.select.outputs['hosted-skip'] }}
       validate: ${{ steps.select.outputs.validate }}

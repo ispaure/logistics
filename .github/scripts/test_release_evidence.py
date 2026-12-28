@@ -246,6 +246,8 @@ class RunnerAdmissionTests(unittest.TestCase):
             return verify(results, dict.fromkeys(REQUIRED, False), False, local, 'fixture/repo', request, '42')
 
         self.assertEqual(set(check({'ios'})), {build['name'], f'{family} / {NATIVE_GATE}'})
+        results[family] = 'abandoned'
+        self.assertEqual(set(check({'ios'})), {build['name'], f'{family} / {NATIVE_GATE}'})
         with self.assertRaises(ValueError):
             check({'android'})
         build['runner_id'] = 17
