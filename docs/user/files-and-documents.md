@@ -162,7 +162,8 @@ the split. Tabs opened in the meantime rejoin the group you opened them from.
 The **Change file browser view** toolbar icon offers List, Tiles, Columns,
 Treemap and Radial views, including in a single tab. When space is tight,
 **Browser view options** holds the icon size setting. The selection preview
-returns when there is room beside the file list.
+returns when there is room beside the file list. When you open a folder in
+Tiles, file icons appear first while uncached thumbnails load afterwards.
 
 On Windows and Linux, each File Browser and document tab displays its menus
 inside its pane, below the tab strip. In the IDE the menu bar follows the
