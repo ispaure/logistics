@@ -221,7 +221,7 @@ class _JourneyBuilder:
                 target = 'android' if name == 'android-devices' else 'ios'
                 self._add_device_delivery(name, target, device_targets[target], platforms, required_gates)
             elif name == 'github':
-                self._add_github_delivery(release_tag, source, values, platforms, required_gates)
+                self._add_github_delivery(release_tag, source, values)
             else:
                 self._add_tester_delivery(name, source, values, platforms, required_gates)
 
@@ -253,8 +253,12 @@ class _JourneyBuilder:
             evidence['recipients'] = recipients
         self.evidence[name] = evidence
 
-    def _add_github_delivery(self, release_tag, source, values, platforms, required_gates):
-        target = self.selected['platforms'][0]
+    def _add_github_delivery(self, release_tag, source, values):
+        # Tag only after every selected validator has completed, so local
+        # mobile coverage can also be used if a hosted runner is unavailable.
+        platforms = self.selected['platforms']
+        required_gates = tuple(step for platform in platforms for step in self.gates[platform])
+        target = platforms[0]
         plan = self.project.make_plan('Release', target, 'GitHub', revision=self.context.revision,
                                       release_tag=release_tag, _context=self.context)
         self._retain(plan)
@@ -263,8 +267,8 @@ class _JourneyBuilder:
         local = tuple(argument for platform in sorted(platforms)
                       if self.executions[platform]['backend'] != 'GitHub'
                       for argument in ('--local-validation', platform))
-        branch = [replace(phase, argv=(*phase.argv, *local)) if phase.provider == 'github'
-                  and phase.id.endswith('release-source-and-gates') else phase for phase in branch]
+        branch = [replace(phase, argv=(*phase.argv, *local)) if phase.id.endswith('release-source-and-gates')
+                  else phase for phase in branch]
         self.phases.extend(branch)
         self.evidence['github'] = dict(identity=values['github.repository'] + ' · ' + release_tag +
             ' · commit ' + source['logistics_commit'] +

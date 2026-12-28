@@ -411,17 +411,17 @@ class JourneyAdapterTests(unittest.TestCase):
             resume=True, approvals=(approval,))
         self.assertEqual(next(row['status'] for row in final['phases'] if row['id'] == 'testflight.upload'), 'passed')
 
-    def test_github_publication_requires_desktop_platforms_and_has_exact_tag(self):
+    def test_github_publication_waits_for_selected_platforms_and_has_exact_tag(self):
         with patch('logistics_build.build_snapshots.git', side_effect=lambda _, *args: '' if args[0] == 'status' else self.source['logistics_commit']):
             plan = self.make(platforms=['macos', 'linux', 'windows', 'android', 'ios'],
                 destinations=['github', 'firebase', 'testflight'], release_tag='v1.2.3-alpha.1')
         self.assertEqual(set(plan.journey['destinations']), {'github', 'firebase', 'testflight'})
         step = next(p for p in plan.phases if p.id == 'github.delivery.release-source-and-gates')
         self.assertEqual(step.effect, 'publish')
-        required = {gate for target in ('macos', 'linux', 'windows') for gate in plan.journey['platforms'][target]}
+        required = {gate for gates in plan.journey['platforms'].values() for gate in gates}
         self.assertTrue(required.issubset(transitive_dependency_ids(plan, step.id)))
-        self.assertNotIn('ios.validated', transitive_dependency_ids(plan, step.id))
-        self.assertNotIn('android.validated', transitive_dependency_ids(plan, step.id))
+        self.assertEqual([step.argv[index + 1] for index, arg in enumerate(step.argv) if arg == '--local-validation'],
+                         ['android', 'ios', 'linux', 'macos', 'windows'])
         self.assertIn('v1.2.3-alpha.1', plan.journey['destinations']['github']['identity'])
 
     def test_hosted_bypass_choice_does_not_remove_full_local_validation(self):
