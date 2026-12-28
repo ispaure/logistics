@@ -11,7 +11,6 @@ __status__ = "Production"
 
 # TEST_STAGE = TestStage.SMOKE
 import argparse
-import faulthandler
 import importlib.abc
 import json
 import os
@@ -171,8 +170,6 @@ def main(argv=None):
     verify_source(source,args.target,args.local_source_sha256)
     blocker = RejectDesktop()
     sys.meta_path.insert(0, blocker)
-    if args.target == 'host':
-        faulthandler.dump_traceback_later(20)
     try:
         from test_mobile_documents import MobileDocumentsTests
         from portable_documents import PortableDocuments
@@ -205,8 +202,6 @@ def main(argv=None):
         publish_result(report, args.result_file)
         return 0 if report['success'] else 1
     finally:
-        if args.target == 'host':
-            faulthandler.cancel_dump_traceback_later()
         sys.meta_path.remove(blocker)
 
 

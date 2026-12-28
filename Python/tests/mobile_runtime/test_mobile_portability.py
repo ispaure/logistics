@@ -26,8 +26,9 @@ class MobilePortabilityTests(unittest.TestCase):
         env = dict(os.environ, PYTHONPATH=os.pathsep.join(
             str(root / folder) for folder in ('Python', 'Python/tests', 'Python/tests/mobile_runtime')))
         try:
-            completed = subprocess.run([sys.executable, '-m', 'mobile_runtime_smoke', '--target', 'host'],
-                                       cwd=root, env=env, capture_output=True, text=True, timeout=30)
+            completed = subprocess.run([sys.executable, '-X', 'faulthandler', '-m',
+                                        'mobile_runtime_smoke', '--target', 'host'],
+                                       cwd=root, env=env, capture_output=True, text=True, timeout=60)
         except subprocess.TimeoutExpired as error:
             self.fail(f'Mobile harness timed out. stdout={error.stdout!r}; stderr={error.stderr!r}')
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)

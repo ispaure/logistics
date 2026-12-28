@@ -88,7 +88,8 @@ class CollectionTests(unittest.TestCase):
                 revision=lambda path: provider.entry(path)["revision"],
                 publish=lambda *args: written.append(args),
             )
-            (root / "10.cbz").write_bytes(b"changed")
+            # Detect the changed revision even when both writes share a timestamp.
+            (root / "10.cbz").write_bytes(b"changed fixture")
             with self.assertRaises(ValueError):
                 plan.apply({"Title": "New"})
             self.assertEqual(written, [])
