@@ -160,15 +160,11 @@ def _execute_sync(
     import subprocess
     baseline = subprocess.list2cmdline(arguments) if get_os() == OS.WIN else shlex.join(arguments)
 
-    if mode is not LaunchMode.PREVIEW and not dry_run and not Path(destination_path_str).exists():
-        match get_os():
-            case OS.WIN:
-                if len(destination_path_str) > 1 and destination_path_str[1] == ':':
-                    Path(destination_path_str).mkdir(parents=True, exist_ok=True)
-
-            case OS.MAC | OS.LINUX:
-                if destination_path_str.startswith('/'):
-                    Path(destination_path_str).mkdir(parents=True, exist_ok=True)
+    # Session aliases are arguments for rclone, never local filesystem paths.
+    local_destination = Path(destination_path_str)
+    if (mode is not LaunchMode.PREVIEW and not dry_run
+            and local_destination.is_absolute() and not local_destination.exists()):
+        local_destination.mkdir(parents=True, exist_ok=True)
 
     if mode in (LaunchMode.PREVIEW, LaunchMode.WAIT):
         result = cmdShellWrapper.run_command(arguments, cancelled=cancelled, **({'environment': environment} if environment is not None else {}))

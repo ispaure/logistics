@@ -74,6 +74,26 @@ class RcloneSessionTests(unittest.TestCase):
             self.assertEqual((root / 'destination/fixture.txt').read_text(), 'Synthetic session transfer')
             self.assertFalse(context.exists())
 
+    def test_only_original_local_destination_is_created_for_session_transfers(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            context = root / 'Fixture.session'
+            local = root / 'destination'
+            session.remember(context, {'Remote': {'type': 'local'}})
+            with patch.object(sync.cmdShellWrapper, 'run_command', return_value=CommandResult(0)) as run, \
+                 patch.object(Path, 'mkdir', autospec=True) as mkdir:
+                self.assertTrue(sync._run_sync('Remote:source', local, config_path=context,
+                                               wait_for_output=True, executable_path='fixture-rclone'))
+                mkdir.assert_called_once_with(local, parents=True, exist_ok=True)
+                alias = run.call_args.args[0][-1]
+                self.assertTrue(alias.endswith('_path0:destination'), alias)
+                mkdir.reset_mock()
+
+                self.assertTrue(sync._run_sync(local, 'Remote:folder/target', config_path=context,
+                                               wait_for_output=True, executable_path='fixture-rclone'))
+                mkdir.assert_not_called()
+                self.assertTrue(run.call_args.args[0][-1].endswith('_path1:target'))
+
     def test_failed_import_preserves_session_and_existing_saved_config(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
