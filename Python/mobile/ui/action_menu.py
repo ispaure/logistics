@@ -23,7 +23,7 @@ _COMMAND_ICONS = {
     'New folder': 'folder_add', 'Select items': 'selected_item',
     'Move': 'move_file', 'Duplicate': 'duplicate_file', 'Rename': 'edit', 'Rename document': 'edit',
     'Archive password': 'storage_crypt', 'Create archive': 'archive', 'Extract archive': 'archive',
-    'Archive': 'archive', 'Manage archive': 'archive', 'Delete': 'trash_file', 'Delete document': 'trash_file',
+    'Archive': 'archive', 'Open in Archive Manager': 'archive', 'Delete': 'trash_file', 'Delete document': 'trash_file',
     'Add to Favourites': 'favourite', 'Remove from Favourites': 'favourite', 'Favourite file': 'favourite',
     'Show in folder': 'folder_hub', 'Show cached copy in folder': 'folder_hub',
     'File actions': 'more', 'New document': 'compose',
@@ -409,7 +409,7 @@ FILE_GROUPS = (
     ('New folder…', 'Select items', 'Rename…', 'Move…', 'Copy…', 'Duplicate', 'Download locally…'),
     (SEND, 'Add to Favourites', 'Remove from Favourites', 'Mark as Read', 'Mark as Unread',
      'Mark as Watched', 'Mark as Unwatched', 'Add to playlist…'),
-    ('Manage archive', 'Create archive…', 'Extract all…', 'Extract selected…', 'Add item…', 'Remove selected…'),
+    ('Open in Archive Manager', 'Create archive…', 'Extract all…', 'Extract selected…', 'Add item…', 'Remove selected…'),
     ('Delete…', 'Delete local folder…', 'Close archive'),
 )
 _FILE_GROUP = {title: group for group, titles in enumerate(FILE_GROUPS) for title in titles}
