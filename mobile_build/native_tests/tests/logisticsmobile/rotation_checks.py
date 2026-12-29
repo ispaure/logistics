@@ -28,6 +28,7 @@ from .settings import ROTATION_SETTLE, IOS_ROTATION_ACK_TIMEOUT, CONTROL_SETTLE_
 
 
 INVENTORY_LAYOUT_TIMEOUT = 6
+FOLDER_CONTROL_PANELS = frozenset({'folder', 'nested-folder', 'home-file-picker'})
 
 
 def panel_state(app):
@@ -818,8 +819,9 @@ async def rotate_panel(app, *, panel, cycle, orientation):
             # A hosted simulator can suspend the event loop after an otherwise
             # valid sample. Let UIKit settle before starting the control audit.
             await measure(app, 'rotation-post-ack-settle', asyncio.sleep(ROTATION_SETTLE), **context)
+            minimum = int(panel in FOLDER_CONTROL_PANELS)
             return await measure(app, 'rotation-control-settle',
-                                 settled_visible_controls(app, diagnostics=readiness), **context)
+                                 settled_visible_controls(app, minimum=minimum, diagnostics=readiness), **context)
         return await measure(app, 'rotation-post-ack-settle',
                              settled_rotation_layout(app, acknowledged, readiness), **context)
     except AssertionError:
@@ -882,8 +884,6 @@ async def exercise_rotation(app, *, record=None, cycles=1, panels=None):
                     await capture_epub_width_failure(app, panel=name, cycle=cycle, orientation=orientation)
                     raise
                 sample['fixed_controls'] = controls
-                if sys.platform == 'ios' and name in ('folder', 'nested-folder', 'home-file-picker'):
-                    assert sample['fixed_controls'] >= 1, ('No mounted controls audited', name)
                 samples.append(sample)
                 print('LOGISTICS_ROTATION_SAMPLE=' + json.dumps(sample), flush=True)
                 if record:

@@ -393,7 +393,8 @@ class RotationFailureEvidenceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(delay, rotation_checks.ROTATION_SETTLE)
             steps.append('settled')
 
-        async def audit(app, *, diagnostics):
+        async def audit(app, *, minimum, diagnostics):
+            self.assertEqual(minimum, 1)
             self.assertEqual(diagnostics, {})
             steps.append('audited')
             return 4
@@ -404,7 +405,7 @@ class RotationFailureEvidenceTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(rotation_checks, 'settled_visible_controls', side_effect=audit), \
                 patch.object(rotation_checks, 'settled_rotation_layout', new_callable=AsyncMock) as sample:
             self.assertEqual(await rotation_checks.rotate_panel(
-                object(), panel='folder', cycle=0, orientation='portrait'), 4)
+                object(), panel='nested-folder', cycle=0, orientation='portrait'), 4)
         self.assertEqual(steps, ['settled', 'audited'])
         sample.assert_not_awaited()
 
