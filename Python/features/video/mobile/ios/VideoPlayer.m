@@ -289,6 +289,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, strong) NSMutableArray *retirementCallbacks;
 @property(nonatomic) BOOL ended;
 @property(nonatomic) BOOL seekAtEnd;
+@property(nonatomic) int64_t seekBookmark;
 @property(nonatomic) BOOL lockHidden;
 @property(nonatomic) BOOL interrupted;
 @property(nonatomic) BOOL manualResumeRequired;
@@ -350,7 +351,8 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 - (BOOL)allowsAirPlay;
 - (void)startAirPlayPlayback;
 - (void)seekAirPlay:(int64_t)target;
-- (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter;
+- (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter rememberPosition:(BOOL)remember;
+- (void)seekToMilliseconds:(int64_t)target rememberPosition:(BOOL)remember;
 - (int64_t)airPlayTime:(CMTime)time;
 - (void)updateAirPlay;
 - (void)finishAirPlayWithMessage:(NSString *)message;
@@ -460,6 +462,7 @@ static char LGVideoCastMenuKey;
         self.startMilliseconds = MIN(self.startMilliseconds, [self declaredMediaEnd] - 1);
     self.lastPosition = self.startMilliseconds;
     self.progressSeek = -1;
+    self.seekBookmark = -1;
     self.pausedConfirmedPosition = -1;
     self.observedClock = -1;
     self.lastPlaybackProgress = self.lastFrameProgress = NSProcessInfo.processInfo.systemUptime;
@@ -891,12 +894,20 @@ static char LGVideoCastMenuKey;
     }
 }
 - (void)seekToMilliseconds:(int64_t)target {
+    [self seekToMilliseconds:target rememberPosition:YES];
+}
+- (void)rememberSeek:(int64_t)target duration:(int64_t)duration {
+    self.seekAtEnd = duration > 0 && target >= duration;
+    self.seekBookmark = MAX(0, target);
+    [self emitCommand:@"seekSelected" value:@""];
+}
+- (void)seekToMilliseconds:(int64_t)target rememberPosition:(BOOL)remember {
     self.resumeVideoWatchStarted = 0;
-    if ([self hasAirPlay]) { [self seekAirPlay:target]; return; }
+    if ([self hasAirPlay]) { [self seekAirPlay:target chapter:NO rememberPosition:remember]; return; }
     if (self.controlsLocked || ![self canPlay:NO]) return;
     int64_t duration = [self durationMilliseconds];
     if (!self.player.isSeekable && duration <= 0) return;
-    self.seekAtEnd = duration > 0 && target >= duration;
+    if (remember) [self rememberSeek:target duration:duration];
     self.pausedConfirmedPosition = -1;
     self.pausedSeekDeadline = 0;
     target = MAX(0, target);
@@ -956,7 +967,7 @@ static char LGVideoCastMenuKey;
 - (void)seekChanged:(UISlider *)slider {
     int64_t duration = [self durationMilliseconds];
     if (duration <= 0) return;
-    [self seekToMilliseconds:(int64_t)(slider.value * duration)];
+    [self seekToMilliseconds:slider.value >= slider.maximumValue ? duration : (int64_t)((double)slider.value * duration)];
     [self.controlsTimer invalidate]; self.controlsTimer = nil;
     [self scheduleControls];
 }
@@ -1180,7 +1191,12 @@ static char LGVideoCastMenuKey;
     BOOL freshInput = self.ended || self.inputNeedsRestart || self.videoOnlyInput != self.siblingCastMuted ||
         self.player.state == VLCMediaPlayerStateError || self.player.state == VLCMediaPlayerStateStopped;
     if (freshInput) {
-        if (self.ended) { self.startMilliseconds = 0; self.audioOnlyInput = NO; self.seekAtEnd = NO; }
+        if (self.ended) {
+            self.startMilliseconds = 0;
+            self.audioOnlyInput = NO;
+            self.seekAtEnd = NO;
+            self.seekBookmark = -1;
+        }
         else if (self.startMilliseconds < 0 && self.hasPlayed) self.startMilliseconds = MAX(0, self.lastPosition);
         self.ended = NO;
         self.hasPlayed = NO;
@@ -1475,6 +1491,10 @@ static char LGVideoCastMenuKey;
         return -1;
     return [self nativeTimeMilliseconds];
 }
+- (int64_t)checkpointPosition {
+    if (self.ended) return 0;
+    return self.seekBookmark >= 0 ? self.seekBookmark : [self progressPosition];
+}
 - (int64_t)positionMilliseconds {
     if (self.ended) return 0;
     if ([self hasAirPlay]) {
@@ -1573,7 +1593,7 @@ static char LGVideoCastMenuKey;
     if (elapsed >= 1.5 && self.player.isPlaying && self.player.isSeekable &&
         stats.playedAudioBuffers > self.resumeVideoAudio && clock >= self.resumeVideoPosition + 300) {
         LGPlaybackTrace(@"[VideoPlayback] recovering frozen resume at %lld", self.resumeVideoPosition);
-        [self seekToMilliseconds:self.resumeVideoPosition];
+        [self seekToMilliseconds:self.resumeVideoPosition rememberPosition:NO];
     }
 }
 
@@ -1648,6 +1668,7 @@ static char LGVideoCastMenuKey;
         self.resumeSeekSubmitted = NO;
         self.seekDeadline = 0;
         self.progressSeek = -1;
+        if (self.playRequested && !self.manualResumeRequired) self.seekBookmark = -1;
     }
     if (self.startMilliseconds >= 0 && self.playRequested && !self.manualResumeRequired &&
         self.seekDeadline > 0 && NSProcessInfo.processInfo.systemUptime >= self.seekDeadline) {
@@ -1878,7 +1899,7 @@ static char LGVideoCastMenuKey;
         // A newly selected decoder may need preroll to paint the paused cue.
         if (self.captionPiP && self.pipActive && !self.playRequested && self.pausedSeekDeadline == 0 &&
             selectedId.length && self.player.isSeekable && [self canPlay:YES])
-            [self seekToMilliseconds:[self positionMilliseconds]];
+            [self seekToMilliseconds:[self positionMilliseconds] rememberPosition:NO];
         [self.captionPiP requestFrame];
     });
 }
@@ -1960,7 +1981,7 @@ static char LGVideoCastMenuKey;
 - (void)seekChapter:(NSNumber *)start {
     if (!start || self.controlsLocked || ![self chapterRows][start] ||
         start.longLongValue >= [self durationMilliseconds]) return;
-    if ([self hasAirPlay]) [self seekAirPlay:start.longLongValue chapter:YES];
+    if ([self hasAirPlay]) [self seekAirPlay:start.longLongValue chapter:YES rememberPosition:YES];
     else [self seekToMilliseconds:start.longLongValue];
 }
 - (void)skipChapter:(BOOL)next {

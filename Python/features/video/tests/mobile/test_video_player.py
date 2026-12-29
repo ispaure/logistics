@@ -966,7 +966,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.progress.flush.assert_called_once_with(observation)
         await owner.close()
         native.position.assert_not_called()
-        native.progress_position.assert_called_once_with()
+        self.assertEqual(native.progress_position.call_count, 2)
         owner.progress.flush.assert_called_once_with(observation)
 
     async def test_idle_watch_keeps_access_checks_without_cache_or_save_work(self):
@@ -1091,6 +1091,19 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         await owner.close()
 
         owner.progress.observe.assert_called_once_with(0, completed=True)
+        owner.progress.flush.assert_called_once_with(observation)
+
+    async def test_seek_selection_saves_while_paused_and_supersedes_older_clock(self):
+        owner = self.player(restricted=False)
+        owner.native.progress_position.return_value = (7200, False)
+        observation = object()
+        owner.progress.observe.return_value = observation
+
+        await owner.controls.command('seekSelected', '')
+        await owner.controls.command('paused', '3500')
+        await owner.close()
+
+        owner.progress.observe.assert_called_once_with(7200, completed=False)
         owner.progress.flush.assert_called_once_with(observation)
 
     async def test_airplay_tracks_survive_later_progress_writes_and_reopen(self):

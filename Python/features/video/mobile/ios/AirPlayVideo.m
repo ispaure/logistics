@@ -405,7 +405,11 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlaySystemPaused = NO;
     self.airPlayLastProgress = NSProcessInfo.processInfo.systemUptime;
     if (!self.airPlayAdvanced) self.airPlayStartDeadline = self.airPlayLastProgress + 45;
-    if (self.ended) [self seekAirPlay:0];
+    if (self.ended) {
+        self.seekBookmark = -1;
+        self.seekAtEnd = NO;
+        [self seekAirPlay:0];
+    }
     // Starting playback initiates the receiver handoff. Waiting for the resume
     // seek first can deadlock that handoff on large HLS inputs. Pending seeks
     // keep output muted until AVKit has positioned the receiver.
@@ -414,13 +418,13 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 }
 
 - (void)seekAirPlay:(int64_t)target {
-    [self seekAirPlay:target chapter:NO];
+    [self seekAirPlay:target chapter:NO rememberPosition:NO];
 }
 
-- (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter {
+- (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter rememberPosition:(BOOL)remember {
     if (self.controlsLocked || ![self allowsAirPlay] || ![self canPlay:NO]) return;
     int64_t duration = [self durationMilliseconds];
-    self.seekAtEnd = duration > 0 && target >= duration;
+    if (remember) [self rememberSeek:target duration:duration];
     self.airPlaySeekTarget = duration > 0 ? MIN(MAX(0, target), duration - 1) : MAX(0, target);
     self.airPlayChapterSeek = chapter;
     if (!self.airPlayWasExternal) self.airPlayStartPosition = self.airPlaySeekTarget;
@@ -794,6 +798,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
             self.airPlayStartDeadline = 0;
             self.airPlayLastProgress = now;
             self.airPlayConfirmedPosition = current;
+            self.seekBookmark = -1;
             if (![self protectedDataAvailable]) self.airPlayLockPlaybackIntent = YES;
         }
         if (current >= 0) self.airPlayClock = current;

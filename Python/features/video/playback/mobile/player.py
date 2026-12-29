@@ -354,11 +354,14 @@ class MobileVideo(MobileAirPlay):
             self.pending_progress = observation
         return observation
 
-    def sample_progress(self):
+    def sample_progress(self, *, fallback=None):
         if self.native is None or self.hidden or not self.allowed():
             return
         try:
-            self.accept_sample(*self.native.progress_position())
+            position, completed = self.native.progress_position()
+            if position < 0 and not completed and fallback is not None:
+                position = fallback
+            self.accept_sample(position, completed)
         except (OSError, ValueError):
             pass  # Preserve the last confirmed checkpoint if the source changed.
 

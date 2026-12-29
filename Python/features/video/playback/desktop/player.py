@@ -278,7 +278,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
             self.have_frame = False
             self.last_frame = self.last_clock = monotonic()
             self.last_audio = 0
-            self.player.setPosition(min(self.resume_at, max(0, duration - 1000)))
+            self.player.setPosition(min(self.resume_at, duration - 1))
             self.resume_at = None
         self.position_changed(self.player.position())
 
@@ -345,6 +345,9 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
             position = max(0, min(duration, position) if duration else position)
             self.remember_seek(position)
             self.seek_at_end = duration > 0 and position == duration
+            if not self.seek_at_end:
+                self.progress.observe(position)
+                self._last_progress_position = position
             self.have_frame = False
             self.last_frame = self.last_clock = monotonic()
             self.last_audio = 0

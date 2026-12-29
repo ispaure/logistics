@@ -31,7 +31,7 @@ from features.video.playback.transport import VideoTransport, byte_range
 
 
 class VideoContracts(unittest.TestCase):
-    def test_explicit_end_seek_checkpoints_before_decoder_position_changes(self):
+    def test_selection_checkpoints_before_decoder_position_changes(self):
         from features.video.playback.desktop.player import VideoWindow
         from services.documents.completion import video_percent
 
@@ -50,7 +50,8 @@ class VideoContracts(unittest.TestCase):
 
         VideoWindow.seek_to(window, 9999)
         VideoWindow.checkpoint(window)
-        self.assertEqual(video_percent(progress.record()), 35)
+        self.assertEqual(progress.load(), 9999)
+        self.assertEqual(video_percent(progress.record()), 99)
 
         VideoWindow.seek_to(window, 10000)
         VideoWindow.checkpoint(window)

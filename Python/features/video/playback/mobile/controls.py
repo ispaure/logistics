@@ -118,9 +118,9 @@ class PlaybackControls:
                     if not owner.closed and not owner.hidden and owner.allowed():
                         owner.native.configure(self.settings.json(), json.dumps(self.queue.rows()))
                         owner.native.add_subtitle(url)
-            elif name in ("progress", "paused"):
-                if value:
-                    owner.accept_sample(int(value))
+            elif name in ("progress", "paused", "seekSelected"):
+                if value or name == "seekSelected":
+                    owner.sample_progress(fallback=int(value) if value else None)
                 await owner.flush_progress()
             elif name == "cacheVisible":
                 owner.publish_cache_ranges()

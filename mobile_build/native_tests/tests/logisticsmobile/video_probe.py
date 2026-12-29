@@ -402,23 +402,25 @@ async def exercise(app):
             # the player's last release must belong to its disposal worker.
             player = None
             awake = screen_awake(owner, android)
-            check_end_seek = path.name == 'h264-aac.mp4'
-            if check_end_seek:
+            seek_position = None
+            if path.name in ('h264-aac.mp4', 'hevc-hdr-pq.mp4' if decode_only else 'h264-aac.mkv'):
                 owner.native.pause()
                 duration = int(owner.native.native.durationMilliseconds())
                 assert duration > 1000
-                owner.native.seek(duration)
+                seek_position = duration // 3 if path.name == 'h264-aac.mp4' else duration
+                owner.native.seek(seek_position)
             await owner.close()
-            if check_end_seek:
+            if seek_position is not None:
+                completed = seek_position == duration
                 content = VideoContent(LocalFiles(root), path.name)
                 progress = VideoProgress(content, app.private_root / 'Video', app=app)
                 try:
-                    assert await asyncio.to_thread(progress.load) == 0
-                    assert video_percent(progress.record()) == 100
+                    assert await asyncio.to_thread(progress.load) == (0 if completed else seek_position)
+                    assert video_percent(progress.record()) == (100 if completed else 33)
                 finally:
                     progress.retire()
                     content.close()
-                report['end_seek_saved_on_close'] = True
+                report['end_seek_saved_on_close' if completed else 'paused_seek_saved_on_close'] = True
             await until(lambda: not awake())
             if closed_chrome is not None:
                 await until(closed_chrome)

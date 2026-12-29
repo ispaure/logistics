@@ -178,7 +178,7 @@ class IOSVideo:
 
     def progress_position(self):
         self.owner.progress.duration = int(self.native.durationMilliseconds())
-        return int(self.native.progressPosition()), bool(self.native.completed())
+        return int(self.native.checkpointPosition()), bool(self.native.completed())
 
     def network_waiting(self, waiting):
         self.native.setNetworkWaiting(waiting)
