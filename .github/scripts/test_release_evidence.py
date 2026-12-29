@@ -151,6 +151,81 @@ class HostedValidationPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'captured source'):
             self.mode(commit='a' * 40)
 
+    def promotion_fixture(self):
+        from select_release_evidence import RELEASE_WORKFLOW
+        self.tag('Build-Manager-Hosted-Validation: on')
+        promotion = 'refs/tags/v0.2.0-beta.3'
+        self.git('tag', '-a', promotion.removeprefix('refs/tags/'),
+                 '-m', self.owner + '\nBuild-Manager-Hosted-Validation: on')
+        now = datetime(2026, 12, 29, 15, tzinfo=timezone.utc)
+        alpha = self.ref.removeprefix('refs/tags/')
+        run = dict(id=42, run_attempt=2, head_sha=self.commit, path=RELEASE_WORKFLOW, head_branch=alpha,
+                   status='completed', conclusion='failure', event='push',
+                   head_repository={'full_name': 'fixture/repo'}, html_url='https://github.com/fixture/repo/actions/runs/42')
+        jobs = []
+        def job(name, conclusion='success', step=None):
+            jobs.append(dict(id=len(jobs) + 1, name=name, status='completed', conclusion=conclusion,
+                             completed_at='2026-12-29T14:00:00Z',
+                             steps=[dict(name=step, conclusion=conclusion)] if step else []))
+        for family, (_, required) in REQUIRED.items():
+            for name in sorted(required):
+                job(f'{family} / {name}', 'cancelled' if name == 'Validate iOS ipad' else 'success')
+        job('evidence', step='Verify recent exact-source workflow evidence')
+        job('package', step='Check hosted validation results')
+        job('publish', step='Publish without replacing existing assets')
+        release = dict(tag_name=alpha, draft=False, published_at='2026-12-29T14:07:00Z',
+                       assets=[dict(state='uploaded', size=123, name='release.zip')])
+
+        def inspect():
+            def request(path):
+                if path == f'/actions/runs?head_sha={self.commit}&status=completed&per_page=100':
+                    return dict(workflow_runs=[run])
+                if path == '/actions/runs/42/attempts/2/jobs?per_page=100':
+                    return dict(total_count=len(jobs), jobs=jobs)
+                if path == f'/releases/tags/{alpha}':
+                    return release
+                self.fail(f'Unexpected GitHub request {path}')
+            return select(request, 'fixture/repo', self.commit, root=self.root, promotion_ref=promotion, now=now)
+        return inspect, run, jobs, release
+
+    def test_promotion_reuses_only_passing_families_from_published_alpha(self):
+        inspect, _, _, _ = self.promotion_fixture()
+        reused = inspect()
+        self.assertEqual(set(reused), {'validate', 'mobile-runtime'})
+        self.assertEqual(reused['validate']['tag'], self.ref.removeprefix('refs/tags/'))
+        self.assertEqual(reused['validate']['run_attempt'], 2)
+
+    def test_promotion_requires_publication_and_current_hosted_job_evidence(self):
+        inspect, run, jobs, release = self.promotion_fixture()
+        for key, value in (('draft', True), ('assets', [])):
+            original = release[key]
+            release[key] = value
+            self.assertEqual(inspect(), {})
+            release[key] = original
+        publish = jobs[-1]
+        publish['steps'][0]['conclusion'] = 'skipped'
+        self.assertEqual(inspect(), {})
+        publish['steps'][0]['conclusion'] = 'success'
+        macos = next(row for row in jobs if row['name'] == 'validate / macos')
+        macos['completed_at'] = '2026-12-25T12:00:00Z'
+        self.assertEqual(set(inspect()), {'mobile-runtime'})
+        run['head_sha'] = 'a' * 40
+        self.assertEqual(inspect(), {})
+
+    def test_promotion_never_compares_an_unowned_or_moved_alpha_tag(self):
+        inspect, _, _, _ = self.promotion_fixture()
+        tag = self.ref.removeprefix('refs/tags/')
+        self.git('tag', '-d', tag)
+        self.assertEqual(inspect(), {})
+        self.git('tag', '-a', tag, '-m', 'Unowned annotation')
+        self.assertEqual(inspect(), {})
+        self.git('tag', '-d', tag)
+        self.git('commit', '--allow-empty', '-qm', 'Different source')
+        moved = self.git('rev-parse', 'HEAD')
+        self.git('tag', '-a', tag, moved, '-m', self.owner + '\nBuild-Manager-Hosted-Validation: on')
+        self.git('checkout', '--detach', '-q', self.commit)
+        self.assertEqual(inspect(), {})
+
     def test_off_main_never_queries_rest_or_claims_verified_reuse(self):
         import json
         import os

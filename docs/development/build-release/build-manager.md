@@ -188,7 +188,7 @@ print("Preserved legacy wheels:", target)
 
 ## Hosted release evidence
 
-Hosted reuse requires authenticated successful workflow families for the exact source, all mandatory jobs and at most 24 hours of age. Unavailable, stale or incomplete proof triggers fresh required checks. Packaging and publication still run. [Signed local coverage](build-tooling.md#signed-local-coverage-in-hosted-releases) is a separate input-bound mechanism.
+Hosted reuse requires authenticated successful workflow families for the exact source, all mandatory jobs and at most 24 hours of age. An owned beta or main tag can also reuse an entirely passing family from a published release of the same version and commit on an earlier channel. Families with unavailable runners or incomplete proof run again. Each tag still runs packaging and publication. [Signed local coverage](build-tooling.md#signed-local-coverage-in-hosted-releases) is a separate input-bound mechanism.
 
 ### Reusing automatic hosted validation
 

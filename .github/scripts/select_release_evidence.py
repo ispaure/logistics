@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from time import monotonic
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 # The evidence job does not check out submodules or install project dependencies.
@@ -31,23 +32,73 @@ def source_module(name, relative):
 
 _policy = source_module('logistics_hosted_requirements', 'logistics_build/hosted_requirements.py')
 REQUIRED, complete_family_jobs = _policy.REQUIRED, _policy.complete_family_jobs
+RELEASE_WORKFLOW = '.github/workflows/release.yml'
+PROMOTION_TAG = re.compile(r'(v\d+\.\d+\.\d+)-(alpha|beta|main)[.-]\d+')
+CHANNEL_ORDER = ('alpha', 'beta', 'main')
 
 
+def published_release_jobs(request, root, commit, run, promotion):
+    """Inspect jobs from an earlier channel's published release of this commit."""
+    tag = run.get('head_branch', '')
+    candidate = PROMOTION_TAG.fullmatch(tag) if isinstance(tag, str) else None
+    if (run.get('path') != RELEASE_WORKFLOW or run.get('event') != 'push'
+            or run.get('conclusion') not in {'success', 'failure'}
+            or not candidate or candidate[1] != promotion[1]
+            or CHANNEL_ORDER.index(candidate[2]) >= CHANNEL_ORDER.index(promotion[2])):
+        return []
+    ref = 'refs/tags/' + tag
+    lines = release_tag_lines(root, commit, ref)
+    if not owned_tag(lines) or hosted_validation_mode(root, commit, ref, 'push') != 'on':
+        return []
+    attempt, run_id = run.get('run_attempt'), run.get('id')
+    if type(attempt) is not int or attempt < 1 or type(run_id) is not int or run_id < 1:
+        return []
+    response = request(f'/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100')
+    jobs = response['jobs']
+    if (response.get('total_count') != len(jobs) or len({j['id'] for j in jobs}) != len(jobs)
+            or any(j.get('status') != 'completed' for j in jobs)):
+        return []
+    for job_name, step_name in (
+        ('evidence', 'Verify recent exact-source workflow evidence'),
+        ('package', 'Check hosted validation results'),
+        ('publish', 'Publish without replacing existing assets'),
+    ):
+        matching = [job for job in jobs if job.get('name') == job_name]
+        if len(matching) != 1 or matching[0].get('conclusion') != 'success':
+            return []
+        steps = [step for step in matching[0].get('steps', ()) if step.get('name') == step_name]
+        if len(steps) != 1 or steps[0].get('conclusion') != 'success':
+            return []
+    release = request('/releases/tags/' + tag)
+    if (release.get('tag_name') != tag or release.get('draft') is not False or not release.get('published_at')):
+        return []
+    assets = [asset for asset in release.get('assets', ()) if asset.get('name') == 'release.zip']
+    if (len(assets) != 1 or assets[0].get('state') != 'uploaded'
+            or type(assets[0].get('size')) is not int or assets[0]['size'] <= 0):
+        return []
+    return jobs
 
-def select(request, repository, commit, *, now=None, max_age=timedelta(hours=24), reuse_allowed=True):
+
+def select(request, repository, commit, *, now=None, max_age=timedelta(hours=24), reuse_allowed=True,
+           root=None, promotion_ref=''):
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Evidence must identify an exact source commit.')
     if not reuse_allowed:
         return {}
     now = now or datetime.now(timezone.utc)
     result = {}
-    runs = request('/actions/runs?head_sha=' + commit + '&status=success&per_page=100')['workflow_runs']
-    for family, (workflow, required) in REQUIRED.items():
-        for run in runs:
-            if (run.get('head_sha') != commit or run.get('path') != workflow
-                    or run.get('status') != 'completed' or run.get('conclusion') != 'success'
-                    or run.get('event') not in {'push', 'workflow_dispatch'}
-                    or run.get('head_repository', {}).get('full_name') != repository):
+    promotion = PROMOTION_TAG.fullmatch(promotion_ref.removeprefix('refs/tags/'))
+    if (root is None or not promotion_ref.startswith('refs/tags/') or not promotion
+            or promotion[2] == 'alpha' or not owned_tag(release_tag_lines(root, commit, promotion_ref))):
+        promotion = None
+    status = 'completed' if promotion else 'success'
+    runs = request(f'/actions/runs?head_sha={commit}&status={status}&per_page=100')['workflow_runs']
+    exact = [run for run in runs if run.get('head_sha') == commit and run.get('status') == 'completed'
+             and (run.get('head_repository') or {}).get('full_name') == repository]
+    for family, (workflow, _) in REQUIRED.items():
+        for run in exact:
+            if (run.get('path') != workflow or run.get('conclusion') != 'success'
+                    or run.get('event') not in {'push', 'workflow_dispatch'}):
                 continue
             jobs = request('/actions/runs/' + str(run['id']) + '/jobs?filter=latest&per_page=100')['jobs']
             try:
@@ -57,6 +108,32 @@ def select(request, repository, commit, *, now=None, max_age=timedelta(hours=24)
             result[family] = dict(run_id=run['id'], url=run['html_url'], workflow=workflow,
                                   commit=commit, **proof)
             break
+    if promotion:
+        releases = [run for run in exact if run.get('path') == RELEASE_WORKFLOW]
+        deadline = monotonic() + 90
+        for run in releases[:6]:
+            if len(result) == len(REQUIRED) or monotonic() >= deadline:
+                break
+            try:
+                jobs = published_release_jobs(request, root, commit, run, promotion)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                continue
+            if not jobs:
+                continue
+            for family in REQUIRED:
+                if family in result:
+                    continue
+                prefix = family + ' / '
+                rows = [dict(job, name=job['name'].removeprefix(prefix))
+                        for job in jobs if job['name'].startswith(prefix)]
+                if any(row.get('conclusion') != 'success' for row in rows):
+                    continue
+                try:
+                    proof = complete_family_jobs(rows, family, now=now, max_age=max_age)
+                except (ValueError, KeyError, TypeError):
+                    continue
+                result[family] = dict(run_id=run['id'], url=run['html_url'], workflow=RELEASE_WORKFLOW,
+                                      commit=commit, tag=run['head_branch'], run_attempt=run['run_attempt'], **proof)
     return result
 
 
@@ -140,7 +217,9 @@ def main():
     try:
         policy = source_module('logistics_release_test_evidence', 'logistics_build/release_test_evidence.py')
         evidence = ({} if mode == 'off' else
-                    select(request, repository, commit, reuse_allowed=not policy.reuse_disabled(Path.cwd())))
+                    select(request, repository, commit, reuse_allowed=not policy.reuse_disabled(Path.cwd()),
+                           root=Path.cwd(), promotion_ref=(os.environ.get('GITHUB_REF', '')
+                               if os.environ.get('GITHUB_EVENT_NAME') == 'push' else '')))
     except (OSError, ValueError, KeyError, TypeError):
         # An unavailable or malformed proof cannot skip tests.
         evidence = {}
