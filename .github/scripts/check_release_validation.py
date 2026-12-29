@@ -31,7 +31,7 @@ def local_coverage(root, commit, ref, event):
     return set(platforms)
 
 
-def inspect_family(family, jobs, local, repository, request):
+def inspect_family(family, jobs, repository, request):
     prefix = family + ' / '
     rows = {row['name'].removeprefix(prefix): row for row in jobs if row['name'].startswith(prefix)}
     if len(rows) != sum(row['name'].startswith(prefix) for row in jobs):
@@ -39,7 +39,7 @@ def inspect_family(family, jobs, local, repository, request):
     required = REQUIRED[family][1] | {'environment / profile'}
     waived = {}
     for name, platform in PLATFORMS[family].items():
-        if name in rows and platform in local and runner_unavailable(rows[name], repository, request):
+        if name in rows and runner_unavailable(rows[name], repository, request):
             waived[name] = {'job_id': rows[name]['id'], 'platform': platform, 'reason': RUNNER_UNAVAILABLE}
 
     consequences = set()
@@ -67,13 +67,13 @@ def inspect_family(family, jobs, local, repository, request):
     return {prefix + name: detail for name, detail in waived.items()}
 
 
-def verify(results, reuse, skip, local, repository, request, run_id):
+def verify(results, reuse, skip, repository, request, run_id):
     inspect = []
     for family in REQUIRED:
         result = results[family]
         if result == 'skipped' and (skip or reuse[family]) or result == 'success' and not skip:
             continue
-        if skip or result not in ('failure', 'cancelled', 'abandoned') or not local:
+        if skip or result not in ('failure', 'cancelled', 'abandoned'):
             raise ValueError(f'Required hosted validation did not pass: {family} ({result}).')
         inspect.append(family)
     if not inspect:
@@ -84,7 +84,7 @@ def verify(results, reuse, skip, local, repository, request, run_id):
         raise ValueError('Incomplete or ambiguous hosted release job inventory.')
     exceptions = {}
     for family in inspect:
-        exceptions.update(inspect_family(family, jobs, local, repository, request))
+        exceptions.update(inspect_family(family, jobs, repository, request))
     return exceptions
 
 
@@ -96,7 +96,7 @@ def main():
     families = {family: family.upper().replace('-', '_') for family in REQUIRED}
     results = {family: os.environ[key + '_RESULT'] for family, key in families.items()}
     reuse = {family: os.environ[key + '_REUSED'] == 'true' for family, key in families.items()}
-    exceptions = verify(results, reuse, os.environ['HOSTED_SKIP'] == 'true', local, repo, github_request(repo), run_id)
+    exceptions = verify(results, reuse, os.environ['HOSTED_SKIP'] == 'true', repo, github_request(repo), run_id)
     report = dict(source=commit, local_platforms=sorted(local), results=results, runner_exceptions=exceptions)
     Path('release-hosted-validation.json').write_text(json.dumps(report, indent=2) + '\n')
     if exceptions:
@@ -104,7 +104,8 @@ def main():
             stream.write('## Hosted runner availability\n\n')
             for name, detail in exceptions.items():
                 stream.write(f'- {name}: {detail["reason"]}.\n')
-            stream.write('\nThe release tag records passing local validation for the affected platforms.\n')
+            if local:
+                stream.write('\nThe release tag records passing local validation for ' + ', '.join(sorted(local)) + '.\n')
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@ git push origin v1.0.0
 
 Open the workflow and confirm the exact published release and SHA-256-labelled `release.zip`. A manager release can select a full already-published commit without advancing development branches. See [retained publication recovery](build-manager.md#retained-source-publication-recovery). Preserve existing tags/assets. Correct binary content with a new tag.
 
-The Full Release preset runs its selected validation gates before tagging. A hosted job that GitHub explicitly reports as never acquired can be covered by the same commit's local validation for that platform. The release run records each exception in its summary and `release-hosted-validation` artifact. A test failure, timeout after assignment, or cancellation without that GitHub annotation blocks publication. GitHub can still display the cancelled jobs in a release run that published successfully.
+The Full Release preset runs its selected local validation gates before tagging. The source-release workflow accepts a validation job cancellation when GitHub confirms that a hosted runner never acquired the job and no steps ran. The run records each exception and any separately declared local results in its summary and `release-hosted-validation` artifact. A test failure, timeout after assignment, or cancellation without the matching GitHub annotation blocks publication. GitHub can still display the cancelled jobs in a release run that published successfully.
 
 Three-part versions require reviewed `.github/release-notes/` Markdown. Exact notes win, then the closest lower numbered notes in the same version/channel. Main can fall back to that version's stable notes. Missing or invalid notes stop publication.
 
@@ -30,4 +30,4 @@ On macOS run `bash PackageSnapshot.command` from the root. It includes nonignore
 
 ## In-app update channels
 
-Use `v0.1.0-main.01`, `v1.0.0-beta.1` or `v1.0.0-alpha.1`. Legacy stable tags remain recognized. Releases require desktop and both mobile native/runtime gates, including [iPhone, Duo and iPad](../testing/platform-checks.md#parallel-native-ios-validation). Preserve `.app-install.json` for hash-checked archive updates. Old ZIPs without it require fresh extraction. Git updates check out the release commit and pinned submodules. Older clients need an updater containing `-main.N` support or a new extraction.
+Use `v0.1.0-main.01`, `v1.0.0-beta.1` or `v1.0.0-alpha.1`. Legacy stable tags remain recognized. Source releases request desktop and both mobile native/runtime checks, including [iPhone, Duo and iPad](../testing/platform-checks.md#parallel-native-ios-validation), and record confirmed hosted runner exceptions. Preserve `.app-install.json` for hash-checked archive updates. Old ZIPs without it require fresh extraction. Git updates check out the release commit and pinned submodules. Older clients need an updater containing `-main.N` support or a new extraction.

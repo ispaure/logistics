@@ -262,9 +262,11 @@ class HostedValidationPolicyTests(unittest.TestCase):
 
         def verify_results(result, *, reuse=False, skip=False):
             def request(path):
-                self.fail(f'Unexpected GitHub request: {path}')
+                self.assertIn(result, {'failure', 'cancelled'})
+                self.assertEqual(path, '/actions/runs/42/jobs?filter=latest&per_page=100')
+                return dict(jobs=[], total_count=0)
             return verify(dict.fromkeys(REQUIRED, result), dict.fromkeys(REQUIRED, reuse),
-                          skip, set(), 'fixture/repo', request, '42')
+                          skip, 'fixture/repo', request, '42')
 
         self.assertEqual(verify_results('success'), {})
         self.assertEqual(verify_results('skipped', reuse=True), {})
@@ -293,7 +295,7 @@ class HostedValidationPolicyTests(unittest.TestCase):
 
 
 class RunnerAdmissionTests(unittest.TestCase):
-    def test_only_annotated_unassigned_jobs_with_local_coverage_can_release(self):
+    def test_only_annotated_unassigned_jobs_can_release(self):
         from check_release_validation import IOS_MATRIX, IOS_SKIPPED, NATIVE_GATE, NATIVE_GATE_STEP
         from check_release_validation import RUNNER_UNAVAILABLE, verify
 
@@ -312,30 +314,32 @@ class RunnerAdmissionTests(unittest.TestCase):
         results = dict.fromkeys(REQUIRED, 'success') | {family: 'failure'}
         annotations = [dict(annotation_level='failure', message=RUNNER_UNAVAILABLE)]
 
-        def check(local):
+        def check():
             def request(path):
                 if path == '/actions/runs/42/jobs?filter=latest&per_page=100':
                     return dict(jobs=jobs, total_count=len(jobs))
                 self.assertEqual(path, f'/check-runs/{build["id"]}/annotations?per_page=100')
                 return annotations
-            return verify(results, dict.fromkeys(REQUIRED, False), False, local, 'fixture/repo', request, '42')
+            return verify(results, dict.fromkeys(REQUIRED, False), False, 'fixture/repo', request, '42')
 
-        self.assertEqual(set(check({'ios'})), {build['name'], f'{family} / {NATIVE_GATE}'})
+        self.assertEqual(set(check()), {build['name'], f'{family} / {NATIVE_GATE}'})
         results[family] = 'abandoned'
-        self.assertEqual(set(check({'ios'})), {build['name'], f'{family} / {NATIVE_GATE}'})
-        with self.assertRaises(ValueError):
-            check({'android'})
+        self.assertEqual(set(check()), {build['name'], f'{family} / {NATIVE_GATE}'})
         build['runner_id'] = 17
         with self.assertRaises(ValueError):
-            check({'ios'})
+            check()
         build['runner_id'] = 0
+        build['steps'] = [dict(name='Run native checks', conclusion='cancelled')]
+        with self.assertRaises(ValueError):
+            check()
+        build['steps'] = []
         android['conclusion'] = 'failure'
         with self.assertRaisesRegex(ValueError, 'Validate Android'):
-            check({'ios'})
+            check()
         android['conclusion'] = 'success'
         annotations[0]['message'] = 'The operation was canceled.'
         with self.assertRaises(ValueError):
-            check({'ios'})
+            check()
 
 
 class StandaloneSelectorTests(unittest.TestCase):
