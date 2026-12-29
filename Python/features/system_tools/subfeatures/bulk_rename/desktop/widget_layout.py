@@ -1,11 +1,12 @@
 """Bulk rename widget layout: folder bar and filters, folder tree and preview table, rules and action buttons."""
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.entry_views import configure_file_tree
 from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.status_line import StatusLine
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.file_browser.controls import navigation_button
-from commonUtils.ui.file_browser.model import BasicFileIcons
+from commonUtils.ui.file_browser.model import use_basic_file_icons
 from commonUtils.filesystem.rename import RenameRules
 from .folder_tree import FolderTree
 from .rules import RenameRuleControls
@@ -74,20 +75,18 @@ class BulkRenameLayoutMixin:
     def _build_browser_area(self, layout):
         splitter = qt.QSplitter()
         self.folder_model = qt.QFileSystemModel(self)
-        self._folder_icon_provider = BasicFileIcons()
-        self.folder_model.setIconProvider(self._folder_icon_provider)
+        self._folder_icon_provider = use_basic_file_icons(self.folder_model)
         # Navigation must include hidden ancestors (e.g. macOS /private or
         # dot-directories) so a directly opened folder can always be revealed.
         # Candidate visibility is still controlled separately by the file filter.
         self.folder_model.setFilter(qt.QDir.Filter.Dirs | qt.QDir.Filter.AllDirs
                                     | qt.QDir.Filter.NoDotAndDotDot | qt.QDir.Filter.Hidden)
-        self.folder_model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         # Keep a stable filesystem/drive tree. The file list's working directory
         # must never become the tree's view root, hiding that folder and its peers.
         self.folder_model.directoryLoaded.connect(self._folder_directory_loaded)
         self.folder_model.setRootPath(self._tree_anchor)
         self.folder_tree = FolderTree(self.folder_model)
-        self.folder_tree.setUniformRowHeights(True)
+        configure_file_tree(self.folder_tree)
         self.folder_tree.setAccessibleName('Folders')
         self.folder_tree.setHeaderHidden(True)
         self.folder_tree.header().setStretchLastSection(True)
@@ -101,7 +100,7 @@ class BulkRenameLayoutMixin:
         self.table = qt.QTreeWidget()
         self.table.setHeaderLabels(['Name', 'New name', 'Folder', 'Size', 'Modified', 'Status'])
         self.table.setRootIsDecorated(False)
-        self.table.setUniformRowHeights(True)
+        configure_file_tree(self.table)
         self.table.setSelectionMode(qt.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setAccessibleName('Original and preview filenames; selected rows will be renamed')
         self.table.setItemDelegateForColumn(1, RenamePreviewDelegate(self.table))
@@ -109,7 +108,6 @@ class BulkRenameLayoutMixin:
         self.table.itemDoubleClicked.connect(self._enter_folder)
         header = self.table.header()
         header.setStretchLastSection(False)
-        header.setResizeContentsPrecision(0)
         header.setMinimumSectionSize(max(100, self.fontMetrics().horizontalAdvance('M') * 10))
         for column in (0, 1):
             header.setSectionResizeMode(column, qt.QHeaderView.ResizeMode.Stretch)

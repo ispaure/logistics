@@ -17,8 +17,9 @@ import sys
 from subprocess import SubprocessError
 from commonUtils.ui import pyside as qt
 from commonUtils.ui import desktop_actions
+from commonUtils.ui.entry_views import configure_file_tree
 from commonUtils.ui.file_browser.index_watcher import create_macos_watcher
-from commonUtils.ui.file_browser.model import BasicFileIcons, BrowserFileSystemModel, ByteSortModel
+from commonUtils.ui.file_browser.model import BrowserFileSystemModel, ByteSortModel, use_basic_file_icons
 from commonUtils.filesystem.transfers import validate_name
 from features.ide.projects.registrations import ProjectFolderRoles, is_excluded
 from features.ide.projects.desktop.structure import excluded_row_color, folder_icon, path_color
@@ -178,15 +179,16 @@ class ProjectBrowser(qt.QWidget):
         layout.addWidget(self.filter)
         self.model = BrowserFileSystemModel(self)
         self.model.setReadOnly(True)
-        self.model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         if sys.platform == 'win32':
-            self._basic_file_icons = BasicFileIcons()
-            self.model.setIconProvider(self._basic_file_icons)
+            use_basic_file_icons(self.model)
+        else:
+            self.model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         # Excluded folders can have hidden names, such as .git or .venv.
         self.model.setFilter(self.model.filter() | qt.QDir.Filter.Hidden)
         self.proxy = ProjectFilter(project, self.model, self)
         self.proxy.sort(0, qt.Qt.SortOrder.AscendingOrder)
         self.tree = ProjectTree()
+        configure_file_tree(self.tree)
         from commonUtils.ui.appearance.styling import bind_font
         bind_font(self.tree, 'browser')
         self.tree.setModel(self.proxy)

@@ -12,6 +12,7 @@ __status__ = "Production"
 import posixpath
 from pathlib import PurePosixPath
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.entry_views import configure_file_tree
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.search.names import search_terms
 from features.notes_library.files import operations as file_operations
@@ -39,6 +40,7 @@ class SearchNotice(qt.QLabel):
 class FolderPageTree(qt.QTreeWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        configure_file_tree(self)
         self.setMouseTracking(True)
 
     def mouseMoveEvent(self, event):
@@ -324,33 +326,42 @@ class LibraryPanels(LibraryConnections):
             self.search_notice.setText('Cached results · Checking…')
         self.render_results()
 
-    def render_results(self):
+    def render_results(self, *, append=False):
+        from commonUtils.filesystem import format_size
+        from services.documents.storage import display_path
+
         current = self.search_results.currentItem()
         selected = current.data(0, qt.Qt.ItemDataRole.UserRole) if current is not None else None
         position = self.search_results.verticalScrollBar().value()
-        self.search_results.clear()
-        for row in self.search_rows[:self.search_shown]:
-            from commonUtils.filesystem import format_size
-            from services.documents.storage import display_path
+        start = self.search_results.topLevelItemCount() if append else 0
+        if not append:
+            self.search_results.clear()
+        items = []
+        restore = None
+        muted = self.search_results.palette().brush(qt.QPalette.ColorRole.PlaceholderText)
+        for row in self.search_rows[start:self.search_shown]:
             name = PurePosixPath(row['path']).name
             item = qt.QTreeWidgetItem([name, 'Folder' if row['directory'] else PurePosixPath(name).suffix.lstrip('.').upper() or 'File',
                 '' if row['directory'] or row.get('size') is None else format_size(row['size']),
                 display_path(self.provider, row['path'])])
             for column in range(4):
                 item.setToolTip(column, item.text(column))
-            item.setForeground(3, self.search_results.palette().brush(qt.QPalette.ColorRole.PlaceholderText))
+            item.setForeground(3, muted)
             item.setData(0, qt.Qt.ItemDataRole.UserRole, (row['path'], row['directory']))
             self.decorate_entry(item, row['path'], row['directory'])
-            self.search_results.addTopLevelItem(item)
+            items.append(item)
             if item.data(0, qt.Qt.ItemDataRole.UserRole) == selected:
-                self.search_results.setCurrentItem(item)
+                restore = item
+        self.search_results.addTopLevelItems(items)
+        if restore is not None:
+            self.search_results.setCurrentItem(restore)
         self.search_results.verticalScrollBar().setValue(position)
         self.search_more.setVisible(len(self.search_rows) > self.search_shown)
         self.sync_search_footer()
 
     def more_results(self):
         self.search_shown += 50
-        self.render_results()
+        self.render_results(append=True)
 
     def choose_result(self, item, *args):
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)

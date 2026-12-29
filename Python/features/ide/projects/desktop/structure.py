@@ -10,9 +10,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
+import sys
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import readable_accent
+from commonUtils.ui.entry_views import configure_file_tree
+from commonUtils.ui.file_browser.model import use_basic_file_icons
 from features.ide.projects.registrations import ProjectFolderRoles, is_excluded
 from ui_toolkit.qt.documents.entry_artwork import EntryArtwork
 
@@ -73,6 +76,8 @@ class StructureModel(qt.QFileSystemModel):
         self.panel = panel
         self.setReadOnly(True)
         self.setResolveSymlinks(False)
+        if sys.platform == 'win32':
+            use_basic_file_icons(self)
         self.setFilter(qt.QDir.Filter.Dirs | qt.QDir.Filter.NoDotAndDotDot |
                        qt.QDir.Filter.Hidden | qt.QDir.Filter.NoSymLinks)
 
@@ -227,7 +232,7 @@ class ProjectStructure(qt.QWidget):
         self.tree = qt.QTreeView()
         self.tree.setAccessibleName('Project folders')
         self.tree.setHeaderHidden(True)
-        self.tree.setUniformRowHeights(True)
+        configure_file_tree(self.tree)
         self.model = StructureModel(self)
         self.tree.setModel(self.model)
         for column in (1, 2, 3):
