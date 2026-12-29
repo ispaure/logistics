@@ -92,6 +92,20 @@ def cleanup(lease):
 
 
 def test(root, result, kind, model, runtime, lease):
+    from mobile_build.validation.native_suite.runner import SimulatorLaunchTimeout
+    try:
+        _test_once(root, result, kind, model, runtime, lease)
+    except SimulatorLaunchTimeout:
+        first = json.loads(result.read_text())
+        if lease.exists() or not (first.get('shared_simulator_returned') or first.get('owned_simulator_removed')):
+            raise
+        evidence = Path(first['diagnostics']) / 'attempt-result.json'
+        evidence.write_text(json.dumps(first, indent=2) + '\n')
+        print('Local Simulator launch stalled. Retrying once on a fresh owned simulator.', flush=True)
+        _test_once(root, result, kind, model, runtime, lease, previous_attempt=evidence)
+
+
+def _test_once(root, result, kind, model, runtime, lease, *, previous_attempt=None):
     from mobile_build.validation.native_suite import runner as native_runner
     from mobile_build.validation.native_suite.evidence_retention import collect_leased_ios_evidence
     from mobile_build.validation.native_suite.ios_simulators import boot_timeout_details
@@ -109,10 +123,13 @@ def test(root, result, kind, model, runtime, lease):
     lease.parent.mkdir(parents=True, exist_ok=True)
     record = dict(kind=kind, model=model, runtime=runtime, status='running', diagnostics=str(logs),
                   source=json.loads((root/'.manager-source.json').read_text())['source'])
+    if previous_attempt is not None:
+        record['previous_launch_attempt'] = str(previous_attempt)
     started = time.monotonic()
     # Under the Manager this borrows a shared simulator, which it boots and resets;
     # elsewhere it creates, boots and removes an owned one.
-    simulator = Simulator(client, name, model, runtime, purpose='Logistics native ' + kind)
+    simulator = Simulator(client, name, model, runtime, purpose='Logistics native ' + kind,
+                          manager=False if previous_attempt is not None else None)
     try:
         boot = time.monotonic()
         device = simulator.acquire()

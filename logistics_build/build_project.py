@@ -637,7 +637,7 @@ class LogisticsProject:
             lease = leases / (kind + '-lease.json')
             phases.append(Phase(kind, (*base,'test','--root',str(snapshot),'--kind',kind,'--model',row['model'],
                           '--runtime',row['runtime'],'--lease',str(lease),'--result',str(report)), str(snapshot),
-                          timeout=2100, environment=env, dependencies=('ios-build', *((previous_cleanup,) if previous_cleanup else ())),
+                          timeout=2700, environment=env, dependencies=('ios-build', *((previous_cleanup,) if previous_cleanup else ())),
                           artifacts=(str(report),), artifact_types={str(report): 'json'}))
             phases.append(Phase(kind+'-cleanup', (*base,'cleanup','--root',str(snapshot),'--lease',str(lease)), str(snapshot),
                           timeout=180, environment=env, always=True, kind='cleanup', dependencies=(kind,)))

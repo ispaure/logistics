@@ -475,6 +475,38 @@ class ManagerSuiteTests(unittest.TestCase):
                 self.assertEqual(clients.return_value.create.call_count,2)
                 self.assertEqual(clients.return_value.remove.call_count,2)
 
+    def test_ios_retries_one_launch_stall_and_preserves_its_result(self):
+        from logistics_build import ios_backend
+        from mobile_build.validation.native_suite.runner import SimulatorLaunchTimeout
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'mobile_build').mkdir()
+            (root / '.manager-source.json').write_text(json.dumps({'source': {'commit': 'fixed'}}))
+            result, lease = root / 'result.json', root / 'lease.json'
+            with patch.object(ios_backend, 'AppleSimulators') as clients, patch.object(ios_backend.os, 'chdir'), \
+                    patch('logistics_build.simulator_leases.lending_manager', return_value=None), \
+                    patch('mobile_build.validation.native_suite.runner.run',
+                          side_effect=[SimulatorLaunchTimeout('stalled launch'), {'success': True}]) as launch:
+                client = clients.return_value
+                client.create.side_effect = ['first-owned-device', 'second-owned-device']
+                ios_backend.test(root, result, 'iphone', 'fixture-model', 'fixture-runtime', lease)
+            report = json.loads(result.read_text())
+            first = json.loads(Path(report['previous_launch_attempt']).read_text())
+            self.assertEqual(first['error'], 'stalled launch')
+            self.assertEqual(first['device'], 'first-owned-device')
+            self.assertEqual(report['device'], 'second-owned-device')
+            self.assertEqual(report['status'], 'passed')
+            self.assertEqual(launch.call_count, 2)
+            self.assertEqual(client.remove.call_count, 2)
+            self.assertFalse(lease.exists())
+
+    def test_ios_ui_failure_is_not_retried_as_a_launch_stall(self):
+        from logistics_build import ios_backend
+        with patch.object(ios_backend, '_test_once', side_effect=RuntimeError('native assertion')) as attempt:
+            with self.assertRaisesRegex(RuntimeError, 'native assertion'):
+                ios_backend.test(Path('root'), Path('result'), 'iphone', 'model', 'runtime', Path('lease'))
+        attempt.assert_called_once()
+
     def test_ios_retry_retires_existing_lease_or_stops_without_overwriting_it(self):
         from logistics_build import ios_backend
         for blocked in (False, True):

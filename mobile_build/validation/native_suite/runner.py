@@ -33,7 +33,7 @@ from mobile_build.validation.native_suite.ios_simulators import (
     cleanup_owned_ios_device, find_available_ios_device, leased_ios_device, owned_ios_device)
 from mobile_build.validation.native_suite.prebuilt_apps import verify_prebuilt_android, verify_prebuilt_ios
 from mobile_build.validation.native_suite.progress_monitor import (
-    follow_native_log, record_android_emulator, record_host_memory)
+    PROCESS_MARKER, follow_native_log, record_android_emulator, record_host_memory)
 from mobile_build.validation.native_suite.report_verification import (
     collect_android_report, contract, read_logged_report, read_simulator_report, verify_duo_rotation,
     verify_logged_report, verify_native_diagnostics, verify_report)
@@ -43,11 +43,18 @@ from mobile_build.validation.native_suite.report_verification import (
 # iOS also exercises the added rotation matrix; allow 30 minutes per device.
 ANDROID_RUN_TIMEOUT_S = 2400
 IOS_RUN_TIMEOUT_S = 1800
+LOCAL_IOS_LAUNCH_TIMEOUT_S = 120
+IOS_LAUNCH_STARTED = 'Launching test suite... started'
+IOS_LAUNCH_FINISHED = 'Launching test suite... done'
 HOSTED_EMULATOR_FLAGS = ('--Xemulator=-no-window', '--Xemulator=-no-audio', '--Xemulator=-no-snapshot-load',
                          '--Xemulator=-gpu', '--Xemulator=software', '--shutdown-on-exit')
 ACCEPTED_IOS_EXIT_CODES = (0, 200)  # Briefcase can lose its exit marker after a report.
 SOURCE_MANIFEST = Path('payload/source.json')
 DEVICE_COMMANDS = ('ios-device', 'ios-ipad', 'ios-duo')
+
+
+class SimulatorLaunchTimeout(RuntimeError):
+    """Briefcase is waiting for the local simulator's app launch RPC."""
 
 
 def clear_run_reports(logs, target):
@@ -158,12 +165,14 @@ def _run_briefcase(command, log_path, target, *, local, logs):
         process = None
         try:
             process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            if local and target == 'ios':
+                return _wait_for_local_ios(process, log_path, timeout)
             return process.wait(timeout=timeout)
         except BaseException as error:
             if process is None:
                 raise
             timed_out = isinstance(error, subprocess.TimeoutExpired)
-            _stop_process_group(process, grace=10 if timed_out else 1)
+            _stop_process_group(process, grace=10 if timed_out or isinstance(error, SimulatorLaunchTimeout) else 1)
             if timed_out:
                 raise RuntimeError(f'Native app UI run exceeded {timeout // 60} minutes; see retained logs.') from None
             raise
@@ -173,6 +182,34 @@ def _run_briefcase(command, log_path, target, *, local, logs):
             record_host_memory(log_path)
             if target == 'android' and not local:
                 record_android_emulator(logs)
+
+
+def _wait_for_local_ios(process, log_path, timeout):
+    """Give the simulator launch its own deadline inside the full native-suite budget."""
+    deadline = time.monotonic() + timeout
+    launch_deadline = None
+    with log_path.open(errors='replace') as stream:
+        while (code := process.poll()) is None:
+            for line in stream:
+                message = line.strip()
+                if message == IOS_LAUNCH_STARTED and launch_deadline is None:
+                    launch_deadline = time.monotonic() + LOCAL_IOS_LAUNCH_TIMEOUT_S
+                elif message == IOS_LAUNCH_FINISHED or PROCESS_MARKER in message:
+                    return process.wait(timeout=max(0, deadline - time.monotonic()))
+                elif message == 'Launching test suite... errored':
+                    launch_deadline = None
+            now = time.monotonic()
+            if launch_deadline is not None and now >= launch_deadline and process.poll() is None:
+                raise SimulatorLaunchTimeout(
+                    f'Local Simulator app launch exceeded {LOCAL_IOS_LAUNCH_TIMEOUT_S} seconds before starting the suite.')
+            if now >= deadline:
+                return process.wait(timeout=0)
+            try:
+                wait_until = min(deadline, launch_deadline or deadline)
+                return process.wait(timeout=max(0, min(1, wait_until - now)))
+            except subprocess.TimeoutExpired:
+                continue
+    return code
 
 
 def _stop_process_group(process, *, grace):

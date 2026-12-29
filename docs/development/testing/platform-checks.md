@@ -86,6 +86,12 @@ leased simulator for up to 150 additional seconds. It requires a successful
 `bootstatus` before app launch and retains the timeout evidence. A missing or
 shut-down simulator still fails startup.
 
+Local Build Manager validation allows two minutes for the app launch call once
+Briefcase reaches it. After that call stalls and the original simulator is
+cleaned up, the Manager preserves the first attempt and retries once on a
+fresh owned simulator of the same profile. Once the app starts, the complete
+native suite runs under its normal budget.
+
 The gate requires exact source and complete reports from all selected jobs.
 Failed, cancelled and required skipped jobs fail, as do unhandled native callback
 errors even with passing cases. A complete stdout report takes precedence. If

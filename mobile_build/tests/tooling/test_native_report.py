@@ -1030,6 +1030,24 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 self.assertTrue(retired.is_set())
             finally:os.chdir(previous)
 
+    def test_local_ios_open_call_has_a_separate_deadline(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'ios-native-ui.log'
+            cases = (([runner.IOS_LAUNCH_STARTED], True),
+                     ([runner.IOS_LAUNCH_STARTED, runner.IOS_LAUNCH_FINISHED], False))
+            for lines, stalls in cases:
+                with self.subTest(stalls=stalls), patch.object(runner, 'LOCAL_IOS_LAUNCH_TIMEOUT_S', .05), \
+                        patch.object(runner, 'IOS_RUN_TIMEOUT_S', 5):
+                    delay = 10 if stalls else 1.5
+                    output = '\n'.join(lines)
+                    code = f'import time; print({output!r}, flush=True); time.sleep({delay})'
+                    args = ([sys.executable, '-c', code], path, 'ios')
+                    if stalls:
+                        with self.assertRaises(runner.SimulatorLaunchTimeout):
+                            runner._run_briefcase(*args, local=True, logs=path.parent)
+                    else:
+                        self.assertEqual(runner._run_briefcase(*args, local=True, logs=path.parent), 0)
+
 
 class IgnoredNativeCallbackTests(unittest.TestCase):
     def test_ctypes_callback_exception_is_a_native_validation_failure(self):
