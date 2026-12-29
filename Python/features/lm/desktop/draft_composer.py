@@ -55,9 +55,20 @@ class DraftComposerMixin:
             height = ceil(min(maximum, max(minimum, height + 2)))
             if editor.height() != height:
                 editor.setFixedHeight(height)
-            self.transcript.set_bottom_inset(self.composer_dock.height() + 8)
+            dock_height = max(self.composer_dock.height(), self.composer_dock.sizeHint().height())
+            self.transcript.set_bottom_inset(dock_height + 8)
+            self.update_jump_latest(self.transcript.follow_bottom)
         finally:
             self._fitting_composer = False
+
+    def update_jump_latest(self, following):
+        self.jump_latest.setHidden(following)
+        if not following:
+            self.jump_latest.adjustSize()
+            top = self.composer_dock.mapTo(self.message_surface, qt.QPoint()).y()
+            x = (self.composer_dock.width() - self.jump_latest.width()) // 2
+            self.jump_latest.move(max(0, x), max(0, top - self.jump_latest.height() - 6))
+            self.jump_latest.raise_()
 
     def eventFilter(self, watched, event):
         if event.type() in (qt.QEvent.Type.Resize, qt.QEvent.Type.LayoutRequest):

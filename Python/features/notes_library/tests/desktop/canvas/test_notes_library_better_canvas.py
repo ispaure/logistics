@@ -454,6 +454,8 @@ class BoardHostTests(QtTestCase):
             row = owner.items["Trip.bettercanvas"]
             self.assertEqual(row.childIndicatorPolicy(), qt.QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
             row.setExpanded(True)
+            self.wait_until(lambda: not owner.progress.busy and row.childCount() > 0,
+                            timeout=15, message='Board entries did not finish loading')
             labels = [row.child(i).text(0) for i in range(row.childCount())]
             self.assertEqual(labels, ["Packing plan", "map.png", "Sketch.rmdoc"])
             # Like any other document, a stored file takes over the current tab.

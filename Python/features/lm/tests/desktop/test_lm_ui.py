@@ -1328,8 +1328,7 @@ class LMWidgetTests(LMPageFixture):
         self.app.processEvents()
         self.assertEqual(bar.value(), 0)
 
-        jump = next(button for button in self.page.composer_dock.findChildren(qt.QPushButton)
-                    if button.text() == 'Jump to latest')
+        jump = self.page.jump_latest
         self.assertFalse(jump.isHidden())
         jump.click()
         self.assertTrue(jump.isHidden())
