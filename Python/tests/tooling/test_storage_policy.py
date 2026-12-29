@@ -41,16 +41,19 @@ class StoragePolicyTests(unittest.TestCase):
             root = Path(temporary).resolve()
             snapshot = root / 'mobile_build/.tools/build-manager/snapshots' / ('c' * 64)
             archive = snapshot / 'mobile_build/build/testflight/123'
-            (archive / 'derived').mkdir(parents=True)
+            derived = archive / 'derived'
+            derived.mkdir(parents=True)
+            os.utime(derived, (1, 1))
             (archive / 'Logistics.xcarchive').mkdir()
             (archive / 'app.ipa').write_bytes(b'signed package')
             (snapshot / '.manager-source.json').write_text('{}')
             durable_hold(snapshot, 'paused-fixture')
             groups = list(snapshot_intermediates(root))
             spec = next(spec for _, spec in groups if spec['root'] == archive)
+            age_policy = dict(keep=0, age_days=1, now=100000)
             with workspace_lock(snapshot.with_suffix('.lock')):
-                self.assertEqual(prune(**spec, keep=0, age_days=0), [])
-            self.assertEqual(prune(**spec, keep=0, age_days=0, apply=True), [str(archive / 'derived')])
+                self.assertEqual(prune(**spec, **age_policy), [])
+            self.assertEqual(prune(**spec, **age_policy, apply=True), [str(derived)])
             self.assertEqual((archive / 'app.ipa').read_bytes(), b'signed package')
             self.assertTrue((archive / 'Logistics.xcarchive').is_dir())
             self.assertTrue(pinned(snapshot))

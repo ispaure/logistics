@@ -51,8 +51,8 @@ class GitWatcherTests(GitUIFixture, QtTestCase):
         # Watcher delivery and the asynchronous Git snapshot have separate budgets.
         # Slow Git processes must not masquerade as missing filesystem events.
         self.wait_until(lambda: bool(changes), message='No filesystem notification for the tracked file')
-        self.wait()
-        self.assertEqual(self.page.snapshot.status.changes[0].path, 'file.txt')
+        self.wait_until(lambda: any(change.path == 'file.txt' for change in self.page.snapshot.status.changes),
+                        timeout=30, message='Tracked file edit did not refresh Git status')
 
     def test_manual_refresh_does_not_retrigger_itself(self):
         from time import monotonic, sleep
