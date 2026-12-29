@@ -194,6 +194,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic) BOOL chaptersInvalidated;
 @property(nonatomic, weak) UIAlertController *chapterDialog;
 @property(nonatomic, copy) BOOL (^allowed)(BOOL external);
+@property(nonatomic, copy) BOOL (^seekAllowed)(void);
 @property(nonatomic, copy) BOOL (^backgroundAudioAllowed)(void);
 @property(nonatomic) BOOL localAudioInBackground;
 @property(nonatomic, copy) BOOL (^requestPlay)(void);
@@ -329,6 +330,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 - (void)stopForRendererChange;
 - (void)releaseUnusedRendererChoice;
 - (void)finishRendererChange;
+- (void)seekToMilliseconds:(int64_t)target rememberPosition:(BOOL)remember;
 - (UIAction *)rendererMenuAction:(id)sender;
 @end
 
@@ -352,7 +354,6 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 - (void)startAirPlayPlayback;
 - (void)seekAirPlay:(int64_t)target;
 - (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter rememberPosition:(BOOL)remember;
-- (void)seekToMilliseconds:(int64_t)target rememberPosition:(BOOL)remember;
 - (int64_t)airPlayTime:(CMTime)time;
 - (void)updateAirPlay;
 - (void)finishAirPlayWithMessage:(NSString *)message;
@@ -896,6 +897,12 @@ static char LGVideoCastMenuKey;
 - (void)seekToMilliseconds:(int64_t)target {
     [self seekToMilliseconds:target rememberPosition:YES];
 }
+- (BOOL)canSelectPosition {
+    if (self.retired || self.controlsLocked || self.lockHidden || ![self protectedDataAvailable] ||
+        UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) return NO;
+    if ([self hasAirPlay] || !self.seekAllowed) return [self canPlay:NO];
+    return self.seekAllowed();
+}
 - (void)rememberSeek:(int64_t)target duration:(int64_t)duration {
     self.seekAtEnd = duration > 0 && target >= duration;
     self.seekBookmark = MAX(0, target);
@@ -904,7 +911,8 @@ static char LGVideoCastMenuKey;
 - (void)seekToMilliseconds:(int64_t)target rememberPosition:(BOOL)remember {
     self.resumeVideoWatchStarted = 0;
     if ([self hasAirPlay]) { [self seekAirPlay:target chapter:NO rememberPosition:remember]; return; }
-    if (self.controlsLocked || ![self canPlay:NO]) return;
+    BOOL canSeekDecoder = [self canPlay:NO];
+    if (self.controlsLocked || (!canSeekDecoder && (!remember || ![self canSelectPosition]))) return;
     int64_t duration = [self durationMilliseconds];
     if (!self.player.isSeekable && duration <= 0) return;
     if (remember) [self rememberSeek:target duration:duration];
@@ -917,12 +925,10 @@ static char LGVideoCastMenuKey;
         self.audioOnlyInput = NO; // Every explicit seek gives video another chance.
         self.inputNeedsRestart = YES;
     }
-    if (self.inputNeedsRestart || !self.player.isSeekable || self.player.state == VLCMediaPlayerStateError ||
+    if (!canSeekDecoder || self.inputNeedsRestart || !self.player.isSeekable || self.player.state == VLCMediaPlayerStateError ||
         self.player.state == VLCMediaPlayerStateStopped) {
-        // An input stuck opening a saved seek can lose seekability. Keep a
-        // known-duration movie recoverable without editing its saved state or
-        // forcing playback when the user had paused it.
-        BOOL resume = self.playRequested && !self.manualResumeRequired;
+        // Hold the selected time until the decoder can apply it safely.
+        BOOL resume = canSeekDecoder && self.playRequested && !self.manualResumeRequired;
         [self cancelAudioSwitch];
         self.ended = NO;
         self.inputNeedsRestart = YES;
@@ -931,7 +937,8 @@ static char LGVideoCastMenuKey;
         self.resumeSeekSubmitted = NO;
         [self updateTimeline];
         if (resume) [self startByUser];
-        else [self showStatus:@"Position selected. Press Play to retry."];
+        else [self showStatus:canSeekDecoder ? @"Position selected. Press Play to retry." :
+                                               @"Position selected. Press Play to continue."];
         return;
     }
     // VLC may retain the old reported clock while paused. Preserve the requested
@@ -1763,7 +1770,7 @@ static char LGVideoCastMenuKey;
     self.seek.hidden = NO;
     // Known-duration inputs remain recoverable even after a failed saved seek
     // makes VLC nonseekable. seekToMilliseconds queues a fresh input in that case.
-    self.seek.enabled = duration > 0 && !self.controlsLocked && [self canPlay:NO];
+    self.seek.enabled = duration > 0 && [self canSelectPosition];
     NSString *(^time)(int64_t) = ^NSString *(int64_t value) {
         int64_t seconds = MAX(0, value / 1000);
         return [NSString stringWithFormat:@"%lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60];
@@ -2412,7 +2419,7 @@ static char LGVideoCastMenuKey;
     // MAIN available, and ensure the *last* strong reference dies on the worker.
     __block VLCMediaPlayer *retiringPlayer = self.player;
     self.player = nil;
-    self.allowed = nil; self.requestPlay = nil; self.closed = nil;
+    self.allowed = nil; self.seekAllowed = nil; self.requestPlay = nil; self.closed = nil;
     self.externalDisplayAllowed = nil; self.externalOutputChanged = nil;
     self.castBlocked = nil; self.castTransition = nil;
     dispatch_async(LGVideoTeardownQueue(), ^{

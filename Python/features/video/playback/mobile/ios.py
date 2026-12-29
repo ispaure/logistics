@@ -50,10 +50,12 @@ class IOSVideo:
         self.native.airPlaySourceTrace = self.airplay_source_trace
         self.native.subtitleJSON = json.dumps(subtitles)
         self.allowed = Block(lambda external: owner.playback_allowed(bool(external)), c_bool, c_bool)
+        self.seek_allowed = Block(owner.allowed, c_bool)
         self.request_play = Block(lambda: owner.request_play(), c_bool)
         self.native.requestPlay = self.request_play
         self.closed = Block(lambda: owner.app.loop.create_task(owner.close()), None)
         self.native.allowed = self.allowed
+        self.native.seekAllowed = self.seek_allowed
         self.native.closed = self.closed
         self.external_display_allowed = Block(lambda: self.display is not None
             and self.display.allowed_host(owner.app) and owner.allowed(external=True), c_bool)

@@ -27,6 +27,9 @@ class AndroidVideo:
             def allowed(self, external):
                 return owner.playback_allowed(bool(external))
 
+            def seekAllowed(self):
+                return owner.allowed()
+
             def requestPlay(self):
                 return owner.request_play()
 

@@ -306,6 +306,56 @@ async def fullscreen_controls(owner, android):
             lambda: bars() == previous and not awake())
 
 
+async def check_seek_before_play(app, fixture, report):
+    from commonUtils.runtime.resources.local import LocalFiles
+    from features.video.playback.mobile.player import open_video
+    from services.documents.completion import video_percent
+
+    if type(app._impl).__module__.startswith('toga_android.'):
+        from features.video.playback.mobile.android import AndroidVideo as NativeVideo
+    else:
+        from features.video.playback.mobile.ios import IOSVideo as NativeVideo
+    root = app.private_root / 'seek-checkpoint-fixture'
+    root.mkdir(exist_ok=True)
+    path = root / fixture.name
+    path.write_bytes(fixture.read_bytes())
+    provider = LocalFiles(root)
+
+    async def open_paused():
+        # Suppress only the automatic Play request. Keep native seeking and retirement intact.
+        play = NativeVideo.play
+        NativeVideo.play = lambda self: None
+        try:
+            assert await open_video(app, provider, path.name)
+        finally:
+            NativeVideo.play = play
+        owner = app.video_player
+        assert not owner.native.progress_active()
+        return owner
+
+    owner = await open_paused()
+    duration = int(owner.native.native.durationMilliseconds())
+    assert duration > 1000, duration
+    target = duration // 3
+    owner.native.seek(target)
+    assert owner.native.progress_position() == (target, False)
+    await owner.close()
+
+    owner = await open_paused()
+    assert owner.native.position()[0] == target, (owner.native.position(), target)
+    assert owner.progress.position == target, (owner.progress.record(), target)
+    assert video_percent(owner.progress.record()) == 33, owner.progress.record()
+    report['paused_seek_saved_on_close'] = True
+
+    owner.native.seek(duration)
+    await owner.close()
+    owner = await open_paused()
+    assert owner.progress.completed and owner.progress.position == 0, owner.progress.record()
+    assert video_percent(owner.progress.record()) == 100, owner.progress.record()
+    await owner.close()
+    report['end_seek_saved_on_close'] = True
+
+
 async def exercise(app):
     rows = []
     decode_only = Path(__file__).with_name('video-decode-only').exists()
@@ -319,12 +369,12 @@ async def exercise(app):
         from features.video.playback.content import VideoContent
         from features.video.playback.mobile.player import open_video
         from features.video.playback.progress import VideoProgress
-        from services.documents.completion import video_percent
         root = app.private_root / 'video-fixtures'
         root.mkdir(parents=True, exist_ok=True)
         bundled = Path(__file__).with_name('video-fixtures')
         for source in sorted(bundled.glob('*')):
             (root / source.name).write_bytes(source.read_bytes())
+        await check_seek_before_play(app, root / 'h264-aac.mp4', report)
         android = type(app._impl).__module__.startswith('toga_android.')
         assert len(list(root.glob('*.mp4'))) == (6 if android else 4)
         if android:
@@ -402,25 +452,7 @@ async def exercise(app):
             # the player's last release must belong to its disposal worker.
             player = None
             awake = screen_awake(owner, android)
-            seek_position = None
-            if path.name in ('h264-aac.mp4', 'hevc-hdr-pq.mp4' if decode_only else 'h264-aac.mkv'):
-                owner.native.pause()
-                duration = int(owner.native.native.durationMilliseconds())
-                assert duration > 1000
-                seek_position = duration // 3 if path.name == 'h264-aac.mp4' else duration
-                owner.native.seek(seek_position)
             await owner.close()
-            if seek_position is not None:
-                completed = seek_position == duration
-                content = VideoContent(LocalFiles(root), path.name)
-                progress = VideoProgress(content, app.private_root / 'Video', app=app)
-                try:
-                    assert await asyncio.to_thread(progress.load) == (0 if completed else seek_position)
-                    assert video_percent(progress.record()) == (100 if completed else 33)
-                finally:
-                    progress.retire()
-                    content.close()
-                report['end_seek_saved_on_close' if completed else 'paused_seek_saved_on_close'] = True
             await until(lambda: not awake())
             if closed_chrome is not None:
                 await until(closed_chrome)

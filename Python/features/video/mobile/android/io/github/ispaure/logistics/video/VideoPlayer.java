@@ -69,6 +69,7 @@ public final class VideoPlayer {
     public interface Listener {
         String controlInsets(String metrics);
         boolean allowed(boolean external);
+        default boolean seekAllowed() { return allowed(false); }
         boolean requestPlay();
         default void outputActive(boolean active) {}
         void closed();
@@ -558,6 +559,12 @@ public final class VideoPlayer {
                 audio.getMode() == AudioManager.MODE_RINGTONE) return false;
         PowerManager power = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
         return power.isInteractive() && listener.allowed(external);
+    }
+
+    private boolean canSelectPosition() {
+        if (done || lockHidden || (tools != null && tools.locked) || listener == null) return false;
+        PowerManager power = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+        return power.isInteractive() && listener.seekAllowed();
     }
 
     private boolean hasExternalAudio() {
@@ -1356,8 +1363,7 @@ public final class VideoPlayer {
     public void setTransportFailure(String value) { transportFailure = value; }
 
     public void seekTo(long target) {
-        if (tools != null && tools.locked) return;
-        if (!allowed(false)) return;
+        if (!canSelectPosition()) return;
         long duration = durationMilliseconds();
         if (duration <= 0 && !player.isSeekable()) return;
         seekAtEnd = duration > 0 && target >= duration;
@@ -1366,6 +1372,11 @@ public final class VideoPlayer {
         target = Math.max(0, duration > 0 ? Math.min(target, duration - 1) : target);
         if (target > 0) aviFromBeginning = false;
         Tail targetTail = declaredTail(target);
+        if (!allowed(false)) {
+            prepareSeek(target, targetTail);
+            updateTimeline();
+            return;
+        }
         if (startupVideoSeek >= 0 && tail == Tail.NONE && targetTail == Tail.NONE) {
             // A scrub during video restoration replaces the held target.
             startupVideoSeek = resume = lastPosition = progressSeek = target;
@@ -1407,7 +1418,8 @@ public final class VideoPlayer {
         if (tail != Tail.VIDEO && targetTail == Tail.VIDEO) videoTailAudioPreference = player.getAudioTrack();
         tail = targetTail;
         startupVideoSeek = -1;
-        boolean requested = playRequested && !manualResumeRequired;
+        boolean canSeekDecoder = allowed(false);
+        boolean requested = canSeekDecoder && playRequested && !manualResumeRequired;
         cancelAudioTrackSwitch();
         ended = false;
         pausedConfirmedPosition = -1;
@@ -1416,7 +1428,8 @@ public final class VideoPlayer {
         seekIssuedAt = -1;
         playbackFailed = true;
         if (requested) startByUser();
-        else status("Position selected. Press Play to retry.");
+        else status(canSeekDecoder ? "Position selected. Press Play to retry." :
+                                    "Position selected. Press Play to continue.");
     }
 
     private void seekPlayback(long target, boolean recordProgress) {
@@ -1773,7 +1786,7 @@ public final class VideoPlayer {
         updateChapterButtons();
         if (!seek.isPressed() && length > 0) seek.setProgress((int)(time * 10000 / length));
         seek.setVisibility(View.VISIBLE);
-        seek.setEnabled(length > 0 && !tools.locked && allowed(false));
+        seek.setEnabled(length > 0 && canSelectPosition());
         updatePlayIcon();
         timeLabel.setText(clock(time) + " / " + (length > 0 ? clock(length) : "Duration unknown")
             + (tools.cacheApproximate ? " · Cache ≈" : ""));
@@ -2271,7 +2284,7 @@ public final class VideoPlayer {
         long time = position();
         if (knownDuration > 0) seek.setProgress((int)(time * 10000 / knownDuration));
         seek.setVisibility(View.VISIBLE);
-        seek.setEnabled(knownDuration > 0 && (tools == null || !tools.locked) && allowed(false));
+        seek.setEnabled(knownDuration > 0 && canSelectPosition());
         timeLabel.setText(clock(time) + " / " + (knownDuration > 0 ? clock(knownDuration) : "Duration unknown"));
     }
     public long durationMilliseconds() {
