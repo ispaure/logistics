@@ -72,6 +72,7 @@ class ImageStageCleanupTests(unittest.IsolatedAsyncioTestCase):
             class Panel:
                 def __init__(self,resource):
                     self.closed=False;self.busy=False
+                    self._canvas_ready = True
                     self.session=NS(id='image-'+str(len(created)))
                     self.editor=NS(notebook=Notebook.read(resource.read()))
                     recovery=None
