@@ -289,8 +289,10 @@ else:
             evidence = Path('tmp/test-results/native-fixture')
             (root / 'validation/native_suite').mkdir(parents=True)
             (root / 'validation/native_suite/runner.py').write_text(fixture)
+            (root / 'validation/native_suite/bounded_log.py').write_text('import sys\nsys.stdin.read()\n')
             command = ('python() { ' + shlex.quote(sys.executable) + ' "$@"; }\n'
-                       'defaults() { printf "%s\\n" "$*" > keyboard-setting.txt; }\n' + run)
+                       'defaults() { printf "%s\\n" "$*" > keyboard-setting.txt; }\n'
+                       'xcrun() { printf "%s\\n" "synthetic simulator log"; }\n' + run)
             for device, selector, flags in (
                     ('iphone', 'ios-device', []), ('duo', 'ios-duo', ['--require-duo']),
                     ('ipad', 'ios-ipad', ['--require-independent-windows'])):
@@ -301,7 +303,7 @@ else:
                             env=dict(os.environ, IOS_DEVICE=device, GITHUB_WORKSPACE=str(root),
                                      LOGISTICS_MOBILE_EVIDENCE=str(evidence),
                                      BRIEFCASE_HOME=str(root / 'fresh-homes' / f'{device}-{code}')),
-                            capture_output=True)
+                            capture_output=True, timeout=60)
                         self.assertEqual(result.returncode, code)
                         self.assertEqual((root / 'keyboard-setting.txt').read_text(),
                             'write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false\n')
