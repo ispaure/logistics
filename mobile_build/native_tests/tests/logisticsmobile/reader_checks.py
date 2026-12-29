@@ -526,31 +526,36 @@ async def _exercise_library(app, fixtures, epub, comic, passed):
             raise AssertionError('Standalone comic password persisted across reader restart.')
         assert protected_comic.read_bytes() == original
     # Password detection must not grab keyboard focus after leaving reading.
+    from mobile.app.routes import contains
     from threading import Event
     from unittest.mock import patch
     started, release = Event(), Event()
     original_open = app.reader_manager().catalog.library_store.open
     def delayed_password(*args, **kwargs):
         started.set()
-        if not release.wait(10):
+        if not release.wait(60):
             raise RuntimeError('Native password fixture was not released')
         return original_open(*args, **kwargs)
     with patch.object(app.reader_manager().catalog.library_store, 'open', side_effect=delayed_password):
         task = asyncio.create_task(app.open_book(protected_record['id']))
         try:
-            for _ in range(200):
-                if started.is_set():
-                    break
-                await asyncio.sleep(.01)
-            assert started.is_set()
+            assert await asyncio.to_thread(started.wait, 15), 'Password fixture did not start'
             owner = app.readers.active
             with patch.object(owner.book_password, 'focus') as focus:
                 app.show_settings()
+                deadline = asyncio.get_running_loop().time() + 15
+                while (app.native_host.state.destination != 'settings'
+                       or not contains(app.body, app.settings_navigation)):
+                    assert asyncio.get_running_loop().time() < deadline, (
+                        'Settings did not mount before releasing password detection', app.status.text)
+                    await asyncio.sleep(.05)
+                assert not task.done(), 'Password detection finished before the Settings check'
                 body = app.body
                 release.set()
                 await task
                 focus.assert_not_called()
-                assert app.native_host.state.destination == 'settings' and app.body is body
+                assert app.native_host.state.destination == 'settings' and app.body is body, (
+                    'Password detection displaced Settings', app.native_host.state.destination)
                 assert owner.book_pending_key == protected_record['id']
             app.cancel_book_unlock()
         finally:
