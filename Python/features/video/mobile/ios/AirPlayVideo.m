@@ -420,6 +420,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 - (void)seekAirPlay:(int64_t)target chapter:(BOOL)chapter {
     if (self.controlsLocked || ![self allowsAirPlay] || ![self canPlay:NO]) return;
     int64_t duration = [self durationMilliseconds];
+    self.seekAtEnd = duration > 0 && target >= duration;
     self.airPlaySeekTarget = duration > 0 ? MIN(MAX(0, target), duration - 1) : MAX(0, target);
     self.airPlayChapterSeek = chapter;
     if (!self.airPlayWasExternal) self.airPlayStartPosition = self.airPlaySeekTarget;

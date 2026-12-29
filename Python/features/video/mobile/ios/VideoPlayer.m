@@ -288,6 +288,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic) BOOL retirementComplete;
 @property(nonatomic, strong) NSMutableArray *retirementCallbacks;
 @property(nonatomic) BOOL ended;
+@property(nonatomic) BOOL seekAtEnd;
 @property(nonatomic) BOOL lockHidden;
 @property(nonatomic) BOOL interrupted;
 @property(nonatomic) BOOL manualResumeRequired;
@@ -895,6 +896,7 @@ static char LGVideoCastMenuKey;
     if (self.controlsLocked || ![self canPlay:NO]) return;
     int64_t duration = [self durationMilliseconds];
     if (!self.player.isSeekable && duration <= 0) return;
+    self.seekAtEnd = duration > 0 && target >= duration;
     self.pausedConfirmedPosition = -1;
     self.pausedSeekDeadline = 0;
     target = MAX(0, target);
@@ -1178,7 +1180,7 @@ static char LGVideoCastMenuKey;
     BOOL freshInput = self.ended || self.inputNeedsRestart || self.videoOnlyInput != self.siblingCastMuted ||
         self.player.state == VLCMediaPlayerStateError || self.player.state == VLCMediaPlayerStateStopped;
     if (freshInput) {
-        if (self.ended) { self.startMilliseconds = 0; self.audioOnlyInput = NO; }
+        if (self.ended) { self.startMilliseconds = 0; self.audioOnlyInput = NO; self.seekAtEnd = NO; }
         else if (self.startMilliseconds < 0 && self.hasPlayed) self.startMilliseconds = MAX(0, self.lastPosition);
         self.ended = NO;
         self.hasPlayed = NO;
@@ -1536,7 +1538,7 @@ static char LGVideoCastMenuKey;
     }
     return self.lastPlaybackStats;
 }
-- (BOOL)completed { return self.ended; }
+- (BOOL)completed { return self.ended || self.seekAtEnd; }
 - (NSString *)playbackDiagnosticJSON {
     VLCMediaStats stats = [self playbackStats];
     NSDictionary *value = @{@"requested": @(self.playRequested), @"playing": @(self.player.isPlaying),

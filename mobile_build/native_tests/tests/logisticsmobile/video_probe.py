@@ -316,7 +316,10 @@ async def exercise(app):
         if startup is not None:
             await asyncio.shield(startup)
         from commonUtils.runtime.resources.local import LocalFiles
+        from features.video.playback.content import VideoContent
         from features.video.playback.mobile.player import open_video
+        from features.video.playback.progress import VideoProgress
+        from services.documents.completion import video_percent
         root = app.private_root / 'video-fixtures'
         root.mkdir(parents=True, exist_ok=True)
         bundled = Path(__file__).with_name('video-fixtures')
@@ -338,8 +341,6 @@ async def exercise(app):
             closed_chrome = None
             resume = 15000 if decode_only else 0
             if resume:
-                from features.video.playback.content import VideoContent
-                from features.video.playback.progress import VideoProgress
                 content = VideoContent(LocalFiles(root), path.name)
                 try:
                     progress = VideoProgress(content, app.private_root / 'Video', app=app)
@@ -401,7 +402,23 @@ async def exercise(app):
             # the player's last release must belong to its disposal worker.
             player = None
             awake = screen_awake(owner, android)
+            check_end_seek = path.name == 'h264-aac.mp4'
+            if check_end_seek:
+                owner.native.pause()
+                duration = int(owner.native.native.durationMilliseconds())
+                assert duration > 1000
+                owner.native.seek(duration)
             await owner.close()
+            if check_end_seek:
+                content = VideoContent(LocalFiles(root), path.name)
+                progress = VideoProgress(content, app.private_root / 'Video', app=app)
+                try:
+                    assert await asyncio.to_thread(progress.load) == 0
+                    assert video_percent(progress.record()) == 100
+                finally:
+                    progress.retire()
+                    content.close()
+                report['end_seek_saved_on_close'] = True
             await until(lambda: not awake())
             if closed_chrome is not None:
                 await until(closed_chrome)

@@ -21,7 +21,7 @@ from types import SimpleNamespace
 import unittest
 import shutil
 from urllib.parse import urlsplit
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.video.playback.content import VideoContent, session_only
@@ -31,6 +31,33 @@ from features.video.playback.transport import VideoTransport, byte_range
 
 
 class VideoContracts(unittest.TestCase):
+    def test_explicit_end_seek_checkpoints_before_decoder_position_changes(self):
+        from features.video.playback.desktop.player import VideoWindow
+        from services.documents.completion import video_percent
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        (root / 'movie.mp4').write_bytes(b'video fixture')
+        content = VideoContent(LocalFiles(root), 'movie.mp4')
+        self.addCleanup(content.close)
+        progress = VideoProgress(content, root / 'Video')
+        self.addCleanup(progress.retire)
+        progress.duration = 10000
+        self.assertEqual(progress.save(3500), 'saved')
+        window = SimpleNamespace(closing=False, resume_guard=None, content=content, progress=progress,
+                                 player=Mock(), status=Mock(), remember_seek=Mock(), idle=Mock())
+        window.player.duration.return_value = 10000
+        window.player.position.return_value = 3500
+
+        VideoWindow.seek_to(window, 9999)
+        VideoWindow.checkpoint(window)
+        self.assertEqual(video_percent(progress.record()), 35)
+
+        VideoWindow.seek_to(window, 10000)
+        VideoWindow.checkpoint(window)
+        window.player.setPosition.assert_called_with(10000)
+        self.assertEqual(progress.load(), 0)
+        self.assertEqual(video_percent(progress.record()), 100)
+
     def test_selected_sidecar_is_restored_after_video_folder_move(self):
         from features.video.tracks.sidecars import discover_sidecars
         with TemporaryDirectory() as directory:

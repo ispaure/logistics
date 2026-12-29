@@ -1080,6 +1080,19 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     reopened.retire()
                     content.close()
 
+    async def test_close_saves_explicit_end_before_decoder_confirms_seek(self):
+        owner = self.player(restricted=False)
+        owner.last_sample = (3500, False, 10000)
+        owner.progress.duration = 10000
+        owner.native.progress_position.return_value = (-1, True)
+        observation = object()
+        owner.progress.observe.return_value = observation
+
+        await owner.close()
+
+        owner.progress.observe.assert_called_once_with(0, completed=True)
+        owner.progress.flush.assert_called_once_with(observation)
+
     async def test_airplay_tracks_survive_later_progress_writes_and_reopen(self):
         import json
         from commonUtils.runtime.resources.local import LocalFiles

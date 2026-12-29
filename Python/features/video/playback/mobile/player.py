@@ -343,6 +343,8 @@ class MobileVideo(MobileAirPlay):
             del self.progress_workers[observation]
 
     def accept_sample(self, position, completed=False):
+        if completed:
+            position = 0  # An end selection can precede decoder seek confirmation.
         sample = position, completed, self.progress.duration
         if position < 0 or sample == self.last_sample:
             return None

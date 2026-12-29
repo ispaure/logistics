@@ -151,6 +151,7 @@ public final class VideoPlayer {
         public void onDisplayChanged(int id) { updateOutputChoices(); }
     };
     private boolean done, ended, attached, casting, wasSecure;
+    private boolean seekAtEnd;
     private long resume, lastPosition, progressSeek = -1;
     private long pausedConfirmedPosition = -1, pausedSeekDeadline;
     private int playbackWatchCallbacks, timelineCallbacks, cacheUpdates;
@@ -1357,6 +1358,8 @@ public final class VideoPlayer {
         if (tools != null && tools.locked) return;
         if (!allowed(false)) return;
         long duration = durationMilliseconds();
+        if (duration <= 0 && !player.isSeekable()) return;
+        seekAtEnd = duration > 0 && target >= duration;
         target = Math.max(0, duration > 0 ? Math.min(target, duration - 1) : target);
         if (target > 0) aviFromBeginning = false;
         Tail targetTail = declaredTail(target);
@@ -1554,7 +1557,7 @@ public final class VideoPlayer {
         if (listener == null || !listener.requestPlay() || !allowed(false) || !requestFocus()) return;
         focusHeld = true;
         if (!allowed(false)) { pause(); return; } // Focus acquisition can change output.
-        if (ended) { resume = 0; ended = false; tail = Tail.NONE; playbackFailed = true; }
+        if (ended) { resume = 0; ended = seekAtEnd = false; tail = Tail.NONE; playbackFailed = true; }
         Tail initialTail = declaredTail(resume);
         if (tail == Tail.NONE && initialTail != Tail.NONE) {
             if (initialTail == Tail.VIDEO) videoTailAudioPreference = player.getAudioTrack();
@@ -2262,7 +2265,7 @@ public final class VideoPlayer {
         if (duration > 0) knownDuration = tail != Tail.NONE ? Math.max(knownDuration, duration) : duration;
         return knownDuration;
     }
-    public boolean completed() { return ended; }
+    public boolean completed() { return ended || seekAtEnd; }
     private void setPlayRequested(boolean requested) {
         if (playRequested == requested) return;
         playRequested = requested;

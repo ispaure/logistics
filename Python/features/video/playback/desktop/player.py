@@ -61,6 +61,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         self.external = False
         self.external_selection = None
         self.ended = False
+        self.seek_at_end = False
         self._last_progress_position = None
         self.chapter_cancelled, self.chapter_worker = Event(), None
         self.chapter_data, self.chapter_menu = None, None
@@ -250,6 +251,8 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
                     self.player.setPosition(self.resume_at)
             self.transport_failure = None
             self.open_failed = False
+            if self.ended:
+                self.seek_at_end = False
             self.requested_play = True
             self.last_frame = self.last_clock = monotonic()
             self.last_audio = 0
@@ -292,7 +295,8 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         self.update_time(position, duration)
         self.caption.setText(self.subtitles.at(position - self.settings.subtitle_delay_ms) if self.external and self.subtitles else '')
         self.caption.setVisible(bool(self.caption.text()))
-        if (not self.closing and self.resume_at is None and not self.ended and self.player.duration() > 0
+        if (not self.closing and self.resume_at is None and not self.ended and not self.seek_at_end
+                and self.player.duration() > 0
                 and position != self._last_progress_position):
             self.progress.observe(position)
             self._last_progress_position = position
@@ -337,9 +341,10 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
             return
         try:
             self.content.check_access()
-            duration = self.player.duration() or self.progress.duration
+            duration = self.progress.duration or self.player.duration()
             position = max(0, min(duration, position) if duration else position)
             self.remember_seek(position)
+            self.seek_at_end = duration > 0 and position == duration
             self.have_frame = False
             self.last_frame = self.last_clock = monotonic()
             self.last_audio = 0
@@ -441,7 +446,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         if self.closing or (self.resume_guard is not None and self.resume_guard.blocked):
             return
         try:
-            if completed:
+            if completed or self.seek_at_end:
                 self.progress.observe(0, completed=True)
                 self._last_progress_position = 0
             if self.progress.flush() == 'locked':
