@@ -173,22 +173,35 @@ class ImageWorkflow:
         return json.loads(encoded) if isinstance(encoded, str) else encoded
 
     async def wait(self, expression, message):
-        for _ in range(400):
-            snapshot = await self.js('const ready=Boolean(' + expression + r""");
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 30
+        attempt = 0
+        snapshot = {}
+        while loop.time() < deadline:
+            try:
+                snapshot = await self.js('const ready=Boolean(' + expression + r""");
                 return {ready,documentReady:document.readyState,
                     hasIdle:typeof window.notebookIdle==='function',
                     busy:typeof busy==='undefined'?null:busy,
                     queued:typeof queue==='undefined'?null:queue.length,
                     active:typeof active==='undefined'?null:active,
                     passwordLocked:typeof state==='undefined'?null:!!state.password_required,
-                    imageCount:typeof state==='undefined'?null:state.images?.length};
-            """)
+                    imageCount:typeof state==='undefined'?null:state.images?.length,
+                    status:document.getElementById('status')?.textContent.slice(0,240)};
+                """)
+            except TimeoutError as error:
+                snapshot = dict(ready=False, response_error=str(error))
+            except RuntimeError as error:
+                if 'WKErrorDomain Code=5' not in str(error):
+                    raise
+                snapshot = dict(ready=False, response_error=str(error))
             if self.progress is not None:
-                self.progress(dict(check=message, attempt=_, **snapshot))
+                self.progress(dict(check=message, attempt=attempt, **snapshot))
             if snapshot['ready']:
                 return
+            attempt += 1
             await asyncio.sleep(.05)
-        raise AssertionError(message + ': ' + str(await self.js("return {status:document.getElementById('status')?.textContent,ready:document.readyState,errors:window.imageQAErrors}")))
+        raise AssertionError((message, snapshot))
 
     async def idle(self):
         await self.wait("typeof window.notebookIdle==='function' && window.notebookIdle()", 'Notebook command queue did not drain')
@@ -560,16 +573,29 @@ async def exercise_notebook_images(app, *, output=None):
         run.update(temporary=temporary,root=root)
         app.set_feature_enabled('notebooks',True,refresh=False)
         app.show_home()
+        from features.notebooks.mobile.canvas.script_waits import bounded_input_result
+
         async def exercise_provider(label):
             report['phase']=label+':open'
             folder=root/label;folder.mkdir()
             provider=LocalFiles(folder) if label=='Local' else CryptFiles(folder,app.cloud_client,'Secret')
             record=dict(label=label,provider=provider,closed=False);run['providers'].append(record)
             provider.create_file('images.rmdoc',BytesIO(original))
-            assert await open_notebook(app,resource=DocumentResource(provider,'images.rmdoc',max_bytes=MAX_ARCHIVE))
-            panel=app.notebook_panel;remember(panel)
+            async def open_canvas():
+                assert await open_notebook(app,resource=DocumentResource(provider,'images.rmdoc',max_bytes=MAX_ARCHIVE))
+                opened = app.notebook_panel
+                remember(opened)
+                deadline = asyncio.get_running_loop().time() + 30
+                while not opened._canvas_ready:
+                    report['wait_state'] = dict(phase=report['phase'], canvas_ready=False, panel_closed=opened.closed)
+                    assert not opened.closed and asyncio.get_running_loop().time() < deadline, (
+                        'Notebook canvas did not finish mounting', report['wait_state'])
+                    await asyncio.sleep(.05)
+                return opened
+
+            panel = await open_canvas()
             async def evaluate(code):
-                return await panel.web.evaluate_javascript(code)
+                return await bounded_input_result(panel.web.evaluate_javascript(code), 8)
             async def capture(phase):
                 await capture_window(app,output/(label+'-'+phase+'.png'))
                 encoded=await evaluate("canvas.toDataURL('image/png')")
@@ -600,8 +626,7 @@ async def exercise_notebook_images(app, *, output=None):
                 assert_notebook_is_protected(ciphertext,saved,original_pdf)
             assert close_notebook(app,panel.session.id,'discard')
             report['phase']=label+':reopen'
-            assert await open_notebook(app,resource=DocumentResource(provider,'images.rmdoc',max_bytes=MAX_ARCHIVE))
-            panel=app.notebook_panel;remember(panel)
+            panel = await open_canvas()
             reopened=ImageWorkflow(evaluate,lambda:panel.editor,capture,progress=readiness)
             await reopened.idle()
             assert verify_native_image_view(panel,provider)==backend

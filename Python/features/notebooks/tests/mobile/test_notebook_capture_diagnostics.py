@@ -25,6 +25,22 @@ GOOD = dict(width=400, height=320, pixels=[[230,76,38,255],[20,190,60,255],[0,0,
 
 
 class CaptureDiagnosticTests(unittest.IsolatedAsyncioTestCase):
+    async def test_readiness_retries_a_missing_reply_but_actions_run_once(self):
+        evaluate = AsyncMock(side_effect=[TimeoutError('Missing reply'), '{"ready": true}'])
+        progress = Mock()
+        workflow = ImageWorkflow(evaluate, lambda: None, AsyncMock(), progress=progress)
+
+        await workflow.wait('window.notebookIdle()', 'Notebook is busy')
+
+        self.assertEqual(evaluate.await_count, 2)
+        self.assertEqual(progress.call_args_list[0].args[0]['response_error'], 'Missing reply')
+        self.assertTrue(progress.call_args_list[1].args[0]['ready'])
+        evaluate.reset_mock(side_effect=True)
+        evaluate.side_effect = TimeoutError('Missing action reply')
+        with self.assertRaisesRegex(TimeoutError, 'Missing action reply'):
+            await workflow.action('submitEdit()')
+        evaluate.assert_awaited_once()
+
     async def test_failed_pixel_is_not_retried_or_replaced_by_later_decode(self):
         saved = Mock()
         capture = AsyncMock()
