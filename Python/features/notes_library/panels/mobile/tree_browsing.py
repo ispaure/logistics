@@ -67,18 +67,11 @@ class TreeBrowsing:
             path = self.contained(path)
             if not self._index_work_suspended:
                 file_operations.focus(self.library, path)
-            def listing():
-                entries = self.library.folders(path, cancelled=lambda: not self.valid()) if rows is None else rows
-                pages = self.library.folder_pages(
-                    [row for row in entries if not row['name'].startswith('.')
-                     and self.host.folder_visible(row['path'], directory=row['directory'])],
-                    cancelled=lambda: not self.valid())
-                return entries, pages
-            rows, pages = await asyncio.to_thread(listing)
+            if rows is None:
+                rows = await asyncio.to_thread(self.library.folders, path, cancelled=lambda: not self.valid())
             if not self.valid():
                 return False
-            self.folder_pages.update(pages)
-            self.folders[path] = sorted(
+            visible = self.folders[path] = sorted(
                 (
                     row
                     for row in rows
@@ -91,6 +84,15 @@ class TreeBrowsing:
             )
             self.notice.text = ""
             self.render_tree()
+            if any(row['directory'] for row in visible):
+                pages = await asyncio.to_thread(self.library.folder_pages, visible,
+                                                cancelled=lambda: not self.valid())
+                if not self.valid() or self.folders.get(path) is not visible:
+                    return False
+                changed = any(self.folder_pages.get(folder) != page for folder, page in pages.items())
+                self.folder_pages.update(pages)
+                if changed:
+                    self.render_tree(preserve_viewport=True)
             return True
         except OperationCancelled:
             return False

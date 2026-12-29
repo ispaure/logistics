@@ -13,6 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import os
+import subprocess
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from commonUtils.ui import pyside as qt
@@ -23,6 +24,31 @@ from features.git.tests.desktop.fixtures import GitUIFixture
 
 
 class GitUIHistoryTests(GitUIFixture, QtTestCase):
+    def test_scrolling_loads_history_without_restarting_from_top(self):
+        records = []
+        for index in range(212):
+            message = f'Commit {index}\n'
+            records.append(f'commit refs/heads/main\n'
+                           f'committer UI Test <test@example.invalid> {1700000000 + index} +0000\n'
+                           f'data {len(message)}\n{message}\n')
+        subprocess.run(['git', 'fast-import', '--quiet'], cwd=self.repo.path,
+                       input=''.join(records).encode(), check=True, timeout=20)
+        self.open()
+        self.page.views.setCurrentIndex(1)
+        self.wait()
+        panel = self.page.history
+        self.assertEqual(panel.table.topLevelItemCount(), 200)
+        first = panel.table.topLevelItem(0)
+        selected = panel.selected_commit()
+        scrollbar = panel.table.verticalScrollBar()
+        end = scrollbar.maximum()
+        scrollbar.setValue(end)
+        self.wait_until(lambda: panel.table.topLevelItemCount() == 212)
+        self.assertIs(panel.table.topLevelItem(0), first)
+        self.assertEqual(panel.selected_commit(), selected)
+        self.assertEqual(scrollbar.value(), end)
+        self.assertFalse(panel.has_more)
+
     def test_stage_commit_history_and_blob_preview(self):
         self.open()
         (self.repo.path / 'file.txt').write_text('first\n')

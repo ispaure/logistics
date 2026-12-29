@@ -144,6 +144,8 @@ class NotesLibrary:
         folders = [self.contained(row['path']) for row in rows if row['directory']]
         paths = [self.contained(posixpath.join(folder, PurePosixPath(folder).name + '.md'))
                  for folder in folders]
+        if not paths:
+            return {}
         probe = getattr(self.provider, 'existing_files', None)
         if callable(probe):
             with document_operation(self.provider, cancelled):

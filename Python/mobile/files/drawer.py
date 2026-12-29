@@ -381,15 +381,24 @@ class FileDrawer(ScopedFileActions):
             return {device_files_label(self.app): roots['Shared files']}
         return {'Local files': None}
 
-    async def refresh(self, *, preserve_listing=False):
+    async def refresh(self, *, preserve_listing=False, reuse_root=False):
         with self.browser.population_paused():
             self.generation += 1
             generation = self.generation
             work = self.listing.begin()
             scope = getattr(self, 'scoped_provider', None)
+            location = self.browser.location
+            local_navigation = (reuse_root and self.provider is not None
+                                and not self.provider.private and not getattr(self.provider, 'closed', False)
+                                and location
+                                and location[0] == self.storage.value)
             try:
-                roots = ({scope[0]: scope[1]} if self.library_root is not None
-                         else await asyncio.to_thread(self.available_roots))
+                if self.library_root is not None:
+                    roots = {scope[0]: scope[1]}
+                elif local_navigation:
+                    roots = self.roots
+                else:
+                    roots = await asyncio.to_thread(self.available_roots)
             except (OSError, ValueError) as error:
                 # A failed credential query must not strand the menu refresh task.
                 # Keep Local files usable and report the connection error in-place.
@@ -402,13 +411,14 @@ class FileDrawer(ScopedFileActions):
             if scope is not None:
                 roots.setdefault(scope[0], None)
             selected = self.storage.value if self.storage.value in roots else next(iter(roots))
-            self.changing_storage = True
-            try:
-                self.roots = roots
-                self.storage.items = list(roots)
-                self.storage.value = selected
-            finally:
-                self.changing_storage = False
+            if not local_navigation:
+                self.changing_storage = True
+                try:
+                    self.roots = roots
+                    self.storage.items = list(roots)
+                    self.storage.value = selected
+                finally:
+                    self.changing_storage = False
             if self.app.routes.apple and self.destination == 'home' and hasattr(self, 'page'):
                 if len(roots) == 1:
                     detach(self.storage)
@@ -421,6 +431,8 @@ class FileDrawer(ScopedFileActions):
                     if provider.private and (self.app.cloud_client is not scope[2]
                             or self.app.cloud_client.generation != scope[3]):
                         raise ValueError('Unlock the library connection again.')
+                elif local_navigation:
+                    provider = self.provider
                 else:
                     provider = self.app.storage_provider(selected, roots)
                 if provider.private and not local_read_available(self.app):
@@ -432,7 +444,7 @@ class FileDrawer(ScopedFileActions):
                 if rows is None:
                     return False
                 self._publish_listing(request, rows, preserve_listing=preserve_listing)
-                if self.destination == 'documents' and self.library_root is None:
+                if self.destination == 'documents' and self.library_root is None and not local_navigation:
                     self.refresh_menu()
                     catalog = self.app.reader_manager().catalog
                     await catalog.refresh_library_folders()
@@ -503,7 +515,8 @@ class FileDrawer(ScopedFileActions):
     async def open_folder(self, row):
         self.app.routes.folders.capture()
         self.folder = row['path']
-        return await self.refresh()
+        self.status.value = 'Loading folder…'
+        return await self.refresh(reuse_root=True)
 
     async def navigate(self, location):
         if self.destination == 'home':
@@ -519,7 +532,7 @@ class FileDrawer(ScopedFileActions):
         finally:
             self.changing_storage = False
         self.folder = folder
-        return await self.refresh()
+        return await self.refresh(reuse_root=True)
 
     async def up(self, widget=None, **kwargs):
         if self.browser.on_check_entry is not None:
@@ -529,7 +542,7 @@ class FileDrawer(ScopedFileActions):
             self.cancel_browser()
             return True
         self.folder = self.folder.rpartition('/')[0]
-        return await self.refresh()
+        return await self.refresh(reuse_root=True)
 
     async def open_file(self, row):
         from services.documents.mobile_storage import open_provider_document

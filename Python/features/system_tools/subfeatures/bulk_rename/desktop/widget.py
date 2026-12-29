@@ -25,6 +25,33 @@ from .rename_work import RenameWork
 from .widget_layout import BulkRenameLayoutMixin
 
 
+class CandidateRow(qt.QTreeWidgetItem):
+    def __init__(self, path, size, modified, folder):
+        super().__init__([path.name, path.name, str(path.parent), '', '', ''])
+        self._size = size
+        self._modified = modified
+        self._folder = folder
+        self._size_text = None
+        self._modified_text = None
+        self.setData(0, qt.Qt.ItemDataRole.UserRole, path)
+        self.setToolTip(0, str(path))
+
+    def data(self, column, role):
+        if role == qt.Qt.ItemDataRole.DisplayRole:
+            if column == 3:
+                if self._size_text is None:
+                    self._size_text = '' if self._folder else format_size(self._size)
+                return self._size_text
+            if column == 4:
+                if self._modified_text is None:
+                    self._modified_text = datetime.fromtimestamp(self._modified).strftime('%Y-%m-%d %H:%M')
+                return self._modified_text
+        value = super().data(column, role)
+        if role == qt.Qt.ItemDataRole.ToolTipRole and column == 1 and value is None:
+            return self.text(1)
+        return value
+
+
 class BulkRenameWidget(BulkRenameLayoutMixin, FolderRevealMixin, qt.QWidget):
     """Embed a folder browser or supply explicit paths. Only selected rows are renamed."""
     renamed = qt.Signal(object)
@@ -121,22 +148,28 @@ class BulkRenameWidget(BulkRenameLayoutMixin, FolderRevealMixin, qt.QWidget):
         directory = Path(path).absolute()
         options = self._scan_options()
         def work(report, cancelled):
-            paths = scan_directory(directory, cancelled=cancelled, **options)
-            return directory.resolve(), self._scan_items(paths, cancelled)
+            root = directory.resolve(strict=True)
+            rows = scan_directory(root, cancelled=cancelled, include_stat=True, **options)
+            return root, [(path, info.st_size, info.st_mtime, stat.S_ISDIR(info.st_mode))
+                          for path, info in rows]
         self._start('scan', work, 'Scanning folder…')
         return True
 
     @staticmethod
     def _scan_items(paths, cancelled):
         items = []
+        parents = {}
         for path in paths:
             if cancelled():
                 from commonUtils.filesystem.rename import RenameCancelled
                 raise RenameCancelled('Folder scan cancelled')
-            path = path.parent.resolve() / path.name
+            parent = path.parent
+            if parent not in parents:
+                parents[parent] = parent.resolve()
+            path = parents[parent] / path.name
             info = path.lstat()
             items.append((path, info.st_size, info.st_mtime, stat.S_ISDIR(info.st_mode)))
-        return items
+        return sorted(items, key=lambda item: natural_path_key(item[0]))
 
     def _load_paths(self, paths):
         self._start('scan', lambda report, cancelled: (self.directory.resolve(), self._scan_items(paths, cancelled)),
@@ -147,18 +180,16 @@ class BulkRenameWidget(BulkRenameLayoutMixin, FolderRevealMixin, qt.QWidget):
         self.table.setUpdatesEnabled(False)
         self.table.clear()
         self._items = {}
-        for path, size, modified, folder in sorted(items, key=lambda item: natural_path_key(item[0])):
+        icons = {True: self._folder_icon_provider.icon(qt.QFileIconProvider.IconType.Folder),
+                 False: self._folder_icon_provider.icon(qt.QFileIconProvider.IconType.File)}
+        rows = []
+        for path, size, modified, folder in items:
             self._items[path] = (size, modified, folder)
-            item = qt.QTreeWidgetItem([path.name, '', str(path.parent),
-                                      '' if folder else format_size(size),
-                                      datetime.fromtimestamp(modified).strftime('%Y-%m-%d %H:%M'), ''])
-            item.setData(0, qt.Qt.ItemDataRole.UserRole, path)
-            item.setToolTip(0, str(path))
-            set_rename_preview(item, path.name)
-            item.setIcon(0, self.style().standardIcon(qt.QStyle.StandardPixmap.SP_DirIcon if folder
-                                                    else qt.QStyle.StandardPixmap.SP_FileIcon))
-            self.table.addTopLevelItem(item)
-            item.setSelected(True)
+            item = CandidateRow(path, size, modified, folder)
+            item.setIcon(0, icons[folder])
+            rows.append(item)
+        self.table.addTopLevelItems(rows)
+        self.table.selectAll()
         self.table.setUpdatesEnabled(True)
         del blocker
         self._work.invalidate_plan()

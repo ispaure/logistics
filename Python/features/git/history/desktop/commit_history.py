@@ -132,9 +132,17 @@ class HistoryPanel(qt.QWidget):
         self.table.setColumnWidth(4, 155)
         self.table.currentItemChanged.connect(self._selected)
         layout.addWidget(self.table, 3)
-        self.more = qt.QPushButton('Load 200 more commits')
-        self.more.clicked.connect(self.load_more.emit)
-        layout.addWidget(self.more)
+        self.has_more = False
+        self._history_header = None
+        self.loading_more = qt.QLabel('Loading more commits…')
+        self.loading_more.hide()
+        layout.addWidget(self.loading_more)
+        self._page_timer = qt.QTimer(self)
+        self._page_timer.setSingleShot(True)
+        self._page_timer.timeout.connect(self._request_next_page)
+        scrollbar = self.table.verticalScrollBar()
+        scrollbar.valueChanged.connect(self._queue_next_page)
+        scrollbar.actionTriggered.connect(self._scroll_action)
         self.details = qt.QSplitter(qt.Qt.Orientation.Vertical)
         file_host = qt.QWidget()
         files_layout = qt.QVBoxLayout(file_host)
@@ -173,10 +181,36 @@ class HistoryPanel(qt.QWidget):
         self.details.addWidget(self.metadata)
         self.details.setSizes([180,170])
 
+    def _scroll_action(self, action):
+        if action in (qt.QAbstractSlider.SliderAction.SliderSingleStepAdd.value,
+                      qt.QAbstractSlider.SliderAction.SliderPageStepAdd.value,
+                      qt.QAbstractSlider.SliderAction.SliderToMaximum.value):
+            self._queue_next_page()
+
+    def _queue_next_page(self, *_):
+        if self.has_more and self.isVisible() and not self.loading_more.isVisible():
+            self._page_timer.start(0)
+
+    def _request_next_page(self):
+        scrollbar = self.table.verticalScrollBar()
+        if (self.has_more and self.isVisible() and not self.loading_more.isVisible()
+                and scrollbar.maximum() - scrollbar.value() <= max(1, scrollbar.pageStep() // 2)):
+            self.load_more.emit()
+
+    def finish_page(self):
+        self.loading_more.hide()
+
     def set_commits(self, commits, more=False):
+        self._page_timer.stop()
+        self.finish_page()
         working_selected = self.working_copy_is_selected()
         selected = self.selected_commit()
         oid = selected.oid if selected else ''
+        header = self.head_oid, self.uncommitted_count
+        append = (self._history_header == header and bool(self.commits)
+                  and list(commits[:len(self.commits)]) == list(self.commits))
+        start = self.table.topLevelItemCount() if append else 0
+        self._history_header = header
         self.commits = commits
         graph_commits = commits
         if self.uncommitted_count:
@@ -185,17 +219,20 @@ class HistoryPanel(qt.QWidget):
         graph = layout_graph(graph_commits)
         width = min(260, max((row.width for row in graph), default=1) * 14 + 22)
         self.table.setColumnWidth(0, max(80, width))
-        with qt.QSignalBlocker(self.table):
-            self.table.clear()
-            for commit, row in zip(graph_commits, graph):
+        scrollbar = self.table.verticalScrollBar()
+        position = scrollbar.value()
+        with qt.QSignalBlocker(self.table), qt.QSignalBlocker(scrollbar):
+            if not append:
+                self.table.clear()
+            items = []
+            for commit, row in zip(graph_commits[start:], graph[start:]):
                 if commit.oid == 'working-copy':
                     item = qt.QTreeWidgetItem(['', 'Uncommitted changes', '*', '*', 'Today'])
                     item.setData(0, qt.Qt.ItemDataRole.UserRole, row)
                     item.setData(1, WORKING_COPY_ROLE, True)
                     item.setToolTip(1, f'{self.uncommitted_count} changed files — review in History')
                     font = self.table.font(); font.setBold(True); item.setFont(1, font)
-                    self.table.addTopLevelItem(item)
-                    if working_selected: self.table.setCurrentItem(item)
+                    items.append(item)
                     continue
                 subject = commit.subject + (f'  · {commit.decorations}' if commit.decorations else '')
                 item = qt.QTreeWidgetItem(['', subject, commit.oid[:8], commit.author, commit.date.replace('T',' ')[:19]])
@@ -206,10 +243,20 @@ class HistoryPanel(qt.QWidget):
                 if commit.oid == self.head_oid:
                     font = self.table.font(); font.setBold(True)
                     for column in range(self.table.columnCount()): item.setFont(column, font)
-                self.table.addTopLevelItem(item)
-                if commit.oid == oid: self.table.setCurrentItem(item)
-        self.more.setVisible(more)
-        self._filter()
+                items.append(item)
+            self.table.addTopLevelItems(items)
+            if not append and (working_selected or oid):
+                for item in items:
+                    commit = item.data(1, qt.Qt.ItemDataRole.UserRole)
+                    if ((working_selected and item.data(1, WORKING_COPY_ROLE))
+                            or (commit is not None and commit.oid == oid)):
+                        self.table.setCurrentItem(item)
+                        break
+            if append:
+                scrollbar.setValue(position)
+        self.has_more = more
+        if self.search.text() or self.branch_filter.currentIndex():
+            self._filter()
 
     def select_ref(self, oid):
         for i in range(self.table.topLevelItemCount()):
@@ -274,13 +321,14 @@ class HistoryPanel(qt.QWidget):
             reachable.add(oid)
             if oid in by_oid: pending.extend(by_oid[oid].parents)
         self.table.setColumnHidden(0, bool(text) or limited)
-        for i in range(self.table.topLevelItemCount()):
-            item = self.table.topLevelItem(i)
-            commit = item.data(1, qt.Qt.ItemDataRole.UserRole)
-            if not commit:
-                item.setHidden(text not in 'uncommitted changes')
-                continue
-            item.setHidden((limited and commit.oid not in reachable) or text not in f'{commit.subject} {commit.author} {commit.oid} {commit.decorations}'.casefold())
+        with qt.QSignalBlocker(self.table.verticalScrollBar()):
+            for i in range(self.table.topLevelItemCount()):
+                item = self.table.topLevelItem(i)
+                commit = item.data(1, qt.Qt.ItemDataRole.UserRole)
+                if not commit:
+                    item.setHidden(text not in 'uncommitted changes')
+                    continue
+                item.setHidden((limited and commit.oid not in reachable) or text not in f'{commit.subject} {commit.author} {commit.oid} {commit.decorations}'.casefold())
         current = self.table.currentItem()
         if current is not None and current.isHidden():
             self.table.setCurrentItem(None)

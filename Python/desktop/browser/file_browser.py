@@ -215,6 +215,9 @@ class _BrowserHost:
                                        sqlite_readonly_paths=_sqlite_readonly_paths,
                                        index_settings_path=Path(__file__).resolve().parents[2]/'configFile.ini')
         if sys.platform == 'win32':
+            from commonUtils.ui.file_browser.model import BasicFileIcons
+            self._basic_file_icons = BasicFileIcons()
+            self.file_browser.model.setIconProvider(self._basic_file_icons)
             self.file_browser.model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         from ui_toolkit.qt.documents.markdown.window import activate_markdown
         self.file_browser.install_extension('markdown-reader', activation_handlers=(activate_markdown,))

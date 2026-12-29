@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from functools import lru_cache
+from itertools import chain
 from pathlib import Path
 import os
 import sys
@@ -16,7 +18,7 @@ from subprocess import SubprocessError
 from commonUtils.ui import pyside as qt
 from commonUtils.ui import desktop_actions
 from commonUtils.ui.file_browser.index_watcher import create_macos_watcher
-from commonUtils.ui.file_browser.model import BrowserFileSystemModel, ByteSortModel
+from commonUtils.ui.file_browser.model import BasicFileIcons, BrowserFileSystemModel, ByteSortModel
 from commonUtils.filesystem.transfers import validate_name
 from features.ide.projects.registrations import ProjectFolderRoles, is_excluded
 from features.ide.projects.desktop.structure import excluded_row_color, folder_icon, path_color
@@ -45,11 +47,21 @@ class ProjectFilter(ByteSortModel):
         self.query = ''
         self.git_changes = {}
         self.unsaved_paths = set()
+        self._path = lru_cache(maxsize=4096)(Path)
         self.update_folder_roles()
 
     def update_folder_roles(self):
         self.folder_roles = ProjectFolderRoles(self.project.root, self.project.source_paths,
                                                self.project.excluded_paths, self.project.excluded_patterns)
+        self._marked_folder = lru_cache(maxsize=2048)(self.folder_roles.marked)
+        self._folder_status = lru_cache(maxsize=2048)(self.folder_roles.status)
+        self._relative = lru_cache(maxsize=4096)(self._project_relative)
+
+    def _project_relative(self, path):
+        try:
+            return path.relative_to(self.folder_roles.root)
+        except ValueError:
+            return None
 
     data_roles = frozenset({qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.ToolTipRole,
                             qt.Qt.ItemDataRole.DecorationRole, qt.Qt.ItemDataRole.BackgroundRole})
@@ -60,14 +72,14 @@ class ProjectFilter(ByteSortModel):
                 qt.Qt.ItemDataRole.DecorationRole, qt.Qt.ItemDataRole.BackgroundRole):
             model = self.sourceModel()
             source = self.mapToSource(index)
-            path = Path(model.filePath(source))
+            path = self._path(model.filePath(source))
             is_dir = model.isDir(source)
             if role != qt.Qt.ItemDataRole.ToolTipRole:
                 # Folders never take Git colors. Every folder uses the Notes
                 # Library artwork; a marked source tints only its own icon, and
                 # exclusions tint the icon and name at every depth on a
                 # highlighted row.
-                marked = self.folder_roles.marked(path) if is_dir else ''
+                marked = self._marked_folder(path) if is_dir else ''
                 if marked == 'Excluded' or (is_dir and role == qt.Qt.ItemDataRole.DecorationRole):
                     palette = self.browser.tree.palette()
                     background = excluded_row_color(palette) if marked == 'Excluded' else None
@@ -78,7 +90,7 @@ class ProjectFilter(ByteSortModel):
                     return path_color(marked, palette, background)
                 if is_dir or role != qt.Qt.ItemDataRole.ForegroundRole:
                     return super().data(index, role)
-            folder_status = self.folder_roles.status(path) if is_dir else ''
+            folder_status = self._folder_status(path) if is_dir else ''
             status = self.git_changes.get(path)
             if status is None:
                 # Git reports ignored directories once, without enumerating
@@ -104,10 +116,9 @@ class ProjectFilter(ByteSortModel):
     def flags(self, index):
         flags = super().flags(index)
         if index.isValid() and index.column() == 0:
-            path = Path(self.sourceModel().filePath(self.mapToSource(index)))
-            # Qt asks for flags on every paint; resolve the root only once here.
-            root = self.project.root
-            if path != root and path.is_relative_to(root) and not self.browser.rename_blocked(path):
+            path = self._path(self.sourceModel().filePath(self.mapToSource(index)))
+            relative = self._relative(path)
+            if relative is not None and relative.parts and not self.browser.rename_blocked(path):
                 return flags | qt.Qt.ItemFlag.ItemIsEditable
         return flags & ~qt.Qt.ItemFlag.ItemIsEditable
 
@@ -138,17 +149,16 @@ class ProjectFilter(ByteSortModel):
     def filterAcceptsRow(self, row, parent):
         model = self.sourceModel()
         index = model.index(row, 0, parent)
-        path = Path(model.filePath(index))
+        path = self._path(model.filePath(index))
         rules = self.folder_roles
-        try:
-            relative = path.relative_to(rules.root)
-        except ValueError:
+        relative = self._relative(path)
+        if relative is None:
             return True
         if not relative.parts:
             return True
         hidden = model.fileInfo(index).isHidden()
         if model.isDir(index):
-            return not hidden or rules.status(path) == 'Excluded'
+            return not hidden or self._folder_status(path) == 'Excluded'
         return (not hidden and self.query.casefold() in path.name.casefold()
                 and not is_excluded(relative, rules.exclusions, rules.patterns))
 
@@ -168,6 +178,10 @@ class ProjectBrowser(qt.QWidget):
         layout.addWidget(self.filter)
         self.model = BrowserFileSystemModel(self)
         self.model.setReadOnly(True)
+        self.model.setOption(qt.QFileSystemModel.Option.DontUseCustomDirectoryIcons)
+        if sys.platform == 'win32':
+            self._basic_file_icons = BasicFileIcons()
+            self.model.setIconProvider(self._basic_file_icons)
         # Excluded folders can have hidden names, such as .git or .venv.
         self.model.setFilter(self.model.filter() | qt.QDir.Filter.Hidden)
         self.proxy = ProjectFilter(project, self.model, self)
@@ -211,12 +225,13 @@ class ProjectBrowser(qt.QWidget):
         self.model.directoryLoaded.connect(self.restore_expansion)
         layout.addWidget(self.tree)
         qt.connect_search(self.filter, self.filter_changed, pass_text=True)
-        self.reset_root()
+        self.reset_root(refresh_roles=False)
         from features.ide.project_tree.desktop.git_status import ProjectGitStatus
         self.git_status = ProjectGitStatus(self)
 
-    def reset_root(self):
-        self.proxy.update_folder_roles()
+    def reset_root(self, *, refresh_roles=True):
+        if refresh_roles:
+            self.proxy.update_folder_roles()
         root = self.proxy.folder_roles.root
         self.model.setRootPath(str(root))
         self.proxy.invalidateFilter()
@@ -336,8 +351,9 @@ class ProjectBrowser(qt.QWidget):
         else:
             self.git_status.invalidate()
 
-    def affected(self, path):
-        paths = set(getattr(self.workspace, 'documents', {})) | set(getattr(self.workspace, 'pending_opens', {}))
+    def affected(self, path, paths=None):
+        if paths is None:
+            paths = set(getattr(self.workspace, 'documents', {})) | set(getattr(self.workspace, 'pending_opens', {}))
         if not paths:
             return []
         # Paint asks once per visible row; resolve each path once per event turn.
@@ -381,18 +397,20 @@ class ProjectBrowser(qt.QWidget):
         return bool(self.rename_block_reason(path))
 
     def rename_block_reason(self, path):
-        affected = self.affected(path)
         pending = getattr(self.workspace, 'pending_opens', {})
         documents = getattr(self.workspace, 'documents', {})
-        if any(p in pending for p in affected):
+        if self.affected(path, pending):
             return 'Wait for affected files to finish opening, then retry rename.'
-        if any(p in documents and getattr(getattr(documents[p].buffer, 'autosave', None), 'busy', False) for p in affected):
+        autosaving = [p for p, document in documents.items()
+                      if getattr(getattr(getattr(document, 'buffer', None), 'autosave', None), 'busy', False)]
+        if self.affected(path, autosaving):
             return 'Wait for affected autosaves to finish, then retry rename.'
         page = getattr(self.workspace, 'host_page', None)
         for other in getattr(page, 'views', ()):
             if other is self.workspace:
                 continue
-            if other.project.root.is_relative_to(path) or any(p.is_relative_to(path) for p in set(other.documents) | set(other.pending_opens)):
+            if other.project.root.is_relative_to(path) or any(
+                    p.is_relative_to(path) for p in chain(other.documents, other.pending_opens)):
                 return 'Close the affected files or project in the other IDE project before renaming.'
         return ''
 

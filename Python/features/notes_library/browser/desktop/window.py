@@ -200,6 +200,11 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         if kind == 'save':
             self.complete_save(values, error)
             return
+        if kind == 'board':
+            if self.check_provider():
+                self.show_board_entries(values[0], result, error)
+            self.idle.emit()
+            return
         if error:
             if kind == 'note':
                 current = self.history[self.index] if self.index >= 0 else None

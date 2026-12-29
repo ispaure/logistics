@@ -137,6 +137,9 @@ Linked worktrees share local settings. **Terminal** opens at the repository root
 
 ## Search repository history
 
+Scroll toward the bottom of **History** or **Search** to load the next page.
+The current selection and scroll position stay in place as rows arrive.
+
 **Search** queries message, SHA (at least four characters), branch, changed path
 or author. Date filters include both endpoint days in local time. Narrow the
 range if a large path search reaches Git’s output limit.

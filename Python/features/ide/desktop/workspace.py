@@ -103,7 +103,7 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         self.splitter.splitterMoved.connect(self.changed)
         self.editors.splitterMoved.connect(self.changed)
         self.init_groups()
-        self.reset_root()
+        self._show_project_location()
         self.watch = create_index_watcher(self)
         self.watch.fileChanged.connect(self.external_change)
         self.watch.directoryChanged.connect(self.external_directory_change)
@@ -133,7 +133,11 @@ class ProjectWorkspace(EditorGroupsMixin, DiskChangesMixin, LayoutStateMixin, Na
         self.browser.reset_root()
         for doc in self.views():
             getattr(doc, 'editor', doc).set_column_guide(self.project.column_guide)
-        self.status.setText(str(self.project.root) + ('' if self.project.root.is_dir() else ' — unavailable; registration retained'))
+        self._show_project_location()
+
+    def _show_project_location(self):
+        root = self.browser.proxy.folder_roles.root
+        self.status.setText(str(root) + ('' if root.is_dir() else ' — unavailable; registration retained'))
 
     def run(self, callback, done, failed=None):
         if self.closing:

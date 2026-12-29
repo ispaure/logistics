@@ -282,14 +282,34 @@ class RepositoryHistory:
 
     def load_more_search(self):
         view = self.view
-        view.search_results.limit = min(5000, view.search_results.limit + 200)
+        panel = view.search_results
+        if view.busy or not view.path or not panel.has_more or panel.stale:
+            return
+        panel.limit = min(5000, panel.limit + 200)
+        panel.loading_more.show()
         view.search_history()
 
 
     def load_more(self):
         view = self.view
-        self.limit = min(5000, self.limit + 200)
-        view.refresh()
+        panel = view.history
+        if view.busy or view.closing or not view.path or not panel.has_more:
+            return
+        path, limit = view.path, min(5000, self.limit + 200)
+
+        def show(commits):
+            self.limit = limit
+            if commits[:len(panel.commits)] != panel.commits:
+                view._refresh_pending = True
+                return
+            visible = commits[:limit]
+            more = len(commits) > limit and limit < 5000
+            view.snapshot.commits = visible
+            view.snapshot.more_history = more
+            panel.set_commits(visible, more)
+
+        if view._job('Load more commits', lambda runner: Repository(path, runner).history(limit + 1), show):
+            panel.loading_more.show()
 
 
     def show_ref_commit(self, ref):

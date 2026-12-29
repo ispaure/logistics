@@ -5,18 +5,6 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 
 
-class FolderIconProvider(qt.QFileIconProvider):
-    """Avoid MIME/content inspection of unrelated files in ancestor folders."""
-
-    def type(self, info):
-        return 'Folder' if info.isDir() else 'File'
-
-    def icon(self, value):
-        if isinstance(value, qt.QFileInfo):
-            value = self.IconType.Folder if value.isDir() else self.IconType.File
-        return super().icon(value)
-
-
 class FolderTree(qt.QTreeView):
     """Preserve a visible selection across deferred model layout changes."""
 

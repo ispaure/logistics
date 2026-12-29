@@ -40,7 +40,7 @@ class SearchPanel(HistoryPanel):
             filters.addWidget(field)
         self.table.setAccessibleName('Commit search results')
         self.table.setColumnHidden(0, True)
-        self.more.setText('Load 200 more results')
+        self.loading_more.setText('Loading more results…')
         self.timer = qt.QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setInterval(SEARCH_DEBOUNCE_MS)

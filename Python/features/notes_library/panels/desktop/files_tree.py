@@ -114,19 +114,24 @@ class FilesTree:
         if directory and path not in self.loaded:
             self.list_folder(path)
         elif not directory and path.lower().endswith('.bettercanvas') and not item.childCount():
-            self.list_board(item, path)
+            self.list_board(path)
 
-    def list_board(self, item, path):
+    def list_board(self, path):
         """A board opens like a folder in Files, listing its notes and files."""
+        if self.progress.busy or self.library is None or self.locked:
+            return
         from ...better_canvas.package import board_contents
-        try:
-            rows = board_contents(self.library, path)
-        except (OSError, ValueError) as error:
-            rows, message = [], str(error)
-        else:
-            message = 'Nothing stored in this board yet.'
+        library = self.library
+        self.pending = ('board', path)
+        self.progress.start(lambda report, cancelled: board_contents(library, path, cancelled=cancelled),
+                            message='Loading board files…')
+
+    def show_board_entries(self, path, rows, error=''):
+        item = self.items.get(path)
+        if item is None:
+            return
         if not rows:
-            empty = qt.QTreeWidgetItem([message])
+            empty = qt.QTreeWidgetItem([error or 'Nothing stored in this board yet.'])
             empty.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             item.addChild(empty)
             return
@@ -248,16 +253,19 @@ class FilesTree:
             while self.tree.topLevelItemCount():
                 self.tree.takeTopLevelItem(0)
         self.loaded.add(path)
+        editable = self.library.supports('rename')
+        children = []
         for row in rows:
             item = qt.QTreeWidgetItem([row['name']])
             item.setData(0, qt.Qt.ItemDataRole.UserRole, (row['path'], row['directory']))
-            if self.library.supports('rename'):
+            if editable:
                 item.setFlags(item.flags() | qt.Qt.ItemFlag.ItemIsEditable)
             self.decorate_entry(item, row['path'], row['directory'])
             self.items[row['path']] = item
             if row['directory'] or row['path'].lower().endswith('.bettercanvas'):
                 item.setChildIndicatorPolicy(qt.QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
-            (parent.addChild if parent else self.tree.addTopLevelItem)(item)
+            children.append(item)
+        (parent.addChildren if parent else self.tree.addTopLevelItems)(children)
         self.sync_folder_toggle()
         self.invalidate_search_interfaces()
         if self.search and self.search.text():
