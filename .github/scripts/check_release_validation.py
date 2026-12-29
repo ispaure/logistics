@@ -5,10 +5,9 @@ import os
 from pathlib import Path
 import re
 
-from select_release_evidence import REQUIRED, github_request, owned_tag, release_tag_lines
+from select_release_evidence import REQUIRED, RUNNER_UNAVAILABLE, github_request, owned_tag, release_tag_lines, runner_unavailable
 
 
-RUNNER_UNAVAILABLE = 'The job was not acquired by Runner of type hosted even after multiple attempts'
 NATIVE_GATE = 'Require every selected native check'
 NATIVE_GATE_STEP = 'Reject failed, cancelled or required skipped checks'
 IOS_MATRIX = {'Validate iOS iphone', 'Validate iOS duo', 'Validate iOS ipad'}
@@ -30,21 +29,6 @@ def local_coverage(root, commit, ref, event):
     if platforms != sorted(set(platforms)) or set(platforms) - {'android', 'ios', 'linux', 'macos', 'windows'}:
         return set()
     return set(platforms)
-
-
-def runner_unavailable(job, repository, request):
-    if (job.get('status') != 'completed' or job.get('conclusion') != 'cancelled'
-            or job.get('runner_id') not in (None, 0) or job.get('runner_name')
-            or job.get('steps') != []):
-        return False
-    prefix = f'https://api.github.com/repos/{repository}'
-    url = job.get('check_run_url', '')
-    if not isinstance(url, str) or not re.fullmatch(re.escape(prefix) + r'/check-runs/[1-9][0-9]*', url):
-        return False
-    annotations = request(url.removeprefix(prefix) + '/annotations?per_page=100')
-    return (isinstance(annotations, list)
-            and [row.get('message') for row in annotations if row.get('annotation_level') == 'failure']
-            == [RUNNER_UNAVAILABLE])
 
 
 def inspect_family(family, jobs, local, repository, request):

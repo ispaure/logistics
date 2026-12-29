@@ -697,6 +697,60 @@ class PublicationRecoveryTests(unittest.TestCase):
             self.run_owned()
         self.assertFalse(self.client.posts)
 
+    def ios_runner_disconnected(self):
+        from logistics_build.hosted_requirements import RUNNER_DISCONNECTED, RUNNER_UNAVAILABLE
+
+        jobs = self.client.jobs
+        jobs[-2].update(conclusion='failure', steps=[
+            dict(number=1, name='Check hosted validation results', conclusion='failure')])
+        jobs[-1]['conclusion'] = 'skipped'
+        iphone = dict(id=90, name='mobile-build / Validate iOS iphone', status='completed', conclusion='failure',
+                      runner_id=12, runner_group_name='GitHub Actions', check_run_url=(
+                          'https://api.github.com/repos/owner/project/check-runs/90'), steps=[
+            dict(number=1, name='Restore the shared test application', started_at='started', completed_at='done', conclusion='success'),
+            dict(number=2, name='Exercise panels, rotation and safe areas', started_at='started', completed_at=None, conclusion=None),
+            dict(number=3, name='Preserve device reports and diagnostics', started_at=None, completed_at=None, conclusion=None),
+        ])
+        gate = dict(id=91, name='mobile-build / Require every selected native check', status='completed',
+                    conclusion='failure', steps=[dict(number=1, name='Reject failed, cancelled or required skipped checks',
+                                                     conclusion='failure')])
+        ipad = dict(id=92, name='mobile-build / Validate iOS ipad', status='completed', conclusion='cancelled',
+                    runner_id=0, steps=[], check_run_url='https://api.github.com/repos/owner/project/check-runs/92')
+        jobs[2:3] = [iphone, gate, ipad]
+        annotations = {90: [dict(path='.github', annotation_level='failure', message=RUNNER_DISCONNECTED)],
+                       92: [dict(path='.github', annotation_level='failure', message=RUNNER_UNAVAILABLE)]}
+        original_get = self.client.get
+
+        def get(path, **kwargs):
+            if '/check-runs/' in path:
+                return annotations[int(path.split('/check-runs/', 1)[1].split('/', 1)[0])]
+            return original_get(path, **kwargs)
+
+        self.client.get = get
+        return iphone, annotations
+
+    def test_confirmed_ios_runner_disconnect_retries_failed_release_jobs(self):
+        self.ios_runner_disconnected()
+        self.assertEqual(self.run_owned(), 0)
+        self.assertEqual(self.client.posts, [(77, 1)])
+        self.assertEqual(json.loads(self.receipt.read_text())['attempt'], 2)
+
+    def test_disconnect_never_masks_a_test_result_or_another_failure(self):
+        for scenario in ('app verdict', 'user cancellation', 'other failure'):
+            with self.subTest(scenario=scenario):
+                self.setUp()
+                iphone, annotations = self.ios_runner_disconnected()
+                if scenario == 'app verdict':
+                    iphone['steps'][1].update(completed_at='done', conclusion='failure')
+                elif scenario == 'user cancellation':
+                    annotations[90][0]['message'] = 'The operation was canceled.'
+                else:
+                    self.client.jobs[1].update(conclusion='failure', steps=[
+                        dict(number=1, name='Run application tests', conclusion='failure')])
+                with self.assertRaisesRegex(RuntimeError, 'Required release jobs failed'):
+                    self.run_owned()
+                self.assertFalse(self.client.posts)
+
     def test_cancelled_observation_resumes_without_republishing(self):
         cancelled = Event()
         asset = owner._publication_asset

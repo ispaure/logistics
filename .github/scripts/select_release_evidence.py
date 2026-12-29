@@ -32,6 +32,7 @@ def source_module(name, relative):
 
 _policy = source_module('logistics_hosted_requirements', 'logistics_build/hosted_requirements.py')
 REQUIRED, complete_family_jobs = _policy.REQUIRED, _policy.complete_family_jobs
+RUNNER_UNAVAILABLE, runner_unavailable = _policy.RUNNER_UNAVAILABLE, _policy.runner_unavailable
 RELEASE_WORKFLOW = '.github/workflows/release.yml'
 PROMOTION_TAG = re.compile(r'(v\d+\.\d+\.\d+)-(alpha|beta|main)[.-]\d+')
 CHANNEL_ORDER = ('alpha', 'beta', 'main')

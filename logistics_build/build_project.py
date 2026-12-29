@@ -1060,17 +1060,21 @@ def _publication_terminal(root, commit, jobs):
 
 _ANDROID_BUILD = ('mobile-build / Build shared Android test app', 'Generate and build the Android application')
 _NATIVE_GATE = ('mobile-build / Require every selected native check', 'Reject failed, cancelled or required skipped checks')
+_IOS_NATIVE_JOBS = {f'mobile-build / Validate iOS {family}' for family in ('iphone', 'duo', 'ipad')}
+_IOS_NATIVE_STEP = 'Exercise panels, rotation and safe areas'
 _DEPENDENCY_429 = re.compile(
     r"Could not resolve all (?:artifacts|files|dependencies) for configuration .{0,2000}?"
     r"Could not GET 'https://[^'\s]+'\. Received status code 429", re.S)
 
 
 def _publication_transient(client, jobs):
-    """Only proven provider rate limits or artifact-service failure, never failed app/test/setup code."""
+    """Require provider evidence before retrying required release jobs."""
     failed = [row for row in jobs if row.get('conclusion') not in {'success', 'skipped'}]
     if not failed or any(row.get('status') != 'completed' for row in jobs):
         return False
     if _artifact_transient(client, failed):
+        return True
+    if _ios_runner_disconnected(client, failed):
         return True
     # Packaging now reports the upstream failure after examining its proof.
     # The known Android repository rate-limit path still gets one retry.
@@ -1089,6 +1093,45 @@ def _failed_step(job):
     if any(step.get('conclusion') != 'success' for step in steps if step.get('number', 0) < number):
         return None
     return bad[0].get('name')
+
+
+def _ios_runner_disconnected(client, failed):
+    """An assigned GitHub iOS runner vanished without completing its native test step."""
+    from logistics_build.hosted_requirements import RUNNER_DISCONNECTED, runner_failure_annotations, runner_unavailable
+
+    candidates = [job for job in failed if job['name'] in _IOS_NATIVE_JOBS and job['conclusion'] == 'failure']
+    if len(candidates) != 1:
+        return False
+    candidate = candidates[0]
+    if not candidate.get('runner_id') or candidate.get('runner_group_name') != 'GitHub Actions':
+        return False
+    steps = candidate.get('steps', ())
+    active = [step for step in steps if step.get('started_at') and not step.get('completed_at')]
+    if (len(active) != 1 or active[0].get('name') != _IOS_NATIVE_STEP or active[0].get('conclusion')
+            or any(step.get('conclusion') not in (None, 'success', 'skipped') for step in steps)):
+        return False
+    downstream = {'package': 'Check hosted validation results', _NATIVE_GATE[0]: _NATIVE_GATE[1]}
+    if not downstream.keys() <= {job['name'] for job in failed}:
+        return False
+
+    def request(path):
+        return client.get(client.base + path)
+
+    try:
+        annotations = runner_failure_annotations(candidate, client.repository, request)
+        if len(annotations) != 1 or (annotations[0].get('path'), annotations[0].get('message')) != ('.github', RUNNER_DISCONNECTED):
+            return False
+        for job in failed:
+            if job is candidate:
+                continue
+            if job['name'] in downstream:
+                if job['conclusion'] != 'failure' or _failed_step(job) != downstream[job['name']]:
+                    return False
+            elif not runner_unavailable(job, client.repository, request):
+                return False
+    except (OSError, ValueError, RuntimeError):
+        return False
+    return True
 
 
 def _dependency_rate_limited(client, failed):

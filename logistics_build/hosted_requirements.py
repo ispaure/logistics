@@ -10,6 +10,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from datetime import datetime, timedelta, timezone
+import re
+
+RUNNER_UNAVAILABLE = 'The job was not acquired by Runner of type hosted even after multiple attempts'
+RUNNER_DISCONNECTED = ('The hosted runner lost communication with the server. '
+                       'Anything in your workflow that terminates the runner process, starves it for CPU/Memory, '
+                       'or blocks its network access can cause this error.')
 
 REQUIRED = {
     'validate': ('.github/workflows/archive-platform-checks.yml',
@@ -51,3 +57,23 @@ def complete_family_jobs(jobs, family, *, now=None, max_age=timedelta(hours=24))
             raise ValueError('Hosted full-family job evidence is stale or invalid.')
         selected.append(stamp)
     return dict(jobs=sorted(required), oldest_completed_at=min(selected).isoformat())
+
+
+def runner_failure_annotations(job, repository, request):
+    """Read failures only from this repository's exact GitHub check run."""
+    prefix = f'https://api.github.com/repos/{repository}'
+    url = job.get('check_run_url', '')
+    if not isinstance(url, str) or not re.fullmatch(re.escape(prefix) + r'/check-runs/[1-9][0-9]*', url):
+        return []
+    annotations = request(url.removeprefix(prefix) + '/annotations?per_page=100')
+    if not isinstance(annotations, list) or any(not isinstance(row, dict) for row in annotations):
+        return []
+    return [row for row in annotations if row.get('annotation_level') == 'failure']
+
+
+def runner_unavailable(job, repository, request):
+    if (job.get('status') != 'completed' or job.get('conclusion') != 'cancelled'
+            or job.get('runner_id') not in (None, 0) or job.get('runner_name')
+            or job.get('steps') != []):
+        return False
+    return [row.get('message') for row in runner_failure_annotations(job, repository, request)] == [RUNNER_UNAVAILABLE]
