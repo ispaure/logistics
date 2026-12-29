@@ -18,6 +18,7 @@ from pathlib import Path
 
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
 from commonUtils.filesystem.names import filename_error
+from commonUtils.filesystem.snapshots import file_revision
 from commonUtils.runtime.streams import read_up_to
 from .screenshots import image_url
 from .records import base_url, identity, now, validate_conversation
@@ -52,6 +53,7 @@ class Store:
             root = preferences_path().parent / 'LM'
         self.root = Path(root)
         self.folder = self.root / 'conversations'
+        self._sidebar_records = {}
 
     def _read(self, path):
         with path.open('rb') as stream:
@@ -104,8 +106,8 @@ class Store:
     def create_folder(self, name):
         return self.folder_path(name, create=True)
 
-    def _paths(self):
-        for name in ['', *self.folders()]:
+    def _paths(self, folders=None):
+        for name in ['', *(self.folders() if folders is None else folders)]:
             for path in self.folder_path(name).glob('*.json'):
                 if not path.is_symlink() and path.is_file():
                     yield path
@@ -151,22 +153,44 @@ class Store:
                 continue
             yield {key: record[key] for key in ('settings', 'model', 'profile_id')}
 
-    def list(self, query=''):
+    def list(self, query='', *, folders=None, summaries=False):
         records, warnings = [], []
+        recent = {}
         if not self.folder.exists():
+            if summaries:
+                self._sidebar_records.clear()
             return records, warnings
-        paths = list(self._paths())
+        paths = list(self._paths(folders))
         duplicates = {key for key, count in Counter(p.stem for p in paths).items() if count > 1}
+        query = query.casefold()
         for path in paths:
             try:
                 if path.stem in duplicates:
                     raise ConflictError('Duplicate conversation ID; original preserved.')
+                if summaries:
+                    revision = file_revision(path, follow_symlinks=False)
+                    cached = self._sidebar_records.get(path)
+                    if cached is not None and cached[0] == revision:
+                        recent[path] = cached
+                        if not query or query in cached[1]['title'].casefold():
+                            records.append(cached[1].copy())
+                            continue
                 data = self._load_path(path)
-                haystack = data['title'] + '\n' + '\n'.join(m['content'] for m in data['messages'])
-                if query.casefold() in haystack.casefold():
-                    records.append(data)
+                record = data
+                if summaries:
+                    record = {key: data[key] for key in ('id', 'title', 'folder', 'updated')}
+                    record.update(mode=data.get('mode', 'chat'), pinned=data.get('pinned', False))
+                    recent[path] = revision, record
+                if query:
+                    haystack = data['title'] + '\n' + '\n'.join(message['content'] for message in data['messages'])
+                    if query not in haystack.casefold():
+                        continue
+                records.append(record.copy() if summaries else record)
             except (OSError, ValueError, UnicodeError) as error:
                 warnings.append(f'{path.relative_to(self.folder)}: {error}')
+                recent.pop(path, None)
+        if summaries:
+            self._sidebar_records = recent
         return sorted(records, key=lambda d: (d.get('pinned', False), d['updated']), reverse=True), warnings
 
     @contextmanager

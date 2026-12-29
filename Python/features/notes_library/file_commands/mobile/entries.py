@@ -24,18 +24,26 @@ class EntryCommands:
         return posixpath.dirname(selected) if selected else self.root
 
     async def _create_document(self, name, extension, parent, *, current):
-        path = await asyncio.to_thread(self.library.create, name, parent, extension=extension,
-                                      cancelled=lambda: not current())
-        if not self.valid():
+        if self.file_command_busy or not current():
             return
-        await self.load_folder(parent)
-        if not self.valid():
-            return
-        self.invalidate_search_interfaces()
-        if self.search.value:
-            self.search_changed()
-        if current() and self.present() and await self.open_note(path) and extension == 'md':
-            await self.open_editor()
+        self.file_command_busy = True
+        try:
+            path = await asyncio.to_thread(self.library.create, name, parent, extension=extension,
+                                          cancelled=lambda: not current())
+            if not self.valid():
+                return
+            await self.load_folder(parent)
+            if not self.valid():
+                return
+            self.invalidate_search_interfaces()
+            if self.search.value:
+                self.search_changed()
+            if current() and self.present():
+                self.clear_file_action()
+                if await self.open_note(path) and extension == 'md':
+                    await self.open_editor()
+        finally:
+            self.file_command_busy = False
 
     async def _create_folder(self, name, parent):
         self.file_command_busy = True

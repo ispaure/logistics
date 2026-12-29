@@ -13,7 +13,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import re
 import os
@@ -66,13 +66,17 @@ class Repository(CommitHistoryMixin, RepositoryConfigurationMixin, TextReviewMix
         result = self.run(['rev-parse', '--show-toplevel'])
         return Path(result.stdout.removesuffix(b'\n').decode('utf-8', 'surrogateescape'))
 
-    def status(self):
+    def status(self, *, refs=None):
         # A read must not rewrite the index and retrigger the filesystem watcher.
         status = parse_status(self.run(['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z']).stdout)
         if status.upstream:
             # Git abbreviates a ref ending in /HEAD even when it isn't an alias.
-            upstream = self.run(['for-each-ref', '--format=%(upstream)', 'refs/heads/' + status.branch]).stdout
-            ref = os.fsdecode(upstream.partition(b'\n')[0])
+            branch = 'refs/heads/' + status.branch
+            if refs is None:
+                upstream = self.run(['for-each-ref', '--format=%(upstream)', branch]).stdout
+                ref = os.fsdecode(upstream.partition(b'\n')[0])
+            else:
+                ref = next((row.upstream for row in refs if row.name == branch), '')
             status.upstream = ref.removeprefix('refs/remotes/').removeprefix('refs/heads/') or status.upstream
         return status
 
@@ -80,24 +84,34 @@ class Repository(CommitHistoryMixin, RepositoryConfigurationMixin, TextReviewMix
         return parse_refs(self.run(['for-each-ref', '--format=%(refname)%00%(objectname)%00%(upstream)%00%(HEAD)%00%(symref)',
                                     'refs/heads', 'refs/remotes', 'refs/tags']).stdout)
 
-    def operation(self):
+    def operation(self, worktree=None):
+        if worktree is None:
+            worktree = self._absolute_paths('--absolute-git-dir')[0]
         for marker, name in (('rebase-merge', 'rebase'), ('rebase-apply', 'rebase'),
                              ('MERGE_HEAD', 'merge'), ('CHERRY_PICK_HEAD', 'cherry-pick'),
                              ('REVERT_HEAD', 'revert'), ('BISECT_LOG', 'bisect')):
-            result = self.run(['rev-parse', '--git-path', marker])
-            path = Path(result.stdout.decode('utf-8', 'surrogateescape').rstrip('\r\n'))
-            if not path.is_absolute():
-                path = self.path / path
-            if path.exists():
+            if (worktree / marker).exists():
                 return name
         return ''
 
+    def _absolute_paths(self, *options):
+        def read(args):
+            return self.run(['rev-parse', '--path-format=absolute', *args]).stdout.removesuffix(b'\n')
+
+        output = read(options)
+        if len(options) == 1:
+            return (Path(os.fsdecode(output)),)
+        paths = output.split(b'\n')
+        if len(paths) != len(options):  # A checkout may have newlines in its path.
+            paths = [read((option,)) for option in options]
+        return tuple(Path(os.fsdecode(path)) for path in paths)
+
     def snapshot(self, limit=200):
         self.runner.version()
-        root = self.root()
+        root, worktree, common = self._absolute_paths('--show-toplevel', '--absolute-git-dir', '--git-common-dir')
         self.path = root
-        status = self.status()
         refs = self.refs()
+        status = self.status(refs=refs)
         # Empty repositories have no log. Do not swallow unrelated log failures.
         commits = self.history(limit + 1) if refs or status.oid not in ('', '(initial)') else []
         stashes = []
@@ -116,17 +130,21 @@ class Repository(CommitHistoryMixin, RepositoryConfigurationMixin, TextReviewMix
             display_name = parent.name + '/' + root.relative_to(parent).as_posix()
         template, warning = self.read_template()
         tracked = tuple(os.fsdecode(path) for path in self.run(['ls-files', '-z']).stdout.split(b'\0') if path)
-        metadata = self.metadata_watch_paths(status)
-        return Snapshot(root, status, commits[:limit], refs, remotes, stashes, self.operation(), len(commits) > limit, submodule_paths, display_name, template, warning,
+        metadata = self.metadata_watch_paths(status, directories=(worktree, common))
+        return Snapshot(root, status, commits[:limit], refs, remotes, stashes, self.operation(worktree), len(commits) > limit, submodule_paths, display_name, template, warning,
                         self.config_value('commit.template', local=True) is not None, tracked, metadata)
 
-    def metadata_watch_paths(self, status):
-        def git_path(option):
-            data = self.run(['rev-parse', '--path-format=absolute', option]).stdout
-            return Path(os.fsdecode(data.removesuffix(b'\n')))
+    def refresh_worktree(self, previous, limit):
+        """Refresh a file-edit notification, escalating if the checked-out state changed."""
+        status = self.status()
+        same_head = replace(status, changes=previous.status.changes) == previous.status
+        if (same_head and previous.metadata_watch_paths
+                and self.operation(previous.metadata_watch_paths[0]) == previous.operation):
+            return replace(previous, status=status)
+        return self.snapshot(limit)
 
-        worktree = git_path('--git-dir')
-        common = git_path('--git-common-dir')
+    def metadata_watch_paths(self, status, *, directories=None):
+        worktree, common = directories or self._absolute_paths('--absolute-git-dir', '--git-common-dir')
         paths = [worktree, worktree / 'HEAD', worktree / 'index', common, common / 'packed-refs']
         for kind, branch in (('heads', status.branch), ('remotes', status.upstream)):
             root = common / 'refs' / kind

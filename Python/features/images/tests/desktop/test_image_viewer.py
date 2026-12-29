@@ -24,6 +24,8 @@ from desktop.documents.workspace import DocumentsPage
 
 class ImageViewerTests(QtTestCase):
     def test_navigation_and_storage_chrome_survive_failed_replacement(self):
+        from services.documents.raster import qt as raster
+
         root = Path(self.temporary_directory().name)
         image = qt.QImage(32, 20, qt.QImage.Format.Format_RGB32)
         image.fill(qt.QColor('red'))
@@ -49,8 +51,18 @@ class ImageViewerTests(QtTestCase):
         pane = page.records[window]['container']
         self.assertEqual(pane.view_title, 'image2.png')
         self.assertIn('Cloud · Photos · 🕵️ Session-Only · (Read-Only)', pane.storage_location.label.text())
-        window.following.click()
-        self.wait_until(lambda: not window.operation.busy)
+        on_gui_thread = []
+        decode = raster.decode_qt
+        gui_thread = qt.QApplication.instance().thread()
+
+        def record_decode(*args, **kwargs):
+            on_gui_thread.append(qt.QThread.currentThread() == gui_thread)
+            return decode(*args, **kwargs)
+
+        with patch.object(raster, 'decode_qt', side_effect=record_decode):
+            window.following.click()
+            self.wait_until(lambda: not window.operation.busy)
+        self.assertEqual(on_gui_thread, [False])
         self.assertEqual(window.choice.path, 'image10.png')
         self.assertEqual(pane.view_title, 'image10.png')
         pixels = window.pixmap.cacheKey()

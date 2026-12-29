@@ -70,16 +70,18 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         from dataclasses import replace
         async def exercise():
             library = await open_library_session(self.app, self.provider, 'Vault', 'files')
+            library.selected_path = 'Vault/Projects'
             show = Mock()
-            with patch.object(library, 'host', replace(library.host, show_view=show)), \
-                    patch.object(library, 'choose_location', new=AsyncMock()) as choose:
+            host = replace(library.host, show_view=show, view_current=lambda form: show.call_args.args[0] is form)
+            with patch.object(library, 'host', host), \
+                    patch.object(library, '_create_document', new=AsyncMock()) as create:
                 for name, expected in [('Alias.markdown', 'Alias.markdown'), ('Upper.MD', 'Upper.MD'),
                                        ('Plain', 'Plain.md')]:
                     library.name_document('md', name)
                     form = show.call_args.args[0]
                     await next(child for child in form.children if isinstance(child, toga.Button)
-                               and child.text == 'Choose location').on_press()
-                    self.assertEqual(choose.await_args.args, (expected, 'md', 'Vault'))
+                               and child.text == 'Create document').on_press()
+                    self.assertEqual(create.await_args.args, (expected, 'md', 'Vault/Projects'))
         self.run_async(exercise())
 
     def test_typing_during_save_keeps_new_native_input_and_cancels_navigation(self):

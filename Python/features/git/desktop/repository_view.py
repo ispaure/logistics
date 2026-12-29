@@ -245,45 +245,60 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         else:
             self._refresh()
 
-    def _refresh(self, operation_error=''):
+    def _refresh(self, operation_error='', *, worktree_only=False):
         # This snapshot also satisfies filesystem notifications already queued
         # by the preceding operation; do not launch a duplicate refresh later.
         self.file_timer.stop()
+        self._watch_worktree_only = True
         operation_error = operation_error or getattr(self, '_status_error', '')
         path, limit = self.path, self.history_limit
+        previous = self.snapshot
+
+        def load(runner):
+            repository = Repository(path, runner)
+            return repository.refresh_worktree(previous, limit) if worktree_only else repository.snapshot(limit)
+
         def render(snapshot):
-            self._render(snapshot, operation_error=operation_error)
+            status_only = worktree_only and snapshot.refs is previous.refs
+            self._render(snapshot, operation_error=operation_error, status_only=status_only)
             if operation_error:
                 self._message(operation_error, error=True)
-        self._job('Refresh repository', lambda runner: Repository(path, runner).snapshot(limit), render)
+        self._job('Refresh repository', load, render)
 
-    def _render(self, snapshot, *, operation_error=''):
+    def _render(self, snapshot, *, operation_error='', status_only=False):
         self.snapshot = snapshot
         self.path = snapshot.root
-        status = self._render_repository_identity(snapshot)
-        self.changes.commit_operation = snapshot.operation
-        can_amend = status.oid not in ('', '(initial)') and not snapshot.operation
-        self.changes.amend.setEnabled(can_amend)
-        if not can_amend:
-            self.changes.amend.setChecked(False)
-        self.changes.set_changes(status.changes)
-        self.changes.set_push_target(status.branch, 'origin' in snapshot.remotes and status.branch not in ('', '(detached)'))
-        if not self.changes.amend.isChecked():
-            self._apply_template({'template_text': snapshot.template_text if snapshot.template_configured else self.preferences.options['commit_template'] or snapshot.template_text})
-        if snapshot.template_warning:
-            self._append_log(snapshot.template_warning + '\n')
+        status = snapshot.status
+        if not status_only:
+            self._render_repository_identity(snapshot)
+            self.changes.commit_operation = snapshot.operation
+            can_amend = status.oid not in ('', '(initial)') and not snapshot.operation
+            self.changes.amend.setEnabled(can_amend)
+            if not can_amend:
+                self.changes.amend.setChecked(False)
+            self.changes.set_push_target(status.branch, 'origin' in snapshot.remotes and status.branch not in ('', '(detached)'))
+            if not self.changes.amend.isChecked():
+                self._apply_template({'template_text': snapshot.template_text if snapshot.template_configured else self.preferences.options['commit_template'] or snapshot.template_text})
+            if snapshot.template_warning:
+                self._append_log(snapshot.template_warning + '\n')
+        if not status_only or status.changes != self.changes.changes:
+            self.changes.set_changes(status.changes)
         self.history.head_oid = status.oid
         self.update_watch()
         self.history.uncommitted_count = len(status.changes)
-        self.history.set_commits(snapshot.commits, snapshot.more_history and self.history_limit < 5000)
-        self.search_results.stale = True
-        if self.views.currentIndex() == 2:
-            self._search_pending = True
+        if not status_only:
+            self.history.set_commits(snapshot.commits, snapshot.more_history and self.history_limit < 5000)
+            self.search_results.stale = True
+            if self.views.currentIndex() == 2:
+                self._search_pending = True
+        else:
+            self.history.update_working_copy_count()
         if self.views.currentIndex() == 1 and self.history.working_copy_is_selected():
             self.preview_working_copy()
-        self._render_navigation(snapshot)
-        self.operation_label.setText(f'{snapshot.operation} in progress — resolve conflicts, stage files, then Continue.')
-        self.operation_bar.setVisible(snapshot.operation in ('merge', 'rebase', 'cherry-pick', 'revert'))
+        if not status_only:
+            self._render_navigation(snapshot)
+            self.operation_label.setText(f'{snapshot.operation} in progress — resolve conflicts, stage files, then Continue.')
+            self.operation_bar.setVisible(snapshot.operation in ('merge', 'rebase', 'cherry-pick', 'revert'))
         self._set_busy(self.busy, snapshot_changed=True)
         self._restore_change_preview(status, operation_error=operation_error)
 

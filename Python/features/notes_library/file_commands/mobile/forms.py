@@ -32,15 +32,18 @@ class LibraryFileForms:
         async def choose():
             if not self.valid() or self.file_command_busy or not self.library.supports('create'):
                 return False
-            side, origin = self.sidebar.side, self.host.destination()
+            side, origin, parent = self.sidebar.side, self.host.destination(), self.selected_parent()
             request = self.file_action_request = getattr(self, 'file_action_request', 0) + 1
             extension = await self.host.choose_type() if self.host.choose_type else 'md'
             if (self.valid() and self.file_action_request == request and self.host.destination() == origin
                     and self.host.view_current(self.view) and extension in document_labels()):
-                return self.name_document(extension, return_side=side)
+                return self.name_document(extension, parent=parent, return_side=side)
         return self.host.loop.create_task(choose())
 
-    def name_document(self, extension, filename='', *, return_side=None):
+    def name_document(self, extension, filename='', *, parent=None, return_side=None):
+        parent = self.contained(self.selected_parent() if parent is None else parent)
+        relative = posixpath.relpath(parent or '.', self.root or '.')
+        location = self.library_title if relative == '.' else relative
         stored = document_suffix(extension)
         suffixes = MARKDOWN if stored == 'md' else {'.' + stored}
         suffix = PurePosixPath(filename).suffix
@@ -49,20 +52,41 @@ class LibraryFileForms:
             value=filename, extension=suffix, placeholder='Untitled', style=Pack(height=BUTTON_HEIGHT))
         status = toga.Label('')
 
-        async def next_step(widget=None, **kwargs):
-            if not self.file_action_current(form):
+        def current():
+            return self.file_action_current(form) and self.host.view_current(form)
+
+        def filename():
+            value = document_name(name.value or 'Untitled.' + stored)
+            return value if PurePosixPath(value).suffix.lower() in suffixes else value + '.' + stored
+
+        async def create(widget=None, **kwargs):
+            if not current() or self.file_command_busy:
                 return
+            submit.enabled = change.enabled = cancel.enabled = False
             try:
-                filename = document_name(name.value or 'Untitled.' + stored)
-                if PurePosixPath(filename).suffix.lower() not in suffixes:
-                    filename += '.' + stored
-                await self.choose_location(filename, extension, self.selected_parent())
+                await self._create_document(filename(), extension, parent, current=current)
+            except OperationCancelled:
+                pass
             except (OSError, ValueError) as error:
-                status.text = str(error)
+                if current():
+                    status.text = str(error)
+            finally:
+                submit.enabled = change.enabled = cancel.enabled = True
+
+        async def change_folder(widget=None, **kwargs):
+            if current() and not self.file_command_busy:
+                try:
+                    await self.choose_location(filename(), extension, parent)
+                except (OSError, ValueError) as error:
+                    status.text = str(error)
+
+        submit = toga.Button('Create document', on_press=create, style=Pack(height=BUTTON_HEIGHT))
+        change = toga.Button('Change folder…', on_press=change_folder, style=Pack(height=BUTTON_HEIGHT))
+        cancel = toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form),
+                             style=Pack(height=BUTTON_HEIGHT))
         form = toga.Box(children=[toga.Label('Name your document', style=Pack(font_size=20)),
-            toga.Label(document_labels()[extension]), name, status,
-            toga.Button('Choose location', on_press=next_step, style=Pack(height=BUTTON_HEIGHT)),
-            toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form), style=Pack(height=BUTTON_HEIGHT))],
+            toga.Label(document_labels()[extension]), toga.Label('Folder: ' + location),
+            name, status, submit, change, cancel],
             style=Pack(direction=COLUMN, margin=16))
         return self.show_file_action(form, title='New document', route='notes-new', return_side=return_side)
 

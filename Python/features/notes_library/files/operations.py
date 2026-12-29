@@ -270,7 +270,7 @@ class LibraryFolderProvider:
         else:
             full = self.library.contained('/'.join(part for part in (self.library.root, str(path)) if part))
         if self.exclude is not None and (full == self.exclude or full.startswith(self.exclude + '/')):
-            raise ValueError('Choose a folder outside the item being moved.')
+            raise ValueError('Choose a folder outside the selected item.')
         return '' if full == self.library.root else posixpath.relpath(full, self.library.root or '.')
 
     def library_path(self, path):

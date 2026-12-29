@@ -337,8 +337,11 @@ class DestinationRail(qt.QWidget):
         self.tools_menu = qt.QMenu(self)
         self.buttons['tools'].setMenu(self.tools_menu)
         self.buttons['tools'].setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.buttons['documents'].clicked.connect(self.show_documents)
-        self.buttons['documents'].show()
+        documents_button = self.buttons['documents']
+        documents_button.clicked.connect(self._activate_documents)
+        documents_button.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
+        documents_button.customContextMenuRequested.connect(self.show_document_overlay)
+        documents_button.show()
         self.buttons['actions'].hide()
         self.buttons['debug'].hide()
 
@@ -417,9 +420,19 @@ class DestinationRail(qt.QWidget):
             button.setAccessibleName(button.toolTip())
             button.update()
         detached = sum(record.detached and not record.closed for record in self.documents.records.values())
-        self.buttons['documents'].setToolTip(f'Open documents ({self.documents.count}; {detached} detached)')
+        self.buttons['documents'].setToolTip(
+            f'Open documents ({self.documents.count}; {detached} detached)\nRight-click for document types and open tabs')
         self.set_current(tabs.currentWidget())
-        self._populate_document_tree()
+        if self.document_overlay.isVisible():
+            self._populate_document_tree()
+
+    def _activate_documents(self):
+        self.document_overlay.hide()
+        self.documents.activate()
+        view = self.documents.workspace.active_view
+        focus = view.focusWidget() if view is not None else None
+        if focus is not None:
+            focus.setFocus(qt.Qt.FocusReason.OtherFocusReason)
 
     def set_current(self, page):
         self.current_page = page
@@ -452,7 +465,7 @@ class DestinationRail(qt.QWidget):
         else:
             self.documents.present(window)
 
-    def show_documents(self):
+    def show_document_overlay(self):
         if self.document_overlay.isVisible():
             self.document_overlay.hide()
             return
@@ -476,7 +489,6 @@ class DestinationRail(qt.QWidget):
         self.document_overlay.hide()
         from .launch_catalog import launch_document
         launch_document(self.launchers, key, self.documents, new=new)
-        self._populate_document_tree()
 
     def _open_bulk_rename(self):
         from features.system_tools.subfeatures.bulk_rename.desktop.window import open_bulk_rename

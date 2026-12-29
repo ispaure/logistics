@@ -200,6 +200,15 @@ class HistoryPanel(qt.QWidget):
     def finish_page(self):
         self.loading_more.hide()
 
+    def update_working_copy_count(self):
+        previous = self._history_header[1] if self._history_header is not None else 0
+        if bool(previous) != bool(self.uncommitted_count):
+            self.set_commits(self.commits, self.has_more)
+        elif self.uncommitted_count != previous:
+            item = self.table.topLevelItem(0)
+            item.setToolTip(1, f'{self.uncommitted_count} changed files — review in History')
+            self._history_header = self.head_oid, self.uncommitted_count
+
     def set_commits(self, commits, more=False):
         self._page_timer.stop()
         self.finish_page()

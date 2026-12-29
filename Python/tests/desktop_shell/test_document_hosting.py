@@ -58,7 +58,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             service = EditorService(window.documents, history_path=root/'recent.json',
                                     preferences_path=root/'editor.ini')
             window.documents._text_editor_service = service
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             for _ in range(3): self.app.processEvents()
             QTest.mouseClick(window.sidebar.editor_new_buttons['markdown'], qt.Qt.MouseButton.LeftButton)
             for _ in range(3): self.app.processEvents()
@@ -237,7 +237,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             DocumentLauncherContribution('text', 'Text Editor', opener, 'text'))
         with patch.object(main_window.registry, 'get_document_launchers', return_value=[launcher]):
             window = self.window(); window.dlg.show(); window._refresh_sidebar()
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             self.assertTrue(window.sidebar.document_tree.isVisible())
             self.assertTrue(window.sidebar.buttons['documents'].isVisible())
             self.assertTrue(window.sidebar.bulk_rename_button.isVisible())
@@ -246,6 +246,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             first = qt.QMainWindow(); first.document_editor_id = 'text'; first.setWindowTitle('notes.txt')
             second = qt.QMainWindow(); second.document_editor_id = 'markdown'; second.setWindowTitle('guide.md')
             show_document(first); show_document(second); self.app.processEvents()
+            window.sidebar.show_document_overlay()
             groups = window.sidebar.editor_groups
             self.assertEqual(groups['text'].child(0).text(0), 'notes.txt')
             self.assertEqual(groups['markdown'].child(0).text(0), 'guide.md')
@@ -253,7 +254,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             self.assertIs(window.documents.workspace.active_view.document, first)
             first.close(); second.close(); self.app.processEvents()
             self.assertEqual(window.documents.count, 0)
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             self.assertTrue(window.sidebar.document_tree.isVisible())
             self.assertIn('text', window.sidebar.editor_groups)
             window.dlg.close()
@@ -282,6 +283,52 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
                 notebook.close()
                 window.dlg.close()
 
+    def test_documents_rail_resumes_last_active_document_and_opens_list_on_right_click(self):
+        from PySide6.QtTest import QTest
+
+        window = self.window()
+        window.dlg.show()
+        previous_page = window.tabs.currentWidget()
+        rail = window.sidebar
+        button = rail.buttons['documents']
+        QTest.mouseClick(button, qt.Qt.MouseButton.LeftButton)
+        self.assertIs(window.tabs.currentWidget(), window.documents)
+        self.assertTrue(window.documents.workspace.empty_content.isVisible())
+        self.assertFalse(rail.document_overlay.isVisible())
+
+        first = qt.QMainWindow()
+        first.setWindowTitle('First document')
+        editor = qt.QLineEdit('Draft content')
+        first.setCentralWidget(editor)
+        second = qt.QMainWindow()
+        second.setWindowTitle('Second document')
+        second.setCentralWidget(qt.QLineEdit('Another draft'))
+        for document in (first, second):
+            self.assertTrue(window.documents.present(document))
+        workspace = window.documents.workspace
+        self.assertTrue(workspace.activate_tab(window.documents.records[first].dock))
+        editor.setFocus()
+        editor.setCursorPosition(4)
+        window.tabs.setCurrentWidget(previous_page)
+
+        point = button.rect().center()
+        event = qt.QContextMenuEvent(qt.QContextMenuEvent.Reason.Mouse, point, button.mapToGlobal(point))
+        self.app.sendEvent(button, event)
+        self.assertTrue(rail.document_overlay.isVisible())
+        self.assertIs(window.tabs.currentWidget(), previous_page)
+        group = rail.editor_groups['other']
+        self.assertEqual([group.child(i).text(0) for i in range(group.childCount())],
+                         ['First document', 'Second document'])
+        QTest.keyClick(rail.document_tree, qt.Qt.Key.Key_Escape)
+        QTest.mouseClick(button, qt.Qt.MouseButton.LeftButton)
+        self.app.processEvents()
+        self.assertFalse(rail.document_overlay.isVisible())
+        self.assertTrue(button.isChecked())
+        self.assertIs(window.tabs.currentWidget(), window.documents)
+        self.assertIs(workspace.active_view.document, first)
+        self.assertIs(window.dlg.focusWidget(), editor)
+        self.assertEqual(editor.cursorPosition(), 4)
+
     def test_document_overlay_new_open_and_cancel_keep_current_page(self):
         from feature_registry.contributions import DocumentLauncherContribution
         opener, creator = Mock(), Mock()
@@ -292,7 +339,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             current = window.tabs.currentWidget()
             self.assertFalse(window.sidebar.document_overlay.isVisible())
             self.assertFalse(window.sidebar.buttons['documents'].isChecked())
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             self.assertTrue(window.sidebar.document_overlay.isVisible())
             self.assertTrue(window.sidebar.buttons['documents'].isChecked())
             self.assertIs(window.tabs.currentWidget(), current)
@@ -314,13 +361,13 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             opener.assert_not_called()
             self.assertFalse(window.sidebar.document_overlay.isVisible())
             self.assertFalse(window.sidebar.buttons['documents'].isChecked())
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             QTest.mouseClick(window.sidebar.editor_buttons['text'], qt.Qt.MouseButton.LeftButton)
             opener.assert_called_once_with(window.documents)
             self.assertIs(window.tabs.currentWidget(), current)
-            window.sidebar.show_documents(); window.sidebar.show_documents()
+            window.sidebar.show_document_overlay(); window.sidebar.show_document_overlay()
             self.assertFalse(window.sidebar.document_overlay.isVisible())
-            window.sidebar.show_documents()
+            window.sidebar.show_document_overlay()
             from PySide6.QtTest import QTest
             QTest.keyClick(window.sidebar.document_tree, qt.Qt.Key.Key_Escape)
             self.app.processEvents()
@@ -344,7 +391,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             window._sync_feature_pages()
         self.assertIs(window.tabs.currentWidget(), window.documents)
         self.assertTrue(window.sidebar.buttons['documents'].isChecked())
-        window.sidebar.show_documents()
+        window.sidebar.show_document_overlay()
         self.assertEqual(sum(item.childCount() for item in window.sidebar.editor_groups.values()), 1)
         reader.close(); self.app.processEvents()
         window.dlg.close(); self.app.processEvents()
@@ -357,7 +404,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         first = editor.current
         editor.new_document()
         show_document(editor); self.app.processEvents()
-        window.sidebar.show_documents()
+        window.sidebar.show_document_overlay()
         self.assertEqual(sum(item.childCount() for item in window.sidebar.editor_groups.values()), 2)
         item = window.sidebar.editor_groups['text'].child(0)
         window.sidebar.document_tree.itemClicked.emit(item, 0); self.app.processEvents()
@@ -385,7 +432,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         self.assertIs(window.tabs.currentWidget(), window.documents)
         self.assertTrue(window.documents.workspace.empty_new_button.isVisible())
         self.assertTrue(window.sidebar.buttons['documents'].isVisible())
-        window.sidebar.show_documents()
+        window.sidebar.show_document_overlay()
         self.assertEqual(sum(item.childCount() for item in window.sidebar.editor_groups.values()), 1)
         row = window.sidebar.document_tree.itemWidget(window.sidebar.editor_groups['other'].child(0), 0)
         next(button for button in row.findChildren(qt.QToolButton) if button.text() == 'Bring back').click()

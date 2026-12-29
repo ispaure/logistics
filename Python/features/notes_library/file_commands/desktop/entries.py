@@ -21,10 +21,10 @@ class EntryCommands:
         if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
             return
         menu = qt.QMenu(self)
-        self.add_document_types(menu)
+        self.add_document_types(menu, self.selected_parent())
         menu.exec(qt.QCursor.pos())
 
-    def add_document_types(self, menu):
+    def add_document_types(self, menu, parent):
         """Add one action per creatable document type to a menu."""
         from commonUtils.ui.appearance.icons import painted_icon
         from feature_registry.application import registry
@@ -37,9 +37,9 @@ class EntryCommands:
                                                                    ('rmdoc', 'md', 'canvas', 'bettercanvas')]):
             action = menu.addAction(painted_icon(ActionArtwork, 'format_' + extension), labels[extension])
             action.setEnabled(extension != 'rmdoc' or registry.is_feature_enabled('notebooks'))
-            action.triggered.connect(lambda checked=False, ext=extension: self.new_entry(extension=ext))
+            action.triggered.connect(lambda checked=False, ext=extension: self.new_entry(extension=ext, parent=parent))
 
-    def add_create_actions(self, menu):
+    def add_create_actions(self, menu, *, parent):
         """New folder and New document › <type> for the selected location."""
         if self.library is None or not self.library.supports('create'):
             return
@@ -49,12 +49,13 @@ class EntryCommands:
         style = SeparatedSubmenuStyle()
         style.setParent(menu)
         menu.setStyle(style)
-        menu.addAction(painted_icon(ActionArtwork, 'folder_add'), 'New Folder…', lambda: self.new_entry(folder=True))
+        menu.addAction(painted_icon(ActionArtwork, 'folder_add'), 'New Folder…',
+                       lambda: self.new_entry(folder=True, parent=parent))
         submenu = menu.addMenu(painted_icon(ActionArtwork, 'file_add'), 'New Document')
         submenu.setStyle(style)
-        self.add_document_types(submenu)
+        self.add_document_types(submenu, parent)
 
-    def new_entry(self, *, folder=False, extension='md'):
+    def new_entry(self, *, folder=False, extension='md', parent=None):
         from feature_registry.application import registry
         if extension == 'rmdoc' and not registry.is_feature_enabled('notebooks'):
             self.viewer.status.setText('Enable Notebooks to create Remarkable Documents.')
@@ -62,25 +63,15 @@ class EntryCommands:
         if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
             return
         from ...core.documents import document_labels
+        parent = self.selected_parent() if parent is None else parent
+        relative = PurePosixPath(parent or '.').relative_to(self.library.root or '.')
+        location = relative.as_posix()
+        if location == '.':
+            location = PurePosixPath(self.library.root).name or 'Library'
         title = 'New folder' if folder else 'New ' + document_labels()[extension]
-        name, accepted = qt.QInputDialog.getText(self, title, 'Folder name' if folder else 'File name')
+        name, accepted = qt.QInputDialog.getText(self, title, f'{"Folder" if folder else "File"} name in {location}')
         if not accepted:
             return
-        parent = self.selected_parent()
-        if not folder:
-            known = {path for path, item in self.items.items() if item.data(0, qt.Qt.ItemDataRole.UserRole)[1]}
-            folders = sorted(set(self.loaded) | known | {self.library.root, parent})
-            labels = ['./' if folder == self.library.root else str(PurePosixPath(folder).relative_to(self.library.root or '.')) + '/' for folder in folders]
-            selected, accepted = qt.QInputDialog.getItem(self, 'Save inside Notes Library',
-                'Library folder (choose or enter a relative path)', labels, folders.index(parent), True)
-            if not accepted:
-                return
-            try:
-                parent = (folders[labels.index(selected)] if selected in labels
-                          else self.library.contained(str(PurePosixPath(self.library.root) / selected)))
-            except ValueError as error:
-                self.viewer.status.setText(str(error))
-                return
         def create(cancelled):
             if folder:
                 return self.library.create_folder(name, parent, cancelled=cancelled)

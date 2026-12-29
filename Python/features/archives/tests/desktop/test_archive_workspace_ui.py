@@ -62,15 +62,15 @@ class ArchiveWorkspaceUITests(QtTestCase):
 
     def test_folder_navigation_search_and_preview(self):
         self.open()
-        self.assertEqual(self.page.contents.files.topLevelItemCount(), 1)
-        self.page.contents._activate(self.page.contents.files.topLevelItem(0))
+        self.assertEqual(self.page.contents.files.model().rowCount(), 1)
+        self.page.contents._activate(self.page.contents.files.model().index(0, 0))
         self.assertEqual(self.page.contents.folder, 'source/')
         self.page.contents.search.setText('notes')
-        self.wait_until(lambda: self.page.contents.files.topLevelItemCount() == 1)
-        self.assertEqual(self.page.contents.files.topLevelItemCount(), 1)
-        item = self.page.contents.files.topLevelItem(0)
-        self.assertEqual(item.text(0), 'source/nested/notes.txt')
-        item.setSelected(True)
+        self.wait_until(lambda: self.page.contents.files.model().rowCount() == 1)
+        self.assertEqual(self.page.contents.files.model().rowCount(), 1)
+        item = self.page.contents.files.model().index(0, 0)
+        self.assertEqual(item.data(), 'source/nested/notes.txt')
+        self.page.contents.files.setCurrentIndex(item)
         self.page.preview_selected()
         self.wait()
         self.assertEqual(self.page.contents.preview_text.toPlainText(), 'Nested preview')
@@ -180,7 +180,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
             pass
         self.page.open_archive(empty)
         self.wait()
-        self.assertEqual(self.page.contents.files.topLevelItemCount(), 0)
+        self.assertEqual(self.page.contents.files.model().rowCount(), 0)
         self.assertFalse(self.page.contents.empty.isVisible())
         self.assertTrue(self.page.contents.files.isVisible())
 
@@ -195,7 +195,8 @@ class ArchiveWorkspaceUITests(QtTestCase):
             archive.writestr('picture.png', image.getvalue())
         self.page.open_archive(path)
         self.wait()
-        self.page.contents.files.topLevelItem(0).setSelected(True)
+        view = self.page.contents.files
+        view.setCurrentIndex(view.model().index(0, 0))
         self.page.preview_selected()
         self.wait()
         self.assertTrue(self.page.contents.image_scroll.isVisible())
@@ -222,8 +223,8 @@ class ArchiveWorkspaceUITests(QtTestCase):
             with open_archive(encrypted, password='secret') as archive:
                 self.assertEqual(archive.read('extra.txt'), b'new')
                 self.assertEqual(archive.read('source/hello.txt'), b'Hello preview')
-            self.assertIn('extra.txt', [self.page.contents.files.topLevelItem(i).text(0)
-                                       for i in range(self.page.contents.files.topLevelItemCount())])
+            self.assertIn('extra.txt', [self.page.contents.files.model().index(i, 0).data()
+                                       for i in range(self.page.contents.files.model().rowCount())])
             self.page.test()
             self.wait()
             self.assertEqual(ask.call_count, 1)

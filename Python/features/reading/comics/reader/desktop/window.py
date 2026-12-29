@@ -433,17 +433,22 @@ class ComicReaderWindow(qt.QMainWindow):
 
     def _metadata_saved(self, path):
         self.metadata_saved.emit(path)
-        if self.pages.path == path:
+        self.reload_saved_metadata(path)
+
+    def reload_saved_metadata(self, path):
+        if not self.closing and self.pages.path == path and self.reload_metadata_path != path:
             self.reload_metadata_path = path
-            qt.QTimer.singleShot(0, self._reload_metadata)
+            qt.QTimer.singleShot(0, self, self._reload_metadata)
 
     def _reload_metadata(self):
         if self.closing or self.pages.path != self.reload_metadata_path:
+            self.reload_metadata_path = None
             return
-        if any(window.busy for window in self.metadata_windows):
-            qt.QTimer.singleShot(25, self._reload_metadata)
+        if self.busy or any(window.busy for window in self.metadata_windows):
+            qt.QTimer.singleShot(25, self, self._reload_metadata)
             return
-        self._request_file(self.reload_metadata_path, False, self.page)
+        self.reload_metadata_path = None
+        self._request_file(self.pages.path, False, self.page, password=self.pages.document.password)
 
     def toggle_fullscreen(self):
         self.menus.fullscreen.toggle()

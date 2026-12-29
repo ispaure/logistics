@@ -1,8 +1,9 @@
 # Files and documents in Logistics
 
-Use **File Browser** to work with files on disk and **Open documents** to
-return to active readers and editors. Try both views in the [first note
-walkthrough](user.md#make-a-note-and-reopen-it).
+Use **File Browser** to work with files on disk. Click **Open documents** in the
+rail to return to the document you last used in that workspace. Right-click the
+same icon to see the document types and open documents, including detached
+windows. Try both views in the [first note walkthrough](user.md#make-a-note-and-reopen-it).
 
 | I want to… | Go to |
 | --- | --- |

@@ -807,15 +807,15 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertEqual(menu.style().pixelMetric(qt.QStyle.PixelMetric.PM_SubMenuOverlap, None, menu), 0)
                 menu.actions()[1].menu().actions()[3].trigger()
                 menu.actions()[0].trigger()
-                self.assertEqual(created, [(dict(extension='bettercanvas'), window.library.root),
-                                           (dict(folder=True), window.library.root)])
+                self.assertEqual(created, [(dict(extension='bettercanvas', parent=window.library.root), window.library.root),
+                                           (dict(folder=True, parent=window.library.root), window.library.root)])
                 # A folder's own menu creates inside it, before its other actions.
                 window.file_actions(window.tree, window.tree.visualItemRect(window.items['Projects']).center())
                 folder_titles = [action.text() for action in menus[-1].actions()]
                 self.assertEqual(folder_titles[:2], ['New Folder…', 'New Document'])
                 self.assertIn('Rename…', folder_titles)
                 menus[-1].actions()[0].trigger()
-                self.assertEqual(created[-1], (dict(folder=True), 'Projects'))
+                self.assertEqual(created[-1], (dict(folder=True, parent='Projects'), 'Projects'))
             window.close()
 
     def test_miscellaneous_files_are_visible_and_open_inside_library(self):
@@ -1372,7 +1372,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.filter()
             window.toggle_links()
             self.wait_until(lambda: not window.aux.busy and not window.connections_progress.busy)
-            with patch.object(qt.QInputDialog, 'getText', return_value=('Other.md', True)), \
+            with patch.object(window, '_entry_destination', return_value='Other.md'), \
                     patch('features.notes_library.files.operations.search_resources', wraps=search_resources) as search, \
                     patch('features.notes_library.links.connections.connections', wraps=connections) as links:
                 window.copy_entry('Home.md')
@@ -1462,12 +1462,12 @@ class NotesLibraryDesktopTests(QtTestCase):
             root = Path(directory)
             (root / 'Home.md').write_text('Original')
             window = self.open_library(root)
-            with patch.object(qt.QInputDialog, 'getText', return_value=('Copy.md', True)):
+            with patch.object(window, '_entry_destination', return_value='Copy.md'):
                 window.copy_entry('Home.md')
             self.wait_until(lambda: not window.progress.busy)
             self.assertEqual((root / 'Copy.md').read_text(), 'Original')
             (root / 'Copy.md').write_text('Keep destination')
-            with patch.object(qt.QInputDialog, 'getText', return_value=('Copy.md', True)):
+            with patch.object(window, '_entry_destination', return_value='Copy.md'):
                 window.copy_entry('Home.md')
             self.wait_until(lambda: not window.progress.busy)
             self.assertEqual((root / 'Copy.md').read_text(), 'Keep destination')

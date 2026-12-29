@@ -19,6 +19,13 @@ from ui_toolkit.qt.documents.archive_password import ask_password
 _windows = []
 
 
+def reload_saved_metadata(path, *, source=None):
+    """Refresh readers of this archive in the same provider context."""
+    for window in tuple(_windows):
+        if window.pages.document.source is source:
+            window.reload_saved_metadata(path)
+
+
 def open_reader(comic, *, prepare_window=None):
     """Called on the GUI thread, optionally with pages prepared in a worker."""
     if isinstance(comic, ComicPages):

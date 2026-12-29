@@ -201,8 +201,10 @@ class MetadataEditor(qt.QDialog):
             self.message.setText(self.last_save_error)
             show_error(self, 'Metadata was not saved', error)
             return
+        from ...reader.desktop.opening import reload_saved_metadata
         for path in result.saved:
             self.saved.emit(path)
+            reload_saved_metadata(path, source=self.source)
         if result.failed:
             self.pending_action = None
             pending = self._changes()

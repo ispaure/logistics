@@ -22,6 +22,7 @@ class ConversationTree(qt.QTreeWidget):
     def __init__(self):
         super().__init__()
         self.folder_items = {}
+        self.conversation_items = {}
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
         self.setDropIndicatorShown(True)
@@ -44,14 +45,16 @@ class ConversationTree(qt.QTreeWidget):
 
         with qt.QSignalBlocker(self):
             self.clear()
+            self.conversation_items = {}
             root = qt.QTreeWidgetItem(self, ['Conversations'])
             root.setData(0, FOLDER_ROLE, '')
             self.folder_items = {'': root}
+            folder_icon = self.style().standardIcon(qt.QStyle.StandardPixmap.SP_DirIcon)
             for path in sorted(visible_folders, key=lambda name: (name.count('/'), name.casefold())):
                 parent, _, label = path.rpartition('/')
                 item = qt.QTreeWidgetItem(self.folder_items[parent], [label])
                 item.setData(0, FOLDER_ROLE, path)
-                item.setIcon(0, self.style().standardIcon(qt.QStyle.StandardPixmap.SP_DirIcon))
+                item.setIcon(0, folder_icon)
                 self.folder_items[path] = item
 
             for record in records:
@@ -59,6 +62,7 @@ class ConversationTree(qt.QTreeWidget):
                 item = qt.QTreeWidgetItem(self.folder_items[folder], [self.conversation_label(record)])
                 item.setData(0, CONVERSATION_ROLE, record['id'])
                 item.setData(0, FOLDER_ROLE, folder)
+                self.conversation_items[record['id']] = item
                 if record['id'] == current:
                     self.setCurrentItem(item)
 
@@ -77,6 +81,7 @@ class ConversationTree(qt.QTreeWidget):
         with qt.QSignalBlocker(self):
             self.clear()
             self.folder_items = {}
+            self.conversation_items = {}
 
     def items(self):
         iterator = qt.QTreeWidgetItemIterator(self)
@@ -108,10 +113,11 @@ class ConversationTree(qt.QTreeWidget):
         return ('★ ' if record.get('pinned') else '') + record['title']
 
     def update_conversation_label(self, record):
-        for item in self.items():
-            if self.conversation_key(item) == record['id']:
-                item.setText(0, self.conversation_label(record))
-                return
+        item = self.conversation_items.get(record['id'])
+        if item is not None:
+            label = self.conversation_label(record)
+            if item.text(0) != label:
+                item.setText(0, label)
 
     def dropEvent(self, event):
         source = self.currentItem()

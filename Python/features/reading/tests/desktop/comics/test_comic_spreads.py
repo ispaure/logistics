@@ -319,6 +319,24 @@ class SpreadTests(QtTestCase):
         self.assertEqual(reader.canvas.visual_pages, (1, 0))
         editor.reject()
 
+    def test_metadata_saved_from_browser_reloads_open_comic_at_current_page(self):
+        from features.reading.comics.metadata.desktop.editor import MetadataEditor
+        from features.reading.comics.reader.desktop import opening
+
+        path = self.archive('1.cbz')
+        reader = self.reader(path)
+        reader.go(1)
+        self.wait(reader)
+        page = reader.shown_page
+        with patch.object(opening, '_windows', [reader]):
+            editor = MetadataEditor(path)
+            self.addCleanup(editor.deleteLater)
+            self.wait_until(lambda: not editor.busy)
+            editor.editors['Title'].setText('Updated comic title')
+            editor._save()
+            self.wait_until(lambda: reader.pages.document.info.get_field('Title') == 'Updated comic title')
+        self.assertEqual(reader.shown_page, page)
+
     def test_preview_preserves_enough_pixels_for_retina_display(self):
         path = self.archive('retina.cbz', colors=('red',), size=(800, 1200))
         _, cover, _ = load_preview(path)

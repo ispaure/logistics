@@ -13,7 +13,7 @@ from services.documents.keymap import qt_keys
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from services.documents.raster.document import adjacent_image
+from services.documents.raster.document import image_position
 
 
 class ImageWindow(qt.QMainWindow):
@@ -72,16 +72,17 @@ class ImageWindow(qt.QMainWindow):
         def read(report, cancelled):
             from services.documents.storage import document_operation
             from commonUtils.runtime.streams import read_up_to
+            from services.documents.raster.qt import decode_qt
             from services.documents.raster.validation import MAX_IMAGE, image_dimensions
             with document_operation(provider, cancelled):
                 rows = provider.list(key.rpartition('/')[0], cancelled=cancelled)
-                target = adjacent_image(rows, key, direction) if direction else key
+                target, neighbors = image_position(rows, key, direction)
                 if target is None:
-                    return key, None, rows
+                    return key, None, neighbors
                 with provider.open(target) as stream:
                     data = read_up_to(stream, MAX_IMAGE + 1, cancelled=cancelled)
                 image_dimensions(data)
-                return target, data, rows
+                return target, decode_qt(data), neighbors
         self.operation.start(read, message='Opening image…')
 
     def completed(self, result, error):
@@ -94,23 +95,20 @@ class ImageWindow(qt.QMainWindow):
             self.previous.setEnabled(True)
             self.following.setEnabled(True)
         elif result and not self.operation.cancelled.is_set():
-            key, data, rows = result
-            pixmap = qt.QPixmap()
-            if data is not None:
-                from services.documents.raster.qt import decode_qt
-                pixmap = qt.QPixmap.fromImage(decode_qt(data))
-            if data is not None and pixmap.isNull():
+            key, image, neighbors = result
+            pixmap = qt.QPixmap.fromImage(image) if image is not None else None
+            if pixmap is not None and pixmap.isNull():
                 qt.QMessageBox.warning(self, 'Image viewer', 'Cannot decode this image.')
                 self.previous.setEnabled(True)
                 self.following.setEnabled(True)
             else:
-                if data is not None:
+                if pixmap is not None:
                     self.pixmap = pixmap
                     self.choice.path = key
                     self.setWindowTitle(Path(key).name)
                     self.fit_image()
-                self.previous.setEnabled(adjacent_image(rows, key, -1) is not None)
-                self.following.setEnabled(adjacent_image(rows, key, 1) is not None)
+                self.previous.setEnabled(neighbors[0] is not None)
+                self.following.setEnabled(neighbors[1] is not None)
         self.idle.emit()
 
     def fit_image(self):

@@ -362,6 +362,7 @@ class ConversationView(qt.QScrollArea):
     changes_requested = qt.Signal(str, str)
     undo_requested = qt.Signal(str)
     edit_requested = qt.Signal(str, str)
+    following_changed = qt.Signal(bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -430,7 +431,17 @@ class ConversationView(qt.QScrollArea):
             bubble.setMaximumWidth(round(available * .95))
 
     def _scrolled(self, value):
-        self.follow_bottom = value >= self.verticalScrollBar().maximum() - 12
+        self._set_following(value >= self.verticalScrollBar().maximum() - 12)
+
+    def _set_following(self, following):
+        if following != self.follow_bottom:
+            self.follow_bottom = following
+            self.following_changed.emit(following)
+
+    def follow_latest(self):
+        self._set_following(True)
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.maximum())
 
     def _range_changed(self, low, high):
         if self.follow_bottom:
@@ -452,7 +463,7 @@ class ConversationView(qt.QScrollArea):
         changed = key != self.key
         if changed:
             self.stop_speech()
-            self.follow_bottom = True
+            self._set_following(True)
             for row in self.rows.values():
                 self.box.removeWidget(row)
                 row.hide()

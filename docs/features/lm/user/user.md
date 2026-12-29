@@ -106,6 +106,9 @@ Create folders with **New folder…**, then drag conversations into them or use
 Use **Refresh** to pick up changes from another window. Conversation switching
 and dragging are paused during a request.
 
+Scroll up to read previous messages while a reply is streaming. **Jump to latest**
+returns to the live reply and follows new text as it arrives.
+
 ## Android and iOS
 
 See [LM on mobile](../user_mobile/user_mobile.md) for setup, chat and export.

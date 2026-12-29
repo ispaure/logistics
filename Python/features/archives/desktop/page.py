@@ -159,12 +159,10 @@ class ArchivePage(qt.QWidget):
 
     def preview_selected(self, name=None):
         if name is None or isinstance(name, bool):
-            selected = self.contents.files.selectedItems()
-            if len(selected) != 1:
+            selected = self.contents.selected_member()
+            if selected is None or selected[1]:
                 return
-            name, directory = selected[0].data(0, qt.Qt.ItemDataRole.UserRole)
-            if directory:
-                return
+            name = selected[0]
         path = self.path
         preview = archives.preview_image if archives.is_image_entry(name) else archives.preview
         self._run('preview', lambda progress, cancelled, password: preview(path, name, password=password,

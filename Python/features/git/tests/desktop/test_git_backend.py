@@ -27,6 +27,21 @@ from features.git.repository.runner import GitRunner, GitError, GitCancelled, re
 
 @unittest.skipUnless(shutil.which('git'), 'Git executable required')
 class GitBackendTests(unittest.TestCase):
+    def test_file_refresh_reuses_history_and_reloads_after_head_moves(self):
+        file = self.repo.path / 'tracked.txt'
+        self.commit(file.name, 'original', 'Initial')
+        original = self.repo.snapshot()
+        file.write_text('edited\n')
+        edited = self.repo.refresh_worktree(original, 200)
+        self.assertIs(edited.commits, original.commits)
+        self.assertIs(edited.refs, original.refs)
+        self.assertEqual([change.path for change in edited.status.changes], [file.name])
+        new_head = self.commit(file.name, 'another edit', 'External commit')
+        updated = self.repo.refresh_worktree(edited, 200)
+        self.assertEqual(updated.status.oid, new_head)
+        self.assertEqual(updated.commits[0].oid, new_head)
+        self.assertEqual(updated.status.changes, [])
+
     def test_status_does_not_rewrite_index_after_file_timestamp_change(self):
         file = self.repo.path / 'tracked.txt'
         file.write_text('same content\n')

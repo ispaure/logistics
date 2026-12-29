@@ -158,11 +158,11 @@ class LibraryModeTests(QtTestCase):
                 menu.close()
                 next(action for action in menu.actions() if action.text() == 'Markdown').trigger()
             with patch.object(qt.QInputDialog, 'getText', return_value=('New note', True)), \
-                    patch.object(qt.QInputDialog, 'getItem', return_value=('New folder/Unopened/', True)):
+                    patch.object(qt.QInputDialog, 'getItem', side_effect=AssertionError('Folder is already selected')):
                 qt.QTimer.singleShot(0, choose_markdown)
                 window.new_note()
             self.wait_until(lambda: not window.progress.busy)
-            self.assertTrue((root / 'New folder/Unopened/New note.md').exists())
+            self.assertTrue((root / 'New folder/New note.md').exists())
             self.assertEqual(window.storage.path.name, 'New note.md')
             window.close()
 

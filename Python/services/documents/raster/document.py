@@ -43,11 +43,18 @@ def folder_images(rows, current):
             and PurePosixPath(row['name']).suffix.lower() in IMAGE_EXTENSIONS]
 
 
-def adjacent_image(rows, current, direction):
+def image_position(rows, current, direction=0):
+    """Return the requested image and its two neighbors from one folder ordering."""
     from commonUtils.filesystem.traversal import natural_path_key
     images = sorted(folder_images(rows, current), key=lambda item: natural_path_key(PurePosixPath(item[1])))
     index = next((i for i, item in enumerate(images) if item[0] == current), None)
     if index is None:
-        return None
-    target = index + (1 if direction > 0 else -1)
-    return images[target][0] if 0 <= target < len(images) else None
+        return (current if direction == 0 else None), (None, None)
+
+    def path_at(position):
+        return images[position][0] if 0 <= position < len(images) else None
+
+    target = index + (direction > 0) - (direction < 0)
+    path = path_at(target)
+    position = target if path is not None else index
+    return path, (path_at(position - 1), path_at(position + 1))

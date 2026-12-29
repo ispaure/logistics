@@ -37,7 +37,7 @@ with the Bulk Rename feature's page and Workspace actions, into the Home cards a
 | Workspaces | `desktop/pages/workspaces/page.py:WorkspacesPage` | desktop-shell | Rail and Home card (`CORE_TABS`) |
 | Workspace actions | `desktop/pages/workspace_actions.py:WorkspaceActionsPage` | desktop-shell | Rail, while a sync or transfer tab exists |
 | Bulk Rename | `features/system_tools/subfeatures/bulk_rename/desktop/window.py:BulkRenameWindow`, `features/system_tools/subfeatures/bulk_rename/desktop/widget.py:BulkRenameWidget` | system_tools | Rail, Home card, Logistics → Bulk Rename…, Debug page, File Browser selection (while the sub-feature is on) |
-| Open Documents | `desktop/documents/workspace.py:DocumentsPage` | desktop-shell | Rail document tree; Logistics → Open Documents |
+| Open Documents | `desktop/documents/workspace.py:DocumentsPage` | desktop-shell | Rail button resumes the active document. Right-click opens the document tree. Also available from Logistics → Open Documents. |
 | Settings | `desktop/settings/page.py:SettingsPage`, `desktop/settings/window.py:SettingsWindow` | desktop-shell | Floating settings button; Logistics → Settings; `open_settings()` from Text Editor and Git |
 | Debug | `desktop/pages/debug.py:DebugPage` | desktop-shell | `CORE_TABS` |
 

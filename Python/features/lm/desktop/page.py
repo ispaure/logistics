@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.search.policy import SEARCH_DEBOUNCE_MS
 from copy import deepcopy
+from time import monotonic
 
 from commonUtils.ui import pyside as qt
 from ..conversations.records import validate_settings
@@ -251,8 +252,8 @@ class LMPage(DraftComposerMixin, ProjectChangesMixin, ServerProfilesMixin, qt.QW
         current = self.data['id'] if self.data else None
         query = self.search.text()
         try:
-            records, warnings = self.store.list(query)
             folders = self.store.folders()
+            records, warnings = self.store.list(query, folders=folders, summaries=True)
         except (OSError, ValueError) as error:
             self.status.setText(str(error))
             return
@@ -460,6 +461,7 @@ class LMPage(DraftComposerMixin, ProjectChangesMixin, ServerProfilesMixin, qt.QW
             return True  # The saved user turn remains retryable.
         metadata = plan.metadata
         self.status.setText(f'Generating… Approximately {metadata["estimated_input_tokens"]} input tokens; {metadata["omitted_turns"]} earlier turns omitted.')
+        self.render_timer.setInterval(80)
         self.checkpoint_timer.start()
         self.render()
         self.update_controls()
@@ -511,7 +513,10 @@ class LMPage(DraftComposerMixin, ProjectChangesMixin, ServerProfilesMixin, qt.QW
 
     def render_active_message(self):
         if self.active_message is not None:
+            began = monotonic()
             self.render(entry=self.active_message)
+            # Let user input run between expensive layouts of long streamed answers.
+            self.render_timer.setInterval(min(250, max(80, round((monotonic() - began) * 3000))))
 
     def render(self, *, entry=None):
         self.render_timer.stop()

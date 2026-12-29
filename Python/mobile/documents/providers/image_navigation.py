@@ -10,7 +10,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from services.documents.raster.document import adjacent_image
+from services.documents.raster.document import image_position
+
+
+def _position(provider, key, direction=0):
+    rows = provider.list(key.rpartition('/')[0])
+    return image_position(rows, key, direction)
 
 
 def install(owner, view, *, icon_button, capture_replacement_slide, finish_replacement_slide):
@@ -42,12 +47,11 @@ def install(owner, view, *, icon_button, capture_replacement_slide, finish_repla
         token = owner.workspace.token(owner.session.id)
         navigation = owner.app.navigation_generation
         try:
-            rows = await asyncio.to_thread(provider.list, reader.key.rpartition('/')[0])
+            target, _ = await asyncio.to_thread(_position, provider, reader.key, direction)
             if (not owner.active_host or owner.crypt_reader is not reader
                     or owner.app.navigation_generation != navigation
                     or not owner.workspace.accepts(token) or owner.manager.active is not owner):
                 return
-            target = adjacent_image(rows, reader.key, direction)
             if target is None:
                 return
             preferences = owner.preferences.values
@@ -89,9 +93,9 @@ async def refresh(owner):
         return
     token = owner.workspace.token(owner.session.id)
     try:
-        rows = await asyncio.to_thread(provider.list, reader.key.rpartition('/')[0])
+        _, neighbors = await asyncio.to_thread(_position, provider, reader.key)
     except Exception:
         return
     if owner.active_host and owner.crypt_reader is reader and owner.workspace.accepts(token):
-        for button, direction in zip(owner.image_file_buttons, (-1, 1)):
-            button.enabled = adjacent_image(rows, reader.key, direction) is not None
+        for button, neighbor in zip(owner.image_file_buttons, neighbors):
+            button.enabled = neighbor is not None

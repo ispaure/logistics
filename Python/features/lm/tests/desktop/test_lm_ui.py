@@ -1328,7 +1328,12 @@ class LMWidgetTests(LMPageFixture):
         self.app.processEvents()
         self.assertEqual(bar.value(), 0)
 
-        bar.setValue(bar.maximum())
+        jump = next(button for button in self.page.composer_dock.findChildren(qt.QPushButton)
+                    if button.text() == 'Jump to latest')
+        self.assertFalse(jump.isHidden())
+        jump.click()
+        self.assertTrue(jump.isHidden())
+        self.assertEqual(bar.value(), bar.maximum())
         previous_maximum = bar.maximum()
         self.page.append_delta('\n\nThe last lines\n' * 5)
         self.page.completed('cancelled', '', {})

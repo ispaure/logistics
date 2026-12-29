@@ -41,9 +41,9 @@ open documents.
    double-click it. It should open in Text Editor. If it opens outside
    Logistics, enable **Text Editor** under **Settings → Features**, save the
    setting and try again.
-2. Add a line in the editor. Switch back to **File Browser**, then choose the
-   file from **Open documents** in the sidebar. Your unsaved line should
-   still be there.
+2. Add a line in the editor. Switch back to **File Browser**, then click
+   **Open documents** in the sidebar to return to the editor. Your unsaved
+   line should still be there.
 3. Save the file, close its editor tab, and open it again from **File Browser**.
    Your new line should still be there after reopening.
 

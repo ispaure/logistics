@@ -70,6 +70,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_new_document_location_recycles_rows_and_back_restores_the_naming_step(self):
+        import toga
         from dataclasses import replace
         from mobile.app.routes import contains
 
@@ -83,7 +84,8 @@ class NotesLibraryPanelTests(unittest.TestCase):
             owner.selected_path = 'Vault/Projects/Plan.MD'
             await owner.new_card.on_press()
             naming = owner.file_action_view
-            name, choose = naming.children[2], naming.children[4]
+            name = next(child for child in naming.children if isinstance(child, toga.TextInput))
+            choose = next(child for child in naming.children if isinstance(child, toga.Button) and child.text == 'Change folder…')
             name.value = 'Retained title.md'
             await choose.on_press()
             chooser = owner.folder_chooser
@@ -133,6 +135,16 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertTrue(contains(self.app.body, owner.view))
             self.assertEqual(owner.sidebar.side, 'files')
             self.assertFalse(list(self.vault.rglob('Retained title.md')))
+
+            owner.selected_path = 'Vault/Projects/Plan.MD'
+            await owner.new_card.on_press()
+            naming = owner.file_action_view
+            next(child for child in naming.children if isinstance(child, toga.TextInput)).value = 'Direct note'
+            create = next(child for child in naming.children if isinstance(child, toga.Button) and child.text == 'Create document')
+            await create.on_press()
+            self.assertTrue((self.vault / 'Projects/Direct note.md').is_file())
+            self.assertEqual(owner.path, 'Vault/Projects/Direct note.md')
+            self.assertIsNone(owner.folder_chooser)
 
         self.run_async(exercise())
 

@@ -33,8 +33,9 @@ class ApplicationPreferences:
         self.debug_action = self.more_menu.addAction('Git diagnostics', self.git_diagnostics)
         self.watch = qt.QFileSystemWatcher(self)
         self.watch.fileChanged.connect(self.files_changed); self.watch.directoryChanged.connect(self.files_changed)
+        self._watch_worktree_only = True
         self.file_timer = qt.QTimer(self); self.file_timer.setSingleShot(True); self.file_timer.setInterval(500)
-        self.file_timer.timeout.connect(self.refresh)
+        self.file_timer.timeout.connect(self._refresh_from_watch)
         self.fetch_timer = qt.QTimer(self); self.fetch_timer.timeout.connect(self.background_fetch)
         if not self.preferences.custom:
             from commonUtils.ui.settings.monitor import subscribe_settings
@@ -90,31 +91,39 @@ class ApplicationPreferences:
             return
         metadata = {str(path) for path in self.snapshot.metadata_watch_paths if path.exists()}
         metadata.add(str(self.path))
-        paths = set()
-        folders = {}
+        files, folders = set(), set()
         root = str(self.path)
-        def consider(relative):
-            # One lstat per file (a regular, non-symlink file) and one check per
-            # folder: large repositories list thousands of tracked paths here.
-            file = os.path.normpath(os.path.join(root, os.fspath(relative)))
+        # Watch tracked files too, so the first edit to a clean file refreshes status.
+        candidates = (*self.snapshot.tracked_paths, *(change.path for change in self.snapshot.status.changes))
+        for relative in candidates:
+            file = os.path.normpath(os.path.join(root, relative))
+            files.add(file)
+            folders.add(os.path.dirname(file))
+        paths = set(metadata)
+        for path in sorted((files | folders) - metadata):
+            if len(paths) >= 2000:
+                break
             try:
-                if stat.S_ISREG(os.lstat(file).st_mode): paths.add(file)
+                if (path in folders and os.path.isdir(path)) or (path in files and stat.S_ISREG(os.lstat(path).st_mode)):
+                    paths.add(path)
             except OSError:
                 pass
-            parent = os.path.dirname(file)
-            if parent not in folders: folders[parent] = os.path.isdir(parent)
-            if folders[parent]: paths.add(parent)
-        for change in self.snapshot.status.changes:
-            consider(change.path)
-        # Watch tracked files too, so the first edit to a clean file refreshes status.
-        for file in getattr(self.snapshot, 'tracked_paths', ()):
-            consider(file)
-        paths = metadata | set(sorted(paths - metadata)[:2000 - len(metadata)])
         if watched - paths: self.watch.removePaths(sorted(watched - paths))
         if paths - watched: self.watch.addPaths(sorted(paths - watched))
 
     def files_changed(self, path):
-        if not self.closing and self.preferences.options['auto_refresh']: self.file_timer.start()
+        if not self.closing and self.preferences.options['auto_refresh']:
+            changed = Path(path)
+            metadata = self.snapshot.metadata_watch_paths if self.snapshot else ()
+            self._watch_worktree_only &= (bool(metadata) and changed not in metadata
+                                         and changed.is_relative_to(self.path) and changed.is_file())
+            self.file_timer.start()
+
+    def _refresh_from_watch(self):
+        if self._watch_worktree_only and not self.busy and self.path is not None and not self.closing:
+            self._refresh(worktree_only=True)
+        else:
+            self.refresh()
 
     def background_fetch(self):
         if not self.closing and not self.busy and self.snapshot and 'origin' in self.snapshot.remotes:

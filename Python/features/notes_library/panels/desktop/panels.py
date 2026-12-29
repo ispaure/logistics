@@ -493,7 +493,7 @@ class LibraryPanels(LibraryConnections):
             if item is None:
                 tree.clearSelection()
             menu = qt.QMenu(self)
-            self.add_create_actions(menu)
+            self.add_create_actions(menu, parent=self.library.root)
             if not menu.isEmpty():
                 menu.exec(tree.viewport().mapToGlobal(point))
             return
@@ -510,7 +510,7 @@ class LibraryPanels(LibraryConnections):
         from ui_toolkit.qt.menus.commands import commands_from, fill_command_menu
         with menu_group(menu):
             if directory and creates:
-                self.add_create_actions(menu)
+                self.add_create_actions(menu, parent=path)
         for section in self.entry_action_groups(path, directory, new_tab=new_tab):
             with menu_group(menu):
                 fill_command_menu(menu, commands_from(section))
@@ -533,18 +533,19 @@ class LibraryPanels(LibraryConnections):
             opening.append(Control('playlist', 'Add to Playlist…', run=add))
         organise, removal = entry_mutations(self.library,
             rename=lambda: self.rename_path(path), move=lambda: self.move_path(path),
-            copy=lambda: self.copy_entry(path), delete=lambda: self.delete_entry(path))
+            copy=lambda: self.copy_entry(path), duplicate=lambda: self.duplicate_entry(path),
+            delete=lambda: self.delete_entry(path))
         reveal = getattr(self, 'reveal_action', None)
         showing = reveal(path) if reveal is not None else None
         return opening, organise, [showing] if showing is not None else [], removal
 
     def rename_path(self, path):
-        name, accepted = qt.QInputDialog.getText(self, 'Rename',
-            'Name. Links are not rewritten.', text=PurePosixPath(path).name)
+        original = PurePosixPath(path).name
+        name, accepted = qt.QInputDialog.getText(self, f'Rename {original}', 'New name', text=original)
         if accepted:
             self.rename_tree_entry(path, name)
 
-    def move_path(self, path):
+    def _entry_destination(self, path):
         from commonUtils.ui.resources.picker import choose_resource
         projection = file_operations.LibraryFolderProvider(self.library, exclude=path)
         choice = choose_resource([('Notes Library', lambda: (projection,
@@ -552,21 +553,24 @@ class LibraryPanels(LibraryConnections):
             parent=self, mode='folder')
         if choice is not None:
             try:
-                destination = posixpath.join(projection.library_path(choice.path), PurePosixPath(path).name)
-                if destination != path:
-                    self.move_entry(path, destination)
+                return posixpath.join(projection.library_path(choice.path), PurePosixPath(path).name)
             finally:
                 choice.close()
 
+    def move_path(self, path):
+        destination = self._entry_destination(path)
+        if destination is not None and destination != path:
+            self.move_entry(path, destination)
+
     def copy_entry(self, path):
-        from services.documents.mutations import copy_path
-        default = posixpath.relpath(copy_path(path, directory=self.library.provider.entry(path)['directory']), self.library.root or '.')
-        destination, accepted = qt.QInputDialog.getText(self, 'Copy',
-            'Copy beside the source, or choose another path. Existing files are kept.',
-            text=default)
-        if accepted:
-            self.mutate(lambda cancelled: file_operations.copy(self.library, path,
-                None if destination == default else posixpath.join(self.library.root, destination), cancelled=cancelled), leave=False)
+        destination = self._entry_destination(path)
+        if destination == path:
+            self.duplicate_entry(path)
+        elif destination is not None:
+            self.mutate(lambda cancelled: file_operations.copy(self.library, path, destination, cancelled=cancelled), leave=False)
+
+    def duplicate_entry(self, path):
+        self.mutate(lambda cancelled: file_operations.copy(self.library, path, cancelled=cancelled), leave=False)
 
     def delete_entry(self, path):
         if qt.QMessageBox.question(self, 'Delete ' + PurePosixPath(path).name + '?',

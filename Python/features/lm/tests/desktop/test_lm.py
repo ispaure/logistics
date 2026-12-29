@@ -98,6 +98,21 @@ class StorageTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.store = Store(self.temp.name)
 
+    def test_sidebar_summaries_reuse_unchanged_files_and_search_message_text(self):
+        data = conversation(settings(), 'local', 'test-model')
+        data['messages'] = [message('assistant', 'The answer mentions a lighthouse.')]
+        self.store.save(data)
+        first = self.store.list(summaries=True)[0]
+        self.assertNotIn('messages', first[0])
+        with patch.object(self.store, '_load_path', wraps=self.store._load_path) as load:
+            self.assertEqual(self.store.list(summaries=True)[0], first)
+            load.assert_not_called()
+            self.assertEqual(self.store.list('lighthouse', summaries=True)[0], first)
+            load.assert_called_once()
+        data['title'] = 'Renamed outside the sidebar'
+        Store(self.temp.name).save(data)
+        self.assertEqual(self.store.list(summaries=True)[0][0]['title'], data['title'])
+
     def test_folder_move_retains_history_and_rejects_cycles_collisions_and_leases(self):
         data = conversation(settings())
         data.update(folder='Work/Nested', draft='Keep my draft')
