@@ -77,6 +77,128 @@ class SettingsPageTests(QtTestCase):
         return SimpleNamespace(name='test', label='Test', enabled=True, available=True,
                                dependencies=(), dependents=())
 
+    def test_find_settings_routes_to_controls_without_toggling_features(self):
+        with patch.object(registry, 'get_feature_states', return_value=[self.state()]), \
+                patch.object(registry, 'set_feature_enabled') as enable:
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            page.search.setText('no such setting')
+            self.assertEqual(page.result_hint.text(), 'No matching settings')
+            self.assertFalse(page.panels)
+            for query, key in (('snow', 'commonutils'), ('font size', 'commonutils'), ('wheel', 'paging'),
+                               ('sidebar', 'workspaces'), ('preview', 'browser'), ('updates', 'updates'),
+                               ('clipboard', 'privacy'), ('folder safety', 'configuration')):
+                page.search.setText(query)
+                page.refresh()
+                self.assertIn(page._category_items[key].text(0), page.result_hint.text())
+                if query == 'snow':
+                    self.assertIn('Theme and effects', page.result_hint.text())
+                self.assertFalse(page._category_items[key].isHidden())
+                page.search.returnPressed.emit()
+                self.assertIs(page.stack.currentWidget(), page.panels[key])
+                if query == 'snow':
+                    appearance = page.panels[key]
+                    tabs = appearance.stack.currentWidget().sections
+                    self.assertTrue(tabs.currentWidget().isAncestorOf(appearance.snow_choice))
+                if query == 'font size':
+                    self.assertEqual(tabs.tabText(tabs.currentIndex()), 'Fonts')
+                    self.assertFalse(tabs.currentWidget().isAncestorOf(appearance.snow_choice))
+            self.assertEqual(page.panels['configuration'].files.currentData().name, 'maintenance.ini')
+            page.search.setText('test')
+            self.assertFalse(page._category_items['feature:test'].isHidden())
+            self.assertNotIn('feature:test', page.panels)
+            page.show_category('indexing')
+            self.assertEqual(page.search.text(), '')
+            self.assertFalse(page._category_items['indexing'].isHidden())
+            enable.assert_not_called()
+
+    def test_find_shortcut_click_and_escape_preserve_pending_appearance(self):
+        from PySide6.QtTest import QTest
+        with patch.object(registry, 'get_feature_states', return_value=[]):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            page.resize(760, 556)
+            page.show()
+            page.activateWindow()
+            page.sidebar.setFocus()
+            self.wait_until(page.sidebar.hasFocus)
+            editor = page.stack.currentWidget().stack.currentWidget()
+            tint = editor.fields['Styling', 'dark_tint_int']
+            tint.setValue(7 if tint.value() != 7 else 8)
+            key = qt.QKeySequence.keyBindings(qt.QKeySequence.StandardKey.Find)[0][0]
+            QTest.keyClick(page.sidebar, key.key(), key.keyboardModifiers())
+            self.wait_until(page.search.hasFocus)
+            QTest.keyClicks(page.search, 'font')
+            item = page._category_items['commonutils']
+            QTest.mouseClick(page.sidebar.viewport(), qt.Qt.MouseButton.LeftButton,
+                             pos=page.sidebar.visualItemRect(item).center())
+            self.assertEqual(editor.sections.currentIndex(), 1)
+            self.assertFalse(page.search.text())
+            page.search.setFocus()
+            QTest.keyClicks(page.search, 'snow')
+            QTest.keyClick(page.search, qt.Qt.Key.Key_Return)
+            self.assertEqual(editor.sections.currentIndex(), 0)
+            self.assertEqual(editor.pending['Styling', 'dark_tint_int'], str(tint.value()))
+            page.search.setFocus()
+            QTest.keyClicks(page.search, 'nonexistent')
+            QTest.keyClick(page.search, qt.Qt.Key.Key_Escape)
+            self.assertFalse(page.search.text())
+            self.assertFalse(item.isHidden())
+            editor.pending.clear()
+            page.close()
+
+    def test_general_editors_have_one_owner_per_setting(self):
+        with patch.object(registry, 'get_feature_states', return_value=[]):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            for key, expected in (('commonutils', {'Styling'}), ('workspaces', {'Menus'}),
+                                  ('paging', {'WheelNavigation'}), ('browser', {'FileBrowser', 'Storage'}),
+                                  ('updates', {'Updates'}), ('configuration', {'DirectoryStructure', 'Folders', 'Resources'})):
+                panel = page.show_category(key)
+                editor = panel.stack.currentWidget()
+                for i in range(editor.sections.count()):
+                    editor.sections.setCurrentIndex(i)
+                self.assertEqual({section for section, _ in editor.fields}, expected, key)
+            self.assertEqual(page.panels['updates'].stack.currentWidget().fields['Updates', 'branch_mode'].count(), 3)
+
+    def test_immediate_snow_and_pending_index_rules_survive_both_saves(self):
+        from desktop.shell.snow import FIELD
+        with TemporaryDirectory() as folder, patch.object(registry, 'get_feature_states', return_value=[]), \
+                patch('feature_registry.settings.preferences_path', return_value=Path(folder) / 'prefs.ini'):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            index = page.show_category('indexing').editor
+            rule = 'FileIndex', 'scan_on_open'
+            index.fields[rule].click()
+            appearance = page.show_category('commonutils')
+            appearance.snow_choice.click()
+            self.assertTrue(index.save(), index.status.text())
+            saved = index.store.overrides()
+            self.assertEqual(saved[rule], str(index.fields[rule].isChecked()).lower())
+            self.assertEqual(saved[FIELD], str(appearance.snow_choice.isChecked()).lower())
+
+    def test_section_saves_preserve_disjoint_edits_but_reject_conflicts(self):
+        from commonUtils.configuration.layered import LayeredSettings
+        from desktop.settings.configuration import SectionEditor
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'defaults.ini'
+            path.write_text('[Updates]\nenabled_bool=true\n[Appearance]\nseasonal_snow_bool=true\n')
+            store = LayeredSettings(path, path.with_name('personal.ini'))
+            for scope in ('personal', 'application'):
+                editor = SectionEditor(store, scope=scope, sections=('Updates',))
+                self.addCleanup(editor.deleteLater)
+                field = editor.fields['Updates', 'enabled_bool']
+                field.setChecked(False)
+                store.save({('Appearance', 'seasonal_snow_bool'): 'false'}, scope=scope)
+                self.assertTrue(editor.save(), editor.status.text())
+                self.assertEqual(store.values(scope)['Appearance', 'seasonal_snow_bool'], 'false')
+                self.assertEqual(store.values(scope)['Updates', 'enabled_bool'], 'false')
+                field.setChecked(True)
+                store.save({('Updates', 'enabled_bool'): 'true'}, scope=scope)
+                self.assertFalse(editor.save())
+                self.assertIn('reload', editor.status.text())
+                self.assertTrue(editor.pending)
+
     def test_workspaces_legacy_setting_is_shared_and_independent_of_configuration_scope(self):
         from ui_toolkit.qt.workspace_visibility import workspace_visibility, WorkspaceVisibility
         visibility = workspace_visibility()
@@ -157,6 +279,7 @@ class SettingsPageTests(QtTestCase):
                 page = SettingsPage(); self.addCleanup(page.deleteLater)
                 page.show_category('commonutils')
                 config = page.panels['commonutils']
+                config.show_section('fonts')
                 editor = config.stack.currentWidget()
                 self.assertEqual(editor.fields['Styling', 'code_font_size_int'].text(), '23')
                 editor.fields['Styling', 'code_font_size_int'].setValue(24)
@@ -301,7 +424,7 @@ class SettingsPageTests(QtTestCase):
 
     def test_appearance_builds_once_per_visit_and_validates_unopened_sections(self):
         from commonUtils.configuration.layered import register_settings
-        from desktop.settings.appearance import AppearanceSettingsPanel
+        from desktop.settings.appearance import InterfaceSettingsPanel
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'settings.ini'
             personal = path.with_name('personal.ini')
@@ -310,7 +433,8 @@ class SettingsPageTests(QtTestCase):
             with patch('desktop.settings.appearance.settings_path', return_value=path), \
                     patch('desktop.settings.appearance.settings_store', return_value=store), \
                     patch('desktop.settings.configuration.settings_store', return_value=store):
-                panel = AppearanceSettingsPanel(layered=True, scope='personal')
+                panel = InterfaceSettingsPanel(None, scope='personal', title='Test',
+                                               sections=('Styling', 'WheelNavigation', 'Menus'))
                 self.addCleanup(panel.deleteLater)
                 editor = panel.editors[path]
                 self.assertEqual(editor.sections.count(), 3)
@@ -402,7 +526,7 @@ class SettingsPageTests(QtTestCase):
                 self.assertEqual(second.findData('Font 299'), -1)
             self.app.fontDatabaseChanged.emit()
 
-    def test_appearance_exposes_shared_controls_and_preserves_edits(self):
+    def test_page_turning_preserves_personal_and_default_edits(self):
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'settings.ini'
             path.write_text('[WheelNavigation]\nsensitivity=20\n')
@@ -413,10 +537,10 @@ class SettingsPageTests(QtTestCase):
                     patch('desktop.settings.configuration.settings_store', return_value=store), \
                     patch('pathlib.Path.home', return_value=Path(temporary) / 'marca'):
                 page = SettingsPage(); self.addCleanup(page.deleteLater)
-                item = page._category_items['commonutils']
-                self.assertEqual(item.text(0), 'Appearance')
-                page.show_category('commonutils')
-                editor = page.panels['commonutils'].editors[path]
+                item = page._category_items['paging']
+                self.assertEqual(item.text(0), 'Page turning')
+                page.show_category('paging')
+                editor = page.panels['paging'].editors[path]
                 editor.fields['WheelNavigation', 'sensitivity'].setText('10')
                 page.sidebar.setCurrentItem(page._category_items['workspaces'])
                 page.sidebar.setCurrentItem(item)
@@ -426,14 +550,14 @@ class SettingsPageTests(QtTestCase):
                 from commonUtils.configuration.settings import get_wheel_navigation_settings
                 self.assertEqual(get_wheel_navigation_settings(path=path).sensitivity, 10)
                 page.scope_selector.setCurrentIndex(0)
-                defaults = page.panels['commonutils'].editors[path]
+                defaults = page.panels['paging'].editors[path]
                 self.assertIsNot(defaults, editor)
                 self.assertEqual(defaults.fields['WheelNavigation', 'sensitivity'].text(), '20')
                 defaults.fields['WheelNavigation', 'sensitivity'].setText('25')
                 page.scope_selector.setCurrentIndex(1)
-                self.assertIs(page.panels['commonutils'].editors[path], editor)
+                self.assertIs(page.panels['paging'].editors[path], editor)
                 page.scope_selector.setCurrentIndex(0)
-                self.assertIs(page.panels['commonutils'].editors[path], defaults)
+                self.assertIs(page.panels['paging'].editors[path], defaults)
                 self.assertEqual(defaults.pending['WheelNavigation', 'sensitivity'], '25')
                 defaults.pending.clear()
 

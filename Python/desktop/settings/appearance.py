@@ -1,4 +1,4 @@
-"""Settings → Appearance & shared controls, including session theme and seasonal snow."""
+"""Desktop interface preferences, lazy typography controls and seasonal effects."""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,14 +9,15 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import sys
+
 from commonUtils.ui import pyside as qt
 from commonUtils.configuration.settings import settings_path
 from feature_registry.settings import settings_store
 from commonUtils.configuration.ini_schema import key_type, parse_value
 from commonUtils.ui.appearance.font_families import supported_font_family
 from commonUtils.ui.appearance.styling import STYLE_FIELDS, validate_style
-from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
-from .configuration import ConfigurationPanel
+from .configuration import ConfigurationPanel, SectionEditor
 
 
 class _FamilyPreview(qt.QStyledItemDelegate):
@@ -77,10 +78,10 @@ class _FontChoices(qt.QObject):
             self.ready.emit()
 
 
-class _AppearanceEditor(LayeredSettingsEditor):
+class _AppearanceEditor(SectionEditor):
     """Share a complete settings snapshot across on-demand section forms."""
 
-    def __init__(self, store, parent, *, scope, validator):
+    def __init__(self, store, parent, *, scope, validator, sections=None, labels=None):
         def validate(values):
             validator(values)
             self._validate_sections(values)
@@ -89,7 +90,8 @@ class _AppearanceEditor(LayeredSettingsEditor):
         if not hasattr(app, '_appearance_fonts'):
             app._appearance_fonts = _FontChoices(app)
         self._fonts = app._appearance_fonts
-        super().__init__(store, parent, scope=scope, validator=validate)
+        self.effects = _SnowPreferences(scope) if sections == ('Styling',) else None
+        super().__init__(store, parent, scope=scope, validator=validate, sections=sections, labels=labels)
         self._fonts.ready.connect(self._finish_code_fonts)
         self.sections.currentChanged.connect(self._show_section)
 
@@ -97,12 +99,24 @@ class _AppearanceEditor(LayeredSettingsEditor):
         self.fields.clear()
         self.resets.clear()
         self.font_previews.clear()
+        previous = self.sections.currentIndex()
         self._keys = {}
+        if self.effects is not None:
+            self._keys['Theme and effects'] = []
         for section, key in self.original:
-            if (section, key) in self.defaults and not key.endswith('_choices_list-str'):
-                self._keys.setdefault(section, []).append(key)
+            if self.only_sections and section not in self.only_sections:
+                continue
+            if (section, key) not in self.defaults or key.endswith('_choices_list-str'):
+                continue
+            if section == 'Menus' and key == 'macos_native_bool' and sys.platform != 'darwin':
+                continue
+            group = section
+            if section == 'Styling':
+                group = 'Fonts' if '_font_' in key else 'Theme and effects'
+            elif section in ('FileBrowser', 'Storage'):
+                group = 'File browser'
+            self._keys.setdefault(group, []).append((section, key))
 
-        labels = {'WheelNavigation': 'Wheel navigation', 'FileBrowser': 'File browser'}
         with qt.QSignalBlocker(self.sections):
             while self.sections.count():
                 page = self.sections.widget(0)
@@ -111,24 +125,30 @@ class _AppearanceEditor(LayeredSettingsEditor):
             for section in self._keys:
                 page = qt.resizable_scroll_area()
                 page.setProperty('section', section)
-                self.sections.addTab(page, labels.get(section, section))
+                self.sections.addTab(page, section)
+            self.sections.tabBar().setVisible(self.sections.count() > 1)
+            if 0 <= previous < self.sections.count():
+                self.sections.setCurrentIndex(previous)
+        if self.effects is not None:
+            self._show_section(0)
+            self.effects._load_snow()
         self._show_section(self.sections.currentIndex())
 
     def _show_section(self, index):
         page = self.sections.widget(index)
         if page is None or page.widget() is not None:
             return
-        section = page.property('section')
+        group = page.property('section')
         body = qt.QWidget()
-        form = qt.QFormLayout(body)
-        form.setFieldGrowthPolicy(qt.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        from commonUtils.ui.settings.forms import settings_form, GROW
+        form = settings_form(body, fields=GROW)
         form.setRowWrapPolicy(qt.QFormLayout.RowWrapPolicy.WrapLongRows)
         # Keep Automatic and the current family until a picker is used.
         families = []
         self.building = True
         try:
-            for key in self._keys[section]:
-                identity = section, key
+            for identity in self._keys[group]:
+                section, key = identity
                 value = self.original[identity]
                 control, label, families = self._field_control(identity, value, families)
                 if section == 'Styling' and key.endswith('font_family_str'):
@@ -137,10 +157,13 @@ class _AppearanceEditor(LayeredSettingsEditor):
                     control.setItemDelegate(_FamilyPreview(control))
                     control.installEventFilter(self)
                 self._add_field_row(form, identity, value, label, control)
+            if group == 'Theme and effects' and self.effects is not None:
+                form.addRow(self.effects)
+                self.effects.show()
             page.setWidget(body)
         finally:
             self.building = False
-        if section == 'Styling':
+        if group == 'Fonts':
             self._update_font_previews()
 
     def eventFilter(self, watched, event):
@@ -172,8 +195,8 @@ class _AppearanceEditor(LayeredSettingsEditor):
                 self._select_font(picker, current)
 
     def _validate_sections(self, values):
-        for section, keys in self._keys.items():
-            for key in keys:
+        for keys in self._keys.values():
+            for section, key in keys:
                 value = values[section, key]
                 try:
                     if section == 'Styling' and key in STYLE_FIELDS:
@@ -192,33 +215,91 @@ class _AppearanceEditor(LayeredSettingsEditor):
                     raise ValueError(f'{section} / {key}: {error}') from error
 
 
-class AppearanceSettingsPanel(ConfigurationPanel):
-    """The Appearance & shared controls category."""
+class InterfaceSettingsPanel(ConfigurationPanel):
+    """Show the shared preferences owned by one category."""
 
     layered_editor = _AppearanceEditor
+    field_labels = {
+        ('WheelNavigation', 'immediate_notches'): 'One page per notch',
+        ('WheelNavigation', 'sensitivity'): 'Sensitivity (1–100)',
+        ('WheelNavigation', 'cooldown_ms'): 'Delay (0–2000 ms)',
+        ('FileBrowser', 'preview_enabled'): 'Preview in new tabs',
+        ('Storage', 'radial_animations_bool'): 'Animate radial map',
+        ('Menus', 'macos_native_bool'): 'Use the macOS menu bar',
+        ('Menus', 'launch_with_sidebar_bool'): 'Show sidebar on launch',
+    }
 
-    def __init__(self, parent=None, *, layered=False, scope='application'):
-        super().__init__([settings_path()], parent, layered=layered, scope=scope, scoped=not layered)
+    def __init__(self, parent, *, scope, title, sections, description=None, layered=True):
+        path = settings_path()
+        self.sections_by_file = {path.name: sections}
+        super().__init__([path], parent, layered=layered, scope=scope, scoped=not layered,
+                         title=title, description=description)
+
+
+class _SnowPreferences(qt.QGroupBox):
+    def __init__(self, scope):
+        super().__init__('Seasonal snow')
+        self.scope = scope
         from desktop.shell.snow import CONFIG, FIELD
         self._snow_store = settings_store(CONFIG)
         from commonUtils.ui.settings.forms import reset_button
-        self.snow_choice = qt.QCheckBox('Seasonal snow')
+        self.snow_choice = qt.QCheckBox('Show falling snow')
         self.snow_choice.setToolTip('Falling snow from December 15 to January 2. Off in high-contrast mode.')
         self.snow_status = qt.QLabel()
         self.snow_status.setWordWrap(True)
+        self.snow_status.hide()
         self._snow_field = FIELD
         self.snow_reset = reset_button('Seasonal snow', stored=self._snow_stored, reset=self._reset_snow,
-                                       on_error=lambda error: self.snow_status.setText(str(error)))
+                                       on_error=self._show_error)
         snow_row = qt.QHBoxLayout()
         snow_row.addWidget(self.snow_choice)
         snow_row.addWidget(self.snow_reset)
         snow_row.addStretch()
-        self.layout().insertWidget(0, self.snow_status)
-        self.layout().insertLayout(0, snow_row)
-        self._load_snow()
+        layout = qt.QVBoxLayout(self)
+        layout.addLayout(snow_row)
+        note = qt.QLabel('Runs from December 15 to January 2. High contrast turns snow off. '
+                         'Changes save immediately.')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        layout.addWidget(self.snow_status)
         self.snow_choice.toggled.connect(self._save_snow)
+
+    def _load_snow(self):
+        with qt.QSignalBlocker(self.snow_choice):
+            self.snow_choice.setChecked(self._snow_store.safe_values(self.scope).get(self._snow_field, 'true').lower() == 'true')
+        self.snow_reset.refresh()
+
+    def _show_error(self, error):
+        self.snow_status.setText(str(error))
+        self.snow_status.show()
+
+    def _snow_stored(self):
+        # Personal settings store a choice as an override of the software default.
+        return self.scope == 'personal' and self._snow_field in self._snow_store.overrides()
+
+    def _reset_snow(self):
+        self._snow_store.save({self._snow_field: None}, scope='personal')
+        self.snow_status.hide()
+        self._load_snow()
+
+    def _save_snow(self, enabled):
+        try:
+            self._snow_store.save({self._snow_field: str(enabled).lower()}, scope=self.scope)
+            self.snow_status.hide()
+            self.snow_reset.refresh()
+        except (OSError, ValueError) as error:
+            self._load_snow()
+            self._show_error(error)
+
+
+class AppearanceSettingsPanel(InterfaceSettingsPanel):
+    def __init__(self, parent=None, *, layered=False, scope='application'):
+        super().__init__(parent, scope=scope, title='Appearance', sections=('Styling',), layered=layered)
         if layered:
             return
+        self.session_effects = _SnowPreferences(scope)
+        self.session_effects._load_snow()
+        self.layout().insertWidget(0, self.session_effects)
         appearance = qt.QHBoxLayout()
         appearance.addWidget(qt.QLabel('Appearance (session)'))
         self.theme_mode = qt.QComboBox()
@@ -232,34 +313,29 @@ class AppearanceSettingsPanel(ConfigurationPanel):
         appearance.addStretch()
         self.layout().insertLayout(0, appearance)
 
-    def _load_snow(self):
-        with qt.QSignalBlocker(self.snow_choice):
-            self.snow_choice.setChecked(self._snow_store.safe_values(self.scope).get(self._snow_field, 'true').lower() == 'true')
-        self.snow_reset.refresh()
+    @property
+    def effects(self):
+        return self.stack.currentWidget().effects if self.layered else self.session_effects
 
-    def _snow_stored(self):
-        # Personal settings store a choice as an override of the software default.
-        return self.scope == 'personal' and self._snow_field in self._snow_store.overrides()
+    @property
+    def snow_choice(self):
+        return self.effects.snow_choice
 
-    def _reset_snow(self):
-        self._snow_store.save({self._snow_field: None}, scope='personal')
-        self.snow_status.setText('')
-        self._load_snow()
+    @property
+    def snow_reset(self):
+        return self.effects.snow_reset
 
-    def _save_snow(self, enabled):
-        try:
-            self._snow_store.save({self._snow_field: str(enabled).lower()}, scope=self.scope)
-            self.snow_status.setText('')
-            self.snow_reset.refresh()
-        except (OSError, ValueError) as error:
-            self._load_snow()
-            self.snow_status.setText(str(error))
+    def show_section(self, section):
+        tabs = self.stack.currentWidget().sections
+        tabs.setCurrentIndex(1 if section == 'fonts' else 0)
 
     def set_scope(self, scope):
+        previous = self.stack.currentWidget().sections.currentIndex() if self.layered else 0
         super().set_scope(scope)
-        self.scope = scope
-        if hasattr(self, 'snow_choice'):
-            self._load_snow()
+        if self.layered:
+            self.stack.currentWidget().sections.setCurrentIndex(previous)
+        self.effects.scope = scope
+        self.effects._load_snow()
 
     def _appearance_changed(self, index):
         from commonUtils.ui.appearance.theme import apply_theme

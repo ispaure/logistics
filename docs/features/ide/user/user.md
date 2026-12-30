@@ -116,7 +116,7 @@ runs the current query and scope again.
 
 Pygments provides shared highlighting for Python, web and shell languages and
 common config formats. Unknown text remains editable. Shared code styling lives
-under **Settings → Appearance → Styling**. Git operations
+under **Settings → Appearance → Fonts**. Git operations
 and conflict review live in Git.
 
 ## Change markers and automatic saving

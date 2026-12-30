@@ -12,8 +12,9 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from feature_registry.application import registry
-from desktop.settings.appearance import AppearanceSettingsPanel
-from desktop.settings.configuration import ConfigurationPanel
+from desktop.settings.appearance import AppearanceSettingsPanel, InterfaceSettingsPanel
+from desktop.settings.search import matches, search_hint
+from desktop.settings.configuration import AdvancedPanel, ConfigurationPanel, UpdatesPanel
 from desktop.settings.feature_settings import FeatureSettingsPanel, feature_checked
 from desktop.settings.indexing import IndexSettingsPanel
 from desktop.settings.workspaces import WorkspaceSettingsPanel
@@ -37,10 +38,12 @@ class SettingsPage(qt.QWidget):
                'accounts:remarkable': ('connections', 'remarkable'), 'saved-data': ('reset', 'saved-data')}
 
     def show_category(self, category):
+        self.search.clear()
         category, part = self.ALIASES.get(category, (category, None))
         self._select(category)
-        if category not in self.panels and category in self._category_items:
-            self._selected(self._category_items[category], None)
+        return self._show_part(category, part)
+
+    def _show_part(self, category, part):
         panel = self.panels.get(category)
         if part == 'saved-data' and panel is not None:
             panel.show_saved_data()
@@ -49,22 +52,15 @@ class SettingsPage(qt.QWidget):
         return panel
 
     def _select(self, category):
-        iterator = qt.QTreeWidgetItemIterator(self.sidebar)
-        while iterator.value():
-            item = iterator.value()
-            if item.data(0, qt.Qt.ItemDataRole.UserRole) == category:
-                self.sidebar.setCurrentItem(item)
-                return
-            iterator += 1
+        if category in self._category_items:
+            self.sidebar.setCurrentItem(self._category_items[category])
+            if category == 'commonutils':
+                self.sidebar.scrollToTop()
+            if category not in self.panels:
+                self._selected(self._category_items[category], None)
 
     def show_feature(self, name):
-        iterator = qt.QTreeWidgetItemIterator(self.sidebar)
-        while iterator.value():
-            item = iterator.value()
-            if item.data(0, qt.Qt.ItemDataRole.UserRole) == f'feature:{name}':
-                self.sidebar.setCurrentItem(item)
-                return
-            iterator += 1
+        self.show_category(f'feature:{name}')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -72,7 +68,7 @@ class SettingsPage(qt.QWidget):
         self.panels = {}
         self._category_items = {}
         layout = qt.QVBoxLayout(self)
-        self.scope_selector = qt.QComboBox()
+        self.scope_selector = qt.QComboBox(self)
         self.scope_selector.setAccessibleName('Configuration scope')
         can_edit_defaults = can_edit_software_defaults()
         if can_edit_defaults:
@@ -83,8 +79,25 @@ class SettingsPage(qt.QWidget):
             'Software defaults apply to this installation. Personal settings override them.'
             if can_edit_defaults else 'Personal settings override the shipped defaults.')
         scope_row = qt.QHBoxLayout()
-        scope_row.addWidget(self.scope_selector)
+        if can_edit_defaults:
+            scope_row.addWidget(self.scope_selector)
+        else:
+            self.scope_selector.hide()
+            scope_row.addWidget(qt.QLabel('Personal settings'))
         scope_row.addStretch()
+        self.search = qt.QLineEdit()
+        self.search.setClearButtonEnabled(True)
+        self.search.setAccessibleName('Find a setting')
+        self.search.setPlaceholderText('Find a setting or feature…')
+        self.search.setMaximumWidth(440)
+        self.search.setToolTip('Find a setting or feature. Press Enter to open the first match.')
+        self.search.setMinimumWidth(self.search.fontMetrics().horizontalAdvance('Find a setting…   '))
+        self.search.textChanged.connect(self._filter)
+        self.search.returnPressed.connect(self._open_match)
+        scope_row.addWidget(self.search, 1)
+        shortcut = qt.QShortcut(qt.QKeySequence.StandardKey.Find, self)
+        shortcut.setContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(self._focus_search)
         # Shown on the Reset page, at the bottom of the sidebar. Until that page adopts it, a hidden
         # holder parents it: a parentless visible button would open as its own window.
         self._reset_holder = qt.QWidget(self)
@@ -94,6 +107,12 @@ class SettingsPage(qt.QWidget):
         self.reset_personal_button.clicked.connect(self._reset_all_personal_settings)
         self.reset_personal_button.setVisible(self.scope_selector.currentData() == 'personal')
         layout.addLayout(scope_row)
+        self.result_hint = qt.QLabel()
+        self.result_hint.setTextFormat(qt.Qt.TextFormat.PlainText)
+        self.result_hint.setAlignment(qt.Qt.AlignmentFlag.AlignRight)
+        self.result_hint.setWordWrap(True)
+        self.result_hint.setSizePolicy(qt.QSizePolicy.Policy.Preferred, qt.QSizePolicy.Policy.Maximum)
+        layout.addWidget(self.result_hint)
         self.reset_status = qt.QLabel()
         self.reset_status.setWordWrap(True)
         self.reset_status.setTextFormat(qt.Qt.TextFormat.PlainText)
@@ -111,9 +130,12 @@ class SettingsPage(qt.QWidget):
         self.sidebar.setHeaderHidden(True)
         self.sidebar.setAccessibleName('Settings categories')
         self.sidebar.installEventFilter(self)
+        self.search.installEventFilter(self)
         self.stack = splitter.stack
         self.sidebar.currentItemChanged.connect(self._selected)
         self.sidebar.itemChanged.connect(self._check_changed)
+        self.sidebar.itemClicked.connect(self._open_match)
+        self.sidebar.itemActivated.connect(self._open_match)
         self.sidebar.setRootIsDecorated(False)
         self.sidebar.setIndentation(10)
         self.sidebar.setItemsExpandable(False)
@@ -121,6 +143,34 @@ class SettingsPage(qt.QWidget):
         self._unsubscribe = registry.subscribe(self._changed)
         self.destroyed.connect(self._unsubscribe)
         self.refresh()
+
+    def _focus_search(self):
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def _filter(self):
+        enabled = {name for name, state in self._feature_states.items() if state.enabled}
+        self._matches = matches(self._category_items, self.search.text(), enabled)
+        with qt.QSignalBlocker(self.sidebar):
+            for key, item in self._category_items.items():
+                item.setHidden(key not in self._matches)
+            for index in range(self.sidebar.topLevelItemCount()):
+                group = self.sidebar.topLevelItem(index)
+                if group.childCount():
+                    group.setHidden(all(group.child(i).isHidden() for i in range(group.childCount())))
+        self.result_hint.setVisible(bool(self.search.text().strip()))
+        self.result_hint.setText(search_hint(self._category_items, self._matches))
+
+    def _open_match(self, item=None):
+        if not self._matches or not self.search.text().strip():
+            return
+        key = item.data(0, qt.Qt.ItemDataRole.UserRole) if item is not None else next(iter(self._matches))
+        if key in self._matches:
+            part = self._matches[key]
+            self.search.clear()
+            self._select(key)
+            self._show_part(key, part)
+            self.sidebar.setFocus()
 
     def _scope_changed(self):
         scope = self.scope_selector.currentData()
@@ -167,9 +217,6 @@ class SettingsPage(qt.QWidget):
                     raise ValueError('A personal settings editor could not reload')
         if privacy := self.panels.get('privacy'):
             privacy.reload()
-        appearance = self.panels.get('commonutils')
-        if appearance is not None:
-            appearance._load_snow()
 
     def _changed(self):
         qt.QTimer.singleShot(0, self.refresh)
@@ -179,9 +226,14 @@ class SettingsPage(qt.QWidget):
         padding = self.sidebar.fontMetrics().horizontalAdvance('   ')
         scrollbar = self.sidebar.style().pixelMetric(qt.QStyle.PixelMetric.PM_ScrollBarExtent)
         width = self.sidebar.sizeHintForColumn(0) + padding + scrollbar + 2 * self.sidebar.frameWidth()
-        self.sidebar.setFixedWidth(max(1, width))
+        if not self.search.text().strip():
+            self.sidebar.setFixedWidth(max(1, width))
 
     def eventFilter(self, watched, event):
+        if watched is self.search and event.type() == qt.QEvent.Type.KeyPress and event.key() == qt.Qt.Key.Key_Escape:
+            self.search.clear()
+            self.sidebar.setFocus()
+            return True
         if watched is self.sidebar and event.type() in (qt.QEvent.Type.FontChange, qt.QEvent.Type.StyleChange):
             qt.QTimer.singleShot(0, self._fit_sidebar)
         return super().eventFilter(watched, event)
@@ -189,9 +241,9 @@ class SettingsPage(qt.QWidget):
     # Same order as mobile: app-wide settings, Features, Connections, About,
     # then Reset. Rows without a heading sit at the sidebar's top level.
     GROUPS = (
-        ('General', (('commonutils', 'Appearance'), ('workspaces', 'Workspaces'),
-                     ('indexing', 'File indexing'), ('privacy', 'Privacy & Security'),
-                     ('configuration', 'Configuration'))),
+        ('General', (('commonutils', 'Appearance'), ('workspaces', 'Workspaces & menus'),
+                     ('browser', 'File browser'), ('indexing', 'File indexing'), ('paging', 'Page turning'),
+                     ('privacy', 'Privacy & Security'), ('updates', 'Updates'), ('configuration', 'Advanced'))),
         ('Features', ()),
         (None, (('connections', 'Connections', ('rclone', 'notebooks')),)),
         (None, (('licenses', 'About'),)),
@@ -241,6 +293,7 @@ class SettingsPage(qt.QWidget):
                     self._decorate_feature(self._category_items[f'feature:{state.name}'], state)
                     if f'feature:{state.name}' in self.panels:
                         self.panels[f'feature:{state.name}'].refresh(state)
+                self._filter()
                 self._fit_sidebar()
                 return
             scroll_position = self.sidebar.verticalScrollBar().value()
@@ -280,6 +333,7 @@ class SettingsPage(qt.QWidget):
                     heading.setExpanded(True)
             self.sidebar.setCurrentItem(items.get(selected) or items['commonutils'])
             self._category_items = items
+            self._filter()
         self.sidebar.verticalScrollBar().setValue(scroll_position)
         self._fit_sidebar()
         if self.isVisible() or self.panels:
@@ -289,6 +343,7 @@ class SettingsPage(qt.QWidget):
         super().showEvent(event)
         if not self.panels:
             self._selected(self.sidebar.currentItem(), None)
+            self.sidebar.scrollToTop()
 
     def _check_changed(self, item, column):
         key = item.data(0, qt.Qt.ItemDataRole.UserRole) or ''
@@ -331,14 +386,23 @@ class SettingsPage(qt.QWidget):
                 from desktop.settings.reset import ResetPanel
                 panel = ResetPanel(self)
             elif key == 'workspaces':
-                panel = WorkspaceSettingsPanel(self)
+                panel = WorkspaceSettingsPanel(self, scope=self.scope_selector.currentData())
+            elif key == 'browser':
+                panel = InterfaceSettingsPanel(self, scope=self.scope_selector.currentData(),
+                    title='File browser', sections=('FileBrowser', 'Storage'),
+                    description='Use Preview in an open tab to change just that tab. '
+                                'Storage map animations play when moving between folders.')
+            elif key == 'paging':
+                panel = InterfaceSettingsPanel(self, scope=self.scope_selector.currentData(),
+                    title='Page turning', sections=('WheelNavigation',),
+                    description='Choose how the mouse wheel or trackpad turns pages. '
+                                'Higher sensitivity means less scrolling. The delay applies only to smooth scrolling.')
             elif key == 'indexing':
                 panel = IndexSettingsPanel(self, scope=self.scope_selector.currentData())
             elif key == 'configuration':
-                source = Path(__file__).resolve().parents[2]
-                panel = ConfigurationPanel([source / 'configFile.ini', source / 'maintenance.ini',
-                                            source.parent / 'launch_config.ini'], self, layered=True, scoped=False,
-                                            scope=self.scope_selector.currentData())
+                panel = AdvancedPanel(self, scope=self.scope_selector.currentData())
+            elif key == 'updates':
+                panel = UpdatesPanel(self, scope=self.scope_selector.currentData())
             elif key == 'commonutils':
                 panel = AppearanceSettingsPanel(self, layered=True, scope=self.scope_selector.currentData())
             elif key == 'privacy':

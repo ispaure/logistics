@@ -45,9 +45,18 @@ show and respond immediately to credential revocation. Cover this sequence in
 Settings registers its categories at startup and builds a panel on first
 use. Select a requested category before revealing the page so a direct link
 does not construct Appearance. The About panel scans license notices on a
-worker and applies the latest search when the result arrives. Appearance
-creates a form for each section when selected and validates the complete
-settings snapshot on save. The font pickers share one list of families per font database.
+worker and applies the latest search when the result arrives.
+
+Desktop settings search in `desktop/settings/search.py` matches visible titles
+and topic names without building panels. Keep the stored category keys stable
+for direct links. Each General page owns its sections of the original INI.
+`SectionEditor` checks the selected sections in each layer before accepting
+unrelated changes to the same file. A change to an edited section still
+requires a reload. Snow and clipboard choices save immediately. The personal
+reset reloads personal forms and leaves software drafts intact.
+
+Appearance creates the Fonts form on first visit and validates all its
+style fields on save. The pickers share one list of families per font database.
 The code font picker checks fixed pitch in short batches after focus. Opening
 it early completes the list. A font database change invalidates both lists.
 
@@ -63,7 +72,7 @@ submenus on demand.
 | Home, File Browser | `desktop/shell/{landing,sidebar}.py`, `desktop/browser/file_browser.py`; core entries in `LaunchCatalog.CORE` | `test_main_window_navigation.py`, `test_file_browser_window.py` |
 | Workspaces → Sources, Info, Actions; Bulk Rename | `desktop/pages/workspaces/{page,panes,controller}.py` mount provider and action contributions; `desktop/pages/workspace_actions.py` (Workspace actions) hosts the running operations and the `bulk_rename` feature (`features/bulk_rename/desktop/`) owns the rename UI | `test_folder_sources_ui.py`, `test_main_window_navigation.py` |
 | New / Open Document, Read & edit, Open Documents | `desktop/shell/landing.py:DocumentChooser` and the rail use `catalog.py:document_launchers` (built-in Markdown and registered `DocumentLauncherContribution` entries). `desktop/documents/workspace.py` owns retained docks; the selected feature owns the document and its controls | `test_document_launchers.py`, `test_document_hosting.py` |
-| Settings sidebar: General (Appearance, Workspaces, File indexing, Privacy & Security, Configuration), Features (a checkable row per feature), then Connections (Cloud credentials, Servers, reMarkable tabs; shown with rclone/Notebooks), About and a red Reset (Settings, Cache & history tabs) | `desktop/settings/page.py:SettingsPage.GROUPS` → `desktop/settings/{appearance,configuration,feature_settings,connections,reset}.py`. Sidebar checkboxes and each feature page's **Enabled** switch both call `SettingsPage.set_feature`, which uses `registry.set_feature_enabled` (or `set_feature_default` in software scope). `FeatureSettingsPanel` shows ↶ while `registry.feature_overrides()` holds the feature and keeps a hidden `sub_features` area for future sub-features. A registered `SettingsContribution` owns its feature widget and scope | `test_settings_page.py`, `test_feature_overrides.py` |
+| Settings sidebar: General (Appearance, Workspaces & menus, File browser, File indexing, Page turning, Privacy & Security, Updates, Advanced), Features (a checkable row per feature), then Connections (Cloud credentials, Servers, reMarkable tabs; shown with rclone/Notebooks), About and a red Reset (Settings, Cache & history tabs) | `desktop/settings/page.py:SettingsPage.GROUPS` → `desktop/settings/{appearance,configuration,feature_settings,connections,reset}.py`. Sidebar checkboxes and each feature page's **Enabled** switch both call `SettingsPage.set_feature`, which uses `registry.set_feature_enabled` (or `set_feature_default` in software scope). `FeatureSettingsPanel` shows ↶ while `registry.feature_overrides()` holds the feature and keeps a hidden `sub_features` area for future sub-features. A registered `SettingsContribution` owns its feature widget and scope | `test_settings_page.py`, `test_feature_overrides.py` |
 | Logistics → Tool Settings; Help / Guides | `desktop/shell/header_menus.py` routes to `SettingsPage.show_feature` or `desktop/shell/help_guides.py:open_guide` | `test_settings_page.py`, `test_documentation_viewer.py` |
 | IDE, Links, Smart Home | `features/{ide,links,smart_home}/desktop/page.py`; each declares its page in `declaration.py` | `test_ide.py`, `test_smart_home.py`, `test_main_window_navigation.py` |
 | Git; Git preferences | `features/git/declaration.py:declare` → `desktop/page.py:GitPage` or `desktop/settings_page.py:GitPreferencesPanel` | `test_git_ui_actions.py`, `test_git_preferences.py` |

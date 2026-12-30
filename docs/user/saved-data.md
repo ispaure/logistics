@@ -68,8 +68,8 @@ On desktop, open **Settings → Reset → Cache & history**:
   Deleting them needs no password. They are kept in one encrypted list per
   credential file, so deleting them for one connection also deletes them for the
   other connections from the same credential file.
-- **From earlier versions** appears, with **Settings → Workspaces → Show Legacy**
-  on, while encrypted reading history, lists or LocalCrypt folder listings saved
+- **From earlier versions** appears, with **Show Legacy** on in
+  **Workspaces & menus** on desktop or **Workspaces** on mobile, while encrypted reading history, lists or LocalCrypt folder listings saved
   by an earlier version are not sorted yet. Logistics sorts ordinary reading
   history into This device when it starts. Encrypted data is sorted when you next
   open those documents or browse that connection. Select the row to delete what

@@ -85,7 +85,8 @@ class DocumentationViewerTests(QtTestCase):
         from features.system_tools.subfeatures.bulk_rename.desktop.window import BulkRenameWindow
         host = qt.QMainWindow()
         menu = qt.QMenu(host)
-        harness = SimpleNamespace(owner=SimpleNamespace(dlg=host), guides=menu)
+        harness = SimpleNamespace(owner=SimpleNamespace(dlg=host), guides=menu, _states=None)
+        harness._features = MethodType(HeaderMenus._features, harness)
         harness.guide = MethodType(HeaderMenus.guide, harness)
         states = [SimpleNamespace(name=p.name, label=p.name)
                   for p in (ROOT / 'Python/features').iterdir()

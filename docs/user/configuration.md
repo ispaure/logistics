@@ -5,12 +5,23 @@ sidebar lists **General** first, then **Features** (a checkbox per feature
 turns it on or off), then **Connections**, **About** and, in red at the
 bottom, **Reset**. Mobile Settings uses the same order.
 
+On desktop, press **⌘F** on Mac or **Ctrl+F** on Windows and Linux to find a
+setting or feature. Try **snow**, **sidebar**, **preview** or **wheel**.
+Click a matching name or press **Enter** to open the first match. **Escape**
+clears the search. Selecting a feature by name leaves its checkbox unchanged.
+General preferences apply to Logistics, including the controls shared by
+multiple tools.
+
 | I want to… | Go to |
 | --- | --- |
 | Enable a tool | Tick it under **Features** and see the [feature catalog](../features/features.md) |
 | Turn one part of a tool on or off | Its page under **Features**, see [Sub-features](#sub-features) |
 | Manage cloud credentials, SMB servers or the reMarkable address | [Connections](#connections) |
 | Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
+| Set previews or animate the storage map | **File browser** |
+| Change folder scans or index updates | **File indexing** |
+| Adjust wheel or trackpad page turns | **Page turning** |
+| Restrict the clipboard in protected sessions | **Privacy & Security** |
 | Change update channels | [Logistics updates](#logistics-updates) |
 | Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
 | Clear recent files or saved positions | **Reset → Cache & history**, see [Reader history](reader-history.md) |
@@ -66,9 +77,14 @@ history, neural views and the file index.
 
 ## Appearance and workspace layout
 
-**Appearance → Styling** changes theme, accent and
-interface, browser, reading and code fonts. Blank families use platform
-defaults. Preview changes and choose **Save Settings** to update open views.
+In **Appearance → Theme and effects**, choose the theme, accent color and
+dark surface tint. **Choose…** opens a color picker. The swatch shows the
+pending color. **Seasonal snow → Show falling snow** saves immediately and
+runs from December 15 to January 2 unless high contrast is on.
+
+Use **Appearance → Fonts** for the interface, file browser, reading and code
+fonts. Choose **Automatic** to follow the default for that role. Preview your
+changes and choose **Save Settings** to apply theme, color and font edits.
 
 On desktop, scroll bars follow your system setting. With macOS **Show scroll
 bars** set to **Automatically** (with a trackpad) or **When scrolling**, or
@@ -76,13 +92,14 @@ Windows 11 with **Always show scrollbars** off, they float over the content and
 appear while you hover a view or scroll. Otherwise they stay visible. Changes
 apply when you return to Logistics.
 
-Under **Appearance → Menus**, **Launch with sidebar**
-controls the next launch. Choose **Open full hub with sidebar** to restore
-the rail from a focused workspace.
+Under **Workspaces & menus**, **Show sidebar on launch** controls
+the next workspace you open. Choose **Open full hub with sidebar** to restore
+the rail from a focused workspace. On macOS, you can also choose where menus
+appear. **Show Legacy** applies only until you quit Logistics.
 
 ## Logistics updates
 
-In **Configuration → configFile.ini → Updates**, turn update checks on or off
+In **Settings → Updates**, turn update checks on or off
 and choose **main**, **beta**, or **alpha**. The default checks published main
 releases. **Update Logistics** appears on the landing page when a release is
 available. It runs the normal close and save flow before restarting. Local
@@ -92,9 +109,9 @@ a fresh extraction.
 
 ## Editing in the application
 
-Use **Settings → Configuration** to edit the launcher, application and
-maintenance INIs. Save explicitly. Shared configuration changes may need a
-restart. Manage generated rclone configurations from **Settings → Features → rclone**.
+Use **Settings → Advanced** for **Paths and exclusions**, **Folder safety**
+and **Launcher**. Select **Save Settings** on each page you change. Launcher
+edits apply at the next start. Manage generated rclone configurations from **Settings → Features → rclone**.
 Use **About** in Settings to read installed open-source notices offline.
 
 ## Configuration layers

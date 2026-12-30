@@ -12,21 +12,22 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.ini_editor import INISettingsEditor
+from .configuration import SectionEditor, page_heading
 
 INDEX_FIELDS = {
-    'scan_on_open': ('Build an index when opening an unindexed folder',
+    'scan_on_open': ('Index on open',
         'Scan a folder that has no saved index when you open it. '
         'When off, Refresh index and change updates still work.'),
-    'recursive_on_open': ('Include subfolders in automatic scans',
+    'recursive_on_open': ('Include subfolders',
         'Automatic scans also cover subfolders. When off, search and sizes below the folder may be partial; '
         'Refresh index always scans everything.'),
-    'refresh_cached_on_startup': ('Recheck saved indexes on first use',
+    'refresh_cached_on_startup': ('Recheck on first use',
         'Check each saved index once per session instead of only reading it. Needs indexing on open.'),
-    'refresh_on_revisit': ('Recheck the current folder when reopened',
+    'refresh_on_revisit': ('Recheck on revisit',
         'Check the current folder again when you reopen it, even if indexing on open is off.'),
-    'watch_changes': ('Update the index after filesystem notifications',
+    'watch_changes': ('Watch for changes',
         'Update the index shortly after watched files or folders change, without full rescans.'),
-    'background_priority': ('Run index jobs at background priority',
+    'background_priority': ('Use background priority',
         'Index at lower priority so other work stays responsive.'),
 }
 
@@ -64,9 +65,8 @@ class IndexSettingsPanel(qt.QWidget):
     def __init__(self, parent=None, *, path=None, scope=None):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
-        title = qt.QLabel('File indexing')
-        layout.addWidget(title)
-        note = qt.QLabel('Save to apply changes to the next index request. Hover over an option for details.')
+        layout.addWidget(page_heading('File indexing'))
+        note = qt.QLabel('Index folders for search and size estimates. Saved rules apply to the next index request.')
         note.setWordWrap(True)
         layout.addWidget(note)
         self.path = path or Path(__file__).resolve().parents[2]/'configFile.ini'
@@ -86,12 +86,12 @@ class IndexSettingsPanel(qt.QWidget):
         return all(editor.can_close() for editor in self._editors.values()) if self._editors else self.editor.can_close()
 
     def set_scope(self, scope):
-        from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
         from feature_registry.settings import settings_store
         if scope not in self._editors:
-            class LayeredIndexEditor(LayeredSettingsEditor):
+            class LayeredIndexEditor(SectionEditor):
                 def _build(self):
                     super()._build()
+                    self.sections.tabBar().hide()
                     for (_, key), control in self.fields.items():
                         if key in INDEX_FIELDS:
                             control.setToolTip(INDEX_FIELDS[key][1])

@@ -14,6 +14,7 @@ from commonUtils.ui import pyside as qt
 from ui_toolkit.qt.documents.protection.clipboard import CONFIG, FIELD
 from feature_registry.settings import settings_store
 from services.clipboard_policy import DESCRIPTION, LABEL
+from .configuration import page_heading
 
 
 class PrivacyPanel(qt.QWidget):
@@ -22,11 +23,12 @@ class PrivacyPanel(qt.QWidget):
         self.scope = scope
         self.store = settings_store(CONFIG)
         layout = qt.QVBoxLayout(self)
+        layout.addWidget(page_heading('Privacy & Security'))
         from commonUtils.ui.settings.forms import reset_button
         self.choice = qt.QCheckBox(LABEL)
         self.reset = reset_button(LABEL, stored=self.stored, reset=self.use_default,
                                   on_error=lambda error: self.status.setText(str(error)))
-        description = qt.QLabel(DESCRIPTION + ' File Browser transfers still work.')
+        description = qt.QLabel(DESCRIPTION + ' File browser transfers still work. Changes save immediately.')
         description.setWordWrap(True)
         self.status = qt.QLabel()
         self.status.setWordWrap(True)
