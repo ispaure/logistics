@@ -237,11 +237,16 @@ async def exercise_ui_review(app):
             await capture('folder-picker')
         assert not hasattr(app, 'folder_refresh_button')
         for source, action in (('rclone', app.folder_add_remote_button),
-                               ('Network shares', app.folder_add_share_button), ('Local', None)):
+                               ('Network shares', app.folder_add_share_button),
+                               ('Local', app.folder_external_button)):
             app.folder_source_buttons[source].on_press()
             if source == 'Local':
                 app.folder_local_buttons['Others'].on_press()
-            assert list(app.folder_source_actions.children) == ([action] if action is not None else [])
+                assert action.leading_icons == (('storage_drive', ''),)
+                native = action._impl.native
+                image = native.imageForState(0) if get_os() is OS.IOS else native.getCompoundDrawablesRelative()[0]
+                assert image is not None, 'External storage must have a visible drive icon'
+            assert list(app.folder_source_actions.children) == [action], source
             assert list(app.folder_picker_header.children) == ([app.folder_credential_row] if source == 'rclone' else [])
             workspaces = app.routes.body('files').children[0]
             heading = getattr(workspaces, '_destination_heading_state', None)
