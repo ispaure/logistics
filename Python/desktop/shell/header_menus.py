@@ -37,21 +37,41 @@ class HeaderMenus(qt.QObject):
         self.menu.addSeparator()
         self.menu.addAction('Close Logistics Window', owner.dlg.close)
         self.sources = {}
+        self._states = None
+        self._built = set()
         self.menu.aboutToShow.connect(self.update)
-        self.destinations.aboutToShow.connect(self.update_destinations)
-        self.feature_settings.aboutToShow.connect(self.update_settings)
-        self.guides.aboutToShow.connect(self.update_guides)
+        self.menu.aboutToHide.connect(self._closed)
+        for menu, build in ((self.destinations, self.update_destinations),
+                            (self.feature_settings, self.update_settings), (self.guides, self.update_guides)):
+            menu.aboutToShow.connect(lambda build=build: self._populate(build))
+
+    def _closed(self):
+        self._states = None
+        self._built.clear()
+
+    def _populate(self, build):
+        if build not in self._built:
+            build()
+            if self._states is not None:
+                self._built.add(build)
+
+    def _features(self):
+        if self._states is not None:
+            return self._states
+        return sorted(registry.get_feature_states(), key=lambda state: state.label.casefold())
 
     def update(self):
+        self._closed()
         self.owner._update_navigation_menu()
-        self.bulk_rename_action.setVisible(registry.is_feature_enabled('system_tools.bulk_rename'))
+        self._states = self._features()
+        self.feature_settings.setEnabled(any(state.enabled for state in self._states))
+        self.bulk_rename_action.setVisible(any(
+            sub.name == 'system_tools.bulk_rename' and sub.enabled
+            for state in self._states for sub in state.sub_features))
         page = self.owner.tabs.currentWidget()
         self.refresh.setEnabled(self.owner.launch_stack.currentWidget() is self.owner.hub
                                 and callable(getattr(page, 'refresh', None)))
-        self.update_destinations()
         self.update_documents()
-        self.update_settings()
-        self.update_guides()
 
     def refresh_current(self):
         callback = getattr(self.owner.tabs.currentWidget(), 'refresh', None)
@@ -77,8 +97,9 @@ class HeaderMenus(qt.QObject):
 
     def update_settings(self):
         self.feature_settings.clear()
-        for state in sorted((state for state in registry.get_feature_states() if state.enabled),
-                            key=lambda state: state.label.casefold()):
+        for state in self._features():
+            if not state.enabled:
+                continue
             self.feature_settings.addAction(state.label, lambda checked=False, name=state.name:
                                            self.owner._show_feature_settings(name))
         self.feature_settings.setEnabled(bool(self.feature_settings.actions()))
@@ -95,7 +116,7 @@ class HeaderMenus(qt.QObject):
         listed = {docs / 'user/user.md', docs / 'features/bulk_rename/user/user.md'}
         self.guide(self.guides, 'Logistics Guide', docs / 'user/user.md')
         self.guide(self.guides, 'Bulk Rename Guide', docs / 'features/bulk_rename/user/user.md')
-        for state in sorted(registry.get_feature_states(), key=lambda state: state.label.casefold()):
+        for state in self._features():
             # External features own their documentation; keep it in their settings.
             if state.name == 'emulation':
                 continue

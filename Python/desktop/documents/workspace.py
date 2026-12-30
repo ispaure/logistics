@@ -33,10 +33,11 @@ class DocumentPane(qt.QWidget):
         self.document = window
         from desktop.browser.location_context import document_title, location_catalog
         self.view_title = document_title(window, include_modified=False)
+        self._recent_identity = None
         location_catalog().changed.connect(self.refresh_title)
         idle = getattr(window, 'idle', None)
         if idle is not None:
-            idle.connect(self.refresh_title)
+            idle.connect(self.document_ready)
             idle.connect(self.idle)
         if getattr(window, 'document_editor_id', None) == 'text':
             self.setProperty('workspace_show_icon', True)
@@ -70,17 +71,34 @@ class DocumentPane(qt.QWidget):
             use_tab_menu(window)
         window.show()
 
+    def document_ready(self, *, reopened=False):
+        """Presentation, asynchronous load and Save As can supply a new identity."""
+        from desktop.browser.location_context import document_location
+        from .catalog import remember
+        path, provider = document_location(self.document)
+        identity = (str(path), id(provider))
+        if reopened:
+            self._recent_identity = None
+        if path and identity != self._recent_identity:
+            try:
+                remember(self.document)
+            except (OSError, ValueError):
+                pass  # An unavailable history store must not block a reader.
+            else:
+                self._recent_identity = identity
+        self.refresh_title()
+
     def refresh_title(self):
         from desktop.browser.location_context import document_title
+        previous = self._tab_state()
         self.view_title = document_title(self.document, include_modified=False)
         self.storage_location.refresh()
         self._publish_location()
-        try:
-            from .catalog import remember
-            remember(self.document)
-        except (OSError, ValueError, PermissionError):
-            pass  # Unsaved, locked or unreadable history must not block a reader.
-        self.title_changed.emit(self.view_title)
+        if self._tab_state() != previous:
+            self.title_changed.emit(self.view_title)
+
+    def _tab_state(self):
+        return self.view_title, self.property('workspace_tab_tooltip'), self.property('workspace_tab_dirty')
 
     def _publish_location(self):
         from desktop.browser.location_context import document_location, document_modified, tab_location
@@ -267,7 +285,8 @@ class DocumentsPage(qt.QWidget):
                                         if container in main.detached_windows else None)
             destination = container.workspace
             container.show()
-        if record.closed and record.dock is not None:
+        reopened = record.closed and record.dock is not None
+        if reopened:
             record.dock.reopen()
         record.retirement = None
         record.closed = record.pending = record.drained = False
@@ -296,7 +315,7 @@ class DocumentsPage(qt.QWidget):
         window.show()
         from commonUtils.ui.workspaces.workspace_menus import sync_native_menus
         sync_native_menus(record.dock.window(), window)
-        record.dock.widget().refresh_title()
+        record.dock.widget().document_ready(reopened=reopened)
         self.changed.emit()
         owner = origin.owner() if origin is not None else None
         if isinstance(owner, WorkspaceDock) and isValid(owner) and owner.workspace is destination:
@@ -419,8 +438,9 @@ class DocumentsPage(qt.QWidget):
     def _title_changed(self, window, title):
         record = self.records.get(window)
         if record and record.dock is not None:
-            record.container.refresh_title()
-        self.changed.emit()
+            record.container.document_ready()
+        else:
+            self.changed.emit()
 
     def _unembed(self, window):
         record = self.records.get(window)

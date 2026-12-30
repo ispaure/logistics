@@ -121,6 +121,50 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertEqual(self.detail(), {'Neural view cache': ['Comics'], 'File index': ['Comics']})
         self.assertTrue(self.panel.delete_all_index.isEnabled())
 
+    def test_refresh_keeps_only_the_same_folder_in_the_same_place(self):
+        self.rows()
+        self.tick({'Notes'}, group='File index')
+        self.panel._lists_changed()
+        self.assertFalse(self.panel.delete_button.isEnabled())
+        self.panel.delete_checked()
+        self.answer.assert_not_called()
+        self.panel.refresh()
+        self.rows()
+        self.assertEqual(self.panel._chosen()[2], [str(self.home / 'Notes')])
+        self.assertTrue(self.panel.review.isHidden())
+        self.panel.refresh()
+        tree = self.panel.locations
+        tree.setCurrentItem(tree.topLevelItem(0).child(1))
+        self.rows()
+        self.assertEqual(self.panel.detail_title.text(), 'Books')
+        self.assertIsNone(self.panel._chosen())
+        self.assertTrue(self.panel.review.isHidden())
+
+    def test_recount_clears_changed_and_same_size_lists_with_an_explanation(self):
+        from services.location_cache.sealing import record_lists
+        folder = self.history / 'DocumentCatalog'
+        folder.mkdir()
+        path = folder / ('d' * 64 + '.zip')
+        path.write_bytes(b'sealed')
+        for names in (['a'], ['a', 'b'], ['a', 'c']):
+            record_lists(path, dict(recent=[], favourites=[
+                dict(source=dict(type='crypt', remote='Vault', path=name)) for name in names]), self.history)
+            self.panel.refresh()
+            self.rows()
+            if len(names) > 1:
+                self.assertIsNone(self.panel._chosen())
+                self.assertIn('Review', self.panel.review.text())
+                self.assertFalse(self.panel.review.isHidden())
+                self.panel.refresh()
+                self.rows()
+                self.assertFalse(self.panel.review.isHidden())
+                self.assertFalse(self.panel.delete_button.isEnabled())
+            else:
+                self.panel.select_place('Vault')
+            self.tick({'Favourites'})
+            self.assertTrue(self.panel.review.isHidden())
+            self.assertTrue(self.panel.delete_button.isEnabled())
+
     def test_folders_that_no_longer_exist_are_hidden_and_pruned_at_launch(self):
         names = [name for names in self.detail().values() for name in names]
         self.assertNotIn('scratch/tmp-gone', ' '.join(names))
@@ -265,7 +309,11 @@ class SavedDataSettingsTests(QtTestCase):
         texts = [button.text() for button in self.panel.history.findChildren(qt.QPushButton)]
         self.assertIn('Clear all saved positions…', texts)
         self.assertIn('Clear all favourites…', texts)
-        self.assertIn('Migrate protected reader history…', texts)
+        self.assertEqual(self.panel.history.migrate_button.text(), 'Migrate protected reader history…')
+        self.assertTrue(self.panel.global_controls.isHidden())
+        self.panel.all_locations.click()
+        self.assertFalse(self.panel.global_controls.isHidden())
+        self.assertGreater(self.panel.detail.minimumHeight(), self.panel.detail.fontMetrics().lineSpacing() * 3)
 
     def test_delete_everything_clears_neural_views_index_and_history(self):
         with patch('services.documents.history_controls.clear_saved_positions') as positions, \

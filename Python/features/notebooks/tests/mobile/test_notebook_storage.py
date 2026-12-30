@@ -64,12 +64,17 @@ class NotebookStorageTests(unittest.TestCase):
                          dict(provider='notebook', resource=panel.key))
         self.stroke(panel)
         undo = list(panel.editor.undo)
-        panel.document.resource.close()
-        panel.document.resource = None
-        self.assertTrue(self.run_async(self.app.open_local_document(source)))
-        self.assertIs(self.app.notebook_panel, panel)
-        self.assertEqual(panel.editor.undo, undo)
-        self.assertTrue(panel.document.dirty)
+        for lookup in ('resource', 'session', 'import'):
+            with self.subTest(lookup=lookup):
+                if lookup == 'import':
+                    panel.document.resource.close()
+                    panel.document.resource = None
+                action = (open_notebook(self.app, key=panel.key) if lookup == 'session'
+                          else open_notebook(self.app, path=source))
+                self.assertTrue(self.run_async(action))
+                self.assertIs(self.app.notebook_panel, panel)
+                self.assertEqual(panel.editor.undo, undo)
+                self.assertTrue(panel.document.dirty)
 
     def test_private_download_orphan_discard_without_collection_drive(self):
         from mobile.documents.resource_imports import ResourceImports
@@ -761,6 +766,25 @@ class NotebookStorageTests(unittest.TestCase):
             dialog.assert_awaited_once()
         self.assertTrue(panel.document.dirty)
         self.assertIn(panel.session.id, self.app.workspace.sessions)
+
+    def test_navigation_during_pdf_prewarm_retires_the_unpublished_panel(self):
+        from features.notebooks.documents.mobile.workspace import NotebookPanel
+        source = self.private_download()
+        sessions = set(self.app.workspace.sessions)
+        pending = []
+
+        async def delayed(panel):
+            pending.append(panel)
+            await asyncio.sleep(0)
+            self.app.navigation_generation += 1
+            return True
+
+        with patch.object(NotebookPanel, 'prewarm_pdf', delayed):
+            self.assertFalse(self.run_async(open_notebook(self.app, path=source)))
+        self.assertEqual(set(self.app.workspace.sessions), sessions)
+        self.assertTrue(pending[0].closed)
+        self.assertIsNone(pending[0].document)
+        self.assertTrue(self.run_async(open_notebook(self.app, path=source)))
 
     def test_reopening_source_reuses_existing_orphan_owner_and_undo(self):
         panel = self.create(private=False); self.stroke(panel)

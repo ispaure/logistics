@@ -267,6 +267,21 @@ class FolderSourceTests(QtTestCase):
             self.assertTrue(seen[-1].has_local)
             self.assertTrue(seen[-1].has_remote)
 
+    def test_empty_local_offers_another_source_and_selection_survives_tab_labels(self):
+        page = self.page()
+        self.assertTrue(page.panes.docks[1].isHidden())
+        self.assertIn('On This Computer', page.browser_notice.text())
+        page.browser_notice.linkActivated.emit('local')
+        self.assertEqual(page.local_source_tabs.tabData(page.local_source_tabs.currentIndex()), 'Others')
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Cloud'))
+        self.wait(page)
+        index = page.source_tabs.currentIndex()
+        page.source_tabs.setTabText(index, 'Renamed')
+        page.source_tabs.moveTab(index, 0)
+        page._show_empty_state()
+        self.assertEqual(page._source_key(0), 'Cloud')
+        self.assertIs(page.browser_stack.currentWidget(), page.cloud_setup)
+
     def test_empty_cloud_offers_rclone_setup_without_opening_a_connection(self):
         from types import SimpleNamespace
         page = self.page()
@@ -1321,7 +1336,10 @@ class FolderSourceTests(QtTestCase):
             self.assertEqual(sorted(cloud.iterdir()), [cloud / 'remote-note.txt'])
 
     def test_actions_are_below_sources_and_files_uses_full_height(self):
+        self.local_folders = [self.folder('Project')]
         page = self.page()
+        self.select_first(page)
+        self.wait(page)
         page.resize(1100, 800)
         page.show()
         self.app.processEvents()

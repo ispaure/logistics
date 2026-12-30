@@ -55,6 +55,8 @@ def python_notices(requirements):
     """Follow installed runtime dependencies, including explicitly requested extras."""
     pending = [(value, {''}) for value in requirements]
     seen, recorded, notices = {}, set(), []
+    supplemental = Path(__file__).with_name('licenses') / 'python.json'
+    entries = json.loads(supplemental.read_text()) if supplemental.is_file() else {}
     while pending:
         value, parent_extras = pending.pop()
         requirement = Requirement(value)
@@ -86,14 +88,12 @@ def python_notices(requirements):
             text = distribution.read_text(name) if hasattr(distribution, 'read_text') else None
             if text and text.strip() not in texts:
                 texts.append(text.strip())
-        supplemental = Path(__file__).with_name('licenses') / 'python.json'
-        if supplemental.is_file():
-            entry = json.loads(supplemental.read_text()).get(key, {})
-            if distribution.version == entry.get('version'):
-                for name in entry.get('files', ()):
-                    text = _read(supplemental.parent / name)
-                    if text and text not in texts:
-                        texts.append(text)
+        entry = entries.get(key, {})
+        if distribution.version == entry.get('version'):
+            for name in entry.get('files', ()):
+                text = _read(supplemental.parent / name)
+                if text and text not in texts:
+                    texts.append(text)
         if not texts and full_license(license_name):
             texts.append(license_name)
         notices.append(Notice(info.get('Name', requirement.name), distribution.version,

@@ -57,7 +57,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         self.new_note_button = qt.QToolButton()
         self.new_folder_button = qt.QToolButton()
         self.collapse_button = qt.QToolButton()
-        for button, icon, label in ((self.new_note_button, 'file_add', 'New document'),
+        for button, icon, label in ((self.new_note_button, 'file_add', 'New Markdown note'),
                                     (self.new_folder_button, 'folder_add', 'New folder')):
             set_painted_icon(button, ActionArtwork, icon)
             button.setAccessibleName(label)
@@ -68,7 +68,12 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         self.tree.itemExpanded.connect(lambda item: self.sync_folder_toggle())
         self.tree.itemCollapsed.connect(lambda item: self.sync_folder_toggle())
         self.sync_folder_toggle()
-        self.new_note_button.clicked.connect(self.new_note)
+        formats = qt.QMenu(self.new_note_button)
+        formats.aboutToShow.connect(lambda: self.populate_new_document_menu(formats))
+        self.new_note_button.setMenu(formats)
+        self.new_note_button.setStyleSheet('QToolButton { min-width: 32px; padding-right: 14px; }')
+        self.new_note_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.new_note_button.clicked.connect(lambda: self.new_entry())
         self.new_folder_button.clicked.connect(lambda: self.new_entry(folder=True))
         for button in (self.new_note_button, self.new_folder_button, self.collapse_button):
             # Pane toolbar commands are plain icons, like Back and Forward (editor-controls.md).
@@ -230,51 +235,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         if kind == 'mutation':
             if not self.check_provider():
                 return
-            source, deleted, created = values
-            mutation = result
-            self.library.connection_index.invalidate()
-            change = mutation.change
-            destination = change.destination
-            reference_moves = ((None, destination),) if deleted is not None else (
-                change.reference_moves() if source is not None else ())
-            for before, after in reference_moves:
-                try:
-                    from desktop.documents.catalog import relocate
-                    relocate(self.provider, before, after, deleted=deleted)
-                except (OSError, ValueError, PermissionError):
-                    mutation.reference_errors.append('Some saved references could not be updated.')
-            if mutation.reference_errors:
-                self.viewer.status.setText(' '.join(dict.fromkeys(mutation.reference_errors)))
-            if mutation.refresh_errors:
-                self.viewer.status.setText('Files updated; some folders could not refresh. ' + mutation.refresh_errors[0])
-            current = self.history[self.index] if self.index >= 0 else None
-            self.history, self.index = change.history(self.history, self.index)
-            self.positions = change.positions(self.positions)
-            if change.removes(current):
-                self.clear_document()
-                current = None
-                self.index = -1
-            if deleted:
-                self.back.setEnabled(self.index > 0)
-                self.forward.setEnabled(0 <= self.index < len(self.history) - 1)
-            self.tree.clear()
-            self.items.clear()
-            self.loaded.clear()
-            self.folder_pages.clear()
-            for folder, rows in mutation.folders:
-                entries, pages = rows
-                self.populate(folder, entries, pages)
-            if self.panel_tabs.currentWidget() is self.calendar_panel:
-                self.refresh_calendar()
-            if created:
-                self.edit_created = destination
-                self.open_note(destination)
-            elif current is not None and (change.remap(current) != current or current in change.rewritten):
-                if self.storage.path is not None:
-                    self.storage.path = (self.provider.root / change.remap(current)).resolve()
-                self.open_note(change.remap(current), remember=False)
-            elif self.links_panel.isVisible():
-                self.refresh_connections()
+            self._publish_mutation(result, *values)
             self.idle.emit()
             return
         if kind == 'initial':
@@ -308,6 +269,49 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
             self.publish_note(values, result)
         self.idle.emit()
 
+
+    def _publish_mutation(self, mutation, source, deleted, created, reveal):
+        change = mutation.change
+        self.library.connection_index.invalidate()
+        self._relocate_references(mutation, source, deleted)
+        current = self.history[self.index] if self.index >= 0 else None
+        reopen = change.reload_path(current)
+        self.history, self.index = change.history(self.history, self.index)
+        self.positions = change.positions(self.positions)
+        if change.removes(current):
+            self.clear_document()
+            self.index = -1
+        if deleted:
+            self.back.setEnabled(self.index > 0)
+            self.forward.setEnabled(0 <= self.index < len(self.history) - 1)
+        self.refresh_mutated_tree(mutation, reveal=reveal and not deleted)
+        if self.panel_tabs.currentWidget() is self.calendar_panel:
+            self.refresh_calendar()
+        if created:
+            self.edit_created = change.destination
+            self.open_note(change.destination)
+        elif reopen is not None:
+            if self.storage.path is not None:
+                self.storage.path = (self.provider.root / reopen).resolve()
+            self.open_note(reopen, remember=False)
+        elif self.links_panel.isVisible():
+            self.refresh_connections()
+
+    def _relocate_references(self, mutation, source, deleted):
+        from desktop.documents.catalog import relocate
+        change = mutation.change
+        moves = ((None, change.destination),) if deleted is not None else (
+            change.reference_moves() if source is not None else ())
+        for before, after in moves:
+            try:
+                relocate(self.provider, before, after, deleted=deleted)
+            except (OSError, ValueError):
+                mutation.reference_errors.append('Some saved references could not be updated.')
+        notices = list(dict.fromkeys(mutation.reference_errors))
+        if mutation.refresh_errors:
+            notices.append('Files updated. Some folders could not refresh. ' + mutation.refresh_errors[0])
+        if notices:
+            self.viewer.status.setText(' '.join(notices))
 
     def parent_folder(self):
         if self.index < 0:

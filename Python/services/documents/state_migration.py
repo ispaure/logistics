@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile, BadZipFile
 
 from commonUtils.persistence import atomic_write_bytes
+from .limits import MOBILE_OPEN_LIMIT, MOBILE_RECENT_LIMIT
 from .credential_state import (
     LIMIT,
     DesktopCredentialCipher,
@@ -269,7 +270,7 @@ def _prepare_target(path, record, cipher):
         current = json.loads(cipher.transform(stream.read(LIMIT + 2049), True))
     if current.get("credential") != identity:
         raise ValueError("History target belongs to different credentials.")
-    for field, limit in (("open", 32), ("recent", 10)):
+    for field, limit in (("open", MOBILE_OPEN_LIMIT), ("recent", MOBILE_RECENT_LIMIT)):
         record[field] = _merge_history(current[field], record[field], limit)
     return target, record
 

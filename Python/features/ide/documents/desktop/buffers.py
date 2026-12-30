@@ -113,6 +113,7 @@ class EditorDocument(CodeEdit):
             self.buffer = buffer
             self.share_document_from(buffer.views[0])
         self.buffer.views.append(self)
+        self.buffer.markers.watch(self)
         from ui_toolkit.qt.code_editors.code_font import code_font
         code_font().bind(self)
         if self.buffer.highlighter is None:
@@ -213,6 +214,7 @@ class EditorDocument(CodeEdit):
         self.clear_link()
         buffer = self.buffer
         primary = buffer.views[0] is self
+        buffer.markers.unwatch(self)
         buffer.views.remove(self)
         if buffer.views and primary:
             buffer.configure()

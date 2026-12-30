@@ -170,6 +170,7 @@ class MainWindow(pyside.Window):
         outer.addWidget(self.launch_stack)
         self.landing = LandingPage()
         self.landing.launch_requested.connect(self._launch)
+        self.landing.chooser_requested.connect(self._show_document_chooser)
         self.landing.document_requested.connect(self._launch_document)
         self.launch_stack.addWidget(self.landing)
         self.hub = pyside.QWidget()
@@ -260,15 +261,17 @@ class MainWindow(pyside.Window):
         use_sidebar = mode == 'hub' or get_setting('Menus', 'launch_with_sidebar_bool', True)
         self._launch_mode = 'hub' if use_sidebar else mode
         self._standalone_page = None if use_sidebar else page
-        self.launch_stack.setCurrentWidget(self.hub)
         self.sidebar.setVisible(use_sidebar)
         self.settings_button.setVisible(not use_sidebar)
         self.return_to_tool_action.setText('Return to tool')
         self.return_to_tool_action.setEnabled(self._standalone_page is not None)
         if page is None:
             page = targets.get('browser')
+        if isinstance(page, FileBrowserPage):
+            page.ensure_initial_view()
         if page is not None:
             self.tabs.setCurrentWidget(page)
+        self.launch_stack.setCurrentWidget(self.hub)
         self.launch_surface.position_settings()
         self._update_window_title()
         self._sync_menus()
@@ -288,8 +291,8 @@ class MainWindow(pyside.Window):
         settings = next((page for _, _, page in self._core_pages
                          if isinstance(page, SettingsPage)), None)
         if settings is not None:
-            self._reveal_hub()
             self.tabs.setCurrentWidget(settings)
+            self._reveal_hub()
 
     def _launch_document(self, key, new=False):
         from .launch_catalog import launch_document
@@ -321,8 +324,14 @@ class MainWindow(pyside.Window):
         contributions = list(self._discover_feature_pages())
         # Keep each constructed page owned even if a later page fails at startup.
         for order, name, page_type in CORE_TABS:
-            page = page_type(parent=self.dlg)
+            options = {'defer_initial': True} if page_type is FileBrowserPage else {}
+            page = page_type(parent=self.dlg, **options)
             self._core_pages.append((order, name, page))
+            if page_type is FileBrowserPage:
+                def prepare_browser(browser=page):
+                    if not self._closing and self.landing.isVisible() and self.dlg.isActiveWindow():
+                        browser.prepare_controls()
+                pyside.QTimer.singleShot(1200, page, prepare_browser)
             if isinstance(page, WorkspacesPage):
                 page.browse_requested.connect(self._browse_folder)
         entries = [*self._core_pages, *self._feature_tab_entries(contributions)]
@@ -457,8 +466,8 @@ class MainWindow(pyside.Window):
         if not page.open_registered_file(path):
             return False
         if self._launch_mode == 'hub':
-            self._reveal_hub()
             self.tabs.setCurrentWidget(page)
+            self._reveal_hub()
         else:
             self._launch('ide')
         return True
@@ -466,8 +475,8 @@ class MainWindow(pyside.Window):
     def _show_feature_settings(self, feature):
         settings = next(page for _, _, page in self._core_pages if isinstance(page, SettingsPage))
         settings.show_feature(feature)
-        self._reveal_hub()
         self.tabs.setCurrentWidget(settings)
+        self._reveal_hub()
 
     def _features_changed(self):
         pyside.QTimer.singleShot(0, self._sync_feature_pages)
@@ -524,15 +533,15 @@ class MainWindow(pyside.Window):
 
     def _destination_changed(self, page):
         if page is not None and self.tabs.indexOf(page) >= 0:
-            self._reveal_hub()
             self.tabs.setCurrentWidget(page)
+            self._reveal_hub()
 
     def _browse_folder(self, path):
         page = next((page for _, _, page in self._core_pages if isinstance(page, FileBrowserPage)), None)
         if page is None:
             return
-        view = page.workspace.active_view
-        root = view.file_browser.navigation.library if view.file_browser is not None else None
+        view = page.ensure_initial_view()
+        root = view.file_browser.navigation.library if view is not None and view.file_browser is not None else None
         if root is not None and (path == root or root in path.parents):
             view.file_browser.navigate(path)
         else:
@@ -546,8 +555,8 @@ class MainWindow(pyside.Window):
             return None
         view = page.workspace.add_view(location)
         if view is not None:
-            self._reveal_hub()
             self.tabs.setCurrentWidget(page)
+            self._reveal_hub()
         return view
 
     def _show_documents(self):
@@ -556,16 +565,15 @@ class MainWindow(pyside.Window):
             self._standalone_page = self.documents
             self.return_to_tool_action.setText('Return to documents')
             self.return_to_tool_action.setEnabled(True)
-        self._reveal_hub()
         if self.tabs.currentWidget() is not self.documents:
             self._last_destination = self.tabs.currentWidget()
         if self.tabs.indexOf(self.documents) < 0:
             self.tabs.addTab(self.documents, 'Open documents')
         self.tabs.setCurrentWidget(self.documents)
+        self._reveal_hub()
         self.dlg.show(); self.dlg.raise_(); self.dlg.activateWindow()
 
     def _show_bulk_rename(self, directory=None, *, paths=()):
-        self._reveal_hub()
         from features.system_tools.subfeatures.bulk_rename.desktop.widget import BulkRenameWidget
         if self.bulk_rename is None:
             self.bulk_rename = BulkRenameWidget(directory, self.dlg, paths=paths)
@@ -574,15 +582,16 @@ class MainWindow(pyside.Window):
         elif directory is not None or paths:
             self.bulk_rename.set_inputs(directory, paths=paths)
         self.tabs.setCurrentWidget(self.bulk_rename)
+        self._reveal_hub()
         self.dlg.show(); self.dlg.raise_(); self.dlg.activateWindow()
         self._refresh_sidebar()
         return self.bulk_rename
 
     def _show_actions(self):
-        self._reveal_hub()
         if self.tabs.indexOf(self.actions) < 0:
             self.tabs.addTab(self.actions, 'Workspace actions')
         self.tabs.setCurrentWidget(self.actions)
+        self._reveal_hub()
         self.dlg.show(); self.dlg.raise_(); self.dlg.activateWindow()
         self.actions.acknowledge_current()
 
@@ -598,7 +607,7 @@ class MainWindow(pyside.Window):
         from shiboken6 import isValid
         if not isValid(self.tabs):
             return
-        self._refresh_sidebar()
+        self.sidebar.refresh_documents()
 
     def _retry_close(self):
         from shiboken6 import isValid

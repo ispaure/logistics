@@ -18,7 +18,22 @@ from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
 from feature_registry.settings import settings_store, validate_configuration
 
 
+class _ResponsiveEditor(LayeredSettingsEditor):
+    """Adjust the presentation on every reload while retaining the INI section keys."""
+
+    def _build(self):
+        super()._build()
+        labels = {'WheelNavigation': 'Wheel navigation', 'FileBrowser': 'File browser'}
+        for index in range(self.sections.count()):
+            name = self.sections.tabText(index)
+            self.sections.setTabText(index, labels.get(name, name))
+            body = self.sections.widget(index).widget()
+            body.layout().setRowWrapPolicy(qt.QFormLayout.RowWrapPolicy.WrapLongRows)
+
+
 class ConfigurationPanel(qt.QWidget):
+    layered_editor = _ResponsiveEditor
+
     def __init__(self, paths, parent=None, *, description=None, scoped=True, scope="application", layered=False):
         super().__init__(parent)
         self.editors = {}
@@ -63,7 +78,7 @@ class ConfigurationPanel(qt.QWidget):
         identity = path, self.scope
         if self.layered:
             if identity not in self._scope_editors:
-                editor = LayeredSettingsEditor(settings_store(path), self, scope=self.scope,
+                editor = self.layered_editor(settings_store(path), self, scope=self.scope,
                     validator=lambda values, path=path: validate_configuration(path, values))
                 self._scope_editors[identity] = editor
                 self.stack.addWidget(editor)

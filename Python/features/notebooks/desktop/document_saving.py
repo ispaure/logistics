@@ -18,18 +18,18 @@ class NotebookSavingMixin:
     def export_document(self):
         """Keep archive encoding and publication off the UI event loop."""
         if not self.confirm_export():
-            self.web.page().runJavaScript(update_script(self.state(), 'Export cancelled.'))
+            self.web.page().send_update(update_script(self.state(), 'Export cancelled.'))
             return
         path, _ = qt.QFileDialog.getSaveFileName(self, 'Export notebook copy',
             self.editor.notebook.name + '.rmdoc', 'reMarkable notebook (*.rmdoc)')
         if not path:
-            self.web.page().runJavaScript(update_script(self.state(), 'Export cancelled. Your notebook remains open.'))
+            self.web.page().send_update(update_script(self.state(), 'Export cancelled. Your notebook remains open.'))
             return
         if not path.lower().endswith('.rmdoc'):
             path += '.rmdoc'
             if Path(path).exists() and not confirm(self, 'Replace notebook copy?',
                     'The export destination already exists. Replace it?'):
-                self.web.page().runJavaScript(update_script(self.state(), 'Export cancelled.'))
+                self.web.page().send_update(update_script(self.state(), 'Export cancelled.'))
                 return
         book = self.editor.notebook
         self._pending_choice = None
@@ -70,12 +70,12 @@ class NotebookSavingMixin:
             choice = choose_editor_resource(self, 'save', current,
                 name=self.editor.notebook.name + '.rmdoc', extensions=('.rmdoc',))
             if choice is None:
-                self.web.page().runJavaScript(update_script(self.state(), 'Save As cancelled.'))
+                self.web.page().send_update(update_script(self.state(), 'Save As cancelled.'))
                 return False
             if document and document.resource and document.resource.policy.confirm_plaintext(DocumentPolicy.for_provider(choice.provider)):
                 if not self.confirm_export():
                     choice.close()
-                    self.web.page().runJavaScript(update_script(self.state(), 'Save As cancelled.'))
+                    self.web.page().send_update(update_script(self.state(), 'Save As cancelled.'))
                     return False
             self._pending_choice = choice
             recovery = self.repository if DocumentPolicy.for_provider(choice.provider).persistent else None
@@ -143,7 +143,7 @@ class NotebookSavingMixin:
                     self.web.page().runJavaScript(
                         "document.getElementById('status').textContent=" + json.dumps(str(error)))
         elif self.web is not None:
-            self.web.page().runJavaScript(update_script(self.state(), error or ''))
+            self.web.page().send_update(update_script(self.state(), error or ''))
         if self.document_window is not None:
             if self.document is not None and self.document.resource is not None:
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view

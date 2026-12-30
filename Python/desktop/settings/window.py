@@ -28,9 +28,9 @@ def open_settings(parent=None, category='commonutils'):
         for page in window.findChildren(SettingsPage):
             if isValid(page):
                 reveal = getattr(page, 'reveal', None)
+                page.show_category(category)
                 if callable(reveal):
                     reveal()
-                page.show_category(category)
                 window.show(); window.raise_(); window.activateWindow()
                 return page
     window = SettingsWindow(parent)

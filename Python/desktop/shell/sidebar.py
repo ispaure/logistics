@@ -115,6 +115,15 @@ class DestinationIcon(qt.QIconEngine):
             painter.drawRoundedRect(qt.QRectF(4, 3, 16, 18), 1.5, 1.5)
             painter.drawLine(qt.QLineF(4, 11, 20, 11))
             painter.drawLine(qt.QLineF(12, 11, 12, 21))
+        elif self.name == 'image':
+            painter.drawRoundedRect(qt.QRectF(2, 4, 20, 16), 2, 2)
+            painter.drawEllipse(qt.QPointF(16, 9), 2, 2)
+            painter.drawPolyline(qt.QPolygonF([qt.QPointF(3, 17), qt.QPointF(9, 11), qt.QPointF(17, 19)]))
+        elif self.name == 'book':
+            painter.drawRoundedRect(qt.QRectF(4, 2, 16, 20), 2, 2)
+            painter.drawLine(qt.QLineF(8, 2, 8, 22))
+            painter.drawLine(qt.QLineF(11, 8, 17, 8))
+            painter.drawLine(qt.QLineF(11, 12, 15, 12))
         elif self.name == 'epub':
             book = qt.QPainterPath()
             book.moveTo(12, 6)
@@ -212,7 +221,13 @@ class DestinationGlyph(qt.QLabel):
         self.setPixmap(icon.pixmap(qt.QSize(24, 24)))
 
 
-class ActivityButton(qt.QToolButton):
+class _DestinationButton(qt.QToolButton):
+    def nextCheckState(self):
+        # The active page and document overlay own selection.
+        pass
+
+
+class ActivityButton(_DestinationButton):
     unread = 0
 
     def paintEvent(self, event):
@@ -354,7 +369,9 @@ class DestinationRail(qt.QWidget):
         painter.end()
 
     def _button(self, key, title, icon=None):
-        button = ActivityButton(self) if key == 'actions' else qt.QToolButton(self)
+        button = ActivityButton(self) if key == 'actions' else _DestinationButton(self)
+        button.setStyleSheet('QToolButton:checked { background: palette(midlight); } '
+                             'QToolButton:focus { border: 2px solid palette(link); }')
         set_painted_icon(button, DestinationIcon, icon or key)
         button.setIconSize(qt.QSize(26, 26))
         # 34px buttons + 6px gaps keep destinations 40px apart (20% tighter).
@@ -419,12 +436,19 @@ class DestinationRail(qt.QWidget):
             button.setToolTip(f'Workspace actions ({self.actions.count}; {button.unread} unseen results)')
             button.setAccessibleName(button.toolTip())
             button.update()
+        self.set_current(tabs.currentWidget())
+        self.refresh_documents()
+
+    def refresh_documents(self):
         detached = sum(record.detached and not record.closed for record in self.documents.records.values())
         self.buttons['documents'].setToolTip(
             f'Open documents ({self.documents.count}; {detached} detached)\nRight-click for document types and open tabs')
-        self.set_current(tabs.currentWidget())
         if self.document_overlay.isVisible():
-            self._populate_document_tree()
+            if not hasattr(self, '_tree_timer'):
+                self._tree_timer = qt.QTimer(self)
+                self._tree_timer.setSingleShot(True)
+                self._tree_timer.timeout.connect(self._populate_document_tree)
+            self._tree_timer.start(0)
 
     def _activate_documents(self):
         self.document_overlay.hide()

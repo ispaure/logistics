@@ -133,6 +133,25 @@ class AttachmentTests(TestCase):
             self.assertEqual((root / 'Files/In/Scan.png').read_bytes(), source.read_bytes())
             self.assertEqual(drops.prepare_links(library, ['Files/In/Scan.png']), '![[In/Scan.png]]')
 
+    def test_external_paths_are_relative_to_the_receiving_library(self):
+        from features.notes_library.config.library_folder import LibrarySettings, save_settings
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            provider = LocalFiles(root)
+            for folder, target in [('Work', 'Assets'), ('Home', 'Images/2026')]:
+                library_files(root / folder, ['Day.md', 'Existing/info.pdf'])
+                library = NotesLibrary(provider, folder)
+                save_settings(library, LibrarySettings.in_folder(target))
+            for folder, target, other in [('Home', 'Images/2026', 'Work'), ('Work', 'Assets', 'Home')]:
+                library = NotesLibrary(provider, folder)
+                existing = root / folder / 'Existing/info.pdf'
+                source = root / other / 'Day.md'
+                result = drops.prepare_drop(library, 'markdown', folder + '/Day.md', [existing, source], local=True)
+                self.assertEqual(result.copied, (f'{folder}/{target}/Day.md',))
+                self.assertIn('[[info.pdf]]', result.content)
+                self.assertFalse((root / folder / target / 'info.pdf').exists())
+                self.assertEqual((root / result.copied[0]).read_bytes(), source.read_bytes())
+
     def test_library_settings_choose_the_attachment_folder(self):
         from features.notes_library.files.attachments import attachments_for
         from features.notes_library.config.library_folder import (
@@ -168,6 +187,51 @@ class AttachmentTests(TestCase):
             for bad in ('../out', '.hidden', 'a/../../b'):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     clean_folder(bad)
+
+    def test_retry_continues_from_failed_attachment_and_rechecks_link_names(self):
+        from services.documents.dropped_files import PastedFile
+        from services.documents.storage import DocumentResource
+        items = [PastedFile(f'{index}.pdf', bytes([index])) for index in range(3)]
+        for failed in range(3):
+            with self.subTest(failed=failed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                library_files(root, ['Plan.md'])
+                library = NotesLibrary(LocalFiles(root))
+                original = DocumentResource.publish
+
+                def interrupt(provider, path, data, **options):
+                    if path == items[failed].name:
+                        raise PermissionError('Storage became read-only')
+                    return original(provider, path, data, **options)
+
+                with patch.object(DocumentResource, 'publish', side_effect=interrupt):
+                    result = drops.prepare_drop(library, 'markdown', 'Plan.md', items)
+                self.assertEqual(result.copied, tuple(item.name for item in items[:failed]))
+                self.assertIn(items[failed].name, result.interruption.message)
+                self.assertIn('read-only', result.interruption.message)
+                self.assertEqual(result.content, '\n'.join(f'[[{item.name}]]' for item in items[:failed]))
+                retried = drops.prepare_drop(library, 'markdown', 'Plan.md', items, resume=result)
+                self.assertIsNone(retried.interruption)
+                self.assertEqual(retried.content.splitlines(), [f'[[{item.name}]]' for item in items])
+                self.assertEqual(sorted(p.name for p in root.glob('*.pdf')), [item.name for item in items])
+                self.assertEqual((root / 'Plan.md').read_text(), 'x')
+                library.close()
+
+    def test_inventory_failure_retries_links_without_republishing(self):
+        from services.documents.dropped_files import PastedFile
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            library_files(root, ['Plan.md'])
+            library = NotesLibrary(LocalFiles(root))
+            items = [PastedFile('First.txt', b'first')]
+            with patch.object(library, 'file_inventory', side_effect=OSError('Offline')):
+                result = drops.prepare_drop(library, 'markdown', 'Plan.md', items)
+            self.assertIn('Offline', result.interruption.message)
+            self.assertEqual(result.content, '')
+            prepared = drops.prepare_drop(library, 'markdown', 'Plan.md', items, resume=result)
+            self.assertEqual(prepared.content, '[[First.txt]]')
+            self.assertEqual(sorted(root.glob('*.txt')), [root / 'First.txt'])
+            library.close()
 
     def test_pasted_pictures_are_saved_in_the_attachment_folder(self):
         from datetime import datetime
@@ -269,17 +333,17 @@ class DesktopDropTests(QtTestCase):
         self.wait_until(lambda: pane.viewer.active_editor() is pane.viewer.editor)
         return pane
 
-    def drag_and_drop(self, widget, point, mime):
+    def drag_and_drop(self, widget, point, mime, *, action=qt.Qt.DropAction.CopyAction):
         """Send a whole drag (enter, move, drop) to ``widget``; True when the drop was accepted."""
         buttons, modifiers = qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier
         accepted = []
         for kind in (qt.QEvent.Type.DragEnter, qt.QEvent.Type.DragMove, qt.QEvent.Type.Drop):
             if kind == qt.QEvent.Type.DragEnter:
-                event = qt.QDragEnterEvent(point.toPoint(), qt.Qt.DropAction.CopyAction, mime, buttons, modifiers)
+                event = qt.QDragEnterEvent(point.toPoint(), action, mime, buttons, modifiers)
             elif kind == qt.QEvent.Type.DragMove:
-                event = qt.QDragMoveEvent(point.toPoint(), qt.Qt.DropAction.CopyAction, mime, buttons, modifiers)
+                event = qt.QDragMoveEvent(point.toPoint(), action, mime, buttons, modifiers)
             else:
-                event = qt.QDropEvent(point, qt.Qt.DropAction.CopyAction, mime, buttons, modifiers)
+                event = qt.QDropEvent(point, action, mime, buttons, modifiers)
             qt.QApplication.sendEvent(widget, event)
             accepted.append(event.isAccepted())
         return all(accepted)
@@ -324,6 +388,62 @@ class DesktopDropTests(QtTestCase):
             self.assertFalse(surface.accepts(DroppedFiles.of([('a/doc.pdf', False)], 'other')))
             # Only the text areas take drops, not the toolbar above them.
             self.assertIsNone(drop_surface(pane.viewer.edit_button))
+            pane.viewer.save_document()
+
+    def test_file_manager_urls_import_to_files_but_link_existing_in_editor(self):
+        from features.notes_library.config.library_folder import LibrarySettings, save_settings
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve() / 'Notes'
+            library_files(root)
+            source = root.parent / 'scan.png'
+            source.write_bytes(picture())
+            window = self.library_window(root)
+            save_settings(window.library, LibrarySettings.in_folder('Media'))
+            tree = window.tree
+            mime = qt.QMimeData()
+            mime.setUrls([qt.QUrl.fromLocalFile(str(source))])
+            point = qt.QPointF(tree.visualItemRect(window.items['a']).center())
+            self.assertFalse(self.drag_and_drop(tree.viewport(), point, mime, action=qt.Qt.DropAction.MoveAction))
+            for name in ('scan.png', 'scan (2).png'):
+                point = qt.QPointF(tree.visualItemRect(window.items['a']).center())
+                self.assertTrue(self.drag_and_drop(tree.viewport(), point, mime))
+                self.wait_until(lambda: not window.progress.busy)
+                self.assertEqual((root / 'a' / name).read_bytes(), source.read_bytes())
+            self.assertFalse((root / 'Media').exists())
+            pane = self.open_markdown(window)
+            editor = pane.viewer.editor
+            mime.setUrls([qt.QUrl.fromLocalFile(str(root / 'only.pdf')), qt.QUrl.fromLocalFile(str(source))])
+            self.assertTrue(self.drag_and_drop(editor.viewport(), self.end_point(editor), mime))
+            self.wait_until(lambda: '[[only.pdf]]' in editor.toPlainText() and not window.progress.busy)
+            self.assertIn('![[Media/scan.png]]', editor.toPlainText())
+            self.assertEqual([p.name for p in (root / 'Media').iterdir()], ['scan.png'])
+            self.assertEqual((root / 'Media/scan.png').read_bytes(), source.read_bytes())
+            pane.viewer.save_document()
+
+    def test_retry_after_partial_import_does_not_duplicate_the_first_file(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve() / 'Notes'
+            library_files(root)
+            first, second = root.parent / 'A.pdf', root.parent / 'B.pdf'
+            first.write_bytes(b'first')
+            window = self.library_window(root)
+            pane = self.open_markdown(window)
+            editor = pane.viewer.editor
+
+            def recover(parent, prepared):
+                self.assertIn('A.pdf', prepared.interruption.message)
+                self.assertIn('B.pdf', prepared.interruption.message)
+                second.write_bytes(b'second')
+                return 'retry'
+
+            with patch('features.notes_library.document.desktop.drops.recover_attachments',
+                       side_effect=recover) as prompt:
+                self.drop(editor.viewport(), self.local_drop(first, second), self.end_point(editor))
+                self.wait_until(lambda: '[[B.pdf]]' in editor.toPlainText() and not window.progress.busy)
+            prompt.assert_called_once()
+            self.assertEqual(editor.toPlainText().count('[[A.pdf]]'), 1)
+            self.assertFalse((root / 'A (2).pdf').exists())
+            self.assertEqual((root / 'B.pdf').read_bytes(), b'second')
             pane.viewer.save_document()
 
     def test_reading_view_drop_switches_to_editing(self):
@@ -652,8 +772,11 @@ class _Formatted:
     def __init__(self):
         self.view, self.links = _View(), []
 
-    async def insert_link_at(self, x, y, markdown, label, image):
-        self.links.append((x, y, markdown, label, image))
+    async def capture_link_at(self, x, y):
+        return (x, y)
+
+    async def insert_attachment(self, token, asset):
+        self.links.append((*token, asset.markdown, asset.label, asset.image))
         return True
 
 
@@ -668,7 +791,11 @@ class _Markdown:
     def __init__(self, formatted=True):
         self.formatted = _Formatted()
         self.source = type('Source', (), {'value': '# Home'})()
+        self.text = self.source.value
         self.view = _Box(self.formatted.view if formatted else self.source)
+
+    def changed(self, text):
+        self.text = text
 
 
 class _Canvas:
@@ -743,6 +870,7 @@ class MobileDropTests(TestCase):
             source_mode = _Markdown(formatted=False)
             self.assertTrue(self.run_drop(_Owner(library, 'Home.md', source_mode), 'only.pdf'))
             self.assertEqual(source_mode.source.value, '# Home\n[[only.pdf]]\n')
+            self.assertEqual(source_mode.text, source_mode.source.value)
 
     def test_reading_view_opens_the_editor_first(self):
         with tempfile.TemporaryDirectory() as directory:

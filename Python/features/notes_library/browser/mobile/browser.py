@@ -285,6 +285,7 @@ class NotesLibraryBrowser(BrowserHeader, NoteHistory, TreeBrowsing, SearchResult
         self.init_panels()
         from ...file_commands.mobile.drag import LibraryDrag
         self.file_drag = LibraryDrag(self)
+        self.file_drag.files_drop.bind(getattr(self.rows, 'native_list', None))
         self.install_panel_actions()
         if self.library.supports('rename'):
             self.file_drag.bind(self.panel_tabs['Files'], self.root, source=False, target=True)

@@ -154,7 +154,7 @@ def _sqlite_readonly_paths():
     return database, database.with_suffix('.jobs.sqlite3')
 
 
-def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
+def _browser_view(path=None, *, root_path=None, filesystem_scope=False, prepared=None):
     from features.rclone.localcrypt.storage_locations import install_local_storage_policy
     install_local_storage_policy()
     initial = path or root_path or Path.home()
@@ -170,7 +170,11 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
                 return None
             view = CryptBrowserView(item, directory=directory if directory is not None else item.data, hosted=True)
         else:
-            view = BrowserView(root_path=initial, filesystem_scope=filesystem_scope)
+            if prepared is None:
+                view = BrowserView(root_path=initial, filesystem_scope=filesystem_scope)
+            else:
+                view = prepared
+                view.open_initial_location(initial)
     if view.file_browser is not None:
         from commonUtils.ui.file_browser.compact_toolbar import CompactBrowserToolbar
         from .header_commands import install_view_button
@@ -203,11 +207,11 @@ def _browser_container(workspace):
 
 class _BrowserHost:
     """Shared feature installation and worker-safe shutdown for embedded/standalone hosts."""
-    def _initialize_browser(self, root_path, *, calculate_folder_sizes=True, filesystem_scope=False):
+    def _initialize_browser(self, parent, *, calculate_folder_sizes=True, filesystem_scope=False):
         self.closing = False
         self.filesystem_scope = filesystem_scope
         from features.reading.pdf.annotation.desktop.command import annotation_actions
-        self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(_bulk_rename_actions, annotation_actions),
+        self.file_browser = _LogisticsFileBrowser(parent=parent, action_providers=(_bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,
                                        directory_boundary=self._directory_boundary,
                                        calculate_folder_sizes=calculate_folder_sizes,
@@ -222,9 +226,6 @@ class _BrowserHost:
         self.file_browser.model.fileRenamed.connect(self._relocate_renamed)
         self.extensions = []
         self._extensions_by_feature = {}
-        self._sync_extensions()
-        self._unsubscribe = registry.subscribe(self._features_changed)
-        self.destroyed.connect(self._unsubscribe)
         self.file_browser.idle.connect(self._retry_close)
         from commonUtils.filesystem.index import directory_cache
         from services.directory_index import focus
@@ -234,7 +235,6 @@ class _BrowserHost:
         qt.QApplication.instance().focusChanged.connect(self._index_focus_changed)
         database, hint = self._index_database, self._index_hint
         self.destroyed.connect(lambda: focus(database, hint))
-        self._open_location(root_path)
 
     def _index_foreground(self, path=None):
         from services.directory_index import focus
@@ -409,14 +409,13 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
         return self.file_browser.sqlite_browser.can_retire
     title_changed = qt.Signal(str)
     idle = qt.Signal()
-    def __init__(self, parent=None, *, root_path=None, filesystem_scope=False):
+    def __init__(self, parent=None, *, root_path=None, filesystem_scope=False, controls_only=False):
         super().__init__(parent)
-        initial = Path(root_path or Path.home())
-        if filesystem_scope and sys.platform == 'win32':
-            drive = Path('C:/')
-            if drive.is_dir() and initial.anchor.casefold() != drive.anchor.casefold():
-                initial = drive
-        self._initialize_browser(initial, calculate_folder_sizes=True, filesystem_scope=filesystem_scope)
+        # Build controls under their final parent before starting directory
+        # notifications and indexing. Reparenting a live tree repolishes every row.
+        content = qt.QWidget(self)
+        self.setCentralWidget(content)
+        self._initialize_browser(content, filesystem_scope=filesystem_scope)
         self.file_browser.setObjectName('logisticsBrowser')
         self.file_browser.setStyleSheet('''
             QWidget#logisticsBrowser QTreeView::item,
@@ -425,8 +424,6 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
             QWidget#logisticsBrowser QHeaderView::section { padding: 2px 4px; }
             QWidget#logisticsBrowser QTabBar::tab { padding: 4px 16px; }
         ''')
-        content = qt.QWidget(self)
-        self.setCentralWidget(content)
         layout = qt.QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -457,6 +454,19 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
         self.header_menus = BrowserMenus(self)
         from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser)
+        if not controls_only:
+            self.open_initial_location(root_path or Path.home())
+
+    def open_initial_location(self, root_path):
+        initial = Path(root_path)
+        if self.filesystem_scope and sys.platform == 'win32':
+            drive = Path('C:/')
+            if drive.is_dir() and initial.anchor.casefold() != drive.anchor.casefold():
+                initial = drive
+        self._sync_extensions()
+        self._unsubscribe = registry.subscribe(self._features_changed)
+        self.destroyed.connect(self._unsubscribe)
+        self._open_location(initial)
 
     def workspace_tab_actions(self):
         from ui_toolkit.qt.documents.tab_paths import local_tab_actions, local_tab_path
@@ -479,25 +489,28 @@ class BrowserView(_BrowserHost, qt.QMainWindow):
 
 
 class _WorkspaceHost:
+    def ensure_initial_view(self):
+        return self.workspace.active_view
+
     @property
     def closing(self):
         return self.workspace.closing
 
     @property
     def file_browser(self):
-        return self.workspace.active_view.file_browser
+        return self.ensure_initial_view().file_browser
 
     @property
     def extensions(self):
-        return self.workspace.active_view.extensions
+        return self.ensure_initial_view().extensions
 
     @property
     def _extensions_by_feature(self):
-        return self.workspace.active_view._extensions_by_feature
+        return self.ensure_initial_view()._extensions_by_feature
 
     @property
     def folder_sizes(self):
-        return self.workspace.active_view.folder_sizes
+        return self.ensure_initial_view().folder_sizes
 
     def prepare_close(self):
         return self.workspace.prepare_close()
@@ -510,11 +523,13 @@ class _WorkspaceHost:
 
 
 class FileBrowserPage(_WorkspaceHost, qt.QWidget):
-    def __init__(self, parent=None, *, root_path=None):
+    def __init__(self, parent=None, *, root_path=None, defer_initial=False):
         super().__init__(parent)
-        self.workspace = Workspace(lambda path: _browser_view(
-            root_path=path or root_path or Path.home(),
-            filesystem_scope=root_path is None and (path is None or not self.workspace.all_docks)), self,
+        self._prepared = None
+        self._filesystem_scope = root_path is None
+        self._default_path = root_path or Path.home()
+        self._initial_pending = True
+        self.workspace = Workspace(self._create_view, self,
             policy=BROWSER_POLICY, new_view=_new_browser_tab,
             setup_container=_browser_container)
         layout = qt.QVBoxLayout(self)
@@ -522,7 +537,39 @@ class FileBrowserPage(_WorkspaceHost, qt.QWidget):
         layout.addWidget(self.workspace)
         _browser_container(self.workspace)
         self.index_status = self.workspace.index_status
-        self.workspace.add_view(root_path or Path.home())
+        if not defer_initial:
+            self.ensure_initial_view()
+
+    def prepare_controls(self):
+        """Build only unbound widgets during a quiet visit to Home."""
+        if (self._filesystem_scope and self._initial_pending and self._prepared is None
+                and not self.workspace.all_docks and not self.workspace.closing):
+            self._prepared = BrowserView(self, filesystem_scope=True, controls_only=True)
+
+    def _create_view(self, path):
+        scope = self._filesystem_scope and (path is None or not self.workspace.all_docks)
+        prepared, self._prepared = self._prepared, None
+        view = None
+        try:
+            view = _browser_view(root_path=path or self._default_path, filesystem_scope=scope,
+                                 prepared=prepared if scope else None)
+            return view
+        finally:
+            # A typed remote or protected location supplied its own view.
+            if prepared is not None and prepared is not view:
+                prepared.deleteLater()
+
+    def ensure_initial_view(self):
+        """Create the default view once, unless a feature already opened a location."""
+        if self._initial_pending:
+            if not self.workspace.all_docks:
+                self.workspace.add_view(self._default_path)
+            self._initial_pending = False
+        return self.workspace.active_view
+
+    def showEvent(self, event):
+        self.ensure_initial_view()
+        super().showEvent(event)
 
 
 class FileBrowserWindow(_WorkspaceHost, qt.QMainWindow):

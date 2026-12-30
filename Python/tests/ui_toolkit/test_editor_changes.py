@@ -195,7 +195,29 @@ class AutoSaveTests(QtTestCase):
                 self.assertIn('Last saved file', markers.baseline[1])
         self.assertEqual(self.path.read_bytes(), b'original\r\n')
 
+    def test_hidden_buffers_stop_polling_and_resume_on_show(self):
+        markers = self.doc.buffer.markers
+        self.view.show()
+        self.until(markers.refresh_timer.isActive)
+        self.view.split_right()
+        self.until(lambda: not self.view.worker and not self.view.queue)
+        self.doc.hide()
+        self.assertTrue(markers.refresh_timer.isActive())
+        self.view.hide()
+        self.assertFalse(markers.refresh_timer.isActive())
+        self.assertFalse(markers.timer.isActive())
+        self.view.show()
+        self.until(markers.refresh_timer.isActive)
+
+    def test_large_document_skips_ui_text_copy(self):
+        markers = self.doc.buffer.markers
+        self.doc.setPlainText('a' * 250001)
+        with patch.object(markers.document, 'toPlainText', side_effect=AssertionError('full copy')):
+            markers.refresh()
+        self.assertIn('large documents', markers.baseline[1])
+
     def test_saved_git_changes_keep_markers_until_staged(self):
+        self.view.show()
         self.doc.buffer.markers.refresh_timer.setInterval(100)
         root = str(self.path.parent)
         def git(*args):

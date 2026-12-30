@@ -178,6 +178,26 @@ class NativeTreeRows:
             popup.setOnMenuItemClickListener(None)
             self.row_popup = None
 
+    def drop_folder(self, x, y):
+        """Resolve native list coordinates now, before the source app returns its data."""
+        if self.native_list.updating or not self.active() or self.owner.panel_tab != 'Files':
+            return None
+        native = self.native_list._impl.native
+        if self.native_list.factory.DetailedList.__module__.startswith('toga_iOS.'):
+            from rubicon.objc import CGPoint
+            path = native.indexPathForRowAtPoint(CGPoint(x, y))
+            index = int(path.row) if path is not None else -1
+        else:
+            index = native.pointToPosition(int(x), int(y))
+        if index == -1:
+            return self.owner.root
+        if not 0 <= index < len(self.native_list.data):
+            return None
+        row = self.native_list.data[index]
+        if not self.current(row) or row.member:
+            return None
+        return row.path if row.folder else row.path.rpartition('/')[0]
+
     def start_drag(self, row):
         return bool(self.current(row) and not getattr(row, 'member', False) and self.drag_token
                     and self.owner.file_drag.start(row.path))

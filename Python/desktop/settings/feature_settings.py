@@ -19,6 +19,14 @@ from .configuration import ConfigurationPanel
 from feature_registry.application import registry
 
 
+def feature_checked(state, scope):
+    if scope != 'application':
+        return state.enabled
+    defaults = registry.default_disabled_features()
+    members = getattr(state, 'members', ()) or (state.name,)
+    return all(member not in defaults for member in members)
+
+
 @dataclass(frozen=True)
 class FeatureSettingsPlacement:
     scope: str
@@ -131,10 +139,7 @@ class FeatureSettingsPanel(qt.QWidget):
         self.status.setVisible(bool(self.status.text()))
 
     def _checked(self, state):
-        if self.selected_scope == 'application':
-            defaults = registry.default_disabled_features()
-            return all(member not in defaults for member in getattr(state, 'members', ()) or (state.name,))
-        return state.enabled
+        return feature_checked(state, self.selected_scope)
 
     def _refresh_switch(self, state):
         with qt.QSignalBlocker(self.enabled_choice):

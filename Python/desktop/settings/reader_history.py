@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from desktop.documents.catalog import signals
 
 
 class ReaderHistoryPanel(qt.QWidget):
@@ -32,7 +33,7 @@ class ReaderHistoryPanel(qt.QWidget):
         favourites = qt.QPushButton("Clear all favourites…")
         favourites.clicked.connect(self.clear_favourites)
         layout.addWidget(favourites)
-        migrate_button = qt.QPushButton("Migrate protected reader history…")
+        self.migrate_button = migrate_button = qt.QPushButton("Migrate protected reader history…")
         migrate_button.clicked.connect(self.migrate)
         layout.addWidget(migrate_button)
         layout.addStretch()
@@ -64,6 +65,8 @@ class ReaderHistoryPanel(qt.QWidget):
             qt.QMessageBox.warning(
                 self, "Could not finish clearing history", str(error)
             )
+        finally:
+            signals.lists_changed.emit()
 
     def clear_favourites(self):
         if (
@@ -83,6 +86,8 @@ class ReaderHistoryPanel(qt.QWidget):
             clear_favourites(cache_directory(create=False))
         except (OSError, ValueError) as error:
             qt.QMessageBox.warning(self, "Could not clear favourites", str(error))
+        finally:
+            signals.lists_changed.emit()
 
     def migrate(self):
         password, accepted = qt.QInputDialog.getText(
@@ -107,6 +112,7 @@ class ReaderHistoryPanel(qt.QWidget):
             qt.QMessageBox.warning(self, "History was preserved", str(error))
         finally:
             password = None
+            signals.lists_changed.emit()
 
     def can_close(self):
         return True

@@ -137,10 +137,15 @@ class _FileDrops(qt.QObject):
     def eventFilter(self, watched, event):
         if event.type() not in _DRAG_EVENTS or not isinstance(watched, qt.QWidget):
             return False
-        dropped = read_drop(event.mimeData())
-        surface = drop_surface(watched) if dropped is not None else None
-        if surface is None or not surface.accepts(dropped):
+        surface = drop_surface(watched)
+        if surface is None:
             return False
+        dropped = read_drop(event.mimeData(), encode=event.type() == qt.QEvent.Type.Drop)
+        if dropped is None or not surface.accepts(dropped):
+            return False
+        if not event.possibleActions() & qt.Qt.DropAction.CopyAction:
+            event.ignore()
+            return True
         event.setDropAction(qt.Qt.DropAction.CopyAction)
         event.accept()
         if event.type() == qt.QEvent.Type.Drop:
@@ -192,11 +197,23 @@ def run_drop(surface, dropped, widget, position):
     def done(result, error):
         if error:
             refuse_drop(error)
-        else:
-            surface.deliver(anchor, result)
+            return
+        recover = getattr(surface, 'recover', None)
+        if recover is not None and result.interruption:
+            decision = recover(anchor, result)
+            if decision == 'retry':
+                start(resume=result)
+                return
+            if decision != 'insert':
+                return
+        surface.deliver(anchor, result)
 
-    work.done = done
-    work.start(lambda report, cancelled: surface.prepare(anchor, dropped, paths, cancelled), show_progress=False)
+    def start(**options):
+        work.done = done
+        work.start(lambda report, cancelled: surface.prepare(anchor, dropped, paths, cancelled, **options),
+                   show_progress=False)
+
+    start()
 
 
 def _work(surface):

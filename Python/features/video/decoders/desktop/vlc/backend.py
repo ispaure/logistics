@@ -365,44 +365,9 @@ class VLCPlayer(VLCFrameDelivery, VLCTracks, VLCAudioSwitching, VLCStreamTails, 
             track = self.native.audio_get_track()
             if track >= 0:
                 self._last_audio_track = track
-        if state == self.vlc.State.Stopped and self._opened and self._state != self.PlaybackState.StoppedState:
-            self.finish_audio_switch()
-            self._error = self.Error.ResourceError
-            self.set_state(self.PlaybackState.StoppedState)
-            self.errorOccurred.emit()
-            return
         if state == self.vlc.State.Playing and self.native.get_rate() != self._rate:
             self.native.set_rate(self._rate)
-        if state == self.vlc.State.Error:
-            self.finish_audio_switch()
-            if self._error == self.Error.NoError:
-                self._error = self.Error.NetworkError if self._external_route else self.Error.FormatError
-                self.set_state(self.PlaybackState.StoppedState)
-                self.errorOccurred.emit()
-            return
-        if state == self.vlc.State.Ended:
-            if self._audio_switch is not None:
-                if self.duration() - max(self._audio_switch.position, self.native.get_time()) > 1500:
-                    self.fail_audio_switch()
-                    return
-                self.finish_audio_switch()
-            if (self._seek_target is not None and self.duration() - self._seek_target > 1500
-                    and self._seek_has_audio_and_video and not self._audio_only and not self._external_route):
-                if (self.native.get_time() < self._seek_target - 500
-                        or (self.media.get_stats(self.stats) and self.stats.played_abuffers > 0)):
-                    self.reopen_at(self._seek_target, audio_only=True)
-                    return
-            if self._seek_target is not None and self.duration() - self._seek_target > 1500:
-                self.fail_seek()
-                return
-            if self._state != self.PlaybackState.StoppedState and self._error == self.Error.NoError:
-                self.set_state(self.PlaybackState.StoppedState)
-                if self.failed_at_end():
-                    self._error = self.Error.FormatError
-                    self.errorOccurred.emit()
-                    return
-                self._completed = True
-                self.mediaStatusChanged.emit(self.MediaStatus.EndOfMedia)
+        if self._handle_terminal_state(state):
             return
         duration = max(0, self.native.get_length())
         if duration > 0 and duration != self._duration:
@@ -418,22 +383,7 @@ class VLCPlayer(VLCFrameDelivery, VLCTracks, VLCAudioSwitching, VLCStreamTails, 
                 self.poll_audio_switch(state, position, None)
             if self._audio_switch is not None or self._error != self.Error.NoError:
                 return
-        if self._pending_seek is not None and state in (self.vlc.State.Playing, self.vlc.State.Paused):
-            if not self._seek_issued:
-                self.issue_seek()
-            elif -200 <= position - self._pending_seek <= max(500, 500 * self._rate):
-                self._pending_seek = None
-        if self._seek_target is not None and self._pending_seek is None:
-            advanced = position > self._seek_target + 100 and monotonic() - self._seek_issued_at >= .25
-            has_output = self._external_route or (got_stats and (
-                self.stats.played_abuffers > self._seek_output[0] or self.stats.decoded_video > self._seek_output[1]))
-            if (advanced and has_output) or (state == self.vlc.State.Paused
-                                            and abs(position - self._seek_target) <= 200):
-                self._seek_target = self._seek_deadline = None
-            elif position < self._seek_target - 200:
-                # The reported time can jump back to the last video packet
-                # after VLC initially echoes the requested time.
-                self._pending_seek = self._seek_target
+        self._advance_seek(state, position, got_stats)
         if got_stats and self.observe_output(position):
             return
         if got_stats and self.finish_declared_media(position):
@@ -459,6 +409,71 @@ class VLCPlayer(VLCFrameDelivery, VLCTracks, VLCAudioSwitching, VLCStreamTails, 
                 self._displayed = displayed
                 if self.presentation_current:
                     self.renderedProgress.emit()
+        self._poll_tracks()
+
+    def _handle_terminal_state(self, state):
+        """Stop this tick before reading a clock from expired or reopened media."""
+        if state == self.vlc.State.Stopped and self._opened and self._state != self.PlaybackState.StoppedState:
+            self.finish_audio_switch()
+            self._error = self.Error.ResourceError
+            self.set_state(self.PlaybackState.StoppedState)
+            self.errorOccurred.emit()
+            return True
+        if state == self.vlc.State.Error:
+            self.finish_audio_switch()
+            if self._error == self.Error.NoError:
+                self._error = self.Error.NetworkError if self._external_route else self.Error.FormatError
+                self.set_state(self.PlaybackState.StoppedState)
+                self.errorOccurred.emit()
+            return True
+        if state == self.vlc.State.Ended:
+            self._handle_end()
+            return True
+        return False
+
+    def _handle_end(self):
+        if self._audio_switch is not None:
+            if self.duration() - max(self._audio_switch.position, self.native.get_time()) > 1500:
+                self.fail_audio_switch()
+                return
+            self.finish_audio_switch()
+        if (self._seek_target is not None and self.duration() - self._seek_target > 1500
+                and self._seek_has_audio_and_video and not self._audio_only and not self._external_route):
+            if (self.native.get_time() < self._seek_target - 500
+                    or (self.media.get_stats(self.stats) and self.stats.played_abuffers > 0)):
+                self.reopen_at(self._seek_target, audio_only=True)
+                return
+        if self._seek_target is not None and self.duration() - self._seek_target > 1500:
+            self.fail_seek()
+            return
+        if self._state != self.PlaybackState.StoppedState and self._error == self.Error.NoError:
+            self.set_state(self.PlaybackState.StoppedState)
+            if self.failed_at_end():
+                self._error = self.Error.FormatError
+                self.errorOccurred.emit()
+                return
+            self._completed = True
+            self.mediaStatusChanged.emit(self.MediaStatus.EndOfMedia)
+
+    def _advance_seek(self, state, position, got_stats):
+        if self._pending_seek is not None and state in (self.vlc.State.Playing, self.vlc.State.Paused):
+            if not self._seek_issued:
+                self.issue_seek()
+            elif -200 <= position - self._pending_seek <= max(500, 500 * self._rate):
+                self._pending_seek = None
+        if self._seek_target is not None and self._pending_seek is None:
+            advanced = position > self._seek_target + 100 and monotonic() - self._seek_issued_at >= .25
+            has_output = self._external_route or (got_stats and (
+                self.stats.played_abuffers > self._seek_output[0] or self.stats.decoded_video > self._seek_output[1]))
+            if (advanced and has_output) or (state == self.vlc.State.Paused
+                                            and abs(position - self._seek_target) <= 200):
+                self._seek_target = self._seek_deadline = None
+            elif position < self._seek_target - 200:
+                # The reported time can jump back to the last video packet
+                # after VLC initially echoes the requested time.
+                self._pending_seek = self._seek_target
+
+    def _poll_tracks(self):
         tracks = tuple(tuple(row for row in (fetch() or ()) if row[0] != -1)
             for fetch in (self.native.audio_get_track_description, self.native.video_get_spu_description))
         if self.native.video_get_spu() >= 0 and not self._software_subtitles:

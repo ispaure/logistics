@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.storage import cache_directory
@@ -18,9 +20,11 @@ from services.location_cache.sealing import keeping_for, unlocked
 
 class _CatalogSignals(qt.QObject):
     favourites_changed = qt.Signal()
+    lists_changed = qt.Signal()
 
 
 signals = _CatalogSignals()
+signals.favourites_changed.connect(signals.lists_changed)
 
 
 def catalog(*, recent=False):
@@ -83,6 +87,7 @@ def relocate_reference(origin, target=None):
             catalog(recent=recent).relocate(source, target, cipher=cipher)
         except (OSError, ValueError, PermissionError) as error:
             errors.append(error)
+    signals.lists_changed.emit()
     if errors:
         raise errors[0]
 
@@ -95,6 +100,8 @@ def remember(window, *, favourite=False):
     catalog(recent=not favourite).remember(source, title, opener, favourite=favourite, cipher=cipher)
     if favourite:
         signals.favourites_changed.emit()
+    else:
+        signals.lists_changed.emit()
 
 
 def favourite(window):
@@ -255,34 +262,130 @@ def reopen(row, parent=None):
         qt.QMessageBox.warning(parent, 'Open document', str(error))
 
 
-def populate(layout, parent, *, recent=False):
-    while layout.count():
-        item = layout.takeAt(0)
-        if item.widget() is not None:
-            item.widget().hide()
-            item.widget().deleteLater()
+def _row_labels(rows):
+    """Disambiguate names without showing private paths or credential filenames."""
+    names = Counter(row['title'] for row in rows)
+    parents = [Path(row['source']['path']).parent.parts
+               if names[row['title']] > 1 and row['source']['type'] == 'local' else ()
+               for row in rows]
+    suffixes = Counter((row['title'], parts[-depth:]) for row, parts in zip(rows, parents)
+                       for depth in range(1, len(parts) + 1))
+    labels = []
+    for row, parts in zip(rows, parents):
+        title, source = row['title'], row['source']
+        if names[title] > 1:
+            if parts:
+                depth = next((i for i in range(1, len(parts) + 1)
+                              if suffixes[title, parts[-i:]] == 1), len(parts))
+                context = str(Path(*parts[-depth:]))
+            elif source['type'] == 'local':
+                context = 'This computer'
+            else:
+                context = source.get('remote') or 'Protected file'
+            title += ' · ' + context
+        labels.append(title)
+    collisions, seen = Counter(labels), Counter()
+    for label in labels:
+        seen[label] += 1
+        yield label if collisions[label] == 1 else f'{label} ({seen[label]})'
+
+
+class _FileButton(qt.QPushButton):
+    def __init__(self, label):
+        super().__init__()
+        self.setObjectName('savedFile')
+        self.setAccessibleName(label)
+        self.setToolTip(label)
+        self.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
+        self._fit_label()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_label()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == qt.QEvent.Type.FontChange:
+            self._fit_label()
+
+    def _fit_label(self):
+        text = self.fontMetrics().elidedText(self.accessibleName(), qt.Qt.TextElideMode.ElideMiddle,
+                                            max(0, self.width() - 24))
+        self.setText(text.replace('&', '&&'))
+
+
+@dataclass(frozen=True)
+class SavedList:
+    items: tuple[tuple[dict, str], ...]
+    error: str
+    total: int
+
+
+INITIAL_SAVED_ROWS = 5
+SAVED_BATCH = 10
+
+
+def saved_list(ciphers, *, recent, limit):
+    """Always reread access-controlled entries. Keep only the rows being shown."""
     try:
         store = catalog(recent=recent)
-        rows = store.entries('recent' if recent else 'favourites', ciphers=unlocked_ciphers(), strict=False)
+        rows = store.entries('recent' if recent else 'favourites', ciphers=ciphers, strict=False)
+        errors = store.errors
         if recent:
             from services.documents.help_history import is_documentation
             rows = [row for row in rows if not is_documentation(row['source'])]
     except (OSError, ValueError, PermissionError):
         rows = []
+        errors = ['Could not load recent files.' if recent else 'Could not load favourites.']
+    return SavedList(tuple(zip(rows[:limit], _row_labels(rows))), errors[0] if errors else '', len(rows))
+
+
+def _saved_key(row, label, recent):
+    return ('recent:' if recent else 'favourite:') + str(row.get('id', label))
+
+
+def populate(layout, parent, model, *, recent, previous, old_buttons):
+    """Retain unchanged file widgets across batches. Retire inaccessible rows immediately."""
+    buttons = {}
+    retained = {}
+    if previous:
+        wanted = {_saved_key(row, label, recent): (row, label) for row, label in model.items}
+        for row, label in previous.items:
+            key = _saved_key(row, label, recent)
+            if wanted.get(key) == (row, label):
+                retained[key] = old_buttons[key].parentWidget()
+    keep = set(retained.values())
+    while layout.count():
+        widget = layout.takeAt(0).widget()
+        if widget is not None and widget not in keep:
+            widget.hide()
+            widget.deleteLater()
     title = qt.QLabel('Recent' if recent else 'Favourites')
     title.setObjectName('sectionTitle')
     layout.addWidget(title)
-    if 'store' in locals() and store.errors:
-        layout.addWidget(qt.QLabel(store.errors[0]))
-    if not rows:
+    if model.error:
+        message = qt.QLabel(model.error)
+        message.setWordWrap(True)
+        layout.addWidget(message)
+        retry = qt.QPushButton('Retry')
+        buttons[f'retry:{recent}'] = retry
+        retry.clicked.connect(parent.refresh_saved_lists)
+        layout.addWidget(retry)
+    elif not model.items:
         layout.addWidget(qt.QLabel('No recent files.' if recent else 'No favourite files.'))
-    for row in rows:
+    for row, label in model.items:
+        key = _saved_key(row, label, recent)
+        if key in retained:
+            layout.addWidget(retained[key])
+            buttons[key] = old_buttons[key]
+            if not recent:
+                buttons['remove:' + key] = old_buttons['remove:' + key]
+            continue
         container = qt.QWidget()
         line = qt.QHBoxLayout(container)
         line.setContentsMargins(0, 0, 0, 0)
-        button = qt.QPushButton(row['title'])
-        button.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
-        button.setToolTip(row['title'])
+        button = _FileButton(label)
+        buttons[key] = button
         button.clicked.connect(lambda checked=False, row=row: reopen(row, parent))
         line.addWidget(button, 1)
         # Desktop rows use the file name's context menu rather than a row button.
@@ -292,10 +395,29 @@ def populate(layout, parent, *, recent=False):
         if not recent:
             remove = qt.QToolButton()
             remove.setText('×')
-            remove.setAccessibleName('Remove favourite ' + row['title'])
+            remove.setAccessibleName('Remove favourite ' + label)
+            buttons['remove:' + key] = remove
             remove.clicked.connect(lambda checked=False, row=row: _forget(parent, row))
             line.addWidget(remove)
         layout.addWidget(container)
+    shown = len(model.items)
+    if shown < model.total:
+        caption = (f'Show all ({model.total})' if model.total <= INITIAL_SAVED_ROWS + SAVED_BATCH
+                   else f'Show more ({shown} of {model.total})')
+        more = qt.QPushButton(caption)
+        more.setAccessibleName(f'{caption} {title.text().lower()}')
+        buttons[f'toggle:{recent}'] = more
+        more.clicked.connect(lambda: parent.show_more(recent))
+        layout.addWidget(more)
+    if shown > INITIAL_SAVED_ROWS:
+        fewer = qt.QPushButton('Show fewer')
+        fewer.setAccessibleName(f'Show fewer {title.text().lower()}')
+        buttons[f'collapse:{recent}'] = fewer
+        fewer.clicked.connect(lambda: parent.show_more(recent, collapse=True))
+        layout.addWidget(fewer)
+    for key, widget in buttons.items():
+        widget.setProperty('saved_key', key)
+    return buttons
 
 
 def _row_cipher(row, field):

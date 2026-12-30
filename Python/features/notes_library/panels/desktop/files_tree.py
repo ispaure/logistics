@@ -32,7 +32,9 @@ class NotesTree(FolderPageTree):
         super().__init__()
         self.owner = owner
         self.rename_click = False
-        self.setDragDropMode(qt.QAbstractItemView.DragDropMode.InternalMove)
+        self._drop_folder = self._drag_payload = None
+        self.setDragDropMode(qt.QAbstractItemView.DragDropMode.DragDrop)
+        self.setDropIndicatorShown(False)
         self.setDefaultDropAction(qt.Qt.DropAction.MoveAction)
         self.setEditTriggers(qt.QAbstractItemView.EditTrigger.SelectedClicked |
                              qt.QAbstractItemView.EditTrigger.EditKeyPressed)
@@ -61,8 +63,7 @@ class NotesTree(FolderPageTree):
         items = [item for item in self.selectedItems() if item.flags() & qt.Qt.ItemFlag.ItemIsDragEnabled]
         if not items:
             return
-        # InternalMove's default drag offers only move. The tab strip opens the
-        # same file using copy semantics, which leaves the Files tree untouched.
+        # The tab strip and open documents use copy, the Files tree uses move.
         drag = qt.QDrag(self)
         drag.setMimeData(self.mimeData(items))
         rect = self.visualItemRect(items[0]).intersected(self.viewport().rect())
@@ -72,28 +73,121 @@ class NotesTree(FolderPageTree):
         drag.exec(qt.Qt.DropAction.MoveAction | qt.Qt.DropAction.CopyAction, qt.Qt.DropAction.MoveAction)
         drag.deleteLater()
 
-    def dropEvent(self, event):
-        event.ignore()
-        if event.source() is not self:
-            return
-        source = self.currentItem()
-        if source is None:
-            return
+    def _payload(self, event):
+        from ui_toolkit.qt.documents.file_drops import library_token, read_drop
+        owner = self.owner
+        if owner.library is None or owner.locked or owner.progress.busy or not owner.library.writable:
+            return None
+        dropped = read_drop(event.mimeData(), encode=False)
+        if not dropped or not dropped.entries or not owner.library.supports('rename'):
+            return None
+        if event.source() is self:
+            if dropped.library == library_token(owner) and len(dropped.entries) == 1:
+                return dropped
+        elif (dropped.local and event.possibleActions() & qt.Qt.DropAction.CopyAction
+              and owner.library.supports('create') and not any(folder for _, folder in dropped.entries)):
+            return dropped
+        return None
+
+    def _target(self, event, dropped):
+        if dropped is None or self.owner.library is None or self.owner.locked or self.owner.progress.busy:
+            return None
         target = self.itemAt(event.position().toPoint())
-        role = qt.Qt.ItemDataRole.UserRole
-        path, _ = source.data(0, role)
-        if path == self.owner.library.root:
-            return
-        parent = self.owner.library.root
+        folder = self.owner.library.root
         if target is not None:
-            target_path, directory = target.data(0, role)
-            parent = target_path if directory else str(PurePosixPath(target_path).parent)
-            parent = '' if parent == '.' else parent
-        self.owner.move_entry(path, '/'.join(filter(None, (parent, PurePosixPath(path).name))))
+            entry = target.data(0, qt.Qt.ItemDataRole.UserRole)
+            if target.data(0, BOARD_MEMBER_ROLE) is not None or not isinstance(entry, (tuple, list)):
+                return None
+            path, directory = entry
+            folder = path if directory else path.rpartition('/')[0]
+        if not dropped.local:
+            source = dropped.entries[0][0]
+            if (source == self.owner.library.root or source.rpartition('/')[0] == folder
+                    or folder == source or folder.startswith(source + '/')):
+                return None
+        return folder
+
+    def _highlight_drop(self, folder):
+        if self._drop_folder != folder:
+            self._drop_folder = folder
+            self.viewport().update()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self._drop_folder is not None:
+            parent = self.owner.items.get(self._drop_folder)
+            rect = self.visualItemRect(parent) if parent is not None else self.viewport().rect()
+            painter = qt.QPainter(self.viewport())
+            painter.setPen(qt.QPen(self.palette().highlight().color(), 2))
+            painter.drawRect(rect.adjusted(1, 1, -1, -1))
+            painter.end()
+
+    def dragEnterEvent(self, event):
+        self._drag_payload = self._payload(event)
+        if self._drag_payload is not None:
+            event.setDropAction(qt.Qt.DropAction.CopyAction if self._drag_payload.local else qt.Qt.DropAction.MoveAction)
+            event.accept()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        # Avoid re-reading URL metadata on every mouse movement.
+        dropped = self._drag_payload
+        folder = self._target(event, dropped)
+        self._highlight_drop(folder)
+        if folder is None:
+            event.ignore()
+            return
+        event.setDropAction(qt.Qt.DropAction.CopyAction if dropped.local else qt.Qt.DropAction.MoveAction)
+        event.accept()
+
+    def dragLeaveEvent(self, event):
+        self._drag_payload = None
+        self._highlight_drop(None)
+        super().dragLeaveEvent(event)
+
+    def dropEvent(self, event):
+        self._drag_payload = None
+        self._highlight_drop(None)
+        dropped = self._payload(event)
+        folder = self._target(event, dropped)
+        if folder is None:
+            event.ignore()
+            return
+        if dropped.local:
+            event.setDropAction(qt.Qt.DropAction.CopyAction)
+            event.accept()
+            self.owner.import_files(folder, [path for path, _ in dropped.entries])
+        else:
+            path = dropped.entries[0][0]
+            event.setDropAction(qt.Qt.DropAction.MoveAction)
+            event.accept()
+            self.owner.move_entry(path, '/'.join(filter(None, (folder, PurePosixPath(path).name))))
 
 
 class FilesTree:
     """List folders and boards into the Files tree, expand them and open the chosen row."""
+
+    def refresh_mutated_tree(self, mutation, *, reveal):
+        """Keep expanded folders and make a newly created or moved item easy to find."""
+        change = mutation.change
+        expanded = (path for path in self.loaded if path in self.items and self.items[path].isExpanded())
+        selected = self.tree.currentItem()
+        entry = selected.data(0, qt.Qt.ItemDataRole.UserRole) if selected else None
+        expanded, target = change.tree_state(expanded, entry[0] if entry else None, reveal=reveal)
+        self.tree.clear()
+        self.items.clear()
+        self.loaded.clear()
+        self.folder_pages.clear()
+        for folder, (entries, pages) in mutation.folders:
+            self.populate(folder, entries, pages)
+        for path in expanded & self.loaded:
+            if path in self.items:
+                self.items[path].setExpanded(True)
+        item = self.items.get(target)
+        if item is not None:
+            self.tree.setCurrentItem(item)
+            self.tree.scrollToItem(item)
 
     def list_folder(self, path):
         if self.progress.busy or self.library is None or self.locked:

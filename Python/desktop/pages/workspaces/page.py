@@ -22,16 +22,15 @@ from feature_registry.application import registry
 from feature_registry.contributions import UIAction
 from services.folders.labels import local_source_label, RCLONE_REMOTES
 from desktop.pages.workspaces.sources import discover_folder_sources
-from desktop.pages.workspaces.source_categories import SOURCE_NAMES, source_category, workspace_remote_sources
+from desktop.pages.workspaces.source_categories import (
+    SOURCE_NAMES, SourceSelection, empty_view, source_category, workspace_remote_sources,
+)
 from desktop.pages.workspaces.panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
 from desktop.pages.workspaces.tree import WorkspaceTree
 from ui_toolkit.qt.workspace_visibility import workspace_visibility
 from desktop.shell.actions import execute_action
 from services.workflow_host import StateAttribute
 from .controller import FolderController
-
-
-LOCAL_SOURCE_NAME = 'Local'
 
 
 class WorkspacesPage(pyside.QWidget):
@@ -69,9 +68,9 @@ class WorkspacesPage(pyside.QWidget):
         self.server_source_tabs = pyside.QTabBar()
         self.server_source_tabs.setExpanding(True)
         self.server_source_tabs.setAccessibleName('Server sources')
-        self.server_source_tabs.addTab('Computer')
+        self.server_source_tabs.setTabData(self.server_source_tabs.addTab('Computer'), 'computer')
         if registry.is_feature_enabled('notebooks'):
-            self.server_source_tabs.addTab('reMarkable')
+            self.server_source_tabs.setTabData(self.server_source_tabs.addTab('reMarkable'), 'tablet')
         self.tablet_panel = None
         self.credential_combo = pyside.QComboBox()
         self.credential_label = pyside.QLabel('Credential')
@@ -193,6 +192,8 @@ class WorkspacesPage(pyside.QWidget):
         self.browser_notice.setAlignment(pyside.Qt.AlignmentFlag.AlignCenter)
         self.browser_notice.setWordWrap(True)
         self.browser_notice.setMargin(12)
+        self.browser_notice.setTextFormat(pyside.Qt.TextFormat.PlainText)
+        self.browser_notice.linkActivated.connect(self._choose_local_folders)
         self.browser_stack.addWidget(self.browser_notice)
         self.cloud_setup = pyside.QWidget()
         setup_layout = pyside.QVBoxLayout(self.cloud_setup)
@@ -257,12 +258,12 @@ class WorkspacesPage(pyside.QWidget):
         entry = item.data(0, pyside.Qt.ItemDataRole.UserRole) if item is not None else None
         source = self._get_selected_source()
         record = self._server_record(entry)
-        if record is not None and source is not None and source[0] == 'remote':
+        if record is not None and source.remote:
             menu = pyside.QMenu(self)
             self._server_actions(menu, record)
             menu.exec(self.folder_tree.viewport().mapToGlobal(position))
             return
-        if entry is None or entry.local is None or source is None or source[0] != 'local':
+        if entry is None or entry.local is None or source.remote:
             return
         menu = pyside.QMenu(self)
         action = menu.addAction(desktop_actions.reveal_label())
@@ -305,6 +306,8 @@ class WorkspacesPage(pyside.QWidget):
             self._refresh_pending = False
             self._start_discovery()
             return
+        if error and self._sources is None:
+            self._show_empty_state('Could not load folder sources. Refresh to try again.')
         if error or result is None or result[0] != self._refresh_generation:
             return
         try:
@@ -337,16 +340,13 @@ class WorkspacesPage(pyside.QWidget):
             self.source_tabs.removeTab(0)
         for name in SOURCE_NAMES:
             index = self.source_tabs.addTab('Server' if name == 'Home Server' else name)
-            sources = [source for source in self._remote_sources
-                       if source_category(source) == name]
-            self.source_tabs.setTabData(index, ('local', None) if name == 'Local' else ('remote', None, sources))
+            sources = tuple(source for source in self._remote_sources if source_category(source) == name)
+            self.source_tabs.setTabData(index, SourceSelection(name, sources))
         self.source_tabs.setCurrentIndex(self._find_source_index(selected_source_key))
 
     def _source_key(self, index):
         data = self.source_tabs.tabData(index)
-        if data is None:
-            return ('local', None, LOCAL_SOURCE_NAME)
-        return (data[0], data[1], SOURCE_NAMES[index])
+        return data.category if data is not None else 'Local'
 
     def _find_source_index(self, source_key) -> int:
         for index in range(self.source_tabs.count()):
@@ -379,17 +379,17 @@ class WorkspacesPage(pyside.QWidget):
         self.tree_presentation.refresh()
 
     def _get_selected_source(self):
-        return self.source_tabs.tabData(self.source_tabs.currentIndex())
+        return self.source_tabs.tabData(self.source_tabs.currentIndex()) or SourceSelection('Local')
 
     def _refresh_credentials(self, selected_credential=None):
         """Filter local rclone copies and Cloud by their credential group."""
         selected_source = self._get_selected_source()
-        is_remote = selected_source is not None and selected_source[0] == 'remote'
-        category = self._source_key(self.source_tabs.currentIndex())[2]
+        is_remote = selected_source.remote
+        category = selected_source.category
         local_rclone = not is_remote and self.local_source_tabs.tabData(self.local_source_tabs.currentIndex()) == 'Rclone'
         cloud = is_remote and category == 'Cloud'
         server = is_remote and category == 'Home Server'
-        sources = (selected_source[2] if cloud else
+        sources = (selected_source.sources if cloud else
                    [source for source in self._sources.remote_sources if source.feature_name == 'rclone'])
         with pyside.QSignalBlocker(self.credential_combo):
             self.credential_combo.clear()
@@ -416,7 +416,7 @@ class WorkspacesPage(pyside.QWidget):
         self.credential_label.setVisible(cloud or local_rclone)
         self.credential_combo.setVisible(cloud or local_rclone)
         self.rclone_credentials_button.setVisible(cloud or local_rclone)
-        tablet = server and self.server_source_tabs.tabText(self.server_source_tabs.currentIndex()) == 'reMarkable'
+        tablet = server and self.server_source_tabs.tabData(self.server_source_tabs.currentIndex()) == 'tablet'
         self.server_source_tabs.setVisible(server and self.server_source_tabs.count() > 1)
         self.refresh_button.setVisible(cloud or local_rclone or (server and not tablet))
         self.add_server_button.setVisible(server and not tablet)
@@ -474,7 +474,7 @@ class WorkspacesPage(pyside.QWidget):
         private = getattr(entry.local, 'private', False)
         state = None
         source = self._get_selected_source()
-        online = source is not None and source[0] == 'remote'
+        online = source.remote
         if online and entry.remote_source == 'rclone':
             from features.rclone.credentials import application_session as session
             context = Path(entry.remote_context) if entry.remote_context is not None else None
@@ -510,7 +510,7 @@ class WorkspacesPage(pyside.QWidget):
 
     def _browse_entry(self, entry, *, force=False):
         source = self._get_selected_source()
-        online = source is not None and source[0] == 'remote'
+        online = source.remote
         server = self._server_record(entry)
         key = (online, self._entry_key(entry))
         if server is not None:
@@ -649,6 +649,7 @@ class WorkspacesPage(pyside.QWidget):
         self.panes.set_actions_available(True)
         self._browser_key = None
         view, self._browser_view = self._browser_view, None
+        self.browser_notice.setTextFormat(pyside.Qt.TextFormat.PlainText)
         self.browser_notice.setText(message)
         tablet = self.tablet_panel is not None and not self.folder_list_panel.isVisibleTo(self)
         self.browser_stack.setCurrentWidget(self.tablet_panel if tablet else self.browser_notice)
@@ -741,8 +742,14 @@ class WorkspacesPage(pyside.QWidget):
         self._clear_browser('Server credentials were locked. Reconnect to browse.')
         self.refresh()
 
+    def _choose_local_folders(self, link):
+        if link == 'local':
+            for index in range(self.local_source_tabs.count()):
+                if self.local_source_tabs.tabData(index) == 'Others':
+                    self.local_source_tabs.setCurrentIndex(index)
+                    break
+
     def _show_empty_state(self, message=None):
-        self.panes.set_actions_available(True)
         self._retire_actions_unlock()
         self.selected_entry_name = None
         self._selected_entry_key = None
@@ -750,49 +757,26 @@ class WorkspacesPage(pyside.QWidget):
         self.controller.clear_detail()
         self.details.request_cancel()
         self._tools_status = None
-        widget = pyside.QWidget()
-        layout = pyside.QVBoxLayout(widget)
-        layout.setContentsMargins(8, 8, 8, 8)
-
-        selected_source = self._get_selected_source()
-        source_type = selected_source[0] if selected_source is not None else 'local'
-
-        if message is None:
-            if self._source_key(self.source_tabs.currentIndex())[2] == 'Home Server':
-                message = ('Choose Add server to connect to a Mac, PC, or NAS over SMB.'
-                           if self.add_server_button.isEnabled() else 'Enable rclone in Settings to add an SMB server.')
-            else:
-                message = ('No local copies were found for this source. Choose another source to browse its workspaces.'
-                       if source_type == 'local' else
-                       'No visible remote folders. Add an account, choose another credential, or enable Legacy in Settings if needed.')
-
-        label = pyside.QLabel(message)
-        label.setWordWrap(True)
-
-        layout.addWidget(label)
-        layout.addStretch()
-
-        self.detail_scroll.setWidget(widget)
-        info = pyside.QLabel(message)
-        info.setWordWrap(True)
-        info.setMargin(8)
-        info.setAlignment(pyside.Qt.AlignmentFlag.AlignTop)
-        self.info_scroll.setWidget(info)
-        self._clear_browser(message)
-        if (source_type == 'remote' and not self._entry_items
-                and self.source_tabs.tabText(self.source_tabs.currentIndex()) == 'Cloud'):
-            has_remotes = any(source.remote_names for source in selected_source[2])
-            self.cloud_setup_note.setText(
-                'No folders match this view. Choose another credential or enable Show Legacy in Settings.'
-                if has_remotes else
-                'Import a credential ZIP to add an account.\nRemembered accounts ask for a password.')
-            self.panes.set_actions_available(False)
+        self.detail_scroll.setWidget(pyside.QWidget())
+        self.info_scroll.setWidget(pyside.QWidget())
+        category = self.local_source_tabs.tabData(self.local_source_tabs.currentIndex())
+        state = empty_view(self._get_selected_source(), category, message=message,
+                           filtered=category == 'Rclone' and bool(self._local_folders),
+                           can_add_server=self.add_server_button.isEnabled())
+        self._clear_browser(state.message)
+        self.panes.set_actions_available(False)
+        if state.cloud_setup:
+            self.cloud_setup_note.setText(state.message)
             self.browser_stack.setCurrentWidget(self.cloud_setup)
+        elif state.offer_local:
+            self.browser_notice.setTextFormat(pyside.Qt.TextFormat.RichText)
+            self.browser_notice.setText(state.message + '<p><a href="local">On This Computer</a></p>')
+            self.browser_notice.setTextInteractionFlags(pyside.Qt.TextInteractionFlag.TextBrowserInteraction)
 
     def _show_entry(self, entry):
         self._retire_actions_unlock()
         self.details.request_cancel()
-        online = self._get_selected_source()[0] == 'remote'
+        online = self._get_selected_source().remote
         target, needs_credentials = self.controller.select_detail(
             entry, self._folder_features, scope='remote' if online else 'local',
             unlock_target=self._entry_unlock_target)

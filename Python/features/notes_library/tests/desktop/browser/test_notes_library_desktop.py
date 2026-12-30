@@ -944,6 +944,71 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(window.file_preview.browser.pixmap.size(), qt.QSize(40, 80))
             window.close()
 
+    def test_new_note_in_selected_folder_and_drag_into_another(self):
+        from types import SimpleNamespace
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            for folder in ('Ideas', 'Archive'):
+                (root / folder).mkdir()
+            window = self.open_library(root)
+            tree = window.tree
+            tree.setCurrentItem(window.items['Ideas'])
+            with patch.object(qt.QInputDialog, 'getText', return_value=('Plan', True)) as prompt:
+                window.new_note_button.click()
+                prompt.assert_called_once()
+            self.wait_until(lambda: not window.progress.busy and window.index >= 0)
+            self.assertEqual(window.history[window.index], 'Ideas/Plan.md')
+            self.assertTrue(window.viewer.edit_button.isChecked())
+            self.assertTrue(window.items['Ideas'].isExpanded())
+            self.assertIs(tree.currentItem(), window.items['Ideas/Plan.md'])
+            menu = window.new_note_button.menu()
+            menu.aboutToShow.emit()
+            self.assertGreater(len(menu.actions()), 1)
+            window.items['Ideas'].setExpanded(True)
+            self.wait_until(lambda: not window.progress.busy)
+            mime = tree.mimeData([window.items['Ideas/Plan.md']])
+            tree.setCurrentItem(window.items['Archive'])
+            action = []
+            event = SimpleNamespace(ignore=lambda: None, source=lambda: tree, mimeData=lambda: mime,
+                position=lambda: qt.QPointF(tree.visualItemRect(window.items['Archive']).center()),
+                setDropAction=action.append, accept=lambda: None)
+            tree.dropEvent(event)
+            self.assertEqual(action, [qt.Qt.DropAction.MoveAction])
+            self.wait_until(lambda: not window.progress.busy)
+            self.assertTrue((root / 'Archive/Plan.md').exists())
+            self.assertFalse((root / 'Ideas/Plan.md').exists())
+            self.assertEqual(window.history[window.index], 'Archive/Plan.md')
+            self.assertTrue(window.items['Ideas'].isExpanded())
+            self.assertTrue(window.items['Archive'].isExpanded())
+            self.assertIs(tree.currentItem(), window.items['Archive/Plan.md'])
+            window.close()
+
+    def test_late_attachment_refresh_preserves_the_latest_selection(self):
+        from threading import Event
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            for path in ('A.md', 'B.md'):
+                (root / path).write_text(path)
+            window = self.open_library(root)
+            window.tree.setCurrentItem(window.items['A.md'])
+            started, release = Event(), Event()
+
+            def publish(cancelled):
+                started.set()
+                release.wait(10)
+                (root / 'Attachment.pdf').write_bytes(b'fixture')
+                return 'Attachment.pdf'
+
+            window.mutate(publish, leave=False, reveal=False)
+            try:
+                self.wait_until(started.is_set)
+                window.tree.setCurrentItem(window.items['B.md'])
+            finally:
+                release.set()
+            self.wait_until(lambda: not window.progress.busy)
+            self.assertIn('Attachment.pdf', window.items)
+            self.assertIs(window.tree.currentItem(), window.items['B.md'])
+
     def test_tree_drop_on_empty_space_moves_nested_file_to_top_level(self):
         from types import SimpleNamespace
         with self.temporary_directory() as directory:
@@ -958,7 +1023,9 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertNotIn(window.library.root, window.items)
             self.assertEqual(window.tree.topLevelItem(0).text(0), 'Nested')
             self.assertIsNone(window.tree.itemAt(4, window.tree.viewport().height() - 4))
-            event = SimpleNamespace(ignore=lambda: None, source=lambda: window.tree,
+            mime = window.tree.mimeData([window.tree.currentItem()])
+            event = SimpleNamespace(ignore=lambda: None, source=lambda: window.tree, mimeData=lambda: mime,
+                setDropAction=lambda action: None, accept=lambda: None,
                 position=lambda: qt.QPointF(4, window.tree.viewport().height() - 4))
             window.tree.dropEvent(event)
             self.wait_until(lambda: not window.progress.busy)

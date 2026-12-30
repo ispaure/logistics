@@ -269,6 +269,200 @@ class RecycledNotesRowsTests(unittest.TestCase):
                 self.assertIsNone(source.native_list.tree_actions)
         self.run_async(exercise())
 
+    def test_external_drop_uses_the_hit_folder_or_the_open_notes_library_rule(self):
+        from features.notes_library.config.library_folder import LibrarySettings, save_settings
+        from services.documents.dropped_files import PastedFile
+
+        async def exercise():
+            owner = await self.library()
+            save_settings(owner.library, LibrarySettings.in_folder('My assets/Imports'))
+            rows = owner.rows
+            receiver = owner.file_drag.files_drop
+            self.assertIs(receiver.view, rows.native_list)
+            target = next(row for row in rows.children if row.path == 'Vault/Projects')
+            native = SimpleNamespace(pointToPosition=Mock(return_value=target.index),
+                                     isShown=lambda: True, isAttachedToWindow=lambda: True)
+            read = AsyncMock(return_value=[PastedFile('Diagram.png', b'outside')])
+            with patch.object(rows.native_list._impl, 'native', native, create=True):
+                self.assertTrue(receiver.start(read, 80, 126))
+                native.pointToPosition.return_value = -1
+                self.assertTrue(await receiver.task)
+                self.assertTrue(receiver.start(read, 80, 502))
+                self.assertTrue(await receiver.task)
+                native.pointToPosition.assert_called_with(80, 502)
+
+            for folder in ('Projects', ''):
+                self.assertEqual((self.vault / folder / 'Diagram.png').read_bytes(), b'outside')
+            self.assertFalse((self.vault / 'My assets').exists())
+            self.assertIsNone(owner.path)
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            self.assertTrue(await owner.open_editor())
+            editor = owner.embedded
+            self.assertTrue(await editor.choose_mode(False))
+            receiver = owner.file_drag.document_drop
+            self.assertTrue(receiver.start(read, 40, 20))
+            self.assertTrue(await receiver.task)
+            self.assertIn('![[Imports/Diagram.png]]', editor.source.value)
+            self.assertEqual((self.vault / 'My assets/Imports/Diagram.png').read_bytes(), b'outside')
+            self.assertTrue(owner.file_drag.start('Vault/attachment.txt'))
+            self.assertTrue(receiver.drop(40, 20))
+            owner.file_drag.end()
+            self.assertTrue(await receiver.task)
+            self.assertIn('[[attachment.txt]]', editor.source.value)
+            self.assertFalse((self.vault / 'My assets/Imports/attachment.txt').exists())
+            self.assertTrue(any(row['name'] == 'My assets' for row in owner.folders['Vault']))
+            asset = await editor.paste_picture(PastedFile('Picture.png', b'picture'))
+            self.assertEqual(asset.markdown, '![[Picture.png]]')
+            self.assertEqual(asset.label, 'Picture.png')
+            owner.dispose()
+        self.run_async(exercise())
+
+    def test_files_drop_rechecks_tab_and_write_access_after_reading(self):
+        from services.documents.dropped_files import PastedFile
+
+        async def exercise():
+            owner = await self.library()
+            receiver = owner.file_drag.files_drop
+            folder = 'Vault/Projects'
+            item = PastedFile('Delayed.pdf', b'delayed grant')
+
+            async def switch_tab(target):
+                owner.select_panel_tab('Search')
+                return [item]
+
+            with patch.object(owner.rows, 'drop_folder', return_value=folder):
+                self.assertTrue(receiver.start(switch_tab, 12, 90))
+                self.assertFalse(await receiver.task)
+                owner.select_panel_tab('Files')
+                with patch.object(type(owner.library), 'supports', return_value=True) as writable:
+                    async def lose_access(target):
+                        writable.return_value = False
+                        return [item]
+
+                    self.assertTrue(receiver.start(lose_access, 12, 90))
+                    self.assertFalse(await receiver.task)
+            self.assertFalse((self.vault / 'Projects/Delayed.pdf').exists())
+            owner.dispose()
+        self.run_async(exercise())
+
+    def test_partial_drop_can_insert_only_the_saved_links(self):
+        from services.documents.dropped_files import PastedFile
+        from features.notes_library.files import drops
+
+        async def exercise():
+            owner = await self.library()
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            self.assertTrue(await owner.open_editor())
+            editor = owner.embedded
+            self.assertTrue(await editor.choose_mode(False))
+            items = [PastedFile('A.pdf', b'first'), PastedFile('B.pdf', b'second')]
+            save = drops.save_attachment
+
+            def write(library, document, name, data, **options):
+                if name == 'B.pdf':
+                    raise PermissionError('Storage became read-only')
+                return save(library, document, name, data, **options)
+
+            receiver = owner.file_drag.document_drop
+            with patch.object(drops, 'save_attachment', side_effect=write), patch(
+                    'services.mobile_prompts.choose', new=AsyncMock(return_value='insert')) as ask:
+                self.assertTrue(receiver.start(AsyncMock(return_value=items), 8, 12))
+                self.assertTrue(await receiver.task)
+            ask.assert_awaited_once()
+            self.assertIn('[[A.pdf]]', editor.source.value)
+            self.assertNotIn('B.pdf', editor.source.value)
+            self.assertTrue(any(row['name'] == 'A.pdf' for row in owner.folders['Vault']))
+            owner.dispose()
+        self.run_async(exercise())
+
+    def test_invalid_drop_point_and_navigation_do_not_publish_files(self):
+        from services.documents.dropped_files import PastedFile
+
+        async def exercise():
+            owner = await self.library()
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            self.assertTrue(await owner.open_editor())
+            editor = owner.embedded
+            document = owner.file_drag.document_drop
+            item = PastedFile('Outside.pdf', b'synthetic')
+            error = AsyncMock()
+            owner.host = replace(owner.host, show_error=error)
+            with patch.object(editor.formatted, 'capture_link_at', new=AsyncMock(return_value=None)):
+                self.assertTrue(document.start(AsyncMock(return_value=[item]), 2, 80))
+                self.assertFalse(await document.task)
+                error.assert_awaited_once()
+                self.assertFalse((self.vault / 'Outside.pdf').exists())
+
+            async def change_mode(target):
+                await editor.choose_mode(False)
+                return [item]
+
+            release = Mock()
+            self.assertTrue(document.start(change_mode, 2, 80, release=release))
+            self.assertFalse(await document.task)
+            await asyncio.sleep(0)
+            release.assert_called_once_with()
+            self.assertFalse((self.vault / 'Outside.pdf').exists())
+            owner.dispose()
+        self.run_async(exercise())
+
+    def test_android_external_file_drag_reads_content_and_releases_the_grant(self):
+        from contextlib import contextmanager
+        from io import BytesIO
+        import sys
+        from features.notes_library.file_commands.mobile import native_drops
+
+        @contextmanager
+        def open_content(uri):
+            self.assertEqual(uri.getScheme(), 'content')
+            yield 'Plan.MD', BytesIO(b'Imported plan')
+
+        async def exercise():
+            owner = await self.library()
+            rows = owner.rows
+            receiver = owner.file_drag.files_drop
+            target = next(row for row in rows.children if row.path == 'Vault/Projects')
+            listener = Mock()
+            display = SimpleNamespace(density=3)
+            native = SimpleNamespace(setOnDragListener=listener, pointToPosition=Mock(return_value=target.index),
+                getResources=lambda: SimpleNamespace(getDisplayMetrics=lambda: display),
+                isShown=lambda: True, isAttachedToWindow=lambda: True)
+            events = SimpleNamespace(ACTION_DRAG_STARTED=1, ACTION_DROP=4, ACTION_DRAG_ENDED=6)
+            modules = {'android.view': SimpleNamespace(View=SimpleNamespace(OnDragListener=object), DragEvent=events),
+                       'java': SimpleNamespace(dynamic_proxy=lambda protocol: object)}
+            activity = Mock()
+            release = activity.requestDragAndDropPermissions.return_value.release
+            uri = SimpleNamespace(getScheme=lambda: 'content')
+            clip = SimpleNamespace(getItemCount=lambda: 1, getItemAt=lambda index: SimpleNamespace(getUri=lambda: uri))
+            event = SimpleNamespace(getAction=lambda: events.ACTION_DROP, getClipData=lambda: clip,
+                getX=lambda: 78, getY=lambda: 327, getClipDescription=lambda: SimpleNamespace(getLabel=lambda: 'external'))
+            view = rows.native_list
+            with patch.dict(sys.modules, modules), patch.object(view._impl, 'native', native, create=True), \
+                    patch.object(view._impl, '_native_activity', activity, create=True), \
+                    patch('commonUtils.runtime.resources.documents.AndroidDocuments.open', side_effect=open_content):
+                unbind = native_drops._bind_android(view, receiver)
+                try:
+                    self.assertTrue(listener.call_args.args[0].onDrag(native, event))
+                    self.assertTrue(await receiver.task)
+                    await asyncio.sleep(0)
+                    release.assert_called_once_with()
+                    native.pointToPosition.assert_called_once_with(78, 327)
+                    # The OS can cancel a drag before the read task even starts.
+                    release.reset_mock()
+                    self.assertTrue(listener.call_args.args[0].onDrag(native, event))
+                    receiver.dispose()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await receiver.task
+                    await asyncio.sleep(0)
+                    release.assert_called_once_with()
+                    self.assertFalse((self.vault / 'Projects/Plan (3).MD').exists())
+                finally:
+                    unbind()
+            self.assertEqual((self.vault / 'Projects/Plan (2).MD').read_bytes(), b'Imported plan')
+            self.assertTrue((self.vault / 'Projects/Plan.MD').read_text().startswith('# Plan'))
+            owner.dispose()
+        self.run_async(exercise())
+
     def test_drag_uses_existing_opaque_token_and_revalidates_targets(self):
         async def exercise():
             owner = await self.library()

@@ -82,20 +82,39 @@ class LibraryDropSurface:
         where, still_here = located
         return DropAnchor(self.owner.library, document, where, still_here)
 
-    def prepare(self, anchor, dropped, paths, cancelled):
+    def prepare(self, anchor, dropped, paths, cancelled, *, resume=None):
         return prepare_drop(anchor.library, self.target, anchor.document, paths,
-                            local=dropped.local, cancelled=cancelled)
+                            local=dropped.local, cancelled=cancelled, resume=resume)
 
     def deliver(self, anchor, prepared):
         if anchor.still_here():
             self.place(anchor.where, prepared.content)
-        if prepared.copied:
+        self.refresh_copies(prepared)
+
+    def refresh_copies(self, prepared):
+        if prepared.copied and not getattr(self.owner, 'closing', False):
             # Show the copy in Files, as a card moved to the library is shown.
             window = getattr(self.owner, 'workspace', None) or self.owner
             mutate = getattr(window, 'mutate', None)
             if mutate is not None:
                 last = prepared.copied[-1]
-                mutate(lambda cancelled: last, leave=False)
+                mutate(lambda cancelled: last, leave=False, reveal=False)
+
+
+def recover_attachments(parent, prepared):
+    box = qt.QMessageBox(parent)
+    box.setWindowTitle('Attachment import interrupted')
+    box.setTextFormat(qt.Qt.TextFormat.PlainText)
+    box.setText(prepared.interruption.message)
+    retry = box.addButton(qt.QMessageBox.StandardButton.Retry)
+    insert = box.addButton('Insert available links', qt.QMessageBox.ButtonRole.ActionRole) if prepared.content else None
+    box.setDefaultButton(box.addButton(qt.QMessageBox.StandardButton.Cancel))
+    box.exec()
+    clicked = box.clickedButton()
+    box.deleteLater()
+    if clicked is retry:
+        return 'retry'
+    return 'insert' if insert is not None and clicked is insert else 'cancel'
 
 
 class MarkdownDrops(LibraryDropSurface):
@@ -138,9 +157,17 @@ class MarkdownDrops(LibraryDropSurface):
             point = editor.viewport().mapFromGlobal(widget.mapToGlobal(point))
         return (editor, editor.cursorForPosition(point)), self.still_editing(editor)
 
+    def recover(self, anchor, prepared):
+        if anchor.still_here():
+            choice = recover_attachments(self.widget, prepared)
+            if anchor.still_here() and choice in ('retry', 'insert'):
+                return choice
+        self.refresh_copies(prepared)
+        return 'cancel'
+
     def still_editing(self, editor):
         viewer, document, index = self.owner.viewer, self.document(), self.owner.index
-        return lambda: (self.document() == document and self.owner.index == index
+        return lambda: (viewer.isVisible() and self.document() == document and self.owner.index == index
                         and viewer.edit_button.isChecked() and viewer.active_editor() is editor)
 
     def place(self, where, text):

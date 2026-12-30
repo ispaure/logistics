@@ -1,4 +1,4 @@
-"""Ten recent identities and reopen references; credential secrets stay with their owners."""
+"""Recent identities and reopen references; credential secrets stay with their owners."""
 
 # AUTHORSHIP INFORMATION
 
@@ -14,9 +14,10 @@ from pathlib import Path, PurePosixPath
 from time import time_ns
 from commonUtils.persistence import atomic_write_json
 from services.documents.catalog import reference_identity
+from services.documents.limits import MOBILE_RECENT_LIMIT as MAX_RECENT
 from ..documents.workspace import Session, uuid, KINDS, PROVIDERS
 
-MAX_RECENT = 20
+
 MAX_HISTORY_BYTES = 64 * 1024
 REFERENCE_KINDS = KINDS | {'video', 'archive'}
 

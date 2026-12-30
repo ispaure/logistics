@@ -502,22 +502,29 @@ class FormattedMarkdownInput:
             if not self.closed and self.bridge == bridge:
                 await self.view.evaluate_javascript('window.markdownPastedDone?.(' + json.dumps(token) + ')')
 
-    async def insert_link_at(self, x, y, markdown, label, image):
-        """Insert ``markdown`` (shown as ``label``) at the page point ``(x, y)``.
-
-        Used for files dropped on the note. Without a point, or with one
-        outside the text, the link goes at the last caret. Returns True once
-        the note holds the link.
-        """
-        from types import SimpleNamespace
-        from uuid import uuid4
+    async def capture_link_at(self, x, y):
+        """Wait for the newly opened editor and reserve a valid drop point before copying."""
+        import asyncio
+        bridge = self.bridge
+        ready = ('document.documentElement?.dataset.editorBridge === ' + json.dumps(bridge)
+                 + ' && typeof window.markdownCaptureAttachment === "function"')
+        # A drop in reading mode mounts a fresh WebView. A previous page or
+        # an initial blank document cannot safely accept its caret or link.
+        deadline = asyncio.get_running_loop().time() + 4
+        while not self.closed and bridge == self.bridge:
+            if await self.view.evaluate_javascript(ready):
+                break
+            if asyncio.get_running_loop().time() >= deadline:
+                return None
+            await asyncio.sleep(.05)
+        if self.closed or bridge != self.bridge:
+            return None
         if x is not None and y is not None:
             await self.view.evaluate_javascript(f'window.markdownCaretAt?.({float(x)}, {float(y)})')
         token = uuid4().hex
-        if not await self.capture_attachment(token):
-            return False
-        link = SimpleNamespace(markdown=markdown, label=label, image=image, url='#')
-        return await self.insert_attachment(token, link)
+        if not self.closed and bridge == self.bridge and await self.capture_attachment(token):
+            return token
+        return None
 
     async def flush(self):
         """Read pending DOM input before saving; failures keep the draft open."""

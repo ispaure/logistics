@@ -179,6 +179,23 @@ class PastedPictures(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(patcher.stop)
         return editor, calls
 
+    async def test_drop_waits_for_the_matching_editor_before_capturing_a_caret(self):
+        from unittest.mock import AsyncMock
+        editor, _ = self.editor(('image/png', png()), None)
+        editor.view.evaluate_javascript = AsyncMock(side_effect=[False, True, True])
+        editor.capture_attachment = AsyncMock(return_value=True)
+        token = await editor.capture_link_at(12, 18)
+        self.assertIsNotNone(token)
+        editor.capture_attachment.assert_awaited_once_with(token)
+        self.assertIn('markdownCaretAt', editor.view.evaluate_javascript.await_args.args[0])
+
+        async def switch_page(script):
+            editor.bridge = 'changed'
+            return True
+        editor.view.evaluate_javascript = switch_page
+        self.assertIsNone(await editor.capture_link_at(1, 1))
+        editor.capture_attachment.assert_awaited_once()
+
     async def test_pasted_picture_is_saved_next_to_the_note_and_linked(self):
         revision = self.provider.entry('Nested/Note.md')['revision']
 

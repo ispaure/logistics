@@ -330,6 +330,30 @@ class CredentialDocumentListTests(unittest.TestCase):
         self.assertEqual(self.cache.states['a' * 64]['open'], [])
         self.assertEqual(len(self.cache.states['a' * 64]['recent']), 1)
 
+    def test_password_migration_merges_full_mobile_history_once(self):
+        from services.documents.state_migration import _prepare_target
+        self.client.unlock()
+        for index in range(20):
+            self.remember(index)
+        rows = self.cache.states['a' * 64]['recent']
+        source = self.root / 'CredentialDocumentLists' / ('a' * 64) / 'window.zip'
+        published = dict(credential='b' * 64, recent=rows[:12], open=[], version=1)
+        moving = dict(published, credential='a' * 64, recent=rows[12:])
+        cipher = SimpleNamespace(identity=published['credential'],
+                                 transform=lambda data, decode: json.dumps(published).encode())
+        target, first = _prepare_target(source, moving, cipher)
+        self.assertEqual(first['recent'], rows[12:])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b'fixture')
+        _, merged = _prepare_target(source, moving, cipher)
+        self.assertEqual(merged['recent'], rows)
+        published.update(merged)
+        _, retry = _prepare_target(source, moving, cipher)
+        self.assertEqual(retry, merged)
+        extra = dict(rows[-1], opened=0, resource='older')
+        _, full = _prepare_target(source, dict(moving, recent=[extra]), cipher)
+        self.assertEqual(full, merged)
+
     def test_recent_bound_and_credential_deletion_across_window_files(self):
         self.client.unlock()
         for index in range(22):

@@ -41,6 +41,7 @@ class Document(qt.QWidget):
         from ui_toolkit.qt.code_editors.change_markers import ChangeMarkers
         self.markers = ChangeMarkers(self, self.editor.document(), lambda: self.snapshot,
             lambda: [v for v in (self.views.primary, self.views.secondary) if v is not None])
+        self.markers.watch(self)
 
     def bind_position(self, *, restore=True):
         if not hasattr(self, 'position'):

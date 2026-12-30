@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from feature_registry.application import registry
 from desktop.settings.appearance import AppearanceSettingsPanel
 from desktop.settings.configuration import ConfigurationPanel
-from desktop.settings.feature_settings import FeatureSettingsPanel
+from desktop.settings.feature_settings import FeatureSettingsPanel, feature_checked
 from desktop.settings.indexing import IndexSettingsPanel
 from desktop.settings.workspaces import WorkspaceSettingsPanel
 from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
@@ -26,6 +26,11 @@ from feature_registry.settings import reset_personal_preferences
 CommonUtilsPanel = AppearanceSettingsPanel
 
 
+def can_edit_software_defaults():
+    """Keep the local maintainer opt-in separate from the default personal scope."""
+    return Path.home().name == 'marca'
+
+
 class SettingsPage(qt.QWidget):
     # Earlier category keys that now open a part of a merged page.
     ALIASES = {'accounts:cloud': ('connections', 'cloud'), 'accounts:servers': ('connections', 'servers'),
@@ -34,6 +39,8 @@ class SettingsPage(qt.QWidget):
     def show_category(self, category):
         category, part = self.ALIASES.get(category, (category, None))
         self._select(category)
+        if category not in self.panels and category in self._category_items:
+            self._selected(self._category_items[category], None)
         panel = self.panels.get(category)
         if part == 'saved-data' and panel is not None:
             panel.show_saved_data()
@@ -67,7 +74,7 @@ class SettingsPage(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         self.scope_selector = qt.QComboBox()
         self.scope_selector.setAccessibleName('Configuration scope')
-        can_edit_defaults = Path.home().name == 'marca'
+        can_edit_defaults = can_edit_software_defaults()
         if can_edit_defaults:
             self.scope_selector.addItem('Default Software Configuration', 'application')
         self.scope_selector.addItem('Personal Settings', 'personal')
@@ -205,11 +212,7 @@ class SettingsPage(qt.QWidget):
         return groups
 
     def _feature_checked(self, state):
-        if self.scope_selector.currentData() == 'application':
-            members = getattr(state, 'members', ()) or (state.name,)
-            defaults = registry.default_disabled_features()
-            return all(member not in defaults for member in members)
-        return state.enabled
+        return feature_checked(state, self.scope_selector.currentData())
 
     def _decorate_feature(self, item, state):
         item.setText(0, state.label)
@@ -279,7 +282,13 @@ class SettingsPage(qt.QWidget):
             self._category_items = items
         self.sidebar.verticalScrollBar().setValue(scroll_position)
         self._fit_sidebar()
-        self._selected(self.sidebar.currentItem(), None)
+        if self.isVisible() or self.panels:
+            self._selected(self.sidebar.currentItem(), None)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.panels:
+            self._selected(self.sidebar.currentItem(), None)
 
     def _check_changed(self, item, column):
         key = item.data(0, qt.Qt.ItemDataRole.UserRole) or ''

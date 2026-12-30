@@ -632,6 +632,85 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         self.assertIs(window.tabs.widget(1), feature_page)
         self.assertEqual(len(self.pages), 3)
 
+    def test_reopening_before_deferred_close_records_one_more_visit(self):
+        window = self.browser_window()
+        document = qt.QMainWindow()
+        document.setWindowFilePath('/example/Schedule.txt')
+        self.addCleanup(document.deleteLater)
+        with patch('desktop.documents.catalog.remember') as remember:
+            self.assertTrue(window.documents.present(document))
+            self.assertEqual(remember.call_count, 1)
+            document.close()
+            self.assertTrue(window.documents.present(document))
+            self.assertEqual(remember.call_count, 2)
+            window.documents.records[document].container.document_ready()
+            self.assertEqual(remember.call_count, 2)
+
+    def test_active_destination_survives_repeated_activation(self):
+        window = self.browser_window()
+        for key in ('browser', 'hub', 'browser'):
+            button = window.sidebar.buttons[key]
+            button.click()
+            button.click()
+            self.assertTrue(button.isChecked())
+            self.assertIs(window.tabs.currentWidget(), window.sidebar.pages[key])
+
+    def test_home_can_open_another_tool_or_close_without_starting_browser(self):
+        with patch('desktop.browser.file_browser._browser_view') as build:
+            window = self.browser_window(launch=False)
+            window._destination_changed(window.tabs.widget(1))
+            self.app.processEvents()
+            window.dlg.close()
+            self.app.processEvents()
+            build.assert_not_called()
+
+    def test_idle_browser_controls_do_not_open_a_folder_until_launch(self):
+        window = self.browser_window(launch=False)
+        page = window.tabs.widget(0)
+        with patch.object(main_window.registry, 'get_browser_extensions', return_value=[]) as extensions:
+            page.prepare_controls()
+            prepared = page._prepared
+            page.prepare_controls()
+            self.assertIs(page._prepared, prepared)
+            self.assertIsNone(prepared.file_browser.navigation.directory)
+            self.assertFalse(prepared.file_browser.folder_busy)
+            self.assertFalse(page.workspace.all_docks)
+            extensions.assert_not_called()
+            window._launch('browser')
+            self.assertIs(page.workspace.active_view, prepared)
+            self.assertEqual(page.file_browser.navigation.directory, self.root)
+            extensions.assert_called_once()
+        window.dlg.close()
+        self.app.processEvents()
+
+    def test_header_menu_shares_one_fresh_snapshot_per_opening(self):
+        from types import SimpleNamespace
+        window = self.window()
+        menus = window.header_menus
+        child = SimpleNamespace(name='system_tools.bulk_rename', enabled=True)
+        state = SimpleNamespace(name='system_tools', label='System Tools', enabled=True, sub_features=(child,))
+        with patch.object(main_window.registry, 'get_feature_states', return_value=[state]) as snapshot:
+            menus.menu.aboutToShow.emit()
+            self.assertTrue(menus.bulk_rename_action.isVisible())
+            self.assertFalse(menus.feature_settings.actions())
+            menus.guides.aboutToShow.emit()
+            first = menus.guides.actions()[0]
+            menus.guides.aboutToShow.emit()
+            self.assertIs(first, menus.guides.actions()[0])
+            menus.feature_settings.aboutToShow.emit()
+            with patch.object(window, '_show_feature_settings') as show:
+                menus.feature_settings.actions()[0].trigger()
+                show.assert_called_once_with('system_tools')
+            snapshot.assert_called_once_with()
+            menus.menu.aboutToHide.emit()
+            state.enabled = child.enabled = False
+            menus.menu.aboutToShow.emit()
+            self.assertEqual(snapshot.call_count, 2)
+            self.assertFalse(menus.bulk_rename_action.isVisible())
+            self.assertFalse(menus.feature_settings.isEnabled())
+            menus.menu.aboutToHide.emit()
+        window.dlg.close()
+
     def test_browser_is_default_home_and_survives_tab_switches(self):
         from pathlib import Path
         window = self.browser_window()

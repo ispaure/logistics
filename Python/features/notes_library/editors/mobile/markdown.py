@@ -83,11 +83,8 @@ class LibraryMarkdown(LibraryText):
             return None
         if self.closed or not library.valid():
             return None
-        # Show the new file in Files.
-        import posixpath
-        await library.load_folder(posixpath.dirname(prepared.copied[0]))
-        library.refresh_library_indexes()
-        link = prepared.content[0]
+        await library.refresh_imports(prepared.copied)
+        link = prepared.content
         return SimpleNamespace(markdown=link, label=link_label(link), image=True, url='#')
 
     def open_link(self, target):

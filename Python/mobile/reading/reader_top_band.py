@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
 import weakref
 
 from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
@@ -137,6 +138,60 @@ def release_other(app, view):
         app._reader_top_band_view = None
 
 
+@dataclass(frozen=True)
+class Fallback:
+    reason: str
+
+
+@dataclass(frozen=True)
+class ControlLayout:
+    buttons: list
+    groups: list
+    leading_count: int
+    gap_after: list
+    spaced: set
+    row_height: float
+    required_width: float
+
+
+def control_layout(close, *, menu=None, actions=(), notes=(), warning=False) -> ControlLayout | Fallback:
+    """Plan the complete controls before measuring space or reparenting any view."""
+    if warning:
+        return Fallback('warning')
+    if notes and actions:
+        # An embedded notebook still needs its native editing actions.
+        return Fallback('embedded actions')
+    buttons = list(notes) if notes else [close, *([menu] if menu is not None else []), *actions]
+    # Never collapse/drop commands to make the new row fit.
+    if len({id(button) for button in buttons}) != len(buttons):
+        return Fallback('duplicate')
+    sizes = [(button.style.width, button.style.height) for button in buttons]
+    if any(not isinstance(value, (int, float)) or value < 44
+           for size in sizes for value in size):
+        return Fallback('target size')
+    gap_after = [close] if menu is not None and not notes else []
+    if [getattr(button, 'control_icon', None) for button in actions] == ['speaker', 'more']:
+        gap_after.append(actions[0])
+    # Related actions share one glass capsule, as UIKit groups them in its bar
+    # (previous/next comic); a deliberate gap still splits a group, and
+    # neighbouring trailing bubbles keep a gap between them.
+    from ..platform.ios.toolbar import action_groups
+    leading_count = 2 if notes or menu is not None else 1
+    groups = [[button] for button in buttons[:leading_count]]
+    for group in action_groups(buttons[leading_count:]):
+        groups.append([])
+        for button in group:
+            groups[-1].append(button)
+            if button in gap_after and button is not group[-1]:
+                groups.append([])
+    spaced = {index for index in range(leading_count + 1, len(groups))
+              if groups[index - 1][-1] not in gap_after}
+    minimum_height = COMPACT_BUTTON_HEIGHT if notes else 48
+    row_height = max(minimum_height, *(height for width, height in sizes)) + 12
+    required_width = sum(size[0] for size in sizes) + 44 + 32 + (len(gap_after) + len(spaced)) * CONTROL_GAP
+    return ControlLayout(buttons, groups, leading_count, gap_after, spaced, row_height, required_width)
+
+
 def project(app, view, destination, controller):
     """Keep original native targets/menu owners; decline unsupported geometry."""
     if getattr(view, '_canvas_document_title', False):
@@ -156,7 +211,7 @@ def project(app, view, destination, controller):
     notebook_tools = getattr(view, '_native_drawing_tools', None)
     notes_controls = getattr(view, '_notes_title_controls', ())
     if (vertical_edge(controller) or getattr(view, '_reader_fullscreen', False)
-            or getattr(app, '_reader_chrome_hidden', False) or warning or close is None
+            or getattr(app, '_reader_chrome_hidden', False) or close is None
             or (notebook_tools is not None and (notebook_tools.stacked_portrait(controller)
                                                 or notebook_tools.wide_landscape(controller)))
             or abs(float(origin.y)) > .5
@@ -164,47 +219,19 @@ def project(app, view, destination, controller):
                                         or hasattr(view, '_document_title_controls')))):
         restore(view)
         return False
-    actions = reader_buttons(app, view)
-    if notes_controls and actions:
-        # An embedded notebook still needs its native editing actions.
-        restore(view)
-        return False
+    actions = () if warning else reader_buttons(app, view)
     workspace = getattr(view, '_workspace_frame', None)
     menu = workspace.menu if workspace is not None else getattr(view, '_workspace_menu_button', None)
-    buttons = list(notes_controls) if notes_controls else [close, *([menu] if menu is not None else []), *actions]
-    # Never collapse/drop commands to make the new row fit.
-    if len({id(button) for button in buttons}) != len(buttons):
+    layout = control_layout(close, menu=menu, actions=actions, notes=notes_controls, warning=warning)
+    if isinstance(layout, Fallback):
         restore(view)
         return False
-    sizes = [(button.style.width, button.style.height) for button in buttons]
-    if any(not isinstance(value, (int, float)) or value < 44
-           for size in sizes for value in size):
-        restore(view)
-        return False
-    gap_after = [close] if menu is not None and not notes_controls else []
-    if [getattr(button, 'control_icon', None) for button in actions] == ['speaker', 'more']:
-        gap_after.append(actions[0])
-    # Related actions share one glass capsule, as UIKit groups them in its bar
-    # (previous/next comic); a deliberate gap still splits a group, and
-    # neighbouring trailing bubbles keep a gap between them.
-    from ..platform.ios.toolbar import action_groups
-    leading_count = 2 if notes_controls or menu is not None else 1
-    groups = [[button] for button in buttons[:leading_count]]
-    for group in action_groups(buttons[leading_count:]):
-        groups.append([])
-        for button in group:
-            groups[-1].append(button)
-            if button in gap_after and button is not group[-1]:
-                groups.append([])
-    spaced = {index for index in range(leading_count + 1, len(groups))
-              if groups[index - 1][-1] not in gap_after}
-    minimum_height = COMPACT_BUTTON_HEIGHT if notes_controls else 48
-    row_height = max(minimum_height, *(height for width, height in sizes)) + 12
+    buttons, row_height = layout.buttons, layout.row_height
     width = float(native.bounds.size.width)
     regions = system_occlusions(controller)
     geometry = free_top_band(regions, width,
                              float(native_value(window.safeAreaInsets).top),
-                             sum(size[0] for size in sizes) + 44 + 32 + (len(gap_after) + len(spaced)) * CONTROL_GAP,
+                             layout.required_width,
                              row_height=row_height,
                              content_gap=0 if notes_controls or getattr(view, '_epub_reader', False) else 8,
                              center_offset=0 if getattr(view, '_notebook_dom_toolbar_contract', None)
@@ -268,17 +295,17 @@ def project(app, view, destination, controller):
         if button.parent is not None:
             button.parent.remove(button)
         button.app, button.window = app, app.main_window
-    for index, group in enumerate(groups):
-        if index in spaced:
+    for index, group in enumerate(layout.groups):
+        if index in layout.spaced:
             row.add(toga.Box(style=Pack(width=CONTROL_GAP)))  # Space between bubbles.
         if len(group) > 1:
             row.add(inline_action_group(group))
         else:
             content_control(group[0], glass=getattr(group[0], 'control_icon', None) == 'speaker')
             row.add(group[0])
-        if group[-1] in gap_after:
+        if group[-1] in layout.gap_after:
             row.add(toga.Box(style=Pack(width=CONTROL_GAP)))
-        if index + 1 == leading_count:
+        if index + 1 == layout.leading_count:
             row.add(title_host)
     row._title_content = title_host
     place_title_in_header(row, view._document_title_view, subtitle)

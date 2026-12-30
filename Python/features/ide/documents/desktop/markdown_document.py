@@ -43,6 +43,7 @@ class MarkdownDocument(MarkdownViewer):
             self.editor.setDocument(buffer.text)
             buffer.text.modificationChanged.connect(self._modified_changed)
         self.buffer.views.append(self)
+        self.buffer.markers.watch(self)
         self.editor.textChanged.connect(self._source_changed)
         self.buffer.configure()
         self.set_editing(True)
@@ -185,6 +186,7 @@ class MarkdownDocument(MarkdownViewer):
         buffer = self.buffer
         self.editor.textChanged.disconnect(self._source_changed)
         buffer.text.modificationChanged.disconnect(self._modified_changed)
+        buffer.markers.unwatch(self)
         buffer.views.remove(self)
         from commonUtils.ui.markdown.live_edit import SourceMarkdownEdit
         detached = SourceMarkdownEdit()

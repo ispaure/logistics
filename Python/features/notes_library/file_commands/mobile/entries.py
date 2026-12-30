@@ -13,6 +13,20 @@ from commonUtils.runtime.operations import drain_worker
 class EntryCommands:
     """Create documents and folders and move entries, keeping history and rows in step."""
 
+    async def refresh_imports(self, paths):
+        """Refresh the nearest listed ancestor, including newly created attachment folders."""
+        folders = set()
+        for path in paths:
+            folder = posixpath.dirname(path)
+            while folder and folder != self.root and folder not in self.folders:
+                folder = posixpath.dirname(folder)
+            folders.add(folder)
+        for folder in sorted(folders):
+            if self.valid():
+                await self.load_folder(folder)
+        if self.valid():
+            self.refresh_library_indexes()
+
     def selected_parent(self):
         selected = self.selected_path
         if selected in self.folders or selected in self.expanded:

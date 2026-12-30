@@ -1,6 +1,6 @@
-"""Saving files into a Notes Library for a note: drops from outside, pasted pictures.
+"""Save files dropped on Files or attached to a Notes Library document.
 
-Every new file goes to the note's attachment folder (``library_settings``),
+Document drops use the note's attachment folder (``library_settings``),
 under a free name: an existing file is never replaced (``photo (2).png``).
 """
 
@@ -53,10 +53,18 @@ def prepare_attachment_folder(library, note, cancelled=lambda: False):
 
 def save_attachment(library, note, name, data, *, cancelled=lambda: False):
     """Save ``data`` as ``name`` in ``note``'s attachment folder; returns the new library path."""
-    from services.documents.storage import DocumentResource
-    from ..canvas.runtime import ensure_folders
     if library is None:
         raise AttachmentRefused('Open this document in a Notes Library to add files to it.')
+    folder = attachments_for(library, note, cancelled)
+    return save_in_folder(library, folder, name, data, cancelled=cancelled, create_folder=True)
+
+
+def save_in_folder(library, folder, name, data, *, cancelled=lambda: False, create_folder=False):
+    """Publish under a free name. Only an attachment rule can create missing folders."""
+    from services.documents.storage import DocumentResource
+    from ..canvas.runtime import ensure_folders
+    check_cancelled(cancelled)
+    folder = library.contained(folder)
     if not library.writable or not all(library.supports(action) for action in ('create', 'rename')):
         raise AttachmentRefused('This Notes Library cannot store new files.')
     name = PurePosixPath(str(name).replace('\\', '/')).name
@@ -64,8 +72,10 @@ def save_attachment(library, note, name, data, *, cancelled=lambda: False):
         raise AttachmentRefused('Hidden files cannot be saved into the library.')
     if len(data) > IMPORT_LIMIT:
         raise AttachmentRefused(f'“{name}” is larger than 256 MiB.')
-    folder = attachments_for(library, note, cancelled)
-    ensure_folders(library, folder, cancelled)
+    if create_folder:
+        ensure_folders(library, folder, cancelled)
+    elif folder != library.root and not library.entry(folder)['directory']:
+        raise AttachmentRefused('Choose an existing library folder.')
 
     def taken(candidate):
         try:
@@ -85,8 +95,8 @@ def save_attachment(library, note, name, data, *, cancelled=lambda: False):
     raise AttachmentRefused('Another file took this name. Add the file again.')
 
 
-def import_file(library, note, source, *, cancelled=lambda: False):
-    """Copy a file from outside the library into ``note``'s attachment folder."""
+def read_import(library, source, *, cancelled=lambda: False):
+    """Read a file manager drop with the same limits for Files and documents."""
     from services.documents.storage import read_local_bytes
     name = PurePosixPath(str(source).replace('\\', '/')).name
     if not name or name.startswith('.'):
@@ -97,4 +107,9 @@ def import_file(library, note, source, *, cancelled=lambda: False):
         data = read_local_bytes(source, max_bytes=IMPORT_LIMIT, cancelled=cancelled)
     except ValueError as error:
         raise AttachmentRefused(f'“{name}” could not be copied: {error}') from error
-    return save_attachment(library, note, name, data, cancelled=cancelled)
+    return name, data
+
+
+def import_file(library, note, source, *, cancelled=lambda: False):
+    """Copy a file from outside the library into the receiving note's attachment folder."""
+    return save_attachment(library, note, *read_import(library, source, cancelled=cancelled), cancelled=cancelled)

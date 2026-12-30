@@ -126,7 +126,20 @@ class SavedDataPanel(qt.QWidget):
         # Earlier-version data follows Workspaces → Show Legacy.
         from .workspaces import workspace_visibility
         workspace_visibility().changed.connect(self.refresh)
-        layout = qt.QVBoxLayout(self)
+        from desktop.documents.catalog import signals
+        self._counts_dirty = self._counting = False
+        self._count_timer = qt.QTimer(self)
+        self._count_timer.setSingleShot(True)
+        self._count_timer.timeout.connect(self.refresh)
+        signals.lists_changed.connect(self._lists_changed)
+        outer = qt.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.scroll = qt.resizable_scroll_area(framed=False)
+        outer.addWidget(self.scroll)
+        content = qt.QWidget()
+        layout = qt.QVBoxLayout(content)
+        layout.setSizeConstraint(qt.QLayout.SizeConstraint.SetMinAndMaxSize)
+        self.scroll.setWidget(content)
         title = qt.QLabel('Cache & history')
         font = title.font()
         font.setBold(True)
@@ -155,9 +168,14 @@ class SavedDataPanel(qt.QWidget):
         detail_layout.addWidget(self.detail_note)
         self.detail = qt.QTreeWidget()
         self.detail.setHeaderHidden(True)
+        self.detail.setMinimumHeight(4 * self.detail.fontMetrics().lineSpacing() + 16)
         self.detail.setColumnCount(2)
         self.detail.itemChanged.connect(self._checked)
         detail_layout.addWidget(self.detail, 1)
+        self.review = qt.QLabel()
+        self.review.setWordWrap(True)
+        self.review.hide()
+        detail_layout.addWidget(self.review)
         self.delete_button = qt.QPushButton('Delete…')
         self.delete_button.clicked.connect(self.delete_checked)
         detail_layout.addWidget(self.delete_button, 0, qt.Qt.AlignmentFlag.AlignLeft)
@@ -167,8 +185,14 @@ class SavedDataPanel(qt.QWidget):
         splitter.setStretchFactor(1, 3)
         layout.addWidget(splitter, 2)
 
-        layout.addWidget(self._heading('All locations'))
-        row = qt.QHBoxLayout()
+        self.all_locations = qt.QToolButton()
+        self.all_locations.setText('All locations')
+        self.all_locations.setCheckable(True)
+        self.all_locations.setToolButtonStyle(qt.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        layout.addWidget(self.all_locations)
+        self.global_controls = qt.QWidget()
+        row = qt.QVBoxLayout(self.global_controls)
+        row.setContentsMargins(0, 0, 0, 0)
         self.delete_all_neural_views = qt.QPushButton('Delete neural view cache…')
         self.delete_all_neural_views.clicked.connect(self.delete_every_neural_view)
         self.delete_all_index = qt.QPushButton('Delete entire file index…')
@@ -177,17 +201,27 @@ class SavedDataPanel(qt.QWidget):
         everything.clicked.connect(self.delete_everything)
         for button in (self.delete_all_neural_views, self.delete_all_index, everything):
             row.addWidget(button)
-        row.addStretch()
-        layout.addLayout(row)
+        layout.addWidget(self.global_controls)
         from .reader_history import ReaderHistoryPanel
         self.history = ReaderHistoryPanel(self)
         self.history.layout().setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.history)
+        row.addWidget(self.history)
+        self.all_locations.toggled.connect(self._expand_global)
+        self._expand_global(False)
+        layout.addWidget(self._heading('Protected history'))
+        layout.addWidget(self.history.migrate_button, 0, qt.Qt.AlignmentFlag.AlignLeft)
         self.status = qt.QLabel('')
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self._show_place(None)
         self.refresh()
+
+    def _expand_global(self, expanded):
+        arrow = qt.Qt.ArrowType.DownArrow if expanded else qt.Qt.ArrowType.RightArrow
+        self.all_locations.setArrowType(arrow)
+        self.global_controls.setVisible(expanded)
+        if expanded:
+            qt.QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.global_controls))
 
     @staticmethod
     def _heading(text):
@@ -209,14 +243,28 @@ class SavedDataPanel(qt.QWidget):
 
     # --- Counting --------------------------------------------------------------------------------------------------
 
+    def _lists_changed(self):
+        self._counts_dirty = True
+        self.delete_button.setEnabled(False)
+        if self.isVisible():
+            self.detail_note.setText('Updating saved data…')
+            self._count_timer.start(0)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._counts_dirty:
+            self.refresh()
+
     def refresh(self):
         """Count every store on a worker thread; the list fills in when it is done."""
         from commonUtils.ui.tasks.operations import ResultWorker
+        self._count_timer.stop()
+        self._counts_dirty = False
         from .workspaces import workspace_visibility
         legacy = workspace_visibility().show_legacy
         cache = self.cache()
-        selected = self._selected_place()
-        selected = selected.key if selected is not None else None
+        self._counting = True
+        self.delete_button.setEnabled(False)
 
         def gather():
             store = cache.store(FileIndex.key)
@@ -239,7 +287,10 @@ class SavedDataPanel(qt.QWidget):
                 return
             if worker.error:
                 self.status.setText(f'Could not count what is kept: {worker.error}')
-            self._show_places(worker.result or [], selected)
+            self._counting = False
+            selected = self._selected_place()
+            previous = self._chosen()
+            self._show_places(worker.result or [], selected.key if selected else None, previous)
         # Queued: done runs on the UI thread, where the worker object lives.
         worker.finished.connect(done, qt.Qt.ConnectionType.QueuedConnection)
         worker.start()
@@ -275,7 +326,7 @@ class SavedDataPanel(qt.QWidget):
         size = place.size()
         return ', '.join(parts) + (f' ({format_size(size, binary_units=True)})' if size else '')
 
-    def _show_places(self, found, selected=None):
+    def _show_places(self, found, selected=None, previous=None):
         self.locations.blockSignals(True)
         self.locations.clear()
         self.places = found
@@ -301,13 +352,21 @@ class SavedDataPanel(qt.QWidget):
             empty.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.locations.addTopLevelItem(empty)
         self.locations.expandAll()
-        self.locations.blockSignals(False)
         if chosen is None and found:
             chosen = self.locations.topLevelItem(0).child(0)
         if chosen is not None:
             chosen.setSelected(True)
             self.locations.setCurrentItem(chosen)
-        self._show_selected()
+        self.locations.blockSignals(False)
+        place = self._selected_place()
+        # Counts alone cannot identify a list or a rebuilt neural view. Folder
+        # deletions address specific roots, so those checks can be matched.
+        roots = previous[2] if previous and place and place.key == selected else ()
+        reviewing = not self.review.isHidden() and place is not None and place.key == selected
+        self._show_place(place, roots)
+        if reviewing or (previous and previous != self._chosen()):
+            self.review.setText('Saved data was updated. Review this location and reselect what to delete.')
+            self.review.show()
         self.delete_all_neural_views.setEnabled(any(place.count('graphs') for place in found))
         self.delete_all_index.setEnabled(any(place.count(FileIndex.key) for place in found))
 
@@ -344,7 +403,12 @@ class SavedDataPanel(qt.QWidget):
             parent.addChild(row)
         return row
 
-    def _show_place(self, place):
+    def _show_place(self, place, roots=()):
+        label = f'Delete from {place.title}…' if place else 'Delete selected data…'
+        self.delete_button.setAccessibleName(label)
+        self.delete_button.setToolTip(label)
+        self.delete_button.setText(self.delete_button.fontMetrics().elidedText(
+            label, qt.Qt.TextElideMode.ElideMiddle, 260).replace('&', '&&'))
         self.detail.blockSignals(True)
         self.detail.clear()
         if place is None:
@@ -354,7 +418,7 @@ class SavedDataPanel(qt.QWidget):
             self.detail_title.setText(place.title)
             self.detail_note.setText(' · '.join(text for text in (place.subtitle, self.describe(place)) if text))
             if place.extra:
-                self._row(None, place.title, place.extra, ('all', None), True)
+                self._row(None, place.title, place.extra, ('all', None), False)
             for store in self.cache().stores():
                 count = place.count(store.key)
                 if not count:
@@ -379,7 +443,7 @@ class SavedDataPanel(qt.QWidget):
                                            f'{len(folders):,} folder' + ('' if len(folders) == 1 else 's'),
                                            ('store', FileIndex.key), checked)
                         for root, name in folders:
-                            child = self._row(parent, name, '', ('folder', root), checked)
+                            child = self._row(parent, name, '', ('folder', root), root in roots)
                             child.setToolTip(0, root)
                         parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
                         parent.setExpanded(len(folders) <= 12)
@@ -395,7 +459,8 @@ class SavedDataPanel(qt.QWidget):
         self._checked()
 
     def _checked(self, *args):
-        self.delete_button.setEnabled(bool(self._chosen()))
+        self.review.hide()
+        self.delete_button.setEnabled(not (self._counts_dirty or self._counting) and bool(self._chosen()))
 
     def _chosen(self):
         """(store keys, graph items, folders, whole-place) ticked in the detail list."""
@@ -419,7 +484,7 @@ class SavedDataPanel(qt.QWidget):
 
     def delete_checked(self):
         place, chosen = self._selected_place(), self._chosen()
-        if place is None or chosen is None:
+        if self._counts_dirty or self._counting or place is None or chosen is None:
             return
         keys, graphs, folders, whole = chosen
         parts = []
@@ -439,6 +504,9 @@ class SavedDataPanel(qt.QWidget):
         if not self._confirm('Delete these entries?',
                              f'Delete {", ".join(parts)} for {place.title}? Only these entries are deleted: your '
                              'files and libraries stay, and no password is needed.'):
+            return
+        # A list notification may have arrived during the confirmation dialog.
+        if self._counts_dirty or self._counting or self._selected_place() is not place or self._chosen() != chosen:
             return
         cache, history_root = self.cache(), self._history_root()
 
@@ -466,6 +534,12 @@ class SavedDataPanel(qt.QWidget):
             self.status.setText(f'Some entries could not be deleted: {error}')
         else:
             self.status.setText(done)
+        self._deletion_finished()
+
+    def _deletion_finished(self):
+        from desktop.documents.catalog import signals
+        self.detail.clear()
+        signals.lists_changed.emit()
         self.refresh()
 
     def delete_every_neural_view(self):
@@ -493,7 +567,7 @@ class SavedDataPanel(qt.QWidget):
             if not isValid(self):
                 return
             self.status.setText(f'Some entries could not be deleted: {worker.error}' if worker.error else done)
-            self.refresh()
+            self._deletion_finished()
         worker.finished.connect(finished, qt.Qt.ConnectionType.QueuedConnection)
         worker.start()
 

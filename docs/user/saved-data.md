@@ -44,8 +44,12 @@ On desktop, open **Settings → Reset → Cache & history**:
   - its folders in the file index (**Entire disk**, **Home folder** or the
     folder's path from there);
   - for LocalCrypt, its encrypted folder listing cache.
-- Tick what to delete and choose **Delete…**. You can tick a whole kind or single
-  neural views and folders. Nothing starts ticked.
+- Tick the data you want to remove and check the location named on the
+  **Delete from…** button before confirming. You can select a whole kind or
+  individual neural views and folders. Nothing starts ticked.
+- If the list updates while you are choosing, deletion pauses during the
+  recount. Checks for the same indexed folder stay selected. If a check clears,
+  review the updated location and tick the entries you still want to remove.
 - Deleting one folder from the file index keeps the index of the folders around
   it. **Entire disk** and **Home folder** take hours to index again, so they are
   listed under **Kept file index** and only **Delete entire file index…** removes
@@ -53,7 +57,7 @@ On desktop, open **Settings → Reset → Cache & history**:
 - Folders that no longer exist are removed from the file index each time
   Logistics starts. A folder on a drive that is not connected, or reached through
   a link to one, is kept.
-- **All locations**:
+- Expand **All locations** for actions that affect every location.
   - **Delete neural view cache…** removes every cached Neural view.
   - **Delete entire file index…** removes the whole index. It empties the index at
     once and gives its disk space back in seconds, showing a progress window if
@@ -70,9 +74,9 @@ On desktop, open **Settings → Reset → Cache & history**:
   history into This device when it starts. Encrypted data is sorted when you next
   open those documents or browse that connection. Select the row to delete what
   is left.
-- **Reading history for every location** clears all saved positions, all recent
-  files or all favourites at once, and migrates protected history after a password
-  change. See [reader history and saved positions](reader-history.md).
+- Under **All locations**, you can also clear all saved positions, all recent
+  files or all favourites separately. Use **Protected history** to migrate
+  reading history after a password change. See [reader history and saved positions](reader-history.md).
 - **Delete all cache and history…** removes the whole cache (neural views and the
   file index), saved positions and recent files. Your files, libraries, settings,
   bookmarks, favourites and credentials are kept. Notes Library playlists are

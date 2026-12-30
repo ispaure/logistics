@@ -19,20 +19,23 @@ from commonUtils.ui.code_editor.markers import line_changes
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='editor-diff')
 
 
-def compare(snapshot, text, details=False, cancel=None):
+_MAX_CHARACTERS = 250_000
+
+
+def compare(snapshot, text, details=False, cancel=None, cache=None):
     if cancel is not None and cancel.is_set():
         return ((), '', '') if details else ((), '')
     before, label = snapshot.text, 'Last saved file (unsaved changes)'
-    if max(len(before), len(text)) > 250_000:
+    if max(len(before), len(text)) > _MAX_CHARACTERS:
         result = (), 'Change markers unavailable for large documents'
         return (*result, '') if details else result
     if snapshot.path:
         try:
             from features.git.changes.editor_baseline import index_baseline
-            before, label = index_baseline(snapshot.path, snapshot.encoding, cancel=cancel)
+            before, label = index_baseline(snapshot.path, snapshot.encoding, cancel=cancel, cache=cache)
         except (ImportError, OSError, ValueError, RuntimeError):
             pass
-    if len(before) > 250_000:
+    if len(before) > _MAX_CHARACTERS:
         result = (), 'Change markers unavailable for large baselines'
         return (*result, '') if details else result
     if cancel is not None and cancel.is_set():
@@ -65,22 +68,51 @@ class ChangeMarkers(qt.QObject):
         self.refresh_timer = qt.QTimer(self)
         self.refresh_timer.setInterval(2000)
         self.refresh_timer.timeout.connect(self.refresh)
-        self.refresh_timer.start()
+        # One job per buffer can use this cache. It retires with the buffer.
+        self._blob_cache = {}
+        self._visible = set()
         document.contentsChanged.connect(self.changed)
-        self.changed()
+
+    def watch(self, view):
+        view.setProperty('marker_view', True)
+        view.installEventFilter(self)
+        if view.isVisible():
+            self._shown(view)
+
+    def unwatch(self, view):
+        view.removeEventFilter(self)
+        self._hidden(view)
+
+    def _shown(self, view):
+        self._visible.add(view)
+        if not self.refresh_timer.isActive():
+            self.refresh_timer.start()
+        self.timer.start(0)
+
+    def _hidden(self, view):
+        self._visible.discard(view)
+        if not self._visible:
+            self.refresh_timer.stop()
+            self.timer.stop()
 
     def changed(self):
         for view in self.views():
             if hasattr(view, 'set_line_changes'):
                 view.set_line_changes(())
-        self.timer.start(250)
+        if self._visible:
+            self.timer.start(250)
 
     def refresh(self):
         if self.future is not None:
             return
         self.request = (self.snapshot(), self.document.revision())
+        # characterCount includes the final paragraph separator.
+        if self.document.characterCount() > _MAX_CHARACTERS + 1 or len(self.request[0].text) > _MAX_CHARACTERS:
+            self._publish((), 'Change markers unavailable for large documents', '')
+            return
         try:
-            self.future = _executor.submit(compare, self.request[0], self.document.toPlainText(), True, self.cancel)
+            self.future = _executor.submit(compare, self.request[0], self.document.toPlainText(),
+                                           True, self.cancel, self._blob_cache)
         except (OSError, RuntimeError):
             self._publish((), 'Change markers unavailable', '')
             return
@@ -98,7 +130,8 @@ class ChangeMarkers(qt.QObject):
         except Exception:
             changes, label, before = (), 'Change markers unavailable', ''
         if self.request != (self.snapshot(), self.document.revision()):
-            self.timer.start(250)
+            if self._visible:
+                self.timer.start(250)
             return
         self._publish(changes, label, before)
 
@@ -110,6 +143,10 @@ class ChangeMarkers(qt.QObject):
                 view.gutter.installEventFilter(self)
 
     def eventFilter(self, watched, event):
+        if event.type() == qt.QEvent.Type.Show and watched.property('marker_view'):
+            self._shown(watched)
+        elif event.type() == qt.QEvent.Type.Hide:
+            self._hidden(watched)
         if (self.run is not None and event.type() == qt.QEvent.Type.MouseButtonPress
                 and event.button() == qt.Qt.MouseButton.LeftButton and event.position().x() < 8
                 and self.request == (self.snapshot(), self.document.revision())):

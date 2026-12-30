@@ -55,6 +55,7 @@
     "file_commands/mobile/destination.py",
     "editors/mobile/markdown.py",
     "file_commands/mobile/drag.py",
+    "file_commands/mobile/native_drops.py",
     "document/mobile/drops.py",
     "mobile/sessions.py",
     "mobile/settings_form.py",

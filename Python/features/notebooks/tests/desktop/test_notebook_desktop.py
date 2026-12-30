@@ -267,6 +267,45 @@ class NotebookMenuTests(unittest.TestCase):
                 panel.deleteLater()
                 qt.QCoreApplication.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
 
+    def test_early_changes_reach_only_the_live_canvas_after_load(self):
+        from tempfile import TemporaryDirectory
+        from commonUtils.ui import pyside as qt
+        from features.notebooks.desktop.canvas_page import CanvasPage
+        from features.notebooks.desktop.workspace import NotebookWorkspace
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
+        from Python.features.notebooks.tests.desktop.webengine_driver import javascript, wait_until
+
+        errors = []
+        console = CanvasPage.javaScriptConsoleMessage
+
+        def record(page, level, message, line, source):
+            if level == CanvasPage.JavaScriptConsoleMessageLevel.ErrorMessageLevel:
+                errors.append(message)
+            console(page, level, message, line, source)
+
+        with TemporaryDirectory() as directory, patch.object(CanvasPage, 'javaScriptConsoleMessage', record):
+            panel = NotebookWorkspace(root=directory, library=False)
+            try:
+                panel.show()
+                with patch.object(panel, 'load_progress', return_value=(None, {})):
+                    panel.open_resource(NotebookDocument(Notebook.new('Old')))
+                    retired = panel.web.page()
+                    panel.perform(dict(op='add-page'))
+                    panel.dispose()
+                    self.assertFalse(retired.bridge.active)
+                    panel.open_resource(NotebookDocument(Notebook.new('Current')))
+                    panel.perform(dict(op='add-page'))
+                    panel.perform(dict(op='add-page'))
+                wait_until(lambda: javascript(panel.web, 'globalThis.notebookUpdate && state.count === 3'),
+                           'changes during startup reached the current canvas')
+                self.assertEqual(errors, [])
+            finally:
+                panel.dispose()
+                panel.close()
+                panel.deleteLater()
+                qt.QCoreApplication.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
+
     def test_page_starts_in_the_theme_colour(self):
         # A web page is white until its first frame; in dark mode that flashed.
         from commonUtils.ui import pyside as qt
@@ -390,10 +429,10 @@ class NotebookAcknowledgementTests(unittest.TestCase):
                     accepted = bridge.command(bridge.url + '?command=' + quote(json.dumps(
                         dict(sequence=sequence, action=action))))
                     self.assertEqual(accepted, action)
-                    owner.web.page.return_value.runJavaScript.reset_mock()
+                    owner.web.page.return_value.send_update.reset_mock()
                     NotebookWorkspace.perform(owner, accepted)
-                    owner.web.page.return_value.runJavaScript.assert_called_once()
-                    script = owner.web.page.return_value.runJavaScript.call_args.args[0]
+                    owner.web.page.return_value.send_update.assert_called_once()
+                    script = owner.web.page.return_value.send_update.call_args.args[0]
                     self.assertTrue(script.startswith('window.notebookUpdate('))
                     state, error = json.loads('[' + script[len('window.notebookUpdate('):-1] + ']')
                     self.assertTrue(error)
@@ -456,6 +495,7 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         NotebookWorkspace.saved(owner, None, '')
         self.assertEqual(len(editor.notebook.page(0).strokes), 1)
         owner.acknowledge_stroke.assert_called_once_with()
+        owner.web.page.return_value.send_update.assert_not_called()
         scripts = [call.args[0] for call in owner.web.page.return_value.runJavaScript.call_args_list]
         self.assertFalse(any(script.startswith('window.notebookUpdate(') for script in scripts))
         self.assertTrue(any('notebookPageAppended' in script for script in scripts))
@@ -479,5 +519,5 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         owner.acknowledge_stroke.assert_not_called()
         owner.state.assert_called_once_with()
         self.assertEqual(len(editor.notebook.page(0).strokes), 1)
-        self.assertIn('Unsupported', owner.web.page.return_value.runJavaScript.call_args.args[0])
+        self.assertIn('Unsupported', owner.web.page.return_value.send_update.call_args.args[0])
         self.assertFalse(owner.busy)

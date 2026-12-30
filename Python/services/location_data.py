@@ -1319,7 +1319,7 @@ def summary(root, history_root, *, mobile):
         old_recent, old_favourites = lists.get(place, (0, 0))
         lists[place] = (old_recent + recent, old_favourites + favourites)
 
-    def list_counts(history_root, kind, label, *, mobile):
+    def counts_for(kind, label):
         return lists.get((kind, label), (0, 0))
     for entry in entries(root):
         graphs, size = _graph_stats(entry)
@@ -1338,7 +1338,7 @@ def summary(root, history_root, *, mobile):
                                    graph_folders=(entry.folder,)))
             continue
         positions, bookmarks = history_counts(root, history_root, entry.folder, present)
-        recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
+        recent, favourites = counts_for(entry.kind, entry.label)
         labels.add((entry.kind, entry.label))
         indexes, index_bytes = index_stats(history_root, entry.folder) if history_root is not None else (0, 0)
         found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
@@ -1351,7 +1351,7 @@ def summary(root, history_root, *, mobile):
                       if item.kind == LOCAL and item.folder is not None and item.folder.name == name), None)
         if match is None:
             labels.add((LOCAL, label))
-            recent, favourites = list_counts(history_root, LOCAL, label, mobile=mobile)
+            recent, favourites = counts_for(LOCAL, label)
             found.append(Saved(LOCAL, label, Path(root) / LOCAL / name, len(folders), size, 0, 0, recent, favourites,
                                graph_folders=folders))
         else:
@@ -1361,7 +1361,7 @@ def summary(root, history_root, *, mobile):
     # Lists name locations that have no folder yet (opened before this version).
     extra = set(lists)
     for kind, label in sorted(extra - labels):
-        recent, favourites = list_counts(history_root, kind, label, mobile=mobile)
+        recent, favourites = counts_for(kind, label)
         if recent or favourites:
             found.append(Saved(kind, label, None, 0, 0, 0, 0, recent, favourites))
     found = [item for item in found if not item.empty]

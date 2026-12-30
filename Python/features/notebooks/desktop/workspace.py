@@ -87,7 +87,7 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
     def clear(self):
         self.retire_progress()
         if self.web is not None:
-            self.web.page().bridge.retire()
+            self.web.page().retire()
         self.web = None
         while self.layout.count():
             item = self.layout.takeAt(0)
@@ -325,7 +325,7 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
         except ValueError as failure:
             # The bridge consumed this envelope; release its JS queue even
             # when validation rejects it before dispatch or busy ownership.
-            self.web.page().runJavaScript(update_script(self.state(), str(failure)))
+            self.web.page().send_update(update_script(self.state(), str(failure)))
             return
         if op == 'export':
             return self.export_document()
@@ -361,14 +361,14 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
                 from commonUtils.ui.document_host import current_document_host
                 host = current_document_host()
                 if host is not None:
-                    self.web.page().runJavaScript(update_script(self.state(), ''))
+                    self.web.page().send_update(update_script(self.state(), ''))
                     host.activate()
                 else:
                     self.library()
                 return
             elif op == 'transfer':
                 if not self.confirm_export():
-                    self.web.page().runJavaScript(update_script(self.state(), 'Copy cancelled.'))
+                    self.web.page().send_update(update_script(self.state(), 'Copy cancelled.'))
                     return
                 choices = [(key, name) for key, name in self.repository.list() if key != self.key]
                 labels = [f'{name} ({key[:6]})' for key, name in choices]
@@ -414,9 +414,9 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
                         self._position_sequence = position_sequence
                         if progress.save(notebook_progress_state(self.editor, location)) == 'write-failed':
                             page.runJavaScript("document.getElementById('status').textContent='Could not save the notebook page position.'")
-                page.runJavaScript(script, displayed)
+                page.send_update(script, displayed)
             else:
-                page.runJavaScript(script)
+                page.send_update(script)
 
     def copy_page_to(self, key):
         source = self.editor

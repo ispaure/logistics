@@ -20,6 +20,7 @@ from threading import RLock
 from time import time_ns
 
 from commonUtils.persistence import atomic_write_bytes
+from services.documents.limits import MOBILE_OPEN_LIMIT
 
 LIMIT = 128 * 1024
 _managers = weakref.WeakSet()
@@ -155,7 +156,7 @@ class CredentialDocumentLists:
         key = state['credential']
         if not isinstance(key, str) or len(key) != 64 or any(c not in '0123456789abcdef' for c in key) or (credential is not None and key != credential):
             raise ValueError('Encrypted document lists belong to a different credential.')
-        for field, limit in (('open', 32), ('recent', self.max_recent)):
+        for field, limit in (('open', MOBILE_OPEN_LIMIT), ('recent', self.max_recent)):
             if not isinstance(state[field], list) or len(state[field]) > limit:
                 raise ValueError('Encrypted document list exceeds limits.')
             for item in state[field]:
@@ -243,7 +244,7 @@ class CredentialDocumentLists:
                     session.provider == 'credential-reference' or self.app.private_sessions.available(session.id))
                     for session in workspace.sessions.values()):
                 continue
-            if len(workspace.sessions) >= 32:
+            if len(workspace.sessions) >= MOBILE_OPEN_LIMIT:
                 break
             resource = sha256((self.scene + ':' + item['resource']).encode()).hexdigest()
             session = workspace.open('credential-reference', resource, item['kind'], item['title'], transient=True)
@@ -357,7 +358,7 @@ class CredentialDocumentLists:
             item['opener'] = dict(opener)
         self.references.validate_reference(item)
         state = self.states[key]
-        fields = (('recent', self.max_recent), ('open', 32)) if opened else (('recent', self.max_recent),)
+        fields = (('recent', self.max_recent), ('open', MOBILE_OPEN_LIMIT)) if opened else (('recent', self.max_recent),)
         for field, limit in fields:
             state[field] = [item, *(old for old in state[field] if old['resource'] != item['resource'])][:limit]
         try:

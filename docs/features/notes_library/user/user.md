@@ -10,6 +10,14 @@ A note's leading YAML block appears as a **Properties** panel above the note. Wh
 
 A property's type applies to every note in the library. When the library already keeps property types from a vault (see [the compatibility page](../obsidian_compat.md)), types come from there, and choosing a type updates them while keeping other entries. Without such a file, type choices last for the session and no file is created. Read-only libraries show the types without saving them.
 
+## Create and move notes
+
+Select a folder in **Files** and click **New Markdown note** above the tree. Enter the name and press Enter to start editing. Selecting a file uses its containing folder. The arrow beside the button opens the full list of document types. You can also right-click a folder for **New Document**.
+
+Drag a library item onto a folder to move it, or onto empty tree space to move it to the top level. Dropping onto a file targets its containing folder. To browse for a destination instead, right-click and choose **Move To…**. An existing destination stops a move.
+
+Drag files from Finder, File Explorer or Dolphin onto **Files** to copy them into the target folder. Logistics leaves the originals in place and gives a copy a free name if needed. This action leaves the open note unchanged.
+
 ## Drop files into documents
 
 Drag a file from **Files**, or from your computer's file manager, onto the open document:
@@ -19,7 +27,9 @@ Drag a file from **Files**, or from your computer's file manager, onto the open 
 - **Better Canvas board**: files from **Files** become file cards. Files from your computer are stored in the board, as before.
 - **Notebook (`.rmdoc`)**: pictures (PNG, JPEG, GIF, BMP or WebP, up to 12 MiB) are converted to notebook pictures and placed where you drop them, the same way **Add image** does.
 
-A file from your computer is copied into the library first, into the library's attachment folder (see below). An existing file is never replaced: a copy gets a name such as `Scan (2).png`. The copy is shown in **Files**.
+If the file manager points to an existing file in the open note’s library, the note links to that file in place. A file from elsewhere is copied to the attachment folder configured for the library containing the note. If the name is taken, the copy gets a free name such as `Scan (2).png`. You can find the copy in **Files**.
+
+If a drop stops partway through, check the list of saved files. **Retry** continues where the import stopped. **Insert available links** adds the links that are ready. **Cancel** leaves the note unchanged and keeps any files already saved in **Files**.
 
 If the document can't use a file, such as a folder or a PDF dropped on a notebook page, a message says it was not added. Canvases and boards opened on their own, outside a library window, take files from your computer the same way.
 

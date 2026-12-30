@@ -36,6 +36,28 @@ declaration in the feature and follow the lazy factory. Keep the reserved
 `DestinationRail.tools_menu` and its Misc icon for future nested destinations. The same page can be
 shown in a standalone window; the chooser and rail are shell presentation.
 
+Document panes record a new file identity when the document becomes ready.
+Location notifications refresh presentation only. Catalog changes notify
+visible Home, chooser and saved-data views. Hidden launch pages reload on
+show and respond immediately to credential revocation. Cover this sequence in
+`test_landing_appearance.py` and `test_saved_data_settings.py`.
+
+Settings registers its categories at startup and builds a panel on first
+use. Select a requested category before revealing the page so a direct link
+does not construct Appearance. The About panel scans license notices on a
+worker and applies the latest search when the result arrives. Appearance
+creates a form for each section when selected and validates the complete
+settings snapshot on save. The font pickers share one list of families per font database.
+The code font picker checks fixed pitch in short batches after focus. Opening
+it early completes the list. A font database change invalidates both lists.
+
+The shell creates the File Browser workspace on Home. If Home stays visible,
+it prepares unbound controls after a short delay. Opening a location starts
+the directory listing and extension setup. A supplied location can be the
+first view. Standalone browsers still open immediately.
+The Logistics menu reads one feature snapshot per opening and populates its
+submenus on demand.
+
 | Visible label or entry point | Current owner and next edit point | Desktop check |
 | --- | --- | --- |
 | Home, File Browser | `desktop/shell/{landing,sidebar}.py`, `desktop/browser/file_browser.py`; core entries in `LaunchCatalog.CORE` | `test_main_window_navigation.py`, `test_file_browser_window.py` |

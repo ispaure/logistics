@@ -22,7 +22,7 @@ def editor_runner(timeout, cancel=None):
     return GitRunner(executable, timeout=timeout, cancel=cancel)
 
 
-def index_baseline(path, encoding, *, cancel=None):
+def index_baseline(path, encoding, *, cancel=None, cache=None):
     runner = editor_runner(3, cancel)
     path = Path(path).resolve()
     root = runner.run(['rev-parse', '--show-toplevel'], cwd=path.parent)
@@ -40,10 +40,19 @@ def index_baseline(path, encoding, *, cancel=None):
     mode, oid, stage = entry.split(b'\t', 1)[0].split()
     if mode not in (b'100644', b'100755'):
         raise GitError('Not a regular text file')
+    # Revalidate repository, attributes and stage on each pass. The decoded
+    # blob alone is immutable, and kept only for this editor's latest index.
+    key = (root, relative, oid, encoding)
+    if cache is not None and key in cache:
+        return cache[key]
     data = runner.run(['cat-file', 'blob', oid.decode('ascii')], cwd=root, limit=1024 * 1024)
     if data.truncated:
         raise GitError('Baseline exceeds gutter limit')
-    return decode_bytes(data.stdout, encoding=encoding).text, 'Git index (unstaged changes)'
+    baseline = decode_bytes(data.stdout, encoding=encoding).text, 'Git index (unstaged changes)'
+    if cache is not None:
+        cache.clear()
+        cache[key] = baseline
+    return baseline
 
 
 def stage_preview(path, encoding, text, start, end):

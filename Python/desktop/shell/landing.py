@@ -34,7 +34,7 @@ class _LaunchColumns:
         split = not documents_only and width >= 720
         choices_width = (width - column_spacing) * 2 // 3 if split else width
         saved_width = width - column_spacing - choices_width if split else width
-        document_columns = 1 + int(documents_only and width >= 560) + int(documents_only and width >= 840)
+        document_columns = 1 + int(choices_width >= 640) + int(choices_width >= 960)
         tool_columns = 2 if choices_width >= 680 + tool_spacing else 1
         return cls(width, choices_width, saved_width, split, document_columns, tool_columns)
 
@@ -72,6 +72,7 @@ class LaunchCard(qt.QPushButton):
 
 
 class LandingPage(qt.QWidget):
+    chooser_requested = qt.Signal()
     launch_requested = qt.Signal(str)
     document_requested = qt.Signal(str, bool)
     saved_lists_changed = qt.Signal()
@@ -102,6 +103,7 @@ class LandingPage(qt.QWidget):
             QLabel#launchDetail { color: palette(text); }
             QLabel#launchHint { color: palette(placeholder-text); }
             QLabel#sectionTitle { font-weight: bold; font-size: %s; }
+            QPushButton#savedFile { text-align: left; padding: 4px 8px; }
             QPushButton#documentAction { min-height: 0px; padding: 2px 10px; }
         ''' % ('15px' if documents_only else f'{point_size(19.5)}pt'))
         outer = qt.QVBoxLayout(self)
@@ -154,12 +156,17 @@ class LandingPage(qt.QWidget):
         if not documents_only:
             features_heading = qt.QLabel('Features')
             features_heading.setObjectName('sectionTitle')
-            choices_layout.addWidget(features_heading)
+            header = qt.QHBoxLayout()
+            header.addWidget(features_heading, 1)
+            self.open_chooser = qt.QPushButton('New / Open Document')
+            self.open_chooser.clicked.connect(self.chooser_requested)
+            header.addWidget(self.open_chooser)
+            choices_layout.addLayout(header)
             self.tool_grid = qt.QGridLayout()
             self.tool_grid.setSpacing(spacing.SECTION)
             choices_layout.addLayout(self.tool_grid)
-            hint = qt.QLabel('Sidebar preference · Settings → Menus')
-            hint.setToolTip('Settings → Appearance & shared controls → Menus → Launch with sidebar')
+            hint = qt.QLabel('Sidebar preference · Settings → Appearance → Menus')
+            hint.setToolTip('Settings → Appearance → Menus → Launch with sidebar')
             hint.setObjectName('launchHint')
             hint.setWordWrap(True)
             choices_layout.addWidget(hint)
@@ -169,17 +176,23 @@ class LandingPage(qt.QWidget):
         self.document_grid.setSpacing(spacing.SECTION)
         title = qt.QLabel('Read & edit')
         title.setObjectName('sectionTitle')
-        if documents_only:
-            choices_layout.addWidget(title)
-            choices_layout.addWidget(self.document_section)
+        choices_layout.addWidget(title)
+        choices_layout.addWidget(self.document_section)
         choices_layout.addStretch()
         self.editor_buttons = {}
         self.editor_new_buttons = {}
         self._launcher_signature = None
+        from ..documents.catalog import INITIAL_SAVED_ROWS
+        self._saved_limits = {False: INITIAL_SAVED_ROWS, True: INITIAL_SAVED_ROWS}
+        self._saved_models = {}
+        self._saved_buttons = {}
         self._catalog_subscriptions = []
         self.saved_lists_changed.connect(self.refresh_saved_lists)
         from ..documents.catalog import signals
-        signals.favourites_changed.connect(self.refresh_saved_lists)
+        self._saved_timer = qt.QTimer(self)
+        self._saved_timer.setSingleShot(True)
+        self._saved_timer.timeout.connect(self.refresh_saved_lists)
+        signals.lists_changed.connect(self._lists_changed)
         self.saved_files = qt.QWidget()
         saved_layout = qt.QVBoxLayout(self.saved_files)
         saved_layout.setContentsMargins(*spacing.NO_MARGINS)
@@ -191,10 +204,6 @@ class LandingPage(qt.QWidget):
         self.recent_layout = qt.QVBoxLayout()
         self.recent_layout.setSpacing(spacing.GROUP)
         saved_layout.addLayout(self.recent_layout)
-        if not documents_only:
-            saved_layout.addSpacing(16)
-            saved_layout.addWidget(title)
-            saved_layout.addWidget(self.document_section)
         saved_layout.addStretch()
         self.columns.addWidget(self.saved_files, 1, 0)
         centered.addWidget(content, 0, qt.Qt.AlignmentFlag.AlignHCenter)
@@ -236,18 +245,65 @@ class LandingPage(qt.QWidget):
         self._layout_pending = True
         super().showEvent(event)
 
+    def _lists_changed(self):
+        # Hidden pages always reload on show. Lock events bypass this delay.
+        if self.isVisible():
+            self._saved_timer.start(0)
+
     def _catalog_locked(self):
         self.saved_lists_changed.emit()
 
+    def show_more(self, recent, *, collapse=False):
+        from ..documents.catalog import INITIAL_SAVED_ROWS, SAVED_BATCH
+        previous = self._saved_buttons[recent]
+        self._saved_limits[recent] = INITIAL_SAVED_ROWS if collapse else len(self._saved_models[recent].items) + SAVED_BATCH
+        self.refresh_saved_lists()
+        buttons = self._saved_buttons[recent]
+        if collapse:
+            target = buttons.get(f'toggle:{recent}')
+        else:
+            # Continue from the first newly revealed file, ahead of its remove action.
+            target = next((button for key, button in buttons.items()
+                           if key not in previous and key.startswith(('recent:', 'favourite:'))), None)
+        if target is not None:
+            target.setFocus(qt.Qt.FocusReason.TabFocusReason)
+            qt.QTimer.singleShot(0, target, lambda: self.scroll.ensureWidgetVisible(target) if target.hasFocus() else None)
+
     def refresh_saved_lists(self):
-        from ..documents.catalog import populate, unlocked_ciphers
+        self._saved_timer.stop()
+        from ..documents.catalog import INITIAL_SAVED_ROWS, populate, saved_list, unlocked_ciphers
         from features.rclone.credentials import application_session as session
         for unsubscribe in self._catalog_subscriptions:
             unsubscribe()
+        ciphers = unlocked_ciphers()
         self._catalog_subscriptions = [session.on_forget(cipher.provider.context, self._catalog_locked)
-                                       for cipher in unlocked_ciphers()]
-        populate(self.favourites_layout, self)
-        populate(self.recent_layout, self, recent=True)
+                                       for cipher in ciphers]
+        bar = self.scroll.verticalScrollBar()
+        position = bar.value()
+        focus = self.focusWidget()
+        key = focus.property('saved_key') if focus is not None else None
+        changed = False
+        for recent, layout in ((False, self.favourites_layout), (True, self.recent_layout)):
+            model = saved_list(ciphers, recent=recent, limit=self._saved_limits[recent])
+            if model.total <= INITIAL_SAVED_ROWS:
+                self._saved_limits[recent] = INITIAL_SAVED_ROWS
+            previous = self._saved_models.get(recent)
+            if previous == model:
+                continue
+            buttons = populate(layout, self, model, recent=recent, previous=previous,
+                               old_buttons=self._saved_buttons.get(recent, {}))
+            self._saved_models[recent] = model
+            self._saved_buttons[recent] = buttons
+            changed = True
+            if key in buttons:
+                buttons[key].setFocus()
+        if changed:
+            # Batches and edits create new widgets after the existing Recent rows.
+            # Restore visual keyboard order, including the remove and fold buttons.
+            order = [button for group in self._saved_buttons.values() for button in group.values()]
+            for previous, button in zip(order, order[1:]):
+                qt.QWidget.setTabOrder(previous, button)
+        bar.setValue(position)
 
     def _settle_layout(self):
         # Card heights and their parent grids must change in one pass: a height
@@ -298,20 +354,14 @@ class LandingPage(qt.QWidget):
             child.installEventFilter(self)
 
     def _fit_card_heights(self):
-        # Measure at the actual column width, including wrapped labels and
-        # action buttons. Use one height per group, retaining the compact floor.
-        for cards in (self._tool_cards, self._document_cards):
-            if not cards:
-                continue
-            heights = []
-            for card in cards:
-                card.ensurePolished()
-                layout = card.layout()
-                heights.append(max(88, self._layout_text_height(layout) + 2))
-            height = max(heights)
-            for card in cards:
-                if card.minimumHeight() != height or card.maximumHeight() != height:
-                    card.setFixedHeight(height)
+        # A long description only affects cards sharing its row.
+        for cards, columns in ((self._tool_cards, self._tool_columns), (self._document_cards, self._document_columns)):
+            for start in range(0, len(cards), columns):
+                row = cards[start:start + columns]
+                height = max(88, max(self._layout_text_height(card.layout()) + 2 for card in row))
+                for card in row:
+                    if card.minimumHeight() != height or card.maximumHeight() != height:
+                        card.setFixedHeight(height)
 
     @classmethod
     def _layout_text_height(cls, layout):
@@ -394,6 +444,18 @@ class LandingPage(qt.QWidget):
             self._tool_cards.append(button)
             self._watch_card(button)
         self._fit_content()
+        self._order_actions()
+
+    def _order_actions(self):
+        if self._documents_only:
+            return
+        order = [*self._tool_cards, self.open_chooser]
+        for key, button in self.editor_buttons.items():
+            if key in self.editor_new_buttons:
+                order.append(self.editor_new_buttons[key])
+            order.append(button)
+        for previous, button in zip(order, order[1:]):
+            qt.QWidget.setTabOrder(previous, button)
 
     def set_document_launchers(self, launchers):
         signature = tuple((key, entry.name, entry.icon, bool(entry.new_document), entry.description)
@@ -451,6 +513,7 @@ class LandingPage(qt.QWidget):
             self._document_cards.append(card)
             self._watch_card(card)
         self._fit_content()
+        self._order_actions()
 
 
 class DocumentChooser(LandingPage):

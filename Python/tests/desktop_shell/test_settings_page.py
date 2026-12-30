@@ -28,6 +28,22 @@ from desktop.settings.feature_settings import FeatureSettingsPanel
 
 
 class SettingsPageTests(QtTestCase):
+    def test_direct_link_skips_appearance_and_license_retry_keeps_search(self):
+        from services.open_source import Notice
+        with patch.object(registry, 'get_feature_states', return_value=[]), patch(
+                'desktop.settings.licenses.installed_notices',
+                side_effect=[OSError('fixture'), [Notice('One', '', '', '', 'test'), Notice('Two', '', '', '', '')]]):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            self.assertEqual(page.panels, {})
+            panel = page.show_category('licenses')
+            self.assertEqual(list(page.panels), ['licenses'])
+            self.wait_until(lambda: not panel.retry.isHidden())
+            panel.retry.click()
+            panel.search.setText('Two')
+            self.wait_until(lambda: not panel.poll.isActive())
+            self.assertEqual([entry.name for entry in panel.visible], ['Two'])
+
     def test_license_category_search_and_read_only_notice(self):
         from services.open_source import Notice
         notices = [Notice('Example', '1.0', 'MIT', 'https://example.org', 'Copyright Example')]
@@ -37,6 +53,7 @@ class SettingsPageTests(QtTestCase):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
             page.show_category('licenses')
             panel = page.panels['licenses']
+            self.wait_until(lambda: not panel.poll.isActive())
             self.assertEqual(panel.components.count(), len(notices))
             self.assertTrue(panel.text.isReadOnly())
             self.assertIn('Copyright Example', panel.text.toPlainText())
@@ -281,6 +298,109 @@ class SettingsPageTests(QtTestCase):
             page.refresh()
             self.assertIs(panel.custom['custom'], custom)
             factory.assert_called_once()
+
+    def test_appearance_builds_once_per_visit_and_validates_unopened_sections(self):
+        from commonUtils.configuration.layered import register_settings
+        from desktop.settings.appearance import AppearanceSettingsPanel
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'settings.ini'
+            personal = path.with_name('personal.ini')
+            path.write_text('[Styling]\ndark_tint_int=6\n[WheelNavigation]\nsensitivity=200\n[Menus]\nlaunch_with_sidebar_bool=true\n')
+            store = register_settings(path, personal)
+            with patch('desktop.settings.appearance.settings_path', return_value=path), \
+                    patch('desktop.settings.appearance.settings_store', return_value=store), \
+                    patch('desktop.settings.configuration.settings_store', return_value=store):
+                panel = AppearanceSettingsPanel(layered=True, scope='personal')
+                self.addCleanup(panel.deleteLater)
+                editor = panel.editors[path]
+                self.assertEqual(editor.sections.count(), 3)
+                self.assertEqual(set(editor.fields), {('Styling', 'dark_tint_int')})
+                tint = editor.fields['Styling', 'dark_tint_int']
+                tint.setValue(7)
+                self.assertFalse(editor.save())
+                self.assertIn('sensitivity', editor.status.text())
+                self.assertFalse(personal.exists())
+                editor.sections.setCurrentIndex(1)
+                wheel = editor.fields['WheelNavigation', 'sensitivity']
+                wheel.setText('30')
+                panel.set_scope('application')
+                panel.set_scope('personal')
+                self.assertIs(panel.editors[path], editor)
+                self.assertTrue(editor.save())
+                editor.sections.setCurrentIndex(0)
+                self.assertIs(tint, editor.fields['Styling', 'dark_tint_int'])
+                self.assertNotIn(('Menus', 'launch_with_sidebar_bool'), editor.fields)
+                tint.setValue(8)
+                with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Cancel):
+                    self.assertFalse(editor.reload())
+                    self.assertFalse(panel.can_close())
+                    self.assertEqual(tint.value(), 8)
+                with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Discard):
+                    self.assertTrue(panel.can_close())
+                self.assertEqual(editor.fields['Styling', 'dark_tint_int'].value(), 7)
+                self.assertTrue(editor.reload())
+                editor.sections.setCurrentIndex(1)
+                self.assertEqual(editor.fields['WheelNavigation', 'sensitivity'].text(), '30')
+
+    def test_font_pickers_populate_on_focus_without_changing_the_selection(self):
+        from commonUtils.configuration.layered import register_settings
+        from desktop.settings.appearance import _AppearanceEditor
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.ini'
+            path.write_text('[Styling]\nui_font_family_str=\ncode_font_family_str=\n')
+            editor = _AppearanceEditor(register_settings(path, path.with_name('personal.ini')), None,
+                                       scope='personal', validator=lambda values: None)
+            self.addCleanup(editor.deleteLater)
+            self.app.fontDatabaseChanged.emit()
+            self.addCleanup(self.app.fontDatabaseChanged.emit)
+            for key in ('ui_font_family_str', 'code_font_family_str'):
+                picker = editor.fields['Styling', key]
+                self.assertEqual(picker.count(), 1)
+                with patch.object(qt.QFontDatabase, 'families', return_value=['Text', 'Mono']), \
+                        patch.object(qt.QFontDatabase, 'isFixedPitch', side_effect=lambda name: name == 'Mono'), \
+                        patch('desktop.settings.appearance.supported_font_family', return_value=True):
+                    self.app.sendEvent(picker, qt.QFocusEvent(qt.QEvent.Type.FocusIn))
+                    self.app.sendEvent(picker, qt.QFocusEvent(qt.QEvent.Type.FocusIn))
+                self.assertEqual(picker.count(), 2 if key == 'code_font_family_str' else 3)
+                self.assertEqual(picker.currentData(), '')
+                self.assertFalse(editor.pending)
+
+    def test_code_font_tab_batches_metadata_and_invalidates_installed_families(self):
+        from commonUtils.configuration.layered import register_settings
+        from desktop.settings.appearance import _AppearanceEditor
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.ini'
+            path.write_text('[Styling]\nui_font_family_str=\ncode_font_family_str=\n')
+            store = register_settings(path, path.with_name('personal.ini'))
+            families = [f'Font {i}' for i in range(300)]
+            with patch.object(qt.QFontDatabase, 'families', return_value=families), \
+                    patch.object(qt.QFontDatabase, 'isFixedPitch', return_value=True) as pitch, \
+                    patch('desktop.settings.appearance.supported_font_family', return_value=True):
+                def focused():
+                    editor = _AppearanceEditor(store, None, scope='personal', validator=lambda values: None)
+                    self.addCleanup(editor.deleteLater)
+                    picker = editor.fields['Styling', 'code_font_family_str']
+                    self.app.sendEvent(picker, qt.QFocusEvent(qt.QEvent.Type.FocusIn, qt.Qt.FocusReason.TabFocusReason))
+                    return picker
+
+                self.app.fontDatabaseChanged.emit()
+                first = focused()
+                self.assertLess(pitch.call_count, 300)
+                self.wait_until(lambda: first.count() == 301)
+                self.assertEqual(first.currentData(), '')
+                pitch.reset_mock()
+                second = focused()
+                self.assertEqual(second.count(), 301)
+                pitch.assert_not_called()
+                second.setCurrentIndex(2)
+                selected = second.currentText()
+                families[:] = ['Fresh', selected]
+                self.app.fontDatabaseChanged.emit()
+                self.app.sendEvent(second, qt.QFocusEvent(qt.QEvent.Type.FocusIn))
+                self.wait_until(lambda: second.findData('Fresh') > 0)
+                self.assertEqual(second.currentText(), selected)
+                self.assertEqual(second.findData('Font 299'), -1)
+            self.app.fontDatabaseChanged.emit()
 
     def test_appearance_exposes_shared_controls_and_preserves_edits(self):
         with TemporaryDirectory() as temporary:

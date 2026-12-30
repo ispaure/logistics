@@ -111,8 +111,9 @@ access and refresh to try again.
 
 ## Work in several panes
 
-From the landing page, the **Read & edit** cards have **Open…** and, for
-formats you can create, **New**. Use **Logistics → New / Open Document…**, or
+On Home, choose **New / Open Document** beside **Features**. You can also go
+straight to **Read & edit** below the feature cards and choose **Open…** or,
+for formats you can create, **New**. Use **Logistics → New / Open Document…**, or
 **+** in a document workspace, to open the same chooser without going home.
 Cancelling the file picker returns to the chooser. Use **Logistics → Go to
 Tool** to switch tools while leaving your documents open. **F11** toggles
@@ -227,6 +228,8 @@ packages, Cache & history and the storages offered by Open, Save As and Choose f
 With **All** credentials chosen, workspaces that come only from a hidden legacy
 credential stay hidden too.
 
+When no copies appear, choose **On This Computer** to browse other local
+workspace folders. The details pane appears when you select a workspace.
 Select a workspace to fill **Files**, then open any subfolders you need.
 **Info** shows the workspace locations and their availability. **Actions**
 contains commands for the selected workspace. Push and Pull use the
@@ -300,7 +303,13 @@ Adding the file again from another viewer replaces the saved place. When the
 document is already a favourite, the command reads **Remove from Favourites**.
 Videos use the heart button in the player header instead.
 
-On the landing page, click a Recent or Favourites file name to reopen it, or
+Home and the document chooser start with up to five files in each list.
+Choose **Show more** for ten more entries or **Show all** for a short list.
+Focus moves to the first new file. **Show fewer** returns to five entries.
+When names match, check the folder or connection beside the
+name. Hover over a shortened name for its full label.
+
+Click a Recent or Favourites file name to reopen it, or
 right-click the name for **Open** and, for favourites, **Remove from
 Favourites**. Recent rows, File Browser and the Favourites list do not add
 favourites. Use **×** to remove a favourite. Session-only favourites

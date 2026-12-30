@@ -40,7 +40,7 @@ __status__ = "Production"
 
 import base64
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 from services.documents.dropped_files import PastedFile
@@ -58,7 +58,6 @@ PICTURE_LIMIT = 12 * 1024 * 1024
 REFUSED_TITLE = 'File Not Added'
 # Characters a wiki link cannot carry; such names get a Markdown link instead.
 _WIKI_UNSAFE = set('[]|#^')
-
 
 
 class DropRefused(ValueError):
@@ -164,14 +163,6 @@ def link_label(link):
     return text[1:text.index(']')] if ']' in text else text
 
 
-
-
-
-
-
-
-
-
 def picture_source(name, data):
     """A data URL the notebook page decodes and converts to its own picture."""
     suffix = PurePosixPath(name).suffix.lower()
@@ -208,34 +199,100 @@ class PreparedDrop:
     """Step 2's result: what the document takes, and files copied into the library for it."""
     content: object
     copied: tuple = ()
+    interruption: 'InterruptedImport | None' = None
 
 
-def prepare_drop(library, target, document, items, *, local=False, embed=None, cancelled=lambda: False):
+@dataclass(frozen=True)
+class InterruptedImport:
+    """Paths already resolved, in input order. Never retain the caller's file bytes."""
+    paths: tuple
+    message: str
+
+
+def _interrupted(paths, copied, remaining, failure):
+    names = [item.name if isinstance(item, PastedFile) else PurePosixPath(str(item)).name for item in remaining]
+    lines = []
+    if copied:
+        lines.append('Saved in Files\n' + '\n'.join(copied))
+    if names:
+        lines.append(f'Could not add “{names[0]}”. {failure}')
+        if len(names) > 1:
+            lines.append('Still waiting\n' + '\n'.join(names[1:]))
+    else:
+        lines.append(f'Could not create links. {failure}')
+    lines.append('Retry skips files already saved. Cancel leaves the note unchanged.')
+    return InterruptedImport(tuple(paths), '\n\n'.join(lines))
+
+
+def _resolve_file(library, document, item, local, cancelled):
+    if isinstance(item, PastedFile):
+        return save_attachment(library, document, item.name, item.data, cancelled=cancelled), True
+    if local:
+        linked = local_link(library, item)
+        if linked is None:
+            return import_file(library, document, item, cancelled=cancelled), True
+        return linked, False
+    return library.contained(item), False
+
+
+def local_link(library, physical):
+    """Only an exact ordinary file inside the receiving library can be linked in place."""
+    provider = library.provider
+    if getattr(provider, 'private', False) or getattr(provider, 'storage_namespace', None) != 'local':
+        return None
+    physical = Path(physical)
+    if not physical.is_absolute():
+        return None
+    try:
+        relative = physical.relative_to(provider.root) if physical.is_relative_to(provider.root) else (
+            physical.relative_to(provider.root.resolve()))
+        target = library.contained(relative.as_posix())
+        if provider.transfer_location(target) == physical.resolve() and not library.entry(target)['directory']:
+            return target
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def prepare_drop(library, target, document, items, *, local=False, embed=None, cancelled=lambda: False, resume=None):
     """Step 2: what the open ``document`` (a library path) gets for usable ``items``.
 
-    Items are paths (``local`` ones come from outside the library) and pasted
+    Items are paths (``local`` ones come from a file manager) and pasted
     pictures; anything new is saved in the note's attachment folder first.
     """
     if target == 'notebook':
         return PreparedDrop([picture_source(*_picture(library, item, local, cancelled)) for item in items])
-    paths, copied, cards = [], [], []
-    for item in items:
-        if isinstance(item, PastedFile):
-            if target == 'board' and embed is not None:
-                cards.append(dict(file=embed(item.name, item.data), source='board'))
-                continue
-            path = save_attachment(library, document, item.name, item.data, cancelled=cancelled)
-        elif local:
-            path = import_file(library, document, item, cancelled=cancelled)
-        else:
-            path = library.contained(item)
-        if isinstance(item, PastedFile) or local:
+    paths = list(resume.interruption.paths) if resume else []
+    copied = list(resume.copied) if resume else []
+    cards, interruption = [], None
+    items = tuple(items)
+    for index in range(len(paths), len(items)):
+        item = items[index]
+        if isinstance(item, PastedFile) and target == 'board' and embed is not None:
+            cards.append(dict(file=embed(item.name, item.data), source='board'))
+            continue
+        try:
+            path, saved = _resolve_file(library, document, item, local, cancelled)
+        except (OSError, ValueError) as failure:
+            if target != 'markdown' or len(items) == 1:
+                raise
+            interruption = _interrupted(paths, copied, items[index:], failure)
+            break
+        if saved:
             copied.append(path)
         paths.append(path)
         if target != 'markdown':
             cards.append(root_relative_path(library.root, path))
     if target == 'markdown':
-        return PreparedDrop(prepare_links(library, paths, cancelled=cancelled), tuple(copied))
+        try:
+            content = prepare_links(library, paths, cancelled=cancelled) if paths else ''
+        except (OSError, ValueError) as failure:
+            if not copied:
+                raise
+            # A failed inventory read must never cause a second publication.
+            content = ''
+            interruption = interruption or _interrupted(paths, copied, (), failure)
+        return PreparedDrop(content, tuple(copied), interruption)
     return PreparedDrop(cards, tuple(copied))
 
 

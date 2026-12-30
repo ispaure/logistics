@@ -82,18 +82,23 @@ class LandingAppearanceTests(QtTestCase):
         self.assertEqual(headings['Features'].mapTo(page, qt.QPoint()).y(),
                          headings['Favourites'].mapTo(page, qt.QPoint()).y())
 
-    def test_read_edit_is_visible_below_saved_lists_with_one_card_per_row(self):
+    def test_read_edit_shares_feature_column_and_chooser_stays_in_first_viewport(self):
         page = self.page(SLATE_LIGHT)
         page.resize(1250, 800)
         page.show()
         self.app.processEvents()
         page._settle_layout()
-        recent = page.recent_layout.itemAt(0).widget()
         self.assertTrue(page.document_section.isVisible())
-        self.assertIs(page.document_section.parentWidget(), page.saved_files)
-        self.assertGreater(page.document_section.y(), recent.geometry().bottom())
-        self.assertEqual(page.document_grid.getItemPosition(1)[:2], (1, 0))
-        self.assertEqual(page._document_columns, 1)
+        self.assertIs(page.document_section.parentWidget(), page.choices)
+        self.assertEqual(page.document_grid.getItemPosition(1)[:2], (0, 1))
+        self.assertEqual(page._document_columns, 2)
+        opened = []
+        page.chooser_requested.connect(lambda: opened.append(True))
+        page.resize(850, 550)
+        self.app.processEvents()
+        self.assertFalse(page.open_chooser.visibleRegion().isEmpty())
+        page.open_chooser.click()
+        self.assertEqual(opened, [True])
 
     def test_launch_columns_use_two_to_one_width_and_saved_lists_stack_on_the_right(self):
         page = self.page(SLATE_LIGHT)
@@ -135,13 +140,56 @@ class LandingAppearanceTests(QtTestCase):
                 button = container.findChild(qt.QPushButton)
                 self.assertLessEqual(button.width(), page.saved_files.width())
                 self.assertEqual(button.toolTip(), title)
-                self.assertEqual(button.text(), title)
+                self.assertEqual(button.accessibleName(), title)
+                self.assertIn("…", button.text())
                 button.click()
                 reopen.assert_called_with(row, page)
             page.resize(650, 550)
             self.app.processEvents()
             page._settle_layout()
             self.assertEqual(page.saved_files.width(), page.content.width())
+
+    def test_location_and_title_updates_never_restore_cleared_history(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from desktop.documents.workspace import DocumentPane
+        from desktop.documents.catalog import catalog, remember
+        from desktop.settings.reader_history import ReaderHistoryPanel
+        from desktop.browser.location_context import location_catalog
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / 'Schedule.txt'
+            path.write_text('Morning')
+            self.enterContext(patch('desktop.documents.catalog.cache_directory', return_value=root))
+            self.enterContext(patch('commonUtils.filesystem.storage.cache_directory', return_value=root))
+            self.enterContext(patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Yes))
+            window = qt.QMainWindow()
+            window.setWindowFilePath(str(path))
+            pane = DocumentPane(window)
+            self.addCleanup(pane.deleteLater)
+            pane.document_ready()
+            remember(window, favourite=True)
+            page = self.page(SLATE_LIGHT)
+            page.show()
+            self.app.processEvents()
+            panel = ReaderHistoryPanel()
+            self.addCleanup(panel.deleteLater)
+            panel.clear(False)
+            panel.clear_favourites()
+            self.app.processEvents()
+            self.assertEqual(catalog(recent=True).entries('recent'), [])
+            location_catalog().changed.emit()
+            window.setWindowTitle('Schedule *')
+            pane.refresh_title()
+            pane.document_ready()
+            self.assertEqual(catalog(recent=True).entries('recent'), [])
+            self.assertFalse(any(button.isVisible() and button.text() == path.name
+                                 for button in page.saved_files.findChildren(qt.QPushButton)))
+            window.setWindowFilePath(str(root / 'Saved As.txt'))
+            pane.document_ready()
+            pane.document_ready()
+            self.assertEqual([item['title'] for item in catalog(recent=True).entries('recent')], ['Saved As.txt'])
 
     def test_saved_rows_use_right_click_without_adding_favourites_or_dragging(self):
         import tempfile
@@ -185,6 +233,101 @@ class LandingAppearanceTests(QtTestCase):
                 self.assertEqual(reopen.call_args.args[0]['opener'], notes)
                 actions['Remove from Favourites'].trigger()
                 self.assertEqual(stores[False].entries(), [])
+
+    def test_reader_and_image_glyphs_differ_from_the_settings_fallback(self):
+        from desktop.shell.sidebar import DestinationIcon
+        def render(key):
+            return DestinationIcon(key).pixmap(qt.QSize(24, 24), qt.QIcon.Mode.Normal, qt.QIcon.State.Off).toImage()
+        reader, image, settings = map(render, ('book', 'image', 'settings'))
+        self.assertNotEqual(reader, settings)
+        self.assertNotEqual(image, settings)
+        self.assertNotEqual(reader, image)
+
+    def test_duplicate_protected_names_never_show_private_folders(self):
+        from desktop.documents.catalog import _row_labels
+        rows = [dict(title='Résumé.md', source=dict(type=kind, path='secret/Résumé.md', remote='Team',
+                                                  config='/private/config', package='/private/package'))
+                for kind in ('remote', 'crypt')]
+        self.assertEqual(list(_row_labels(rows)), ['Résumé.md · Team (1)', 'Résumé.md · Team (2)'])
+
+    def test_hidden_saved_list_drops_locked_rows_without_waiting_for_show(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from desktop.documents.catalog import signals
+        row = dict(title='Private.md', source=dict(type='remote', path='Private.md', remote='Team'), opener={})
+        rows = [row]
+        store = SimpleNamespace(entries=lambda *args, **kwargs: list(rows), errors=[])
+        with patch('desktop.documents.catalog.catalog', return_value=store), \
+                patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]):
+            page = self.page(SLATE_LIGHT)
+            page.show()
+            self.app.processEvents()
+            page.hide()
+            rows.clear()
+            signals.lists_changed.emit()
+            self.app.processEvents()
+            self.assertEqual(page.favourites_layout.itemAt(1).widget().findChild(qt.QPushButton).text(), row['title'])
+            page._catalog_locked()
+            for layout in (page.favourites_layout, page.recent_layout):
+                self.assertIsInstance(layout.itemAt(1).widget(), qt.QLabel)
+            self.assertTrue(all(not model.items for model in page._saved_models.values()))
+
+    def test_saved_labels_accessible_and_bounded_with_literal_ampersands(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        rows = [dict(title='R&D.md', source=dict(type='local', path=f'/{i}/team/R&D.md'), opener={})
+                for i in range(100)]
+        store = SimpleNamespace(entries=lambda *args, **kwargs: rows, errors=[])
+        with patch('desktop.documents.catalog.catalog', return_value=store), patch('desktop.documents.catalog.reopen') as reopen:
+            page = self.page(SLATE_DARK)
+            page.resize(850, 550)
+            page.show()
+            self.app.processEvents()
+            self.assertFalse(page.open_chooser.visibleRegion().isEmpty())
+            self.assertEqual(page.favourites_layout.count(), 7)
+            first = page.favourites_layout.itemAt(1).widget().findChild(qt.QPushButton)
+            second = page.favourites_layout.itemAt(2).widget().findChild(qt.QPushButton)
+            self.assertNotEqual(first.accessibleName(), second.accessibleName())
+            self.assertIn('R&D.md', first.accessibleName())
+            self.assertIn('R&&D.md', first.text())
+            self.assertTrue(first.shortcut().isEmpty())
+            first.click()
+            reopen.assert_called_once_with(rows[0], page)
+            second.setFocus()
+            self.assertIs(page.focusWidget(), second)
+            page.refresh_saved_lists()
+            self.assertIs(page.favourites_layout.itemAt(2).widget().findChild(qt.QPushButton), second)
+            rows[0] = dict(rows[0], updated=1)
+            page.refresh_saved_lists()
+            self.app.processEvents()
+            self.assertIs(page.focusWidget(), page.favourites_layout.itemAt(2).widget().findChild(qt.QPushButton))
+            toggle = page.favourites_layout.itemAt(6).widget()
+            toggle.setFocus()
+            QTest.keyClick(toggle, qt.Qt.Key.Key_Space)
+            self.app.processEvents()
+            self.assertEqual(len(page._saved_models[False].items), 15)
+            revealed = page.favourites_layout.itemAt(6).widget().findChild(qt.QPushButton)
+            self.assertIs(page.focusWidget(), revealed)
+            self.assertFalse(revealed.visibleRegion().isEmpty())
+            fifth = page.favourites_layout.itemAt(5).widget().findChild(qt.QToolButton)
+            fifth.setFocus()
+            QTest.keyClick(fifth, qt.Qt.Key.Key_Tab)
+            self.assertIs(page.focusWidget(), revealed)
+            for i in range(4):
+                page._saved_buttons[False]['toggle:False'].click()
+                self.app.processEvents()
+            self.assertEqual(len(page._saved_models[False].items), 55)
+            self.assertIs(page.favourites_layout.itemAt(6).widget().findChild(qt.QPushButton), revealed)
+            del rows[35]
+            page.refresh_saved_lists()
+            self.assertNotIn('R&D.md · 35/team', [button.accessibleName() for button in page._saved_buttons[False].values()])
+            page._saved_buttons[False]['collapse:False'].click()
+            self.assertEqual(len(page._saved_models[False].items), 5)
+            with patch.object(store, 'entries', side_effect=ValueError('unreadable')):
+                page.refresh_saved_lists()
+                self.assertEqual(page.favourites_layout.itemAt(2).widget().text(), 'Retry')
+            page.favourites_layout.itemAt(2).widget().click()
+            self.assertEqual(page.favourites_layout.count(), 7)
 
     def test_first_paint_preserves_positions_across_scrollbar_column_breakpoint(self):
         for colors in (SLATE_LIGHT, SLATE_DARK):

@@ -33,6 +33,20 @@ class PathChange:
             return self.destination + path[len(self.source):]
         return path
 
+    def reload_path(self, current):
+        """Reload an open document only when its path or contents changed."""
+        if current is None or self.removes(current):
+            return None
+        updated = self.remap(current)
+        return updated if updated != current or current in self.rewritten else None
+
+    def tree_state(self, expanded, selected, *, reveal):
+        """Follow surviving paths and preserve the latest selection for background copies."""
+        folders = {self.remap(path) for path in expanded if not self.removes(path)}
+        if reveal:
+            return folders, self.destination
+        return folders, None if self.removes(selected) else self.remap(selected)
+
     def reference_moves(self):
         """Move the folder context, then update the landing note's basename."""
         yield self.source, self.destination

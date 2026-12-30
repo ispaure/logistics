@@ -34,7 +34,7 @@ class AudioSwitchTests(QtTestCase):
         native.audio_get_track.return_value = 1
         native.audio_set_track.side_effect = lambda track: setattr(native.audio_get_track, 'return_value', track) or 0
         native.play.return_value = 0
-        vlc = NS(State=NS(Playing='playing', Paused='paused', Error='error', Ended='ended'),
+        vlc = NS(State=NS(Stopped='stopped', Playing='playing', Paused='paused', Error='error', Ended='ended'),
                  EventType=NS(MediaPlayerBuffering=1), MediaStats=Mock)
         owner = qt.QWidget()
         owner.playback_permitted = lambda: True
@@ -46,6 +46,33 @@ class AudioSwitchTests(QtTestCase):
         player._tracks = (((1, 'First'), (2, 'Second'), (3, 'Third')), ())
         player.set_state(player.PlaybackState.PlayingState)
         return player, native
+
+    def test_terminal_poll_emits_one_completion_and_skips_track_updates(self):
+        player, native = self.vlc_player()
+        native.get_state.return_value = 'ended'
+        events = []
+        player.mediaStatusChanged.connect(events.append)
+        with patch.object(player, 'failed_at_end', return_value=False):
+            player.poll()
+            player.poll()
+        self.assertEqual(events, [player.MediaStatus.EndOfMedia])
+        self.assertTrue(player._completed)
+        native.get_length.assert_not_called()
+
+    def test_unexpected_stop_after_open_and_decode_failure_do_not_signal_end(self):
+        for state in ('stopped', 'error'):
+            with self.subTest(state=state):
+                player, native = self.vlc_player()
+                player._opened = True
+                native.get_state.return_value = state
+                errors, completed = [], []
+                player.errorOccurred.connect(lambda: errors.append(True))
+                player.mediaStatusChanged.connect(completed.append)
+                player.poll()
+                self.assertEqual(errors, [True])
+                self.assertFalse(completed)
+                self.assertEqual(player.playbackState(), player.PlaybackState.StoppedState)
+                native.get_length.assert_not_called()
 
     def buffering(self, player, percent):
         player.audio_switch_buffering(NS(u=NS(new_cache=percent)))

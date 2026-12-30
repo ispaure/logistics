@@ -9,13 +9,52 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
 from pathlib import Path
 
-from services.folders.entries import get_folder_entries
 from services.folders.catalog import FolderCopy, project_catalog, source_category as catalog_category
+from services.folders.entries import get_folder_entries
+from .sources import RemoteSourceSnapshot
 
 
 SOURCE_NAMES = ('Local', 'Cloud', 'Home Server')
+
+
+@dataclass(frozen=True)
+class SourceSelection:
+    category: str
+    sources: tuple[RemoteSourceSnapshot, ...] = ()
+
+    @property
+    def remote(self):
+        return self.category != 'Local'
+
+
+@dataclass(frozen=True)
+class EmptyView:
+    message: str
+    cloud_setup: bool = False
+    offer_local: bool = False
+
+
+def empty_view(selection, local_category, *, can_add_server, filtered, message=None):
+    if message:
+        return EmptyView(message)
+    if selection.category == 'Home Server':
+        return EmptyView('Choose Add server to connect to a Mac, PC, or NAS over SMB.' if can_add_server
+                         else 'Enable rclone in Settings to add an SMB server.')
+    if selection.category == 'Cloud':
+        if any(source.remote_names for source in selection.sources):
+            return EmptyView('No folders match this view. Choose another credential or enable Show Legacy in Settings.',
+                             cloud_setup=True)
+        return EmptyView('Import a credential ZIP to add an account.\nRemembered accounts ask for a password.',
+                         cloud_setup=True)
+    if filtered:
+        return EmptyView('No copies match this view. Try another credential or check Show Legacy in Settings.',
+                         offer_local=True)
+    if local_category == 'Others':
+        return EmptyView('No other workspace folders were found on this computer.')
+    return EmptyView('No local copies were found for this source.', offer_local=True)
 
 
 def source_category(source):
@@ -54,20 +93,24 @@ def local_entries(sources):
     return [group.copies[0].payload for group in project_catalog(copies, grouping='physical')]
 
 
-def local_entry_category(entry, sources):
-    """Classify physical copies by their owner, including unloaded rclone copies."""
-    path = entry.local.path
-    if any(source.feature_name == 'dropbox' and any(folder.path == path for folder in source.folders)
-           for source in sources.local_sources):
-        return 'Dropbox'
-    if (entry.remote_source == 'rclone'
-            or any(folder.path == path for folder in sources.local_folders)
-            or any(source.feature_name == 'rclone' and any(folder.path == path for folder in source.folders)
-                   for source in sources.local_sources)
-            or any(source.feature_name == 'rclone' and any(folder.path == path for folder in source.local_folders or ())
-                   for source in sources.remote_sources)):
-        return 'Rclone'
-    return 'Others'
+class LocalCategories:
+    """Index physical paths once for each discovery, retaining provider precedence."""
+
+    def __init__(self, sources):
+        self.dropbox = {folder.path for source in sources.local_sources if source.feature_name == 'dropbox'
+                        for folder in source.folders}
+        self.rclone = {folder.path for folder in sources.local_folders}
+        self.rclone.update(folder.path for source in sources.local_sources if source.feature_name == 'rclone'
+                           for folder in source.folders)
+        self.rclone.update(folder.path for source in sources.remote_sources if source.feature_name == 'rclone'
+                           for folder in source.local_folders or ())
+
+    def category(self, entry):
+        if entry.local.path in self.dropbox:
+            return 'Dropbox'
+        if entry.remote_source == 'rclone' or entry.local.path in self.rclone:
+            return 'Rclone'
+        return 'Others'
 
 
 def workspace_remote_sources(sources):

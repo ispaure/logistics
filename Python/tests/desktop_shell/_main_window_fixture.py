@@ -58,7 +58,7 @@ class MainWindowFixture:
             window._launch('hub')
         return window
 
-    def browser_window(self, extensions=()):
+    def browser_window(self, extensions=(), *, launch=True):
         from pathlib import Path
         from desktop.browser.file_browser import FileBrowserPage
         self._window_contributions = ()
@@ -71,8 +71,9 @@ class MainWindowFixture:
                 main_window.registry, 'get_pages', return_value=[]), patch.object(
                 main_window.registry, 'get_browser_extensions', return_value=extensions), patch.object(Path, 'home', return_value=self.root):
             window = main_window.MainWindow()
-        window.dlg.show()
-        window._launch('hub')
+            window.dlg.show()
+            if launch:
+                window._launch('hub')
         return window
 
     def wait_browser(self, page):

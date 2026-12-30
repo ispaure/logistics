@@ -18,7 +18,7 @@ from commonUtils.ui import pyside
 
 from services.folders.managed_folders import LocalFolder
 from services.folders.policy import folder_parts
-from desktop.pages.workspaces.source_categories import local_entries, local_entry_category, remote_entries
+from desktop.pages.workspaces.source_categories import LocalCategories, local_entries, remote_entries
 
 
 LOCAL_SOURCE_NAME = 'Local'
@@ -29,6 +29,7 @@ class FolderTreePresentation:
     def __init__(self, page):
         self.page = page
         self._source_key = None
+        self._indexed_sources = None
         self._items = {}
         self._branches = {}
 
@@ -59,12 +60,14 @@ class FolderTreePresentation:
         page = self.page
         selected_source = page._get_selected_source()
         credential = page.credential_combo.currentData()
-        is_local = selected_source is None or selected_source[0] == 'local'
+        is_local = not selected_source.remote
         if is_local:
+            if self._indexed_sources is not page._sources:
+                self._categories = LocalCategories(page._sources)
+                self._indexed_sources = page._sources
             entries, entry_labels = self._selected_local_entries(credential)
         else:
-            _, _, sources = selected_source
-            entries, entry_labels = self._selected_remote_entries(sources, credential)
+            entries, entry_labels = self._selected_remote_entries(selected_source.sources, credential)
 
         from features.rclone.smb.desktop_servers import is_server_context
 
@@ -86,7 +89,7 @@ class FolderTreePresentation:
 
         # Show Legacy is about rclone remotes and their copies, not ordinary local folders.
         entries = [entry for entry in entries if page._entry_key(entry) in managed_server_keys
-                   or (is_local and local_entry_category(entry, page._sources) != 'Rclone')
+                   or (is_local and self._categories.category(entry) != 'Rclone')
                    or page.visibility.visible(workspace=entry.name)]
         entries.sort(key=lambda entry: (entry.name.casefold(), str(entry.remote_context)))
         return entries, entry_labels
@@ -96,7 +99,7 @@ class FolderTreePresentation:
         entries = local_entries(page._sources)
         category = page.local_source_tabs.tabData(page.local_source_tabs.currentIndex())
         if category is not None:
-            entries = [entry for entry in entries if local_entry_category(entry, page._sources) == category]
+            entries = [entry for entry in entries if self._categories.category(entry) == category]
 
         hidden = self._hidden_credential_sources()
         if hidden and credential is None:

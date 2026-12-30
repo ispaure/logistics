@@ -18,11 +18,16 @@ class EntryCommands:
         return '' if parent == '.' else parent
 
     def new_note(self, *args):
-        if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
-            return
         menu = qt.QMenu(self)
-        self.add_document_types(menu, self.selected_parent())
-        menu.exec(qt.QCursor.pos())
+        self.populate_new_document_menu(menu)
+        if not menu.isEmpty():
+            menu.exec(qt.QCursor.pos())
+        menu.deleteLater()
+
+    def populate_new_document_menu(self, menu):
+        menu.clear()
+        if not self.progress.busy and not self.locked and self.library is not None and self.library.supports('create'):
+            self.add_document_types(menu, self.selected_parent())
 
     def add_document_types(self, menu, parent):
         """Add one action per creatable document type to a menu."""
@@ -82,6 +87,31 @@ class EntryCommands:
             return self.library.create(name, parent, extension=extension, cancelled=cancelled)
         self.mutate(create, created=not folder)
 
+    def import_files(self, folder, paths):
+        """Copy external files into the indicated folder without leaving the editor."""
+        from ...files.attachments import read_import, save_in_folder
+        from ...files.drops import local_link
+        from commonUtils.runtime.operations import OperationCancelled
+        library = self.library
+
+        def copy(cancelled):
+            last = None
+            for path in paths:
+                try:
+                    existing = local_link(library, path)
+                    if existing and existing.rpartition('/')[0] == folder:
+                        last = existing
+                        continue
+                    name, data = read_import(library, path, cancelled=cancelled)
+                    last = save_in_folder(library, folder, name, data, cancelled=cancelled)
+                except (OperationCancelled, OSError, ValueError) as error:
+                    if last is None:
+                        raise
+                    return PathChange(destination=last, reference_errors=(f'Stopped at {path.name}. {error}',))
+            return last
+
+        self.mutate(copy, leave=False)
+
     def move_entry(self, source, destination):
         if self.library is None or not self.library.supports('rename'):
             return
@@ -98,18 +128,18 @@ class EntryCommands:
             return
         self.move_entry(source, destination)
 
-    def mutate(self, work, *, source=None, created=False, deleted=None, leave=True):
+    def mutate(self, work, *, source=None, created=False, deleted=None, leave=True, reveal=True):
         if self.progress.busy or self.locked:
             return
         if leave and not self.can_leave_document():
             self.defer_after_save(lambda: self.mutate(work, source=source, created=created,
-                                                     deleted=deleted, leave=leave))
+                                                     deleted=deleted, leave=leave, reveal=reveal))
             return
         folders = set(self.loaded)
         self.remember_position()
         self.cancel_aux()
         self.cancel_connections()
-        self.pending = ('mutation', source, deleted, created)
+        self.pending = ('mutation', source, deleted, created, reveal)
         self.tree.setEnabled(False)
         self.note_controls.setEnabled(False)
         self.viewer.setEnabled(False)
@@ -117,7 +147,11 @@ class EntryCommands:
             result = work(cancelled)
             change = result if isinstance(result, PathChange) else PathChange(source, result, deleted)
             destination = change.destination
-            paths = {change.remap(path) for path in folders} | {self.library.root, str(PurePosixPath(destination).parent)}
+            paths = {change.remap(path) for path in folders} | {self.library.root}
+            parent = destination.rpartition('/')[0]
+            while parent and parent not in paths:
+                paths.add(parent)
+                parent = parent.rpartition('/')[0]
             from commonUtils.runtime.operations import OperationCancelled
             rows, errors = [], []
             for path in sorted(paths, key=lambda path: (len(PurePosixPath(path).parts), path)):

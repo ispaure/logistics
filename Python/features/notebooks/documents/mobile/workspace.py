@@ -15,7 +15,12 @@ from services.mobile_prompts import choose as prompt_choose, message as prompt_m
 
 from pathlib import Path
 from contextlib import ExitStack
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 import sys
+
+if TYPE_CHECKING:
+    from ..storage import NotebookDocument
 
 from ..recovery import Repository
 from ...mobile.panel import NotebookPanel
@@ -51,9 +56,156 @@ def _read_large_local_notebook(resource, cache):
         raise
 
 
+@dataclass(frozen=True)
+class _PreparedNotebook:
+    """Own the worker result until the UI accepts it or abandons the open."""
+    document: 'NotebookDocument'
+    progress: tuple
+
+    def close(self):
+        try:
+            owner, _ = self.progress
+            if owner is not None:
+                owner.retire()
+        finally:
+            self.document.close()
+
+
+def _read_with_recovery(resource, recovery, key, binding):
+    """A dirty draft wins. A changed or missing source must not receive its edits."""
+    from ..notebook import Notebook
+
+    try:
+        data = resource.read(track_local_content=True)
+        book = Notebook.read(data)
+    except (OSError, ValueError):
+        if recovery is None or key is None or (binding and not binding.get('dirty')):
+            raise
+        draft = recovery.open(key)
+        resource.close()
+        return draft, None, None
+
+    if key is None or recovery is None:
+        return book, resource, data
+    draft = recovery.open(key)
+    if binding is None:
+        return draft, resource, data
+    if binding.get('dirty'):
+        if binding['revision'] != list(resource.revision):
+            resource.close()
+            return draft, None, None
+        return draft, resource, data
+    recovery.adopt(key, book, draft)
+    recovery.save(key, book, source_bytes=data)
+    return book, resource, data
+
+
+def _load_document(app, resource, recovery, key, binding, name):
+    from ..notebook import IS_ANDROID, STREAMED_PDF_THRESHOLD, Notebook, StreamedPDFUnavailable
+    from ..storage import NotebookDocument
+    from .source_bindings import remember_notebook_resource
+
+    # Do not stream past a recovery draft that may hold unsaved changes.
+    if (key is None and (IS_ANDROID or sys.platform == 'ios')
+            and resource is not None and resource.policy.persistent):
+        from services.documents.collection_drive import ordinary_index_provider
+        if ordinary_index_provider(resource.provider) and resource.check()['size'] > STREAMED_PDF_THRESHOLD:
+            try:
+                return _read_large_local_notebook(resource, Path(app.paths.cache))
+            except StreamedPDFUnavailable:
+                pass
+    if resource is None:
+        if binding and not binding.get('dirty'):
+            raise FileNotFoundError('The notebook moved or was deleted. Open it from its current folder.')
+        book = recovery.open(key) if key else Notebook.new(name or 'Untitled notebook')
+    else:
+        book, resource, data = _read_with_recovery(resource, recovery, key, binding)
+        if recovery is not None and key is None and resource is not None:
+            key = recovery.create(book, source_bytes=data)
+    document = NotebookDocument(book, resource=resource, recovery=recovery, key=key,
+                                changed=remember_notebook_resource)
+    document.dirty = bool(binding and binding.get('dirty'))
+    document.source_unavailable = bool(binding and resource is None)
+    try:
+        remember_notebook_resource(document)
+    except BaseException:
+        document.close()
+        raise
+    return document
+
+
+def _prepare_notebook(app, panel, resource, recovery, key, binding, name):
+    document = _load_document(app, resource, recovery, key, binding, name)
+    try:
+        progress = panel.load_progress(document.book, document.key, document.resource)
+        return _PreparedNotebook(document, progress)
+    except BaseException:
+        document.close()
+        raise
+
+
 async def open_notebook(app, *, path=None, resource=None, key=None, name=None, destination=None):
     with ExitStack() as opening:
         return await _open_notebook(app, opening, path, resource, key, name, destination)
+
+
+def _existing_panel(app, *, resource=None, imported_key=None):
+    """An attached source or a remembered import may already have a live draft."""
+    for panel in panels(app).values():
+        if panel.closed:
+            continue
+        if resource is not None:
+            current = panel.document.resource if panel.document is not None else None
+            if current is not None and current.identity == resource.identity:
+                return panel
+        elif imported_key is not None and panel.key == imported_key:
+            return panel
+    return None
+
+
+async def _prepare_panel(app, panel, resource, recovery, key, binding, name, current):
+    """Return a mounted document only while the original navigation and credentials are live."""
+    import asyncio
+    from commonUtils.runtime.operations import drain_worker
+
+    worker = asyncio.create_task(asyncio.to_thread(
+        _prepare_notebook, app, panel, resource, recovery, key, binding, name))
+    try:
+        prepared = await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        await drain_worker(worker)
+        if not worker.cancelled() and worker.exception() is None:
+            worker.result().close()
+        raise
+    if not current():
+        prepared.close()
+        return None
+
+    # From here the panel owns the document and its progress handle. The
+    # opening task disposes that panel on cancellation or a stale result.
+    panel.open_resource(prepared.document, mount=False, progress=prepared.progress)
+    if resource is not None and not resource.policy.persistent:
+        panel.privacy_gate = getattr(resource.provider, 'privacy_gate', None)
+        app.notebook_host.protection_changed()
+    if not await panel.prewarm_pdf() or not current():
+        return None
+    return prepared.document
+
+
+def _opening_guard(app, generation, resource):
+    provider = resource.provider if resource is not None and not resource.policy.persistent else None
+    gate = getattr(provider, 'privacy_gate', None)
+    gate_revision = getattr(gate, 'revision', None)
+    client = getattr(provider, 'client', None)
+    credential_generation = getattr(client, 'generation', None)
+
+    def current():
+        return (app.active_host and app.navigation_generation == generation
+                and getattr(provider, 'privacy_gate', None) is gate
+                and not getattr(gate, 'locked', False) and getattr(gate, 'revision', None) == gate_revision
+                and getattr(provider, 'client', None) is client
+                and getattr(client, 'generation', None) == credential_generation)
+    return current
 
 
 async def _open_notebook(app, opening, path, resource, key, name, destination):
@@ -68,10 +220,8 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         if resource is not None:
             resource.close()
         return False
-    from features.notebooks.documents.notebook import IS_ANDROID, MAX_ARCHIVE, STREAMED_PDF_THRESHOLD, Notebook, StreamedPDFUnavailable
-    from features.notebooks.documents.storage import NotebookDocument
+    from ..notebook import MAX_ARCHIVE
     from services.documents.storage import DocumentResource
-    from features.notebooks.documents.mobile.source_bindings import remember_notebook_resource
     from services.documents.mobile_storage import restore_notebook_resource
     generation = app.navigation_generation
     imports = None
@@ -79,9 +229,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         path = Path(path)
         resource = DocumentResource(host.local_folder(path.parent), path.name, max_bytes=MAX_ARCHIVE)
     if resource is not None:
-        existing = next((panel for panel in panels(app).values()
-            if panel.document is not None and panel.document.resource is not None
-            and panel.document.resource.identity == resource.identity), None)
+        existing = _existing_panel(app, resource=resource)
         if existing is not None:
             resource.close()
             existing.document.resource.check()
@@ -110,17 +258,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         recovery = repository(app) if resource is None or resource.policy.persistent else None
         if resource is None and key is not None:
             resource, binding = restore_notebook_resource(recovery, key)
-        private_provider = resource.provider if resource is not None and not resource.policy.persistent else None
-        gate = getattr(private_provider, 'privacy_gate', None)
-        gate_revision = getattr(gate, 'revision', None)
-        client = getattr(private_provider, 'client', None)
-        credential_generation = getattr(client, 'generation', None)
-        def current():
-            return (app.active_host and app.navigation_generation == generation
-                    and getattr(private_provider, 'privacy_gate', None) is gate
-                    and not getattr(gate, 'locked', False) and getattr(gate, 'revision', None) == gate_revision
-                    and getattr(private_provider, 'client', None) is client
-                    and getattr(client, 'generation', None) == credential_generation)
+        current = _opening_guard(app, generation, resource)
         if resource is not None:
             opening.callback(host.hold_document(resource.provider, resource.path, private=not resource.policy.persistent))
         if resource is not None and resource.policy.persistent:
@@ -135,8 +273,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
                 key = imported['resource']
                 # Import identities are resolved after the initial key lookup.
                 # Reuse the live owner rather than replacing its RAM draft/undo.
-                existing = next((owner for owner in panels(app).values()
-                                 if owner.key == key and not owner.closed), None)
+                existing = _existing_panel(app, imported_key=key)
                 if existing is not None:
                     resource.close()
                     panel.dispose()
@@ -147,87 +284,8 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
                     previous.close()
         if key is not None:
             opening.callback(app.workspace.hold(('notebook', key)))
-        def load():
-            # Existing recovery drafts may contain unsaved edits.
-            if (key is None and (IS_ANDROID or sys.platform == 'ios')
-                    and resource is not None and resource.policy.persistent):
-                from services.documents.collection_drive import ordinary_index_provider
-                if ordinary_index_provider(resource.provider) and resource.check()['size'] > STREAMED_PDF_THRESHOLD:
-                    try:
-                        document = _read_large_local_notebook(resource, Path(app.paths.cache))
-                    except StreamedPDFUnavailable:
-                        pass
-                    else:
-                        try:
-                            return document, panel.load_progress(document.book, document.key, resource)
-                        except BaseException:
-                            document.close()
-                            raise
-            active_resource = resource
-            if resource is not None:
-                try:
-                    source_bytes = resource.read(track_local_content=True)
-                    book = Notebook.read(source_bytes)
-                except (OSError, ValueError):
-                    if recovery is None or key is None or (binding and not binding.get('dirty')):
-                        raise
-                    book = recovery.open(key)
-                    resource.close()
-                    active_resource = None
-                else:
-                    if key is not None and recovery is not None:
-                        recovered = recovery.open(key)
-                        if binding and binding.get('dirty'):
-                            book = recovered
-                            if binding['revision'] != list(resource.revision):
-                                resource.close()
-                                active_resource = None
-                        elif binding is None:
-                            book = recovered
-                        else:
-                            recovery.adopt(key, book, recovered)
-                            recovery.save(key, book, source_bytes=source_bytes)
-            else:
-                if binding and not binding.get('dirty'):
-                    raise FileNotFoundError('The notebook moved or was deleted. Open it from its current folder.')
-                book = recovery.open(key) if key else Notebook.new(name or 'Untitled notebook')
-            draft_key = key
-            if recovery is not None and draft_key is None and active_resource is not None:
-                draft_key = recovery.create(book, source_bytes=source_bytes)
-            document = NotebookDocument(book, resource=active_resource, recovery=recovery, key=draft_key,
-                                         changed=remember_notebook_resource)
-            document.dirty = bool(binding and binding.get('dirty'))
-            document.source_unavailable = bool(binding and active_resource is None)
-            remember_notebook_resource(document)
-            try:
-                progress = panel.load_progress(book, document.key, active_resource)
-            except Exception:
-                document.close()
-                raise
-            return document, progress
-        worker = asyncio.create_task(asyncio.to_thread(load))
-        try:
-            document, progress = await asyncio.shield(worker)
-        except asyncio.CancelledError:
-            from commonUtils.runtime.operations import drain_worker
-            await drain_worker(worker)
-            if not worker.cancelled() and worker.exception() is None:
-                document, progress = worker.result()
-                if progress[0] is not None:
-                    progress[0].retire()
-                document.close()
-            raise
-        if not current():
-            if progress[0] is not None:
-                progress[0].retire()
-            document.close()
-            panel.dispose()
-            return False
-        panel.open_resource(document, mount=False, progress=progress)
-        if resource is not None and not resource.policy.persistent:
-            panel.privacy_gate = getattr(resource.provider, 'privacy_gate', None)
-            host.protection_changed()
-        if not await panel.prewarm_pdf() or not current():
+        document = await _prepare_panel(app, panel, resource, recovery, key, binding, name, current)
+        if document is None:
             panel.dispose()
             return False
         if imports is not None and not document.book.large_pdf_view:

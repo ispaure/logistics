@@ -30,6 +30,29 @@ def rect(width=669, height=951, x=0, y=0):
 
 
 class BandGeometryTests(unittest.TestCase):
+    def test_control_groups_and_fallbacks_require_no_native_views(self):
+        def button(icon, size=48):
+            return NS(control_icon=icon, style=NS(width=size, height=size))
+
+        close, menu, speaker, more = map(button, ('close', 'menu', 'speaker', 'more'))
+        for options, expected in (
+                (dict(warning=True), 'warning'),
+                (dict(actions=[close]), 'duplicate'),
+                (dict(actions=[button('more', 43)]), 'target size'),
+                (dict(notes=[close, menu], actions=[more]), 'embedded actions')):
+            with self.subTest(reason=expected):
+                self.assertEqual(band.control_layout(close, **options).reason, expected)
+        plain = band.control_layout(close, actions=[speaker, more])
+        self.assertEqual(plain.leading_count, 1)
+        self.assertEqual(plain.gap_after, [speaker])
+        grouped = band.control_layout(close, menu=menu, actions=[speaker, more])
+        self.assertEqual(grouped.leading_count, 2)
+        self.assertEqual(grouped.groups, [[close], [menu], [speaker], [more]])
+        self.assertEqual(grouped.gap_after, [close, speaker])
+        self.assertEqual(grouped.required_width - plain.required_width, 48 + band.CONTROL_GAP)
+        notes = band.control_layout(close, notes=[button('close', 44), button('menu', 44)])
+        self.assertEqual((notes.row_height, notes.leading_count), (56, 2))
+
     def test_canvas_header_cannot_be_replaced_by_native_top_band(self):
         view = NS(_canvas_document_title=True)
         with patch.object(band, 'restore') as restore:
