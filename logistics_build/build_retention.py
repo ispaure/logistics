@@ -24,7 +24,7 @@ import sys
 import tempfile
 
 from build_manager.locking import workspace_lock
-from build_manager.retention import lease, linked, prune, prune_cache_groups, remove_tree, explicitly_pinned, has_retention_protection, nested_workflow_hold_reason, protection_reason
+from build_manager.retention import lease, linked, prune, prune_cache_groups, remove_tree, has_retention_protection, nested_workflow_hold_reason, protection_reason
 from commonUtils.filesystem.native_paths import native_path
 from logistics_build.device_workspace_paths import DEVICE_WORKSPACES, LEGACY_DEVICE_WORKSPACES
 
@@ -282,9 +282,8 @@ def prune_device_workspaces(root, platform, *, apply=False):
     )
 
 
-# One storage_inventory call reads the process table and each snapshot's pins
-# once instead of once per candidate. Cleanup and retention never use this memo:
-# they recheck live state under their locks.
+# Reuse process and pin checks within a read-only listing or dry run.
+# Deletion always rechecks live state under the owning operation locks.
 _INVENTORY_MEMO = ContextVar('logistics_storage_inventory_memo', default=None)
 
 
@@ -325,8 +324,6 @@ def keep_marker(path):
 
 def _pinned(path):
     """explicitly_pinned, read once per inventory call."""
-    if _INVENTORY_MEMO.get() is None:
-        return explicitly_pinned(path)
     return _memoized(('pinned', Path(path)), lambda: keep_marker(path))
 
 
@@ -497,6 +494,16 @@ def prune_legacy_android_payloads(root, *, apply=False):
 
 
 def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
+    if apply:
+        return _clean(root, apply=True, snapshots=snapshots, warnings=warnings)
+    token = _INVENTORY_MEMO.set({})
+    try:
+        return _clean(root, apply=False, snapshots=snapshots, warnings=warnings)
+    finally:
+        _INVENTORY_MEMO.reset(token)
+
+
+def _clean(root, *, apply, snapshots, warnings):
     root = Path(root)
     mobile = root / 'mobile_build'
     removed = []
@@ -533,7 +540,8 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
         if sys.platform == 'darwin':
             from logistics_build.xcode_storage import storage_group, access_order
             try:
-                removed += prune(**storage_group(root), age_days=1, max_bytes=XCODE_BUDGET,
+                processes = None if apply else _process_table()
+                removed += prune(**storage_group(root, processes=processes, pinned=_pinned), age_days=1, max_bytes=XCODE_BUDGET,
                                  order_key=access_order, last_used=lambda p: access_order(p)[0], apply=apply)
             except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                 message = 'Xcode cache cleanup unavailable: ' + str(error)
@@ -690,7 +698,8 @@ def storage_groups(root=ROOT):
     if sys.platform == 'darwin':
         from logistics_build.xcode_storage import storage_group
         try:
-            groups['Xcode project caches'] = storage_group(root)
+            processes = _process_table() if _INVENTORY_MEMO.get() is not None else None
+            groups['Xcode project caches'] = storage_group(root, processes=processes, pinned=_pinned)
         except (OSError, subprocess.SubprocessError) as error:
             print('Xcode cache inventory unavailable: ' + str(error), file=sys.stderr)
     return groups
@@ -700,7 +709,13 @@ def inventory_protection(path):
     """retention.protection_reason, scanning for .keep without a stat per folder."""
     path = Path(path)
     if os.path.lexists(path.parent / ('.' + path.name + '.manager-holds.json')):
-        return protection_reason(path)  # Workflow holds keep their own wording and checks.
+        reason = protection_reason(path)
+        # The public hold check already inspected the entire tree if unprotected.
+        # Reuse that negative result when listing child compiler caches.
+        memo = _INVENTORY_MEMO.get()
+        if not reason and memo is not None:
+            memo[('pinned', path)] = (True, False)
+        return reason
     try:
         return 'Pinned by .keep' if _pinned(path) else ''
     except OSError:

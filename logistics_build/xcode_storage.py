@@ -27,8 +27,8 @@ def temporary_path_aliases(path, temp_root):
     if TEMP_ALIAS == temp_root:
         return (path,)
     for prefix in (TEMP_ALIAS, temp_root):
-        if path.is_relative_to(prefix):
-            relative = path.relative_to(prefix)
+        if path.parts[:len(prefix.parts)] == prefix.parts:
+            relative = Path(*path.parts[len(prefix.parts):])
             return temp_root / relative, TEMP_ALIAS / relative
     return (path,)
 
@@ -63,6 +63,10 @@ def source_snapshot(project, source):
 
 def owned_workspace(project, source):
     """Only this checkout's generated projects, never another checkout by name."""
+    # DerivedData is shared with unrelated projects. Reject those before
+    # constructing snapshot paths or walking every ancestor via relative_to.
+    if source.parts[:len(project.parts)] != project.parts or source.suffix != '.xcodeproj':
+        return False
     snapshot = source_snapshot(project, source)
     # Snapshot builds generate their Xcode project inside the snapshot's own copy.
     bases = (snapshot / 'mobile_build',) if snapshot else ()
@@ -71,11 +75,11 @@ def owned_workspace(project, source):
             relative = source.relative_to(base)
         except ValueError:
             continue
-        return source.suffix == '.xcodeproj' and 'build' in relative.parts
+        return 'build' in relative.parts
     return False
 
 
-def storage_group(project, *, cache_root=None, processes=None, now=None):
+def storage_group(project, *, cache_root=None, processes=None, now=None, pinned=explicitly_pinned):
     temp_root = TEMP_ALIAS.resolve()
     project = temporary_path_aliases(Path(project).absolute(), temp_root)[0]
     cache_root = Path(cache_root) if cache_root is not None else Path.home() / 'Library/Developer/Xcode/DerivedData'
@@ -115,7 +119,7 @@ def storage_group(project, *, cache_root=None, processes=None, now=None):
         snapshot = source_snapshot(project, source)
         # A workflow retains its source and signed packages, not rebuildable
         # compiler caches. Explicit user pins still protect both.
-        if snapshot and snapshot.exists() and explicitly_pinned(snapshot):
+        if snapshot and snapshot.exists() and pinned(snapshot):
             return False
         scopes = tuple(map(str, temporary_path_aliases(snapshot or source, temp_root)))
         if any(('xcodebuild' in line or 'briefcase' in line) and

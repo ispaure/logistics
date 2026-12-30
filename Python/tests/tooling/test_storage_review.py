@@ -106,6 +106,24 @@ class StorageReviewTests(unittest.TestCase):
             self.assertEqual({row['name']: bool(row['protected']) for row in rows},
                              {'dir-named-keep': False, 'held': True, 'linked-pin': False, 'plain': False, 'pinned': True})
 
+    def test_preview_memo_is_discarded_before_live_cleanup(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+
+            def inspect(path, *, apply, **kwargs):
+                self.assertFalse(policy._pinned(root))
+                (root / '.keep').touch()
+                try:
+                    self.assertEqual(policy._pinned(root), apply)
+                finally:
+                    (root / '.keep').unlink()
+                return []
+
+            with patch.object(policy, '_clean', side_effect=inspect):
+                policy.clean(root)
+                policy.clean(root, apply=True)
+            self.assertIsNone(policy._INVENTORY_MEMO.get())
+
     def test_inventory_reads_processes_and_pins_once_per_call_only(self):
         with TemporaryDirectory() as directory:
             snapshot = Path(directory).resolve() / 'snapshot'; snapshot.mkdir()
