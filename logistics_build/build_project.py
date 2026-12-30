@@ -363,6 +363,9 @@ class LogisticsProject:
                                   timeout=180, environment=env, kind='setup')
             from build_manager.test_manifest import discover as discover_tests
             test_dependencies = {row['id']: tuple(row['after']) for row in discover_tests(snapshot, 'desktop')} if not pattern and not suite else {}
+            from logistics_build.validation_plans import POOLED_SUITE
+            if any(name == POOLED_SUITE for name, _, _ in commands):
+                test_dependencies[POOLED_SUITE] = test_dependencies.get('logistics', ())
             smoke_ids = tuple(name for name, _, _ in commands if name.endswith('.smoke'))
             for name, _, _ in commands:
                 if name.endswith('.smoke'):
@@ -782,6 +785,7 @@ class LogisticsProject:
 def declare_resources(plan, target):
     """Project policy: lock actual shared build/cache/signing resources per step."""
     from dataclasses import replace
+    from logistics_build.validation_plans import POOLED_SUITE
     if plan.backend == 'GitHub':
         return plan
     phases=[]
@@ -797,6 +801,10 @@ def declare_resources(plan, target):
                 requirements['android.device-workspace:'+plan.workspace]=1
             else:
                 requirements['android.sdk-cache']=1
+        if phase.id in {'logistics', POOLED_SUITE} and any(p.id == POOLED_SUITE for p in plan.phases):
+            # Exclusive files never ran beside pooled ones. Take turns without a
+            # dependency, so a failure in one step still lets the other report.
+            requirements['project.desktop-suite:' + phase.cwd] = 1
         if phase.id in {'prepare-verified-artifact', 'build-release-archive'}:requirements['host.signing-keychain']=1
         if phase.effect in {'upload','publish'}:
             requirements['provider.destination:'+phase.provider+':'+plan.project]=1

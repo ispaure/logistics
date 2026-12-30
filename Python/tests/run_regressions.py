@@ -77,6 +77,14 @@ def matching_sources(directory, pattern, include_patterns, exact_files=()):
                   if path.is_file() and all(fnmatchcase(path.name, extra) for extra in include_patterns))
 
 
+def in_file_group(paths, group):
+    """Keep the files reviewed for workers on this host, or every other file."""
+    if group == 'all':
+        return paths
+    from parallel_regressions import eligible
+    return [path for path in paths if eligible(path) is (group == 'pooled')]
+
+
 def select_sources(paths, stages):
     if not paths:
         raise ValueError('Module isolation requires at least one matching test file.')
@@ -188,14 +196,16 @@ def read_child_evidence(path, stage, exit_code, expected):
 
 def run_isolated(directory, pattern, interval, include_patterns=(), report=None, *,
                  stages=STAGE_ORDER, mode='diagnostic', fail_fast=False, timings=None,
-                 order='default', seed=None, exact_files=(), workers=1, cancelled=None, scheduler_cancelled=None):
+                 order='default', seed=None, exact_files=(), workers=1, cancelled=None, scheduler_cancelled=None,
+                 file_group='all'):
     """Validate first, then run isolated files by stage and known duration."""
     if workers not in (1, 2, 4, 8):
         raise ValueError('Choose one, two, four or eight isolated test workers.')
     if workers > 1:
         from parallel_regressions import require_parallel_environment
         require_parallel_environment(workers)
-    selected = select_sources(matching_sources(directory, pattern, include_patterns, exact_files), stages)
+    selected = select_sources(in_file_group(
+        matching_sources(directory, pattern, include_patterns, exact_files), file_group), stages)
     durations = {}
     if timings is not None:
         previous = json.loads(Path(timings).read_text())
@@ -376,6 +386,8 @@ def main():
     parser.add_argument('--single-file', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--workers', type=int, choices=(1, 2, 4, 8), default=None,
                         help='Opt in to up to eight workers for reviewed file stages; other files run exclusively')
+    parser.add_argument('--file-group', choices=('all', 'pooled', 'exclusive'), default='all',
+                        help='Select only the files reviewed for workers on this host, or only the others')
     parser.add_argument('--isolate-modules', action='store_true',
                         help='Run each matching test file in a fresh process, including nested directories')
     parser.add_argument('--traceback-after', type=float, default=PROGRESS_INTERVAL,
@@ -401,6 +413,8 @@ def main():
         parser.error('--exact-file requires --isolate-modules without other file filters')
     if args.include_pattern and not args.isolate_modules:
         parser.error('--include-pattern requires --isolate-modules')
+    if args.file_group != 'all' and not args.isolate_modules:
+        parser.error('--file-group requires --isolate-modules')
     if (args.order == 'random') != (args.seed is not None):
         parser.error('--order random requires --seed; --seed is only valid with --order random')
     if args.timings and args.order != 'default':
@@ -418,7 +432,8 @@ def main():
     exact_files = [args.pattern] if args.single_file else args.exact_file
     if args.inventory:
         try:
-            paths = matching_sources(args.directory, args.pattern, args.include_pattern, exact_files)
+            paths = in_file_group(
+                matching_sources(args.directory, args.pattern, args.include_pattern, exact_files), args.file_group)
             if not paths:
                 raise ValueError('No matching test sources for inventory.')
             rows = select_sources(paths, args.stages)
@@ -435,6 +450,8 @@ def main():
     report.data['include_patterns'] = args.include_pattern
     if args.exact_file:
         report.data['exact_files'] = args.exact_file
+    if args.file_group != 'all':
+        report.data['file_group'] = args.file_group
     report.data.update(order=args.order, seed=args.seed)
     if args.timing_child:
         report.child_context = child_context(args.directory / args.pattern, args.stages[0].value, args.order, args.seed)
@@ -450,7 +467,8 @@ def main():
             code = run_with_report(args, report)
     except ValueError as error:
         requested = exact_files or [display_name(p, args.directory)
-                                       for p in matching_sources(args.directory, args.pattern, args.include_pattern)]
+                                       for p in in_file_group(matching_sources(
+                                           args.directory, args.pattern, args.include_pattern), args.file_group)]
         report.data.update(preflight_error=str(error), coverage_complete=False,
                            not_run=[dict(file=name, reason='Preflight failed') for name in requested])
         print(str(error), file=sys.stderr, flush=True)
@@ -469,7 +487,7 @@ def run_with_report(args, report):
         return run_isolated(args.directory.resolve(), args.pattern, args.traceback_after,
                             args.include_pattern, report, stages=args.stages, mode=args.mode,
                             fail_fast=args.fail_fast, timings=args.timings, order=args.order, seed=args.seed,
-                            exact_files=args.exact_file, workers=args.workers)
+                            exact_files=args.exact_file, workers=args.workers, file_group=args.file_group)
     exact = [args.pattern] if args.single_file else []
     rows = validate(matching_sources(args.directory, args.pattern, (), exact))
     # Keep default storage and preferences away from the contributor's live data,

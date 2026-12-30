@@ -103,6 +103,15 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(len(data['tests']), 2)
         self.assertEqual(len(data['not_run']), 2)
 
+    def test_file_groups_select_every_file_exactly_once(self):
+        from run_regressions import in_file_group
+        paths = [parallel.ROOT / 'Python/tests/ui_toolkit' / name
+                 for name in ('test_code_font.py', 'test_new.py', 'test_editor_hunks.py')]
+        with patch.dict(os.environ, TOGA_BACKEND=''), patch.object(sys, 'platform', 'darwin'):
+            self.assertEqual(in_file_group(paths, 'all'), paths)
+            self.assertEqual(in_file_group(paths, 'pooled'), [paths[0], paths[2]])
+            self.assertEqual(in_file_group(paths, 'exclusive'), [paths[1]])
+
     def test_new_files_are_exclusive_and_managed_or_native_hosts_cannot_overcommit(self):
         with patch.dict(os.environ, QT_QPA_PLATFORM='offscreen', TOGA_BACKEND='', BUILD_MANAGER_TEST_PROGRESS='0', BUILD_MANAGER_RESERVED_TEST_WORKERS=''):
             self.assertFalse(parallel.eligible(parallel.ROOT / 'Python/tests/version_control/test_new.py'))

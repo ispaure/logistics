@@ -272,7 +272,9 @@ class ManagerAdapterTests(unittest.TestCase):
         from logistics_build.validation_plans import desktop_checks
         root = Path(__file__).resolve().parents[3]
         project = LogisticsProject(root)
-        with patch('logistics_build.build_project.sys.platform', 'darwin'), patch('logistics_build.build_project.platform.system', return_value='Darwin'), patch('logistics_build.build_project.identity', return_value=dict(logistics_commit='a' * 40, dirty=True, fingerprint='fixture')), \
+        # The mocked snapshot has no runner to inspect for file-group support.
+        with patch('logistics_build.validation_plans._selects_file_groups', return_value=True), \
+                patch('logistics_build.build_project.sys.platform', 'darwin'), patch('logistics_build.build_project.platform.system', return_value='Darwin'), patch('logistics_build.build_project.identity', return_value=dict(logistics_commit='a' * 40, dirty=True, fingerprint='fixture')), \
                 patch('logistics_build.build_project.materialize'), patch('build_manager.local.inspect_python', return_value={'system': 'Darwin', 'python': '3.12.2 fixture'}):
             plan = project.make_plan('Test', 'macos', 'This Mac')
         names = [phase.id for phase in plan.phases]
@@ -280,6 +282,12 @@ class ManagerAdapterTests(unittest.TestCase):
         self.assertEqual(names, ['environment', *expected, 'release-tooling'])
         self.assertEqual(next(phase for phase in plan.phases if phase.id == 'logistics').dependencies,
                          ('environment', 'commonutils', 'commonutils.smoke', 'logistics.smoke', 'test-structure'))
+        phases = {phase.id: phase for phase in plan.phases}
+        pooled, exclusive = phases['logistics-pooled'], phases['logistics']
+        self.assertEqual(pooled.dependencies, exclusive.dependencies)
+        turn = 'project.desktop-suite:' + exclusive.cwd
+        self.assertEqual([phase.id for phase in plan.phases if turn in phase.resources],
+                         ['logistics-pooled', 'logistics'])
         self.assertTrue(all('environment' in phase.dependencies for phase in plan.phases[1:]))
         self.assertTrue(all(phase.environment['LOGISTICS_REQUIRE_LOCALCRYPT_TESTS'] == '1' for phase in plan.phases))
         self.assertEqual(plan.source['toolchain']['system'], 'Darwin')

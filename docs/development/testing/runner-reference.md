@@ -79,6 +79,13 @@ Manager selects a tested pool within its reservation and the captured source's c
 Direct pools require manual coordination. Hosted Windows, Fedora and macOS use
 up to two workers, capped by available CPUs. Fedora pools the portable files.
 
+On macOS the full desktop suite is two steps. `logistics-pooled` runs the
+reviewed files with the reserved workers. `logistics` runs every other file one
+at a time and reserves a single worker, so other platforms can use the rest.
+Local plans let the two steps take turns; if one fails, the other still
+reports. The steps select files with `--file-group pooled` and
+`--file-group exclusive`. Older selected revisions keep one step.
+
 On macOS, seven reviewed mobile-host files use workers with the dummy Toga
 backend. They cover editor picking, notebook storage, Notes Library panels,
 Android Back handling, reader opening and workspace navigation. Simulator and device tests retain their own gates.

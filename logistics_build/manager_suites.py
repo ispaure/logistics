@@ -128,6 +128,12 @@ def with_reports(plan, target):
             includes = [argv[index + 1] for index, arg in enumerate(argv) if arg == '--include-pattern']
             inventory = tuple(path.relative_to(test_root).as_posix() for path in sorted(test_root.rglob(pattern))
                               if path.is_file() and all(fnmatchcase(path.name, extra) for extra in includes))
+            group = _file_group(argv)
+            if group != 'all':
+                groups = (_reviewed_groups(phase) or ({},))[0] or {}
+                pooled = {(Path(phase.cwd) / folder / name).resolve() for folder, names in groups.items() for name in names}
+                inventory = tuple(name for name in inventory
+                                  if ((test_root / name).resolve() in pooled) is (group == 'pooled'))
             from commonUtils.testing.stages import PROFILES, validate
             selected = {argv[i + 1] for i, arg in enumerate(argv) if arg == '--stage'}
             if not selected:
@@ -165,33 +171,47 @@ def with_worker_budget(plan, target, *, directory=None):
             supported = sys.platform in ('darwin', 'linux', 'win32') and phase.environment.get('QT_QPA_PLATFORM') == 'offscreen'
         if not supported:
             continue
-        capability = Path(phase.cwd) / 'Python/tests/parallel_regressions.py'
-        if capability.is_file():
-            declarations = {}
-            for node in ast.parse(capability.read_text()).body:
-                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-                    if node.targets[0].id in {'SUPPORTED_WORKERS', 'RESERVATION_ENV', 'QT_GROUPS',
-                                              'PORTABLE_GROUPS', 'MOBILE_GROUPS', 'WINDOWS_GROUPS'}:
-                        declarations[node.targets[0].id] = ast.literal_eval(node.value)
-            qt_groups = declarations.pop('QT_GROUPS', None)
-            portable_groups = declarations.pop('PORTABLE_GROUPS', {})
-            mobile_groups = declarations.pop('MOBILE_GROUPS', {})
-            windows_groups = declarations.pop('WINDOWS_GROUPS', {})
-            if toga:
-                groups = mobile_groups
-            elif sys.platform == 'darwin':
-                # None identifies the historical Git-only runner capability.
-                groups = {**qt_groups, **portable_groups} if qt_groups is not None else None
-            elif sys.platform == 'win32':
-                groups = {**portable_groups, **windows_groups}
-            else:
-                groups = portable_groups
-            if (declarations == dict(SUPPORTED_WORKERS=(1, 2, 4, 8), RESERVATION_ENV='BUILD_MANAGER_RESERVED_TEST_WORKERS')
-                    and _parallel_selection(phase, groups)):
-                accelerated.append(phase.id)
+        if _file_group(phase.argv) == 'exclusive':
+            continue
+        reviewed = _reviewed_groups(phase)
+        if reviewed is not None and _parallel_selection(phase, reviewed[0]):
+            accelerated.append(phase.id)
     plan = replace(plan, phases=tuple(replace(phase, stop_grace=max(6, phase.stop_grace))
         if phase.id in accelerated else phase for phase in plan.phases))
     return reserve(plan, target, selected, accelerated=accelerated, directory=directory)
+
+
+def _file_group(argv):
+    return argv[argv.index('--file-group') + 1] if '--file-group' in argv else 'all'
+
+
+def _reviewed_groups(phase):
+    """Return a one-item tuple with this host's worker files, or None without worker support."""
+    capability = Path(phase.cwd) / 'Python/tests/parallel_regressions.py'
+    if not capability.is_file():
+        return None
+    declarations = {}
+    for node in ast.parse(capability.read_text()).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in {'SUPPORTED_WORKERS', 'RESERVATION_ENV', 'QT_GROUPS',
+                                      'PORTABLE_GROUPS', 'MOBILE_GROUPS', 'WINDOWS_GROUPS'}:
+                declarations[node.targets[0].id] = ast.literal_eval(node.value)
+    qt_groups = declarations.pop('QT_GROUPS', None)
+    portable_groups = declarations.pop('PORTABLE_GROUPS', {})
+    mobile_groups = declarations.pop('MOBILE_GROUPS', {})
+    windows_groups = declarations.pop('WINDOWS_GROUPS', {})
+    if declarations != dict(SUPPORTED_WORKERS=(1, 2, 4, 8), RESERVATION_ENV='BUILD_MANAGER_RESERVED_TEST_WORKERS'):
+        return None
+    if phase.environment.get('TOGA_BACKEND'):
+        groups = mobile_groups
+    elif sys.platform == 'darwin':
+        # None identifies the historical Git-only runner capability.
+        groups = {**qt_groups, **portable_groups} if qt_groups is not None else None
+    elif sys.platform == 'win32':
+        groups = {**portable_groups, **windows_groups}
+    else:
+        groups = portable_groups
+    return (groups,)
 
 
 def _parallel_selection(phase, groups):

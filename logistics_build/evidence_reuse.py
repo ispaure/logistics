@@ -21,7 +21,9 @@ import sys
 from commonUtils.runtime.streams import file_sha256
 from logistics_build.locations import go_bin, release_wheels
 
-HOST_SUITES = {'commonutils', 'logistics', 'portable-contracts', 'desktop-ui', 'mobile-host', 'release-tooling', 'manager-contracts', 'compression-parity'}
+# Suites whose tests exercise the pinned Manager, so its source is one of their inputs.
+MANAGER_SUITES = {'manager-contracts', 'logistics', 'logistics-pooled', 'release-tooling'}
+HOST_SUITES = {'commonutils', 'logistics', 'logistics-pooled', 'portable-contracts', 'desktop-ui', 'mobile-host', 'release-tooling', 'manager-contracts', 'compression-parity'}
 
 
 def toolchain():
@@ -179,7 +181,7 @@ def key_for(phase, *, runtime=None):
         input_identity = inputs(root, scopes)
         # The Manager's package, tests and shared library: src/, tests/ and vendor/, or Python/ in older checkouts.
         layout = ['src', 'tests', 'vendor'] if (Path(manager) / 'src/build_manager').is_dir() else ['Python']
-        manager_identity = inputs(manager, layout) if suite in {'manager-contracts', 'logistics', 'release-tooling'} else None
+        manager_identity = inputs(manager, layout) if suite in MANAGER_SUITES else None
     except UnverifiableInputs:
         # Tracked removals are valid captured working-tree changes. Run the
         # complete suite fresh when the index cannot prove reusable inputs.
@@ -187,7 +189,7 @@ def key_for(phase, *, runtime=None):
     data = dict(schema=2, suite=suite, inputs=input_identity, command=command,
                 environment=environment, toolchain=runtime if runtime is not None else phase_toolchain(phase),
                 artifacts=[phase.artifact_types.get(path, 'file') for path in phase.artifacts])
-    if suite in {'manager-contracts', 'logistics', 'release-tooling'}:
+    if suite in MANAGER_SUITES:
         data['manager_inputs'] = manager_identity
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 

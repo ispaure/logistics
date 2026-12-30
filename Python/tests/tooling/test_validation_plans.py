@@ -39,8 +39,15 @@ class ValidationPlanTests(unittest.TestCase):
             windows = desktop_checks('Windows', Path('reports'))
             linux = desktop_checks('Linux', Path('reports'))
         self.assertEqual([p[0] for p in posix], ['test-structure', 'commonutils.smoke', 'logistics.smoke',
-                         'commonutils', 'logistics', 'compression-parity'])
-        self.assertEqual([p[2] for p in posix], [120, 1800, 1800, 1800, 3600, 600])
+                         'commonutils', 'logistics-pooled', 'logistics', 'compression-parity'])
+        self.assertEqual([p[2] for p in posix], [120, 1800, 1800, 1800, 1800, 3600, 600])
+        # Only macOS runs the reviewed worker files as a step of their own.
+        commands = {name: argv for name, argv, _ in posix}
+        self.assertEqual(commands['logistics-pooled'][-2:], ['--file-group', 'pooled'])
+        self.assertEqual(commands['logistics'][-2:], ['--file-group', 'exclusive'])
+        self.assertEqual(commands['logistics-pooled'][:-2], commands['logistics'][:-2])
+        posix = [(name, argv[:-2] if name == 'logistics' else argv, timeout)
+                 for name, argv, timeout in posix if name != 'logistics-pooled']
         self.assertEqual([p[2] for p in linux], [120, 1800, 1800, 1800, 1800, 600])
         self.assertEqual([(name, argv) for name, argv, _ in linux],
                          [(name, argv) for name, argv, _ in posix])
@@ -75,6 +82,18 @@ class ValidationPlanTests(unittest.TestCase):
                 else:
                     self.assertNotIn('example.smoke', commands)
 
+    def test_macos_keeps_one_step_for_sources_whose_runner_predates_file_groups(self):
+        from tempfile import TemporaryDirectory
+        row = dict(id='logistics', directory='Python/tests', timeout=1800,
+                   smoke_args=['--profile', 'smoke', '--mode', 'fast'])
+        with TemporaryDirectory() as temporary, patch('build_manager.test_manifest.discover', return_value=[row]):
+            runner = Path(temporary) / 'Python/tests/run_regressions.py'
+            runner.parent.mkdir(parents=True)
+            runner.write_text('# older runner\n')
+            commands = {name: argv for name, argv, _ in desktop_checks('Darwin', 'reports', temporary)}
+        self.assertNotIn('logistics-pooled', commands)
+        self.assertNotIn('--file-group', commands['logistics'])
+
     def test_windows_full_suite_floor_never_shortens_larger_declared_budget(self):
         suites = [dict(id='logistics', directory='Python/tests', timeout=3900,
                        smoke_args=['--profile', 'smoke', '--mode', 'fast'])]
@@ -103,7 +122,8 @@ class ValidationPlanTests(unittest.TestCase):
                     # adapter/journey/Executor, retained artifacts and bootstrap tests.
                     self.assertEqual(commands['logistics'],
                         ['Python/tests/run_regressions.py', 'Python/tests', '--isolate-modules',
-                         '--stage', 'regression', '--stage', 'extended'])
+                         '--stage', 'regression', '--stage', 'extended',
+                         *(['--file-group', 'exclusive'] if system == 'Darwin' else [])])
                     self.assertIn('test-structure', commands)
                     self.assertIn('compression-parity', commands)
                     self.assertFalse(any('build_manager.contracts' in argv for argv in commands.values()))

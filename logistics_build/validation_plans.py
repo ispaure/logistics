@@ -16,6 +16,15 @@ from pathlib import Path
 
 SMOKE_ARGS = ('--profile', 'smoke', '--mode', 'fast')
 REMAINING_STAGES = ('--stage', 'regression', '--stage', 'extended')
+# On macOS the reviewed files take about a minute with workers; the other files
+# run one at a time for about half an hour and need only one reserved worker.
+POOLED_SUITE = 'logistics-pooled'
+
+
+def _selects_file_groups(root):
+    # An older selected revision keeps its whole suite in one step.
+    runner = root / 'Python/tests/run_regressions.py'
+    return runner.is_file() and "'--file-group'" in runner.read_text(encoding='utf-8')
 
 
 def desktop_checks(system, results, root=None):
@@ -33,6 +42,9 @@ def desktop_checks(system, results, root=None):
         # Only the canonical gate proves the entire smoke stage ran up front.
         if tuple(row.get('smoke_args', ())) == SMOKE_ARGS:
             command.extend(REMAINING_STAGES)
+        if system == 'Darwin' and row['id'] == 'logistics' and _selects_file_groups(root):
+            checks.append((POOLED_SUITE, [*command, '--file-group', 'pooled'], row['timeout']))
+            command += ['--file-group', 'exclusive']
         checks.append((row['id'], command, row['timeout']))
     checks.extend([
         ('compression-parity', ['Python/tests/compare_comic_zip_versions.py', '--output-dir', str(Path(results) / 'parity')], 600),

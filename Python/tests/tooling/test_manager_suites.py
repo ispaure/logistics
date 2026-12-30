@@ -84,6 +84,22 @@ class ManagerSuiteTests(unittest.TestCase):
             historical = replace(plan, phases=(replace(desktop, cwd=temporary),))
             self.assertEqual(suites.with_worker_budget(historical, 'macos', directory=directory).phases[0].resources[test_workers.HOST], 1)
 
+    def test_file_groups_split_the_inventory_and_only_the_pooled_step_reserves_workers(self):
+        from build_manager import test_workers
+        with TemporaryDirectory() as temporary, patch.object(sys, 'platform', 'darwin'):
+            directory = Path(temporary) / 'resources'
+            test_workers.configure(dict(per_platform=4, host=8), directory)
+            whole = Phase('whole', (sys.executable, 'Python/tests/run_regressions.py', 'Python/tests',
+                '--isolate-modules'), str(ROOT), environment={'QT_QPA_PLATFORM': 'offscreen'}, kind='test')
+            pooled, exclusive = (replace(whole, id=group, argv=(*whole.argv, '--file-group', group))
+                                 for group in ('pooled', 'exclusive'))
+            plan = suites.with_reports(Plan('Fixture', 'Test', {}, (whole, pooled, exclusive), temporary), 'macos')
+            whole, pooled, exclusive = suites.with_worker_budget(plan, 'macos', directory=directory).phases
+        self.assertEqual([phase.resources[test_workers.HOST] for phase in (whole, pooled, exclusive)], [4, 4, 1])
+        self.assertIn('ui_toolkit/test_code_font.py', pooled.test_files)
+        self.assertFalse(set(pooled.test_files) & set(exclusive.test_files))
+        self.assertEqual(sorted((*pooled.test_files, *exclusive.test_files)), sorted(whole.test_files))
+
     def test_worker_budget_matches_reviewed_files_without_importing_them(self):
         from build_manager import test_workers
         with TemporaryDirectory() as temporary, patch.object(sys, 'platform', 'darwin'):
