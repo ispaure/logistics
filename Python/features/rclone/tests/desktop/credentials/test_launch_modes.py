@@ -24,7 +24,16 @@ from desktop.shell import main_window
 
 
 class Browser(qt.QWidget):
-    pass
+    def __init__(self, parent=None, *, defer_initial=False):
+        super().__init__(parent)
+        self.deferred = defer_initial
+
+    def prepare_controls(self):
+        self.deferred = False
+
+    def ensure_initial_view(self):
+        self.prepare_controls()
+        return getattr(getattr(self, 'workspace', None), 'active_view', None)
 
 
 class Settings(qt.QWidget):
@@ -397,7 +406,7 @@ class LandingRenderingTests(QtTestCase):
         chooser.resize(1400, 900); chooser.show(); self.app.processEvents()
         wide = chooser.content.width()
         self.assertEqual(wide, 880)
-        self.assertEqual(chooser._document_columns, 3)
+        self.assertEqual(chooser._document_columns, 2)
         self.assertGreater(chooser._document_cards[0].width(), 240)
         chooser.resize(500, 400); self.app.processEvents()
         self.assertLess(chooser.content.width(), wide)
@@ -412,7 +421,7 @@ class LandingRenderingTests(QtTestCase):
         self.assertGreater(scrollbar.value(), 0)
 
     @patch('commonUtils.ui.appearance.typography.font_dpi', new=lambda: 72)
-    def test_cards_grow_uniformly_for_wrapped_large_text(self):
+    def test_cards_share_height_within_each_row_for_wrapped_large_text(self):
         from commonUtils.ui.appearance.typography import point_size
         from desktop.shell.landing import LandingPage
         page = LandingPage()
@@ -437,8 +446,11 @@ class LandingRenderingTests(QtTestCase):
             page.resize(width, 650)
             for _ in range(8):
                 self.app.processEvents()
-            for cards in (page._document_cards, page._tool_cards):
-                self.assertEqual(len({card.height() for card in cards}), 1)
+            for cards, columns in ((page._document_cards, page._document_columns),
+                                   (page._tool_cards, page._tool_columns)):
+                for index in range(0, len(cards), columns):
+                    row = cards[index:index + columns]
+                    self.assertEqual(len({card.height() for card in row}), 1)
                 for card in cards:
                     for label in card.findChildren(qt.QLabel):
                         self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()),

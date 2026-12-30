@@ -98,8 +98,12 @@ class DestinationForm:
         self.move_notice = toga.Box(style=Pack(direction=COLUMN, margin_left=12, margin_right=12))
         title, primary = self._destination_labels()
         primary_icon = 'move_file' if self._folder_move else None
-        if action in ('copy-selection', 'backup'):
-            primary_icon = 'duplicate_file'
+        if action == 'copy-selection':
+            primary_icon = 'copy_to'
+        elif action == 'backup':
+            primary_icon = 'compare_folders'
+        elif action == 'download':
+            primary_icon = 'down'
         self.picker_parent = icon_button('up', 'Parent folder', on_press=self.parent_editor_folder)
         self.picker_header = self.editor_browser.attach_location_header(
             self.editor_browser.status_label(''), self.picker_parent)

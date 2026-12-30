@@ -22,7 +22,7 @@ from services.folders.labels import local_source_label, RCLONE_REMOTES
 
 from commonUtils.ui.native.appearance import accessible_name
 from ..ui.appearance.surfaces import batch_surfaces
-from ..ui.control_icons import apply_icon
+from ..ui.control_icons import apply_icon, button_icons
 from .transfer_status import SyncButton
 from .folder_choices import credential_choices, source_choices, without_hidden_credentials
 from .style import (
@@ -181,6 +181,8 @@ class WorkspacesScreen:
             await open_external(self.app)
         self.folder_external_button = toga.Button('External storage…', on_press=external,
                                                   style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
+        from ..ui.appearance.controls import list_button
+        button_icons(list_button(self.folder_external_button), [('storage_drive', '')])
         self.folder_add_share_button = toga.Button('Add share…', on_press=self.show_smb_connection,
                                                   style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         toolbar_button(self.folder_add_share_button, 'plus')

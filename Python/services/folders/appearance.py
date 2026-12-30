@@ -1,6 +1,6 @@
 """Canonical folder artwork for desktop and mobile.
 
-Edit FOLDER_PATHS/FOLDER_FILLS on their 24-point grid and LOCK_LIGHT/LOCK_DARK here.
+Edit FOLDER_PATHS, FOLDER_FILLS and TRANSFER_PATHS on their 24-point grid here.
 After geometry/fill/stroke edits, run mobile_build/build_support/generate_folder_icons.py to refresh
 the generated mobile browser indicators in mobile/ui/assets/.
 """
@@ -45,6 +45,26 @@ _folder_outline = _grid(((3, 26), (3, 8))) + _grid(_arc(5, 8, 2, 2, pi, 1.5 * pi
 # Balanced proportions: nearly square body, with the shackle opening outward.
 _closed_shackle = _grid(((13.4, 16.7), (13.4, 14.3)) + _arc(16, 14.3, 2.6, 2.002, pi, 2 * pi) + ((18.6, 16.7),))
 _open_shackle = _grid(((18.5, 16.7), (18.5, 14.3)) + _arc(21.1, 14.3, 2.6, 2.002, pi, 2 * pi) + ((23.7, 16),))
+
+# Passive file-browser and drop-target images use the same 24-point grid as
+# the interactive controls. Keep the exposed USB connector readable at 12 pt.
+TRANSFER_PATHS = {
+    'storage_drive': (
+        ((8, 9), (8, 2), (16, 2), (16, 9)), ((10.5, 5), (10.5, 6)), ((13.5, 5), (13.5, 6)),
+        _rounded_rect(5.5, 9, 13, 13, 2.5), ((10, 18), (14, 18))),
+    'copy_to': (
+        ((14, 6), (14, 2), (3, 2), (3, 16), (6, 16)),
+        ((20, 11), (20, 8), (9, 8), (9, 22), (20, 22), (20, 19)),
+        ((13, 15), (22, 15)), ((18.5, 11.5), (22, 15), (18.5, 18.5))),
+    'upload': (
+        ((7, 17), (5, 17), (2, 14), (2, 11), (4, 8), (7, 8), (9, 4), (13, 3), (17, 5),
+         (18, 9), (20, 9), (22, 12), (22, 15), (19, 17), (17, 17)),
+        ((12, 22), (12, 10)), ((8, 14), (12, 10), (16, 14))),
+    'compare_folders': (
+        ((3, 8), (21, 8)), ((16, 3), (21, 8), (16, 13)),
+        ((21, 16), (3, 16)), ((8, 11), (3, 16), (8, 21))),
+}
+
 
 FOLDER_PATHS = {
     'cloud': (((6, 18), (3, 17), (2, 14), (3, 11), (6, 10), (7, 6), (11, 4),

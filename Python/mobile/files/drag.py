@@ -108,12 +108,23 @@ class FileDrag:
         from toga.style import Pack
         from toga.style.pack import ROW
         from features.rclone.remote.mobile.uploads import available
-        targets = [CopyDrop(toga.Label('Copy to…', style=Pack(flex=1, margin=10)))]
+        from ..ui.appearance.surfaces import surface, template_icon
+        from ..ui.bundled_icons import icon
+
+        def target(symbol, label, remote=False):
+            image = template_icon(toga.ImageView(icon(symbol), style=Pack(width=22, height=22, margin_left=10)))
+            surface(image, background='transparent', foreground='accent', outlined=False)
+            title = toga.Label(label, style=Pack(flex=1, margin_left=8))
+            area = toga.Box(children=[image, title], style=Pack(flex=1, direction=ROW, align_items='center'))
+            surface(area, radius=8, background='surface', outlined=True)
+            return CopyDrop(area, remote)
+
+        targets = [target('copy_to', 'Copy to…')]
         owner = self.owner()
         if available(getattr(owner, 'app', owner), provider):
-            targets.append(CopyDrop(toga.Label('Upload to…', style=Pack(flex=1, margin=10)), True))
+            targets.append(target('upload', 'Upload to…', True))
         self.copy_targets = tuple(targets)
-        self.strip = toga.Box(children=[item.widget for item in targets], style=Pack(direction=ROW, height=48))
+        self.strip = toga.Box(children=[item.widget for item in targets], style=Pack(direction=ROW, height=48, gap=6))
         browser.widget.add(self.strip)
 
     def end(self, token):

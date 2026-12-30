@@ -213,7 +213,7 @@ class FolderLocationHeader(toga.Box):
         self.update_back_icon()
         external = getattr(provider, 'storage_label', None) if getattr(provider, 'external_storage', False) else None
         kinds = [('storage_remote', 'Online folder')] if remote else [
-            ('storage_local', 'External folder' if external else 'On-device folder')]
+            ('storage_drive', 'External folder') if external else ('storage_local', 'On-device folder')]
         if encrypted:
             state = 'unlocked' if unlocked else 'locked'
             kinds.append(('folder_' + state, 'Encrypted folder, ' + state))

@@ -21,7 +21,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'Python'))
 
-from services.folders.appearance import FOLDER_FILLS, FOLDER_PATHS, FOLDER_STROKE_WIDTH
+from services.folders.appearance import FOLDER_FILLS, FOLDER_PATHS, FOLDER_STROKE_WIDTH, TRANSFER_PATHS
 
 
 def render(name):
@@ -32,9 +32,10 @@ def render(name):
     scale = 12
     image = Image.new('RGBA', (24 * scale, 24 * scale))
     draw = ImageDraw.Draw(image)
-    width = round(FOLDER_STROKE_WIDTH * scale)
+    paths = TRANSFER_PATHS if name in TRANSFER_PATHS else FOLDER_PATHS
+    width = round((1.8 if name in TRANSFER_PATHS else FOLDER_STROKE_WIDTH) * scale)
     radius = width / 2
-    for line in FOLDER_PATHS[name]:
+    for line in paths[name]:
         points = [(x * scale, y * scale) for x, y in line]
         draw.line(points, fill='black', width=width)
         for x, y in points:
@@ -52,7 +53,7 @@ def main():
     parser.add_argument('--check', action='store_true', help='Fail if generated indicators are stale.')
     args = parser.parse_args()
     assets = ROOT / 'Python/mobile/ui/assets'
-    rendered = {assets / f'{name}.png': render(name) for name in ('folder_locked', 'folder_unlocked')}
+    rendered = {assets / f'{name}.png': render(name) for name in ('folder_locked', 'folder_unlocked', 'storage_drive', 'copy_to', 'upload')}
     stale = [path for path, data in rendered.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:
         if stale:

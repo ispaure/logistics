@@ -27,7 +27,7 @@ class FileSelectionUI:
         self.file_checked = {}
         self.file_selection_count = toga.Label('0 selected', style=Pack(flex=1, font_size=14, margin_left=8))
         allow_label_to_shrink(self.file_selection_count)
-        self.file_copy_button = action_button(icon_button('duplicate_file', 'Copy selected items to a folder',
+        self.file_copy_button = action_button(icon_button('copy_to', 'Copy selected items to a folder',
             on_press=self.copy_checked_files, enabled=False))
         self.file_move_button = action_button(icon_button('move_file', 'Move selected items',
             on_press=self.move_checked_files, enabled=False))

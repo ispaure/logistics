@@ -51,9 +51,14 @@ def install_document_location(view, *, copies=None, reader=None):
     existing = getattr(view, '_document_location_row', None)
     if existing is not None and existing in view.children:
         view.remove(existing)
+    from services.documents.storage import document_sources
     text, remote, encrypted = storage_identity(copies, reader)
+    external = any(getattr(source, 'external_storage', False) for source in
+                   document_sources(copies, getattr(copies, 'resource', None), getattr(reader, 'source', None)))
     row = toga.Box(style=Pack(direction=ROW, align_items='center', margin_left=6, margin_right=6, margin_bottom=4))
     kinds = [('storage_remote' if remote else 'storage_local', 'Online folder' if remote else 'On-device folder')]
+    if external:
+        kinds = [('storage_drive', 'External folder')]
     if encrypted:
         kinds.append(('folder_unlocked', 'Encrypted folder, unlocked'))
     row.add(toga.Box(style=Pack(flex=1)))

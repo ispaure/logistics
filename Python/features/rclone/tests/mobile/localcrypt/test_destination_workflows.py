@@ -167,7 +167,9 @@ class DestinationWorkflowTests(unittest.TestCase):
         self.run_async(self.app.move_checked_files())
         self.assertIsNone(bar.parent)
         self.run_async(self.picker.browser_editor_location((self.picker.save_as_storage.value, 'Destination')))
-        self.run_async(self.picker.confirm_editor_file())
+        with patch('mobile.files.transfer_plan.choose', new=AsyncMock(return_value='later')) as prompt:
+            self.run_async(self.picker.confirm_editor_file())
+            prompt.assert_awaited_once()
         self.assertEqual((destination / 'first.txt').read_text(), 'first.txt')
         self.assertFalse((self.root / 'first.txt').exists())
         self.assertEqual((self.root / 'conflict.txt').read_text(), 'conflict.txt')

@@ -105,6 +105,53 @@ class FileOperationTests(unittest.TestCase):
             self.assertEqual((disk.root / 'second (2).txt').read_text(), 'Second')
             self.assertFalse(self.app._file_transfers[0].active)
 
+    def test_external_notes_library_resolves_configured_attachment_folder_through_drive_provider(self):
+        from features.notes_library.files.attachments import save_attachment
+        disk = self.external_drive()
+        (disk.root / 'Vault/.noteslibrary').mkdir(parents=True)
+        (disk.root / 'Vault/.noteslibrary/settings.json').write_text('{"attachmentFolder":"Media/Images"}')
+        (disk.root / 'Vault/Home.md').write_text('# Home')
+        self.run_async(self.app.show_files(location=(disk.label, 'Vault'), location_provider=disk))
+        commands = dict(self.app.current_folder_commands())
+        owner = self.run_async(commands['Open as Notes Library']())
+        self.assertIs(owner.library.provider, disk)
+        self.assertTrue(self.run_async(owner.open_note('Vault/Home.md')))
+        save_attachment(owner.library, 'Vault/Home.md', 'attached.txt', b'drive contents')
+        self.assertEqual((disk.root / 'Vault/Media/Images/attached.txt').read_bytes(), b'drive contents')
+
+    def test_backup_picker_and_transfer_overview_keep_drive_as_destination(self):
+        disk = self.external_drive()
+        (self.source.root / 'Trip').mkdir()
+        (self.source.root / 'Trip/a.txt').write_text('original')
+        self.run_async(self.app.browse_files())
+        actions = dict(self.app.file_item_commands(row=self.source.entry('Trip')))
+        self.run_async(actions['Compare or back up…']())
+        picker = self.app.editor_picker()
+        self.assertEqual(picker.picker_primary.text, 'Compare here')
+        self.run_async(picker.browser_editor_location((disk.label, '')))
+        with patch('mobile.files.backup.choose', new=AsyncMock(return_value='new')) as choose:
+            self.run_async(picker.confirm_editor_file())
+            choose.assert_awaited_once()
+        self.assertEqual((disk.root / 'Trip/a.txt').read_text(), 'original')
+        self.assertTrue(self.app._file_transfers[0].complete)
+        self.app.show_transfers()
+        overview = self.app.transfer_controller()._transfers_overview
+        self.assertIs(overview.file_transfers_button.parent, overview)
+
+    def test_drive_controls_use_distinct_icons_and_keep_menu_labels(self):
+        from mobile.ui.action_menu import command_icon
+        from mobile.ui.bundled_icons import ICONS
+        from mobile.ui.control_icons import ICONS as controls
+        arguments = {'Drive details…': 'storage_drive', 'Compare or back up…': 'compare_folders',
+                     'Upload to…': 'upload', 'Copy to…': 'copy_to', 'Open as Notes Library': 'notes_files'}
+        for caption, name in arguments.items():
+            self.assertEqual(command_icon(caption), name)
+            self.assertTrue(controls[name][2])
+        for key in ('upload', 'copy_to', 'storage_drive'):
+            self.assertIn(key, ICONS)
+        self.assertNotEqual(ICONS['storage_drive'], ICONS['storage_local'])
+        self.assertEqual(self.app.file_copy_button.control_icon, 'copy_to')
+
     def test_drag_from_read_only_drive_offers_copy_without_move(self):
         from mobile.files.drag import FileDrag
         disk = self.external_drive(read_only=True)
@@ -130,6 +177,7 @@ class FileOperationTests(unittest.TestCase):
         self.run_async(self.app.show_files(location=(disk.label, ''), location_provider=disk))
         header = self.app.file_browser.location_bar
         self.assertEqual(header.storage_identity.children[-1].text, disk.label)
+        self.assertEqual(header.storage_icons.children[0].control_icon, 'storage_drive')
         header.update_provider('', self.source)
         self.assertEqual(header.storage_identity.children[-1].text, 'On-device')
         commands = dict(self.app.file_item_commands(row=disk.entry('inbox')))

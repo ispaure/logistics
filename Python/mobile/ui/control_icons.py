@@ -13,6 +13,7 @@ from commonUtils.ui.native.icons import IconRenderer, IconSpec
 import toga
 from toga.style import Pack
 from .metrics import TOUCH_TARGET
+from services.folders.appearance import TRANSFER_PATHS
 
 # Paths use a shared 24-point grid. Keep the fallback readable on desktop/test hosts.
 ICONS = {
@@ -32,6 +33,10 @@ ICONS = {
         ((15, 9), (21, 9), (21, 15), (15, 15), (15, 9)),
         ((15, 17), (21, 17), (21, 23), (15, 23), (15, 17)))),
     'storage_remote': ('cloud', '☁', (((6, 18), (3, 17), (2, 14), (3, 11), (6, 10), (7, 6), (11, 4), (15, 5), (17, 9), (20, 10), (22, 13), (21, 17), (18, 18), (6, 18)),)),
+    'storage_drive': ('externaldrive', '▤', TRANSFER_PATHS['storage_drive']),
+    'upload': ('icloud.and.arrow.up', '↑', TRANSFER_PATHS['upload']),
+    'copy_to': ('doc.on.doc', '⧉', TRANSFER_PATHS['copy_to']),
+    'compare_folders': ('arrow.left.arrow.right', '⇄', TRANSFER_PATHS['compare_folders']),
     'storage_external': ('externaldrive.badge.plus', '⊞', (((5, 4), (18, 4), (21, 13), (3, 13), (5, 4)),
         ((3, 13), (3, 19), (12, 19)), ((18, 15), (18, 22)), ((14.5, 18.5), (21.5, 18.5)))),
     'storage_local': ('internaldrive', '▣', (((5, 5), (19, 5), (22, 15), (22, 20), (2, 20), (2, 15), (5, 5)), ((2, 15), (22, 15)), ((16, 18), (19, 18)))),
@@ -159,7 +164,7 @@ def _spec(name, artwork):
         filled=name in {'stop', 'play'}, text='15' if skip else None,
         # SF Symbols has no converging chevron pair; draw both folder toggles.
         apple_vector=name in {'group', 'folder_document', 'collapse', 'expand', 'neural_view'}
-        or skip or name in FOLDER_PATHS)
+        or skip or name in FOLDER_PATHS or name == 'storage_drive')
 
 
 _renderer = IconRenderer({name: _spec(name, value) for name, value in ICONS.items()}, tint_android=tint_android)
