@@ -142,6 +142,20 @@ def result_attempt(directory, source, backend):
                 save_json(result, dict(data, attempt_directory=str(attempt)))
 
 
+def inspect_windows_setup(vm, token, *, manager_checkout):
+    """Verify the running guest against its Manager's VM receipt before inspection."""
+    from build_manager.vm import WindowsVM, VM_HOME_ENVIRONMENT, vm_home
+    from build_manager.parallels import Parallels
+    import os
+
+    # A verified tool pin can live apart from the Manager that owns the VM.
+    home = vm_home() if os.environ.get(VM_HOME_ENVIRONMENT, '').strip() else manager_checkout
+    receipt, row = WindowsVM(home).selected()
+    if receipt['uuid'] != vm or row['status'] != 'running':
+        raise ValueError('Reconciliation requires the exact running, receipt-owned Windows VM.')
+    return dict(Parallels().inspect_windows_workspace(vm, token), vm=vm)
+
+
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -150,14 +164,9 @@ if __name__ == '__main__':
     parser.add_argument('--manager-checkout', type=Path, required=True)
     args = parser.parse_args()
     from logistics_build.guest_manager import verify
-    from build_manager.vm import WindowsVM
-    from build_manager.parallels import Parallels
+    from functools import partial
     verify(args.manager_checkout, Path(__file__).resolve().parents[1])
-    def inspect(vm, token):
-        receipt, row = WindowsVM(args.manager_checkout).selected()
-        if receipt['uuid'] != vm or row['status'] != 'running':
-            raise ValueError('Reconciliation requires the exact running, receipt-owned Windows VM.')
-        return dict(Parallels().inspect_windows_workspace(vm, token), vm=vm)
+    inspect = partial(inspect_windows_setup, manager_checkout=args.manager_checkout)
     with workspace_lock(args.directory.parent/'operation.lock'):
         path = reconcile_setup(args.directory, inspect)
     print(json.dumps(dict(status='reconciled-workspace-absent', receipt=str(path),

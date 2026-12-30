@@ -30,6 +30,10 @@ class DocumentNavigationTests(TestCase):
         LogisticsMobile.storage_root = Path(directory.name)
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         self.app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
+        # Progress reads can outlive the view that started them. Keep the host
+        # renderer installed until close_loop has drained those background tasks.
+        from mobile_build.tests.support.pdf import PDF, native_pdf
+        self.enterContext(patch('services.documents.pdf.document.PDFDocument.open', native_pdf))
         self.addCleanup(close_loop, self.app.loop)
         self.addCleanup(self.app.main_window.close)
         self.app.show_cloud(present=False)
@@ -41,7 +45,6 @@ class DocumentNavigationTests(TestCase):
             path = self.folder / name
             path.write_text('Retained text')
             self.paths.append(path)
-        from mobile_build.tests.support.pdf import PDF
         path = self.folder / 'document.pdf'
         path.write_bytes(PDF)
         self.paths.append(path)
@@ -146,8 +149,6 @@ class DocumentNavigationTests(TestCase):
         self.assertFalse(app._document_tabs_hidden)
 
     def test_all_formats_keep_home_or_workspace_and_back_restores_same_panel(self):
-        from mobile_build.tests.support.pdf import native_pdf
-
         async def exercise():
             for destination in ('home', 'files', 'documents'):
                 for path in self.paths:
@@ -164,15 +165,14 @@ class DocumentNavigationTests(TestCase):
                         children = list(panel.children)
                         routes = list(self.app.routes.screens[destination])
                         query = self.app.file_browser.search.value if destination == 'files' else None
-                        with patch('services.documents.pdf.document.PDFDocument.open', native_pdf):
-                            self.assertTrue(await self.app.open_download(path=path))
-                            self.assertTrue(self.app._document_tabs_hidden)
-                            self.assertEqual(self.app.native_host.state.destination, destination)
-                            self.assertFalse(self.app.routes.origins)
-                            session = self.app.workspace.active
-                            # Preview/tools are detail steps within the same tab.
-                            while len(self.app.routes.screens[destination]) > len(routes):
-                                self.assertTrue(self.app.routes.back())
+                        self.assertTrue(await self.app.open_download(path=path))
+                        self.assertTrue(self.app._document_tabs_hidden)
+                        self.assertEqual(self.app.native_host.state.destination, destination)
+                        self.assertFalse(self.app.routes.origins)
+                        session = self.app.workspace.active
+                        # Preview/tools are detail steps within the same tab.
+                        while len(self.app.routes.screens[destination]) > len(routes):
+                            self.assertTrue(self.app.routes.back())
                         self.assertIs(self.app.body, panel)
                         self.assertEqual(list(panel.children), children)
                         self.assertEqual(self.app.routes.screens[destination], routes)

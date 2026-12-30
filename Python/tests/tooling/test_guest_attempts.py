@@ -34,6 +34,24 @@ class GuestAttemptTests(unittest.TestCase):
         (directory / 'result.json').write_text(json.dumps(report))
         return report
 
+    def test_setup_inspection_separates_tool_pin_from_vm_ownership(self):
+        from unittest.mock import patch
+        from logistics_build.guest_attempts import inspect_windows_setup
+
+        home = self.root.parent.resolve()
+        pin = home / 'tools'
+        with patch.dict('os.environ', {'BUILD_MANAGER_VM_HOME': str(home)}), \
+                patch('build_manager.vm.WindowsVM') as owner, \
+                patch('build_manager.parallels.Parallels') as client:
+            owner.return_value.selected.return_value = ({'uuid': 'owned'}, {'status': 'running'})
+            client.return_value.inspect_windows_workspace.return_value = {'token': 'attempt', 'exists': False}
+            result = inspect_windows_setup('owned', 'attempt', manager_checkout=pin)
+            owner.assert_called_once_with(home)
+            self.assertEqual(result, {'vm': 'owned', 'token': 'attempt', 'exists': False})
+            with self.assertRaises(ValueError):
+                inspect_windows_setup('other', 'attempt', manager_checkout=pin)
+            client.return_value.inspect_windows_workspace.assert_called_once_with('owned', 'attempt')
+
     def test_retry_allocates_fresh_path_and_preserves_original_report_and_artifacts(self):
         with result_attempt(self.root, self.source, self.backend) as first:
             self.assertFalse(first.exists()); self.finish(first)
