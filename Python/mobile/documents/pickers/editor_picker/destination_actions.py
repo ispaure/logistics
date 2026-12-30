@@ -24,7 +24,22 @@ class PickerDestinationActions:
             from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
             if isinstance(self._listed_provider, TabletMoveFolders):
                 return await self.complete_tablet_move(self._listed_provider)
-        if action == 'move-selection':
+        if action == 'backup':
+            from ....files.backup import run
+            work = self._begin_work()
+            work.mutation = True
+            try:
+                self._begin_transfer_progress(work)
+                await run(self, work, self.editor_provider(work.location[0]))
+            except OperationCancelled:
+                self.save_as_status.value = 'Backup stopped. Compare again to see remaining items.'
+            except (OSError, ValueError) as error:
+                if self._accepts(work):
+                    self.save_as_status.value = str(error)[:250]
+            finally:
+                self._finish_work(work)
+            return
+        if action in ('move-selection', 'copy-selection'):
             return await self.complete_selected_move()
         if action == 'move':
             return await self.complete_move()
@@ -67,6 +82,27 @@ class PickerDestinationActions:
         finally:
             self._finish_work(work)
 
+    def _begin_transfer_progress(self, work):
+        from commonUtils.runtime.progress import CoalescedProgress
+        work.awake = self.app.acquire_awake_lease()
+        def update(values, unused):
+            self.update_move_progress(values)
+            if work.batch is not None:
+                work.batch.status = self.save_as_status.value.splitlines()[0]
+
+        work.progress = CoalescedProgress(self.app.loop, update,
+            active=lambda: self._accepts(work), interval=.2)
+        # Keep progress visible above the list on the Duo cover screen.
+        if self.save_as_status.parent is not self.move_notice:
+            self.save_as_status.parent.remove(self.save_as_status)
+            self.move_notice.add(self.save_as_status)
+        if self.move_progress.parent is None:
+            self.move_notice.add(self.move_progress)
+        if self.move_notice.parent is None:
+            self.panel.insert(0, self.move_notice)
+        self.move_progress.max = None
+        self.move_progress.start()
+
     async def complete_move(self):
         work = self._begin_work()
         work.mutation = True
@@ -74,21 +110,7 @@ class PickerDestinationActions:
         self.save_as_status.value = 'Moving… Keep this screen open, or use Cancel to stop.'
         plan = None
         try:
-            from commonUtils.runtime.progress import CoalescedProgress
-            work.awake = self.app.acquire_awake_lease()
-            work.progress = CoalescedProgress(self.app.loop,
-                lambda values, unused: self.update_move_progress(values),
-                active=lambda: self._accepts(work), interval=.2)
-            # Keep progress visible above the list on the Duo cover screen.
-            if self.save_as_status.parent is not self.move_notice:
-                self.save_as_status.parent.remove(self.save_as_status)
-                self.move_notice.add(self.save_as_status)
-            if self.move_progress.parent is None:
-                self.move_notice.add(self.move_progress)
-            if self.move_notice.parent is None:
-                self.panel.insert(0, self.move_notice)
-            self.move_progress.max = None
-            self.move_progress.start()
+            self._begin_transfer_progress(work)
             action = self.operation.destination_action
             name = action.path.rpartition('/')[2]
             provider = self.editor_provider(self.save_as_storage.value)
@@ -104,9 +126,16 @@ class PickerDestinationActions:
                     return
             from ....files.operations import FileDestination, FileOperationRequest
             destination = FileDestination(self.app.private_root, work.client, provider, work.credential_generation)
+            from ....files.transfer_queue import begin
+            begin(self.app, work, provider)
             request = FileOperationRequest('move', source, action.path, target, destination,
                                            plaintext_approved=source.private and not provider.private,
                                            expected_revision=action.expected_revision)
+            from ....files.transfer_plan import conflict
+            request = await conflict(self.app, request, provider, work, lambda: self._accepts(work), {})
+            if request is None or not self._accepts(work):
+                self.save_as_status.value = 'Skipped. Source unchanged.'
+                return
             # Use the same guarded, verified mutation as other file commands.
             from ....files.operations import retiring_work
             from ...mutations import prepare_document_mutation
@@ -153,37 +182,62 @@ class PickerDestinationActions:
         action = self.operation.destination_action
         work = self._begin_work()
         work.mutation = True
+        copying = action.kind == 'copy-selection'
+        verb, activity = ('Copy', 'Copying') if copying else ('Move', 'Moving')
         failures = []
-        moved = set()
+        from ....files.transfer_plan import conflict
+        finished, choices, skipped = set(), {}, 0
         try:
             label, folder = work.location
             provider = self.editor_provider(label)
             plaintext = action.provider.private and not provider.private
             if plaintext:
                 confirmed = await prompt_confirm(self.app.main_window,
-                    'Move to unencrypted storage?', 'The destination will contain decrypted files. Continue?')
+                    f'{verb} to unencrypted storage?', 'The destination will contain decrypted files. Continue?')
                 if not confirmed or not self._accepts(work):
                     return
             destination = FileDestination(self.app.private_root, work.client, provider, work.credential_generation)
-            work.awake = self.app.acquire_awake_lease()
+            from ....files.transfer_queue import begin
+            begin(self.app, work, provider)
+            self._begin_transfer_progress(work)
             for index, (source, revision) in enumerate(action.entries, 1):
                 if not self._accepts(work) or work.cancel.is_set():
                     break
-                self.save_as_status.value = f'Moving item {index} of {len(action.entries)}…'
+                item = f'item {index} of {len(action.entries)}'
+                self.save_as_status.value = f'{activity} {item}…'
+
+                def progress(**values):
+                    work.progress.publish(dict(values, item=item, verb=verb.lower()))
+
                 name = source.rpartition('/')[2]
-                request = FileOperationRequest('move', action.provider, source,
+                request = FileOperationRequest('copy-to' if copying else 'move', action.provider, source,
                     '/'.join(filter(None, (folder, name))), destination,
                     plaintext_approved=plaintext, expected_revision=revision)
                 plan = None
                 try:
-                    plan = await prepare_document_mutation(self.app, request)
+                    request = await conflict(self.app, request, provider, work, lambda: self._accepts(work),
+                                             choices, multiple=index < len(action.entries))
+                    if not self._accepts(work) or work.cancel.is_set():
+                        break
+                    if request is None:
+                        skipped += 1
+                        finished.add(source)
+                        continue
+                    if not copying:
+                        plan = await prepare_document_mutation(self.app, request, progress=progress)
 
                     def completed(result):
                         work.committed = True
-                        moved.add(source)
-                        plan.apply(result)
+                        finished.add(source)
+                        if plan is not None:
+                            plan.apply(result)
 
-                    await retiring_work(plan.execute, work.cancel, completed=completed)
+                    def execute(cancelled):
+                        if copying:
+                            return request.execute(cancelled, progress=progress)
+                        return plan.execute(cancelled)
+
+                    await retiring_work(execute, work.cancel, completed=completed)
                 except OperationCancelled:
                     break
                 except (OSError, ValueError) as error:
@@ -191,24 +245,28 @@ class PickerDestinationActions:
                 finally:
                     if plan is not None:
                         plan.release()
+            if work.batch is not None:
+                work.batch.finish(not failures and len(finished) == len(action.entries),
+                                  tuple(entry for entry in action.entries if entry[0] not in finished))
             if work.owner_operation is self.operation and self.active_host:
                 if work.cancel.is_set():
-                    self.save_as_status.value = 'Move stopped. Inspect both folders.'
+                    self.save_as_status.value = f'{verb} stopped. Inspect both folders.'
                 elif self._accepts(work) and failures:
                     self.save_as_status.value = '\n'.join(failures)
-                    if moved:
-                        remaining = tuple(entry for entry in action.entries if entry[0] not in moved)
+                    if finished:
+                        remaining = tuple(entry for entry in action.entries if entry[0] not in finished)
                         self.operation = replace(self.operation, destination_action=replace(action, entries=remaining))
                 elif self._accepts(work):
                     self._finish_work(work)
                     self.clear()
+                    notice = f'{verb} finished.' + (f' {skipped} skipped.' if skipped else '')
                     if action.on_complete is not None:
                         self.return_from_destination_picker()
-                        await action.on_complete('Move finished.')
+                        await action.on_complete(notice)
                     else:
                         await self.app.show_files()
                         await self.app.browse_files()
-                        self.app.file_status.value = 'Move finished.'
+                        self.app.file_status.value = notice
         except (OSError, ValueError) as error:
             if self._accepts(work):
                 self.save_as_status.value = str(error)[:250]
@@ -272,9 +330,12 @@ class PickerDestinationActions:
                 self.move_progress.start()
             if done:
                 phase += f' · {done / 1_000_000:,.1f} MB written'
-        if values['total_files']:
+        if values.get('total_files'):
             phase += f" · {values['files']} / {values['total_files']} files verified"
-        self.save_as_status.value = phase + '\nKeep this screen open. Cancel stops the move safely.'
+        if values.get('item'):
+            phase += ' · ' + values['item']
+        verb = values.get('verb', 'move')
+        self.save_as_status.value = phase + f'\nKeep this screen open. Cancel stops the {verb} safely.'
 
     async def complete_download(self):
         operation = self.operation

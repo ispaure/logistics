@@ -228,7 +228,7 @@ class DocumentMutation:
                         relocate(self.app, request.provider, request.path, target)
                     elif origin is not None:
                         reference = (resource_reference(self.app, destination, target, require_cipher=False)[0]
-                                     if ordinary_move else None)
+                                     if ordinary_move and not getattr(destination, 'external_storage', False) else None)
                         relocate_reference(self.app, origin, reference)
                 except (OSError, ValueError, PermissionError) as error:
                     reference_error = error

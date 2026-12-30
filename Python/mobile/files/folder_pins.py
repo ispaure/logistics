@@ -21,10 +21,12 @@ MAX_BYTES = 16384
 
 
 class Locations:
+    filename = 'locations.json'
+
     def __init__(self, root):
         if not Path(root).is_absolute():
             raise ValueError('Pinned locations require app-private absolute storage.')
-        self.path = Path(root) / 'locations.json'
+        self.path = Path(root) / self.filename
         self.error, self.original, self.items = '', None, []
         try:
             self.original = self.read()

@@ -75,7 +75,8 @@ class _DiscoveredLibrary:
 def _source_factories(app, client):
     """(label, provider factory, LocalCrypt remote or None) for every location to search."""
     roots = app.ordinary_file_roots(include_collections=False)
-    factories = [(label, lambda label=label: app.storage_provider(label, roots), None) for label in roots]
+    factories = [(label, lambda label=label: app.storage_provider(label, roots), None)
+                 for label, provider in roots.items() if not getattr(provider, 'external_storage', False)]
     if not app.feature_enabled('rclone'):
         return factories
 

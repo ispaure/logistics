@@ -54,7 +54,7 @@ class TransferHistory:
         data = contents.get('rows')
         if (not isinstance(data, list) or len(data) > HISTORY_LIMIT or not all(
                 isinstance(row, dict) and type(row.get('time')) is int and row['time'] > 0
-                and row.get('operation') in ('download', 'pull', 'push')
+                and row.get('operation') in ('download', 'pull', 'push', 'upload')
                 and isinstance(row.get('source'), str) and isinstance(row.get('destination'), str)
                 and type(row.get('bytes')) is int and row['bytes'] >= 0 for row in data)):
             raise ValueError('Invalid transfer history.')

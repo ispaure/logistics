@@ -54,11 +54,23 @@ comparison to finish. Storage access and filesystem link checks still apply.
 The transfer can replace or delete more files than the preview lists. Back
 cancels review before sync starts.
 
+## Upload from a connected drive
+
+Unlock a connection and open [External storage](../../../user_mobile/folder_hub/folder_hub.md#use-a-connected-drive).
+Choose **Upload to…** on a file or folder, or select several items and tap
+the copy button, then **Upload to…**. Choose the remote and browse to a
+folder. **Upload here** asks for confirmation. The app reads directly from
+the drive and copies only the selection. An existing destination name stops
+the upload. Keep the drive connected until Transfers reports completion.
+If interrupted, check for files already uploaded before trying again.
+
 ## Download a file or folder
 
 Use **••• → Download locally…** on a remote file or folder. Choose **On My
-Phone / On My Tablet**, an available local copy or an unlocked LocalCrypt
-location. Choose the destination folder and an unused name, then **Download
+Phone / On My Tablet**, a writable [external location](../../../user_mobile/folder_hub/folder_hub.md#use-a-connected-drive),
+an available local copy or an unlocked LocalCrypt location. Use the drive
+with a plus sign beside the storage selector to connect a folder during
+selection. Choose the destination folder and an unused name, then **Download
 here**. Confirm when choosing a decrypted destination. The action downloads
 only that selection and creates no recurring mapping. LocalCrypt writes
 encrypted names and bytes. Use transfer details to follow or cancel the

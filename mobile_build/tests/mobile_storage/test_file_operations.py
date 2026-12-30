@@ -56,6 +56,104 @@ class FileOperationTests(unittest.TestCase):
     def select(self, name):
         self.app.file_selection.value = next(key for key, row in self.app.file_rows.items() if row['name'] == name)
 
+    def external_drive(self, *, read_only=False):
+        from mobile.files.external import locations, Volume
+        inventory = locations(self.app)
+        self.addCleanup(inventory.close)
+        inventory.refresh([Volume('Thumb drive', self.destination.root, read_only=read_only)])
+        return next(iter(inventory.roots.values()))
+
+    def test_copy_to_drive_and_retry_only_conflicts(self):
+        disk = self.external_drive()
+        (disk.root / 'second.txt').write_text('Keep')
+        self.app.begin_file_selection()
+        self.assertEqual(self.app.file_copy_button.style.display, 'pack')
+        for name in ('first.txt', 'second.txt'):
+            self.app.file_checked[name] = self.source.entry(name)
+        self.run_async(self.app.copy_checked_files())
+        picker = self.app.editor_picker()
+        self.assertEqual(picker.operation.destination_action.kind, 'copy-selection')
+        self.assertEqual(picker.picker_primary.text, 'Copy here')
+        self.run_async(picker.browser_editor_location((disk.label, '')))
+        with patch('mobile.files.transfer_plan.choose', new=AsyncMock(return_value='later')):
+            self.run_async(picker.confirm_editor_file())
+        self.assertEqual((disk.root / 'first.txt').read_text(), 'First')
+        self.assertEqual((disk.root / 'second.txt').read_text(), 'Keep')
+        self.assertIn('second.txt', picker.save_as_status.value)
+        self.assertEqual([path for path, rev in picker.operation.destination_action.entries], ['second.txt'])
+        (disk.root / 'second.txt').unlink()
+        self.run_async(picker.confirm_editor_file())
+        self.assertEqual((disk.root / 'second.txt').read_text(), 'Second')
+        self.assertEqual(self.app.file_status.value, 'Copy finished.')
+        for name in ('first.txt', 'second.txt'):
+            self.assertEqual((self.source.root / name).read_bytes(), (disk.root / name).read_bytes())
+
+    def test_copy_conflicts_apply_to_remaining_and_replace_requires_unchanged_destination(self):
+        disk = self.external_drive()
+        for decision in ('keep-all', 'skip-all', 'replace-all'):
+            for name in ('first.txt', 'second.txt'):
+                (disk.root / name).write_text('Existing')
+            entries = tuple((name, self.source.entry(name)['revision']) for name in ('first.txt', 'second.txt'))
+            self.run_async(self.app.copy_files_to(self.source, entries))
+            picker = self.app.editor_picker()
+            self.run_async(picker.browser_editor_location((disk.label, '')))
+            with patch('mobile.files.transfer_plan.choose', new=AsyncMock(return_value=decision)) as select:
+                self.run_async(picker.confirm_editor_file())
+                select.assert_awaited_once()
+            self.assertEqual((disk.root / 'first.txt').read_text(), 'First' if decision == 'replace-all' else 'Existing')
+            self.assertEqual((disk.root / 'second.txt').read_text(), 'Second' if decision == 'replace-all' else 'Existing')
+            self.assertEqual((disk.root / 'second (2).txt').read_text(), 'Second')
+            self.assertFalse(self.app._file_transfers[0].active)
+
+    def test_drag_from_read_only_drive_offers_copy_without_move(self):
+        from mobile.files.drag import FileDrag
+        disk = self.external_drive(read_only=True)
+        (disk.root / 'note.txt').write_text('safe')
+        (disk.root / 'folder').mkdir()
+        self.run_async(self.app.show_files(location=(disk.label, ''), location_provider=disk))
+        browser = self.app.file_browser
+        drag = FileDrag(self.app, browser)
+        entries = {entry.payload['path']: entry for entry in browser.entries}
+        token = drag.begin(entries['note.txt'])
+        self.assertIsNone(drag.request(token, entries['folder']))
+        target = drag.copy_targets[0]
+        self.assertTrue(drag.drop(token, target))
+        self.assertTrue(self.run_async(drag.task))
+        self.assertIsNone(drag.strip)
+        self.assertEqual(self.app.editor_picker().operation.destination_action.kind, 'copy-selection')
+        self.assertEqual((disk.root / 'note.txt').read_text(), 'safe')
+
+    def test_copy_out_of_read_only_drive_through_browser_and_picker(self):
+        disk = self.external_drive(read_only=True)
+        (disk.root / 'inbox').mkdir()
+        (disk.root / 'inbox' / 'read me.txt').write_text('Read only')
+        self.run_async(self.app.show_files(location=(disk.label, ''), location_provider=disk))
+        header = self.app.file_browser.location_bar
+        self.assertEqual(header.storage_identity.children[-1].text, disk.label)
+        header.update_provider('', self.source)
+        self.assertEqual(header.storage_identity.children[-1].text, 'On-device')
+        commands = dict(self.app.file_item_commands(row=disk.entry('inbox')))
+        self.assertIn('Copy to…', commands)
+        self.assertFalse({'Delete…', 'Move…', 'Rename…', 'Duplicate'} & commands.keys())
+        self.run_async(commands['Copy to…']())
+        picker = self.app.editor_picker()
+        self.assertNotIn(disk, picker.editor_storage_roots.values())
+        self.run_async(picker.browser_editor_location(('Local', '')))
+        self.run_async(picker.confirm_editor_file())
+        for root in (disk.root, self.source.root):
+            self.assertEqual((root / 'inbox/read me.txt').read_text(), 'Read only')
+
+    def test_unplugging_after_choosing_a_destination_keeps_the_original(self):
+        disk = self.external_drive()
+        self.run_async(dict(self.app.file_item_commands())['Copy to…']())
+        picker = self.app.editor_picker()
+        self.run_async(picker.browser_editor_location((disk.label, '')))
+        disk.disconnect()
+        self.run_async(picker.confirm_editor_file())
+        self.assertIn('Reconnect', picker.save_as_status.value)
+        self.assertEqual((self.source.root / 'first.txt').read_text(), 'First')
+        self.assertFalse(list(disk.root.iterdir()))
+
     def test_sibling_copy_verifies_files_and_dotted_folders_beside_source(self):
         view = self.app.body
         actions = dict(self.app.file_item_commands())

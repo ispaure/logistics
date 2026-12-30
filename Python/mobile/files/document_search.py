@@ -30,7 +30,8 @@ from .local_sources import PhoneFiles, device_files_label
 
 def scan_local_documents(app, query, *, cancelled=lambda: False, progress=None, scope=None):
     with ExitStack() as cleanup:
-        roots = app.ordinary_file_roots(include_collections=False)
+        roots = {label: provider for label, provider in app.ordinary_file_roots(include_collections=False).items()
+                 if not getattr(provider, 'external_storage', False)}
         if scope == 'device':
             roots.pop('Local files', None)
         elif scope == 'copies':

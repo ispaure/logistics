@@ -112,6 +112,20 @@ func downloadSync(ctx context.Context, request bridgeRequest) (int64, error) {
 		destination = observePlayback(destination, opts.Playback)
 	}
 	mirrorPhase(request.Run, "Discovering / checking files", 0)
+	defer observeItemTransfer(request.Run, stats)()
+	attempt := func() error { return rclonesync.Sync(ctx, destination, source, true) }
+	if !request.Directory {
+		name := path.Base(request.Path)
+		attempt = func() error { return operations.CopyFile(ctx, destination, source, name, name) }
+	}
+	err = syncWithRetries(ctx, request.Run, stats, attempt)
+	if err != nil {
+		return 0, err
+	}
+	return stats.GetTransfers(), nil
+}
+
+func observeItemTransfer(run string, stats *accounting.StatsInfo) func() {
 	done, stopped := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(stopped)
@@ -123,19 +137,9 @@ func downloadSync(ctx context.Context, request bridgeRequest) (int64, error) {
 			case <-done:
 				return
 			case <-ticker.C:
-				mirrorSyncStats(request.Run, stats)
+				mirrorSyncStats(run, stats)
 			}
 		}
 	}()
-	defer func() { close(done); <-stopped; mirrorSyncStats(request.Run, stats) }()
-	attempt := func() error { return rclonesync.Sync(ctx, destination, source, true) }
-	if !request.Directory {
-		name := path.Base(request.Path)
-		attempt = func() error { return operations.CopyFile(ctx, destination, source, name, name) }
-	}
-	err = syncWithRetries(ctx, request.Run, stats, attempt)
-	if err != nil {
-		return 0, err
-	}
-	return stats.GetTransfers(), nil
+	return func() { close(done); <-stopped; mirrorSyncStats(run, stats) }
 }

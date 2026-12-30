@@ -74,6 +74,7 @@
     "transfers/transfer_options.py",
     "localcrypt/mobile/content.py",
     "remote/mobile/downloads.py",
+    "remote/mobile/uploads.py",
     "remote/mobile/download_recovery.py",
     "remote/mobile/folder_recovery.py",
     "transfers/download_recovery.py",

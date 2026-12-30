@@ -56,6 +56,7 @@ ACTIONS = frozenset(
         "mirror_review_clear",
         "mirror_review_progress",
         "mirror_sync",
+        "upload_item",
         "mirror_validate",
         "probe",
         "protect_package",
@@ -174,7 +175,7 @@ def validate_result(action, value):
                     invalid()
         if "retrying" in value and type(value["retrying"]) is not bool:
             invalid()
-    elif action == "mirror_sync":
+    elif action in ("mirror_sync", "upload_item"):
         if type(value) is not int or value < 0:
             invalid()
     return value

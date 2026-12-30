@@ -703,7 +703,9 @@ def workspace_class():
             return await self.show_files(local_root=True)
         async def show_files(self, widget=None, *, location=None, **kwargs):
             browser = self.ordinary_scene_browser()
-            from ...files.local_sources import device_files_label
+            from ...files.local_sources import device_files_label, destination_location_labels
+            browser.roots = destination_location_labels(self, self.ordinary_file_roots(include_collections=False))
+            browser.roots.setdefault('Local', None)
             label, path = location or ('Shared files', '')
             aliases = {'Shared files': device_files_label(self) if device_files_label(self) in browser.roots
                        else 'Shared Files', 'Local files': 'Local'}

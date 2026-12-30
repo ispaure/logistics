@@ -193,6 +193,9 @@ def source_actions(host):
     action = (host.folder_add_share_button if (host.folder_source == 'Network shares' and 'Network shares' not in configured
                                             and getattr(host, 'folder_server_group', 'Computer') == 'Computer') else
               host.folder_add_remote_button if host.folder_source == 'rclone' and 'rclone' not in configured else None)
+    if host.folder_source == 'Local' and type(getattr(host, '_impl', None)).__module__.startswith(
+            ('toga_iOS.', 'toga_android.')):
+        action = host.folder_external_button
     actions = [action] if action is not None else []
     if list(host.folder_source_actions.children) != actions:
         for child in list(host.folder_source_actions.children):

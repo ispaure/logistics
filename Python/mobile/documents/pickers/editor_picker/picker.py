@@ -155,6 +155,8 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
     def _finish_work(self, work):
         if self._work is work:
             self._work = None
+            if work.batch is not None:
+                work.batch.finish(work.committed)
             if work.progress is not None:
                 work.progress.close()
             if work.awake is not None:
@@ -314,7 +316,7 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
         elif creation is not None or mode == 'folder':
             self.creation_storage()
         else:
-            self.destination_storage(destination_action)
+            self.destination_storage(destination_action, include_encrypted=action != 'backup')
         source_store = getattr(getattr(self.operation.origin, 'owner', None), '_crypt_reader_store', None)
         source_provider = getattr(source_store, 'provider', None)
         source_reader = getattr(getattr(self.operation.origin, 'owner', None), 'crypt_reader', None)
@@ -404,7 +406,8 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
             if (self.operation.origin is not None or self.operation.destination_action is not None
                     or self.operation.creation is not None or self.operation.mode == 'folder'):
                 self._restore_when_idle = (self.app.navigation_generation, dismissed)
-            self.save_as_status.value = ('Stopping the move… Waiting for file cleanup.' if self.moving()
+            verb = 'copy' if getattr(self.operation.destination_action, 'kind', '') == 'copy-selection' else 'move'
+            self.save_as_status.value = (f'Stopping the {verb}… Waiting for file cleanup.' if self.moving()
                 else 'Cancelling the operation. Your draft remains available.')
             return
         if not self.cloud_busy:
@@ -415,7 +418,7 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
             if visible:
                 if destination_action is not None:
                     kind = destination_action.kind
-                    if kind in ACTION_KINDS or (kind == 'move-selection' and destination_action.on_complete is not None):
+                    if kind in ACTION_KINDS or (kind in ('move-selection', 'copy-selection') and destination_action.on_complete is not None):
                         return None if dismissed else self.return_from_destination_picker()
                     if kind == 'download':
                         # UIKit may already have popped this form; direct Back

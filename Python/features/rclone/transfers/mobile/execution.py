@@ -117,6 +117,8 @@ class TransferPresentation(Protocol):
 def completion_message(operation, result):
     """Format one validated outcome, accepting legacy programmatic worker results."""
     outcome = TransferOutcome.from_result(operation, result)
+    if outcome.operation == 'upload':
+        return 'Upload complete. The source is unchanged.'
     if outcome.operation == 'download':
         return 'Download complete. The selected item is saved locally.'
     if outcome.operation == 'push':

@@ -61,6 +61,12 @@ class FileItemActions:
         provider = self.file_provider
         access = capabilities(provider)
         commands = []
+        if getattr(provider, 'external_storage', False):
+            from ...workspaces.drive_actions import drive_options, open_library
+            folder = self.file_path
+            commands.append(('Drive details…', lambda: drive_options(self.app, provider, folder)))
+            if self.app.feature_enabled('notes_library'):
+                commands.append(('Open as Notes Library', lambda: open_library(self.app, provider, folder)))
         if access.create and not getattr(provider, 'read_only', False):
             commands.append(('New folder…', lambda: self.show_file_actions(operation='new')))
         if self.can_select_file_entries(provider):
@@ -90,6 +96,7 @@ class FileItemActions:
             open_item=opener, details=self.show_file_details,
             rename=lambda: self.show_file_actions(operation='rename'),
             move=lambda: self.show_file_actions(operation='move'),
+            copy_to=lambda: self.copy_files_to(provider, ((selected['path'], selected.get('revision')),)),
             duplicate=lambda: self.duplicate_file(provider, selected),
             delete=self.delete_file, document_actions=context is None)
 

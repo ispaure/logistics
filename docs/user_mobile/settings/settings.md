@@ -166,6 +166,9 @@ this setting only where that convenience is appropriate.
 
 Under **Workspaces → Local**, **On My Phone** or **On My Tablet** holds
 ordinary files and incoming shares. **Rclone Copies** holds managed copies.
+To browse a USB drive or copy a file to a card, use
+[External storage](../folder_hub/folder_hub.md#use-a-connected-drive).
+You can leave the collection drive unchanged.
 
 - **iPhone and iPad.** In Apple's Files app, open **On My iPhone/iPad →
   Logisticks**. Ordinary files sit in this folder and managed readable copies

@@ -8,6 +8,7 @@ from commonUtils.runtime.resources.provider import capabilities
 from features.archives.mobile.operations import ordinary
 from services.mobile_prompts import message as prompt_message
 
+from ....files.external import refresh_android
 from ....files.local_sources import destination_location_labels
 from .operation import MOVE_ACTIONS, TABLET_LOCATION
 
@@ -17,7 +18,10 @@ class PickerStorageChoices:
 
     def destination_storage(self, destination_action, *, include_encrypted=True):
         action = getattr(destination_action, 'kind', '')
+        refresh_android(self.app)
         roots = self.app.ordinary_file_roots(include_collections=action != 'download')
+        if getattr(getattr(self, 'operation', None), 'mode', '') != 'open':
+            roots = {key: value for key, value in roots.items() if not getattr(value, 'read_only', False)}
         if not include_encrypted:
             from commonUtils.runtime.resources.local import LocalFiles
             roots = {label: provider for label, provider in roots.items()
@@ -44,6 +48,39 @@ class PickerStorageChoices:
         self.editor_linked_roots = self.visible_locations(self.editor_linked_roots)
         self.editor_storage_roots.update(self.editor_linked_roots)
         self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
+
+    async def connect_external_storage(self, widget=None, **kwargs):
+        """Connect without losing the current selection, draft or destination on cancel."""
+        from ....workspaces.external import choose_external
+        if self.cloud_busy or not self.visible() or self.entering_creation_folder():
+            return
+        operation, navigation = self.operation, self.app.navigation_generation
+
+        def valid():
+            return (self.active_host and self.app.navigation_generation == navigation and self.visible()
+                    and self.operation is operation and not self.cloud_busy)
+
+        try:
+            provider = await choose_external(self.app, valid, from_picker=True)
+            if provider is None or not valid():
+                return
+            provider.require_connected()
+            if provider.read_only and operation.mode != 'open':
+                self.save_as_status.value = 'This location is read-only. Choose a writable destination.'
+                return
+            self.close_destination_search()
+            self.hide_new_folder()
+            self.editor_storage_roots[provider.label] = provider
+            self._changing_location = True
+            try:
+                self.save_as_storage.items = [*self.editor_storage_roots, *self.editor_locked_roots]
+                self.save_as_storage.value = provider.label
+            finally:
+                self._changing_location = False
+            await self.browser_editor_location((provider.label, ''))
+        except (OSError, ValueError, RuntimeError) as error:
+            if valid():
+                self.save_as_status.value = str(error)[:250]
 
     def tablet_move_item(self, action):
         if not self.app.feature_enabled('notebooks') or getattr(self.app, 'ordinary_window', False):
@@ -126,7 +163,9 @@ class PickerStorageChoices:
 
     def creation_storage(self, *, include_encrypted=True):
         """Use the same on-device destination inventory for both creation forms."""
-        roots = self.app.ordinary_file_roots()
+        refresh_android(self.app)
+        roots = {key: value for key, value in self.app.ordinary_file_roots().items()
+                 if not getattr(value, 'read_only', False)}
         self.editor_storage_roots = destination_location_labels(self.app, {'Shared files': roots['Shared files'], **roots})
         self.editor_storage_folders = {}
         self.editor_locked_roots = {}
@@ -222,7 +261,7 @@ class PickerStorageChoices:
                             return
                     except (OSError, ValueError):
                         if self.operation is operation and self.visible():
-                            self.save_as_status.value = 'The source copy is locked. Unlock it and start the move again.'
+                            self.save_as_status.value = 'The source copy is locked. Unlock it and start the transfer again.'
                             self.update_picker_actions()
                         return
                 await self.browser_editor_location((unlocked, self.editor_storage_folders.get(unlocked, '')))

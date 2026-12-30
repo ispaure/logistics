@@ -59,10 +59,11 @@ def copy_document_sibling(provider, source, *, expected_revision=None, cancelled
 
 
 def copy_document_tree(provider, source, target, *, destination=None, expected_revision=None,
-                       cancelled=lambda: False):
+                       cancelled=lambda: False, progress=None, preflight=None):
     """Stage and verify a captured tree before a collision-safe provider rename."""
     destination = provider if destination is None else destination
-    if not document_writable(provider, destination):
+    if not document_writable(destination) or (
+            not document_writable(provider) and not getattr(provider, 'external_storage', False)):
         raise PermissionError('This storage cannot copy documents.')
     source, target = provider.relative(source), destination.relative(target)
     if not source or not target:
@@ -73,9 +74,15 @@ def copy_document_tree(provider, source, target, *, destination=None, expected_r
         raise ValueError('Choose a new path outside the selected folder.')
     target_operation = nullcontext() if destination is provider else document_operation(destination, cancelled)
     with document_operation(provider, cancelled), target_operation, mutation_lock:
+        try:
+            destination.entry(target)
+        except FileNotFoundError:
+            pass
+        else:
+            raise FileExistsError('Destination already exists.')
         rows = inventory(provider, source, cancelled=cancelled)
         if expected_revision is not None and rows['']['revision'] != expected_revision:
-            raise ValueError('The selected item changed. Select it again before duplicating.')
+            raise ValueError('The selected item changed. Select it again before copying.')
         if not provider.private and not destination.private:
             origin = (Path(provider.root) / source).resolve()
             output = (Path(destination.root) / target).resolve()
@@ -85,6 +92,8 @@ def copy_document_tree(provider, source, target, *, destination=None, expected_r
             from pathlib import PurePosixPath
             if PurePosixPath(source).suffix.lower() != PurePosixPath(target).suffix.lower():
                 raise ValueError('Keep the document filename extension.')
+        if preflight is not None:
+            preflight(destination, target, rows)
         copy_resource(provider, source, destination, target, rows=rows, cancelled=cancelled,
-                      staging_prefix='.notes-copy-')
+                      staging_prefix='.notes-copy-', progress=progress)
     return target

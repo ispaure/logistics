@@ -32,6 +32,11 @@ def browser_item(drag, gesture, *, lifting=False):
     browser = drag.browser()
     if browser is None or browser.closed:
         return None, None
+    if not lifting:
+        for target in drag.copy_targets:
+            view = target.widget._impl.native
+            if contains(view, gesture):
+                return target, view
     if browser.mode == 'List':
         table = browser.native_list._impl.native
         if browser.native_list.updating or not contains(table, gesture):

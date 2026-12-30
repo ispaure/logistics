@@ -19,7 +19,12 @@ from ..ui.palette import eink_enabled
 
 class SyncButton(toga.Button):
     def __init__(self, app):
-        super().__init__(on_press=app.show_transfers, style=Pack(width=48, height=BUTTON_HEIGHT, margin_left=8, font_size=16))
+        def transfers(widget=None, **kwargs):
+            if not app.feature_enabled('rclone'):
+                return app.loop.create_task(app.show_file_transfers())
+            return app.show_transfers()
+
+        super().__init__(on_press=transfers, style=Pack(width=48, height=BUTTON_HEIGHT, margin_left=8, font_size=16))
         self.renderer = IconRenderer({'transfers': IconSpec(*ICONS['transfers'])}, tint_android=tint_android)
         self.snapshot = None
         from ..ui.appearance.surfaces import surface

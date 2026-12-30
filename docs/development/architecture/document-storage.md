@@ -51,6 +51,35 @@ origin and destination after dialogs. `DestinationRequest` distinguishes
 unchanged storage from a saved file that failed to reopen. Keep the source draft
 until a successful handoff. Check `test_editor_picker.py`.
 
+### Connected storage
+
+`mobile/files/external.py` owns the window's external providers and their
+lifetimes. `mobile/settings/storage.py` reads Android volume metadata. Refresh
+it on the UI thread when opening the drive chooser or a document picker.
+The Files picker grants an Apple directory URL until disconnect or window
+retirement. Balance duplicate and rejected grants as well as successful ones.
+A display label never authorizes access. Recheck the captured root identity
+at provider boundaries. Leave system folders and managed Android collections
+to their existing owners. Exclude external roots from automatic library
+discovery and device-wide document scans.
+
+Use the ordinary picker for Save As, creation, moves, selected remote downloads
+and copies. A read-only external folder is eligible only as a source. The copy
+action checks the captured revision, verifies staged data, preserves the
+source and publishes to a new path by default. An explicit file replacement
+requires the reviewed target revision. `mobile/files/transfer_plan.py` owns
+conflict handling, `drive_info.py` checks capacity and known format limits,
+and `backup.py` compares content before an additive or update-only backup.
+The per-window transfer list holds no private mappings. External shortcuts
+contain a relative path and a volume identifier or folder name only.
+Direct uploads use the dedicated `upload_item` bridge action. Never route an
+upload through mirror sync. Check
+`test_external_storage.py`, `test_android_storage.py`, `test_file_operations.py`
+and `test_remote_downloads.py`. For native checks use a disposable Android
+volume and exercise the Files folder picker on an Apple simulator.
+
+### Picker locations
+
 The picker's location selector lists only configured locations; it never adds
 the source provider as an extra "Source location". `EditorPicker.initial_location`
 opens the listed location that contains the source (`source_location` matches

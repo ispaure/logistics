@@ -32,6 +32,12 @@ def unlocked_ciphers(app):
     return [keep.cipher for keep in unlocked(app)]
 
 
+def _require_reusable_location(provider):
+    from services.documents.storage import document_sources
+    if any(getattr(source, 'external_storage', False) for source in document_sources(provider)):
+        raise ValueError('This location is connected for this session. Copy the file to the device to keep a favourite.')
+
+
 def reference(app, host=None, *, session=None):
     from ..documents.sources import file_source
     if session is None:
@@ -75,6 +81,7 @@ def reference(app, host=None, *, session=None):
     if source['type'] == 'local':
         from services.documents.progress_identity import normalize_local_reference
         source, opener = normalize_local_reference(app.private_root, source, opener)
+    _require_reusable_location(provider)
     # The cache manager decides whether to seal; a locked connection raises.
     cipher = keeping_for(provider, source=source, app=app, required=True).cipher
     return source, title, opener, cipher
@@ -133,6 +140,8 @@ def favourite_action(app, source, title, opener, cipher, *, validate=lambda: Non
 def resource_reference(app, provider, path, *, require_cipher=True):
     from services.documents.mobile_storage import document_source
     from ..documents.sources import file_source
+    if require_cipher:
+        _require_reusable_location(provider)
     copies, key = document_source(provider, path)
     source = file_source(app, copies, key, session_only=True)
     if source is None:

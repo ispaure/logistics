@@ -92,6 +92,10 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
             self._cloud_controller = CloudController(self)
         return self._cloud_controller
 
+    async def show_file_transfers(self, widget=None, **kwargs):
+        from ..files.transfer_queue import show
+        await show(self)
+
     def transfer_controller(self) -> TransferController:
         """Return the retained owner of this workflow."""
         if "_transfer_controller" not in self.__dict__:

@@ -27,6 +27,7 @@ class ScopedFileActions(FileSelectionUI):
         return browser_item_commands(app, provider, row,
             open_item=lambda: opener(row), details=lambda: self.browser.show_details_panel(self.page),
             rename=lambda: self.name_form('rename', row), move=move,
+            copy_to=lambda: self.copy_files_to(provider, ((row['path'], row.get('revision')),)),
             duplicate=lambda: self.mutate('copy', row),
             delete=lambda: self.delete_item(row))
 

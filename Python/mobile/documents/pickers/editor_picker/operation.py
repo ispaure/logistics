@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from services.documents.storage import DocumentPolicy
 
-MOVE_ACTIONS = ('move', 'move-selection')
+MOVE_ACTIONS = ('move', 'move-selection', 'copy-selection', 'backup')
 
 
 TABLET_LOCATION = 'reMarkable'
@@ -57,3 +57,4 @@ class PickerWork:
     committed: bool = False
     awake: object = None
     progress: object = None
+    batch: object = None

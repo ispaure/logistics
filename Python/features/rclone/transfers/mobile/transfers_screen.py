@@ -142,6 +142,11 @@ class MirrorUI(TransferReviewUI):
         route = 'transfer-detail' if detail else 'transfers'
         name = '_progress_surface' if detail else '_transfers_overview'
         surface = self.transfer_surface(name, route, detail=detail)
+        if not detail and getattr(self.app, '_file_transfers', None):
+            if not hasattr(surface, 'file_transfers_button'):
+                surface.file_transfers_button = toga.Button('File transfers…', on_press=self.app.show_file_transfers)
+            if surface.file_transfers_button.parent is None:
+                surface.insert(0, surface.file_transfers_button)
         if not hasattr(self, 'transfer_view') or present:
             self.transfer_view = surface
 
@@ -576,7 +581,7 @@ class TransferExecutionPresentation:
     async def ready(self, operation):
         self.origin = self.controller.navigation_generation
         return await self.controller.mirror_connection_ready(
-            preserve_documents=operation in {'pull', 'download', 'create'})
+            preserve_documents=operation in {'pull', 'download', 'upload', 'create'})
 
     def connection(self):
         client = self.controller.cloud_client

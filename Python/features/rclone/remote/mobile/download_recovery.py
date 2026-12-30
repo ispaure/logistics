@@ -294,7 +294,8 @@ def restored_destination(app, source, job):
     else:
         from services.documents.collection_drive import CollectionFiles
         locations = app.ordinary_file_roots()
-        providers = [CollectionFiles(app.private_root), *(p for p in locations.values() if p is not None)]
+        providers = [CollectionFiles(app.private_root), *(p for p in locations.values()
+                                                     if p is not None and not getattr(p, 'read_only', False))]
     try:
         exact = next((provider for provider in providers if str(provider.root) == selection['root']), None)
         if exact is not None and str(target := destination_target(exact, job)) == job['target'] and matches_parent(target, job):

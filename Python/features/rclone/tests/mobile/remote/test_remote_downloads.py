@@ -57,6 +57,22 @@ class RemoteDownloadTests(unittest.TestCase):
         self.assertFalse(options['push'])
         self.opened.close.assert_called_once()
 
+    def test_external_destination_rejects_stale_and_read_only_grants_before_transfer(self):
+        from mobile.files.external import ExternalFiles, Volume
+        request = RemoteDownload(self.source, 'note.txt', False)
+        with patch('features.rclone.remote.mobile.downloads.sync_copy', side_effect=self.transfer) as transfer:
+            disk = ExternalFiles(Volume('USB', Path(self.folder), read_only=True), 'Card')
+            with self.assertRaises(PermissionError):
+                request.execute(self.client, disk, 'note.txt', lambda: False, Mock())
+            disk = ExternalFiles(Volume('USB', Path(self.folder)), 'Card')
+            disk.disconnect()
+            with self.assertRaisesRegex(OSError, 'Reconnect'):
+                request.execute(self.client, disk, 'note.txt', lambda: False, Mock())
+            transfer.assert_not_called()
+            disk = ExternalFiles(Volume('USB', Path(self.folder)), 'Card')
+            request.execute(self.client, disk, 'note.txt', lambda: False, Mock())
+            self.assertEqual((disk.root / 'note.txt').read_bytes(), b'only selected contents')
+
     def test_folder_pull_keeps_selected_scope_and_unlocked_crypt_destination(self):
         destination = LocalFiles(Path(self.folder))
         destination.private = True
@@ -313,6 +329,33 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertEqual(picker.save_as_storage.value,'Local')
         self.assertEqual(picker.picker_folder.value,'')
         picker.cancel_text_destination()
+
+    def test_connect_from_transfer_picker_preserves_name_and_downloads_to_the_selected_drive(self):
+        from mobile.files.external import ExternalFiles, Volume
+        app = create_app(self)
+        app.show_cloud(present=False)
+        run = app.loop.run_until_complete
+        request = NS(kind='download', title='Download locally', primary='Download here',
+                     complete=AsyncMock(return_value=True))
+        picker = app.editor_picker()
+        run(picker.show_destination('note.txt', request))
+        picker.save_as_name.value = 'renamed.txt'
+        previous = picker.editor_picker_location
+        with TemporaryDirectory() as raw:
+            disk = ExternalFiles(Volume('USB', Path(raw)), 'Card')
+            locked = ExternalFiles(Volume('USB', Path(raw), read_only=True), 'Card (read-only)')
+            with patch('mobile.workspaces.external.choose_external', side_effect=[None, locked, disk]):
+                run(picker.connect_external_storage())
+                self.assertEqual(picker.editor_picker_location, previous)
+                run(picker.connect_external_storage())
+                self.assertIn('read-only', picker.save_as_status.value)
+                self.assertEqual(picker.editor_picker_location, previous)
+                run(picker.connect_external_storage())
+                self.assertEqual(picker.editor_picker_location, ('Card', ''))
+                self.assertEqual(picker.save_as_name.value, 'renamed.txt')
+            with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value=True)):
+                self.assertTrue(run(picker.complete_destination()))
+            request.complete.assert_awaited_once_with(app, disk, 'renamed.txt')
 
     def test_confirmation_hands_selected_destination_to_transfer_and_cancel_does_not(self):
         app=create_app(self)

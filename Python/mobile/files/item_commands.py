@@ -61,12 +61,13 @@ def row_actions(app, provider, row, *, anchor=None, opener=None, favourite=False
 
 
 def browser_item_commands(app, provider, row, *, open_item, details, rename, move,
-                          duplicate, delete, document_actions=True):
+                          duplicate, delete, copy_to=None, document_actions=True):
     """Apply the same file and folder command policy to every browsing route."""
     from commonUtils.runtime.resources.provider import capabilities
     from services.documents.storage import document_writable
     from ..app.composition.archives import archive_commands
     from .local_sources import SharedFiles
+    from .operations import can_copy_to
 
     if provider is None or not row or not row.get('path'):
         return []
@@ -77,6 +78,17 @@ def browser_item_commands(app, provider, row, *, open_item, details, rename, mov
     actions = [('Open', open_item), ('Details', details)]
     if writable and access.rename:
         actions.append(('Rename…', rename))
+    if copy_to is not None and can_copy_to(provider):
+        actions.append(('Copy to…', copy_to))
+    from features.rclone.remote.mobile.uploads import available, upload_to
+    if available(app, provider):
+        actions.append(('Upload to…', partial(upload_to, app, provider, ((row['path'], row.get('revision')),))))
+    if row.get('directory') and not provider.private and isinstance(provider, LocalFiles):
+        from .external import external_roots
+        from features.archives.mobile.operations import ordinary
+        if ordinary(provider) and (getattr(provider, 'external_storage', False) or external_roots(app)):
+            from .backup import review
+            actions.append(('Compare or back up…', partial(review, app, provider, row)))
     if writable and access.delete:
         actions.append(('Move…', move))
     if document_writable(provider):

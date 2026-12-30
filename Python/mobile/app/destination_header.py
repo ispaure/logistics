@@ -89,6 +89,8 @@ def actions_for(app, view):
             if (getattr(app, 'folder_source', None) != 'Network shares' or getattr(app, 'folder_server_group', 'Computer') == 'Computer'):
                 buttons.append(app.folder_view_toggle)
             buttons.append(app.folder_transfers_button)
+        elif hasattr(view, '_workspaces_source_row') and getattr(app, '_file_transfers', None):
+            buttons.append(app.folder_transfers_button)
         if getattr(app, 'folder_source', None) == 'Local':
             buttons.insert(0, view._workspace_search)
     if app.home_unlock_candidates():

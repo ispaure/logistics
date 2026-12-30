@@ -102,6 +102,11 @@ func executeRequest(ctx context.Context, action string, request bridgeRequest) (
 		result, err = mirrorInfo(ctx, request.Remote, request.Path)
 	case "mirror_validate":
 		result, err = mirrorValidate(ctx, request.Remote, request.Path, request.Identity, request.FD)
+	case "upload_item":
+		if store.failure() {
+			return nil, errors.New("credentials could not be saved securely; upload was not started")
+		}
+		return uploadItem(ctx, request)
 	case "mirror_sync":
 		var pipe *playbackPipe
 		if request.OutputFD != 0 && request.Decrypted && !request.Push && request.DestinationRemote == "" {

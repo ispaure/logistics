@@ -67,7 +67,7 @@ class DestinationForm:
         mode, name = operation.mode, operation.filename
         creation, destination_action = operation.creation, operation.destination_action
         action = getattr(destination_action, 'kind', '')
-        self._folder_move = action in {'move', 'move-selection'}
+        self._folder_move = action in {'move', 'move-selection', 'copy-selection', 'backup'}
         name_label = 'Library folder name' if mode == 'folder' else 'File name'
         self.save_as_storage = toga.Selection(items=roots, style=Pack(height=BUTTON_HEIGHT))
         self.picker_folder = toga.TextInput(placeholder='Folder within storage', style=Pack(height=BUTTON_HEIGHT))
@@ -98,6 +98,8 @@ class DestinationForm:
         self.move_notice = toga.Box(style=Pack(direction=COLUMN, margin_left=12, margin_right=12))
         title, primary = self._destination_labels()
         primary_icon = 'move_file' if self._folder_move else None
+        if action in ('copy-selection', 'backup'):
+            primary_icon = 'duplicate_file'
         self.picker_parent = icon_button('up', 'Parent folder', on_press=self.parent_editor_folder)
         self.picker_header = self.editor_browser.attach_location_header(
             self.editor_browser.status_label(''), self.picker_parent)
@@ -133,7 +135,7 @@ class DestinationForm:
         # creation summary keeps a destination line below the browser.
         location_fields = [self.picker_destination, self.save_as_status] if creation is not None else [self.save_as_status]
         self.save_as_status.on_change = self._picker_status_changed
-        if action == 'move-selection':
+        if action in ('move-selection', 'copy-selection'):
             count = len(destination_action.entries)
             summary = self.editor_browser.status_label(f'{count} selected item' + ('s' if count != 1 else ''))
             summary.style.flex = 0
@@ -162,6 +164,15 @@ class DestinationForm:
         elif creation is not None and not type(self.save_as_storage._impl).__module__.startswith('toga_iOS.'):
             self.save_as_storage.style.flex = 1
             storage_row = toga.Box(children=[self.save_as_storage], style=Pack(direction=ROW))
+        self.picker_external = None
+        if (creation is None and (not action or self._folder_move or action == 'download')
+                and type(self.save_as_storage._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))):
+            self.picker_external = icon_button('storage_external', 'Connect external storage',
+                                               on_press=self.connect_external_storage)
+            if storage_row is self.save_as_storage:
+                self.save_as_storage.style.flex = 1
+                storage_row = toga.Box(children=[self.save_as_storage], style=Pack(direction=ROW, gap=ROW_GAP))
+            storage_row.add(self.picker_external)
         self.picker_storage_row = storage_row
         folder_control = () if self._folder_move else (self.picker_new_folder,)
         self._browse_controls = (storage_row, self.picker_header, *folder_control, self.editor_browser.scroll_container())
@@ -312,7 +323,7 @@ class DestinationForm:
                 # A location read briefly disables the field and drops focus;
                 # preserve its input-view session until typing or keyboard hide.
                 preserve_selector = ((control is self.save_as_storage or
-                    (self._folder_move and control is self.picker_storage_row) or
+                    control is self.picker_storage_row or
                     (self.creation_type is not None and control is self.creation_location.storage)) and apple
                     and not self._naming_keyboard_active)
                 secondary = control is self.picker_storage_row or control is self.picker_new_folder
@@ -484,6 +495,8 @@ class DestinationForm:
 
     def disable_picker_actions(self):
         self.save_as_storage.enabled = False
+        if self.picker_external is not None:
+            self.picker_external.enabled = False
         self.picker_parent.enabled = False
         self.picker_primary.enabled = False
         if self.location_panel is not None:
@@ -496,6 +509,8 @@ class DestinationForm:
     def present_picker_actions(self, *, ready, has_parent, busy, working,
                                can_create_folder, can_submit, virtual_root):
         self.save_as_storage.enabled = not busy
+        if self.picker_external is not None:
+            self.picker_external.enabled = not busy and not self.entering_creation_folder()
         self.save_as_name.enabled = not working
         if self.creation_type is not None:
             self.creation_type.enabled = not working

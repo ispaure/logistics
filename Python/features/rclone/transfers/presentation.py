@@ -19,7 +19,7 @@ KINDS = ('all', 'add', 'replace', 'delete', 'cleanup')
 
 
 def workspace_name(source, destination, operation):
-    local = source if operation == 'Push' else destination
+    local = source if operation in ('Push', 'Upload') else destination
     parts = local.replace('\\', '/').rstrip('/').split('/')
     return parts[1] if parts and parts[0] in ('Local', 'LocalCrypt') and len(parts) > 1 else PurePosixPath(local).name or local
 
@@ -121,7 +121,7 @@ def progress_model(state):
     phase = status.phase
     elapsed = max(0, int((state.finished_at or monotonic()) - state.started_at)) if state.started_at else 0
     source, destination = state.endpoints or ('—', '—')
-    operation = state.operation.capitalize() if state.operation in ('push', 'pull') else 'Download'
+    operation = state.operation.capitalize() if state.operation in ('push', 'pull', 'upload') else 'Download'
     percentage = transfer_percentage(status)
     verified_bytes = values.get('verified_bytes')
     verification_total = values.get('verification_total')

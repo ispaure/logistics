@@ -46,6 +46,7 @@ class FolderController(WorkspacesUI):
         "_folder_opening",
         "_hub_refreshing",
         "folder_add_share_button",
+        "folder_external_button",
         "folder_add_remote_button",
         "folder_configured_sources",
         "folder_buttons",

@@ -91,6 +91,39 @@ class DocumentMutationTests(unittest.TestCase):
         paths = [item.get('source', {}).get('path') for item in self.app.recent_documents.items]
         self.assertNotIn(str(self.source.root / 'first.txt'), paths)
 
+    def test_move_live_document_to_drive_keeps_draft_and_rejects_save_after_disconnect(self):
+        from mobile.files.external import locations, Volume
+        inventory = locations(self.app)
+        self.addCleanup(inventory.close)
+        inventory.refresh([Volume('USB', self.destination.root)])
+        self.destination = next(iter(inventory.roots.values()))
+        owner = self.open()
+        owner.crypt_text.value = 'First draft'
+        self.move(self.move_request())
+        self.assertTrue(owner.session.dirty)
+        self.assertEqual(owner.crypt_text.value, 'First draft')
+        self.assertIsNone(owner.session.history_source)
+        from mobile.hubs.favourites import reference
+        with self.assertRaisesRegex(ValueError, 'connected for this session'):
+            reference(self.app, session=owner.session)
+        self.run_async(owner.save_crypt())
+        self.assertEqual((self.destination.root / 'moved.txt').read_text(), 'First draft')
+        owner.crypt_text.value = 'Second draft'
+        inventory.disconnect(self.destination.label)
+        self.run_async(owner.save_crypt())
+        self.assertTrue(owner.session.dirty)
+        self.assertEqual(owner.crypt_text.value, 'Second draft')
+        self.assertIn('Reconnect', owner.crypt_title.text)
+        self.assertFalse(owner.crypt_text.readonly)
+        picker = self.app.editor_picker()
+        self.run_async(picker.show_crypt_save_as(owner=owner))
+        self.assertTrue(self.run_async(picker.browser_editor_location(('Local', ''))))
+        picker.save_as_name.value = 'rescued.txt'
+        self.run_async(picker.save_text_destination())
+        self.assertEqual((self.source.root / 'rescued.txt').read_text(), 'Second draft')
+        self.assertEqual((self.destination.root / 'moved.txt').read_text(), 'First draft')
+        self.assertFalse((self.source.root / 'first.txt').exists())
+
     def test_rename_command_keeps_affected_and_unrelated_dirty_editors(self):
         owner = self.open()
         other = self.open('other.txt', b'Other')

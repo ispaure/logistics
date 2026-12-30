@@ -9,6 +9,8 @@ from toga.style.pack import CENTER, ROW
 from commonUtils.runtime.resources.provider import capabilities
 from services.mobile_prompts import confirm as prompt_confirm
 
+from ..operations import can_copy_to
+
 
 class FileSelectionUI:
     """Bulk selection for a browser with its own provider and folder listing."""
@@ -25,6 +27,8 @@ class FileSelectionUI:
         self.file_checked = {}
         self.file_selection_count = toga.Label('0 selected', style=Pack(flex=1, font_size=14, margin_left=8))
         allow_label_to_shrink(self.file_selection_count)
+        self.file_copy_button = action_button(icon_button('duplicate_file', 'Copy selected items to a folder',
+            on_press=self.copy_checked_files, enabled=False))
         self.file_move_button = action_button(icon_button('move_file', 'Move selected items',
             on_press=self.move_checked_files, enabled=False))
         self.file_archive_button = action_button(icon_button('archive', 'Archive selected items',
@@ -33,7 +37,7 @@ class FileSelectionUI:
             on_press=self.edit_checked_comics, enabled=False))
         self.file_delete_button = action_button(icon_button('trash_file', 'Delete selected items',
             on_press=self.delete_checked_files, enabled=False), destructive=True)
-        self.file_select_bar = surface(toga.Box(children=[self.file_selection_count, self.file_move_button,
+        self.file_select_bar = surface(toga.Box(children=[self.file_selection_count, self.file_copy_button, self.file_move_button,
             self.file_archive_button, self.file_metadata_button, self.file_delete_button],
             style=Pack(direction=ROW, align_items=CENTER, height=48, gap=4)), radius=10, background='alternate')
         self.file_selection_parent = None
@@ -46,7 +50,7 @@ class FileSelectionUI:
     def can_select_file_entries(self, provider):
         from features.archives.mobile.operations import ordinary
         can_move = capabilities(provider).delete and not getattr(provider, 'read_only', False)
-        return (can_move or (ordinary(provider) and self.app.feature_enabled('archives'))
+        return (can_move or can_copy_to(provider) or (ordinary(provider) and self.app.feature_enabled('archives'))
                 or self.can_edit_comic_metadata(provider))
 
     def begin_file_selection(self, widget=None, **kwargs):
@@ -59,6 +63,8 @@ class FileSelectionUI:
         browser.on_check_entry = self.check_file_entry
         browser.highlight_selection()
         self.file_move_button.enabled = self.file_archive_button.enabled = self.file_delete_button.enabled = False
+        self.file_copy_button.enabled = False
+        self.file_copy_button.style.display = 'pack' if can_copy_to(self.file_provider) else 'none'
         self.file_metadata_button.enabled = False
         self.file_metadata_button.style.display = 'pack' if self.can_edit_comic_metadata(self.file_provider) else 'none'
         self.file_selection_count.text = '0 selected'
@@ -100,6 +106,7 @@ class FileSelectionUI:
         self.file_browser.highlight_selection()
         self.file_move_button.enabled = bool(self.file_checked) and self.file_move_button.style.display != 'none'
         self.file_archive_button.enabled = bool(self.file_checked)
+        self.file_copy_button.enabled = bool(self.file_checked)
         self.file_metadata_button.enabled = bool(self.file_checked) and self.file_metadata_button.style.display != 'none'
         self.file_delete_button.enabled = bool(self.file_checked) and self.file_delete_button.style.display != 'none'
         self.file_selection_count.text = f'{len(self.file_checked)} selected'
@@ -112,6 +119,31 @@ class FileSelectionUI:
         folder = self.file_path
         self.end_file_selection()
         return await self.edit_local_comic_folder(folder=folder, paths=paths)
+
+    async def copy_checked_files(self, widget=None, **kwargs):
+        if self.app.cloud_busy or not self.file_checked:
+            return
+        selection = self.selected_file_roots()
+        from features.rclone.remote.mobile.uploads import available, upload_to
+        provider = self.file_provider
+        if available(self.app, provider):
+            from services.mobile_prompts import Action, ChoicePrompt, Role, choose
+            location = await choose(self.app.main_window, ChoicePrompt('Copy selected items', 'Choose a destination.',
+                [Action('local', 'Device or drive…'), Action('remote', 'Upload to…'), Action('cancel', 'Cancel', Role.CANCEL)]))
+            if location not in ('local', 'remote') or self.file_provider is not provider:
+                return
+            if location == 'remote':
+                self.end_file_selection()
+                return await upload_to(self.app, provider, selection)
+        self.end_file_selection()
+        await self.copy_files_to(provider, selection)
+
+    async def copy_files_to(self, provider, entries):
+        from ..operations import FileSelectionMove
+        if self.app.cloud_busy or not can_copy_to(provider):
+            return
+        action = FileSelectionMove.copy_to(provider, entries, on_complete=self.selection_destination_finished)
+        await self.app.editor_picker().show_move_destination(action, start_folder=self.file_path)
 
     async def move_checked_files(self, widget=None, **kwargs):
         from ..operations import FileSelectionMove

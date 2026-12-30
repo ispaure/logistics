@@ -34,6 +34,10 @@ def hit(view, x, y):
 
 
 def item_at(browser, x, y):
+    for target in browser.file_drag.copy_targets:
+        view = target.widget._impl.native
+        if hit(view, x, y):
+            return target, view
     if browser.mode == 'List':
         listing = browser.native_list
         native = listing._impl.native

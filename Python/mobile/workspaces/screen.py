@@ -176,6 +176,11 @@ class WorkspacesScreen:
             native.accessibilityHint = 'Opens the list of credentials'
         self.folder_transfers_button = SyncButton(self.app)
         self.folder_transfers_button.update(False, None, False)
+        from .external import open_external
+        async def external(widget):
+            await open_external(self.app)
+        self.folder_external_button = toga.Button('External storage…', on_press=external,
+                                                  style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         self.folder_add_share_button = toga.Button('Add share…', on_press=self.show_smb_connection,
                                                   style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         toolbar_button(self.folder_add_share_button, 'plus')

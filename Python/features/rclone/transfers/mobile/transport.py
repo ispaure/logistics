@@ -18,7 +18,7 @@ from features.rclone.transfers.transfer_options import TransferOptions, DEFAULT_
 
 
 def sync_copy(
-    job, client, *, check, local_path, push, cancelled, progress, options=None, download=None
+    job, client, *, check, local_path, push, cancelled, progress, options=None, download=None, upload=None
 ):
     check(client, job, cancelled)
     run = uuid4().hex
@@ -64,9 +64,10 @@ def sync_copy(
                 and getattr(client, 'supports_download_streams', False)):
             from .playback import native_receipts
             receipts = native_receipts(listing, local_path().resolve(), client, job, staged=bool(download))
+        action = 'upload_item' if upload is not None else 'mirror_sync'
         with receipts as output:
             result = client.request(
-                "mirror_sync",
+                action,
                 decrypted=not job["crypt"],
                 remote=job["remote"],
                 path=job["prefix"],
@@ -75,12 +76,13 @@ def sync_copy(
                 run=run,
                 push=push,
                 **(download or {}),
+                **(upload or {}),
                 **output,
                 **(options or TransferOptions(excludes=DEFAULT_EXCLUDES)).bridge_arguments(
                     push=push
                 ),
             )
-        result = validate_result("mirror_sync", result)
+        result = validate_result(action, result)
     finally:
         done.set()
         watcher.join()
@@ -91,7 +93,7 @@ def sync_copy(
         # Progress is advisory. The sync result and destination checks establish success.
         state = {}
     progress(
-        phase="Sync complete; verifying local copy",
+        phase="Upload complete" if upload is not None else "Sync complete; verifying local copy",
         files=result,
         total_files=state.get("total_files", 0),
         file_delete_attempts=state.get("file_delete_attempts"),

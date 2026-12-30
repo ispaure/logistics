@@ -1,4 +1,4 @@
-"""Same-browser drag moves using the guarded mobile file operation."""
+"""Drag to move within the browser or copy via an explicit location target."""
 
 __author__ = "Marc-André Voyer"
 __copyright__ = "Copyright (C) 2026, Marc-André Voyer"
@@ -27,6 +27,13 @@ class DragSource:
     folder: bool
 
 
+@dataclass(frozen=True)
+class CopyDrop:
+    widget: object
+    remote: bool = False
+    container: bool = True
+
+
 SPRING_DELAY = .7
 SPRING_FLASH = .12
 
@@ -36,6 +43,8 @@ class FileDrag:
         self.owner = ref(owner)
         self.browser = ref(browser)
         self.allow_moves = allow_moves
+        self.copy_targets = ()
+        self.strip = None
         self.source = None
         self.task = None
         self.hover_task = None
@@ -54,7 +63,8 @@ class FileDrag:
             return None
         provider = owner.file_provider
         access = capabilities(provider)
-        if not (access.create and access.rename and access.delete) or getattr(provider, 'read_only', False):
+        if not getattr(provider, 'external_storage', False) and (
+                not (access.create and access.rename and access.delete) or getattr(provider, 'read_only', False)):
             return None
         client = owner.cloud_client
         scope = (owner.file_loaded_location[0], provider.storage_id, provider.storage_namespace,
@@ -87,10 +97,30 @@ class FileDrag:
         self.entered_at = None
         name = entry.payload.get('display_name') or path.name
         self.source = DragSource(uuid4().hex, path, entry.payload['revision'], stamp, name, entry.container)
+        self.offer_copy(browser, provider)
         return self.source.token
+
+    def offer_copy(self, browser, provider):
+        from .operations import can_copy_to
+        if provider.private or not can_copy_to(provider):
+            return
+        import toga
+        from toga.style import Pack
+        from toga.style.pack import ROW
+        from features.rclone.remote.mobile.uploads import available
+        targets = [CopyDrop(toga.Label('Copy to…', style=Pack(flex=1, margin=10)))]
+        owner = self.owner()
+        if available(getattr(owner, 'app', owner), provider):
+            targets.append(CopyDrop(toga.Label('Upload to…', style=Pack(flex=1, margin=10)), True))
+        self.copy_targets = tuple(targets)
+        self.strip = toga.Box(children=[item.widget for item in targets], style=Pack(direction=ROW, height=48))
+        browser.widget.add(self.strip)
 
     def end(self, token):
         if self.source is not None and self.source.token == token:
+            if self.strip is not None and self.strip.parent is not None:
+                self.strip.parent.remove(self.strip)
+            self.strip, self.copy_targets = None, ()
             self.source = None
             self.entered = None
             self.entered_at = None
@@ -102,6 +132,10 @@ class FileDrag:
             return None
         owner, browser, provider, client, stamp = context
         if source.stamp != stamp:
+            return None
+        if isinstance(folder, CopyDrop):
+            return folder if any(folder is target for target in self.copy_targets) else None
+        if getattr(provider, 'read_only', False):
             return None
         if folder is not None and folder.container:
             destination = self.path(browser, provider, folder)
@@ -137,6 +171,9 @@ class FileDrag:
             return
         self.hover_entry, self.highlight = folder, highlight
         self.hover_point = point
+        if isinstance(folder, CopyDrop):
+            highlight(True)
+            return
         self.hover_task = self.owner().loop.create_task(self.spring_open(token, folder, highlight))
 
     def clear_hover(self):
@@ -194,9 +231,24 @@ class FileDrag:
         if request is None:
             return False
         owner = self.owner()
-        stamp = self.source.stamp
+        source = self.source
         self.end(token)
-        self.task = owner.loop.create_task(self.move(request, stamp))
+        if isinstance(request, CopyDrop):
+            self.task = owner.loop.create_task(self.copy(source, request.remote))
+        else:
+            self.task = owner.loop.create_task(self.move(request, source.stamp))
+        return True
+
+    async def copy(self, source, remote):
+        context = self.context()
+        if context is None or context[-1] != source.stamp:
+            return False
+        owner, _, provider, _, _ = context
+        entries = ((source.path.as_posix(), source.revision),)
+        if remote:
+            from features.rclone.remote.mobile.uploads import upload_to
+            return await upload_to(getattr(owner, 'app', owner), provider, entries)
+        await owner.copy_files_to(provider, entries)
         return True
 
     async def move(self, request, stamp):

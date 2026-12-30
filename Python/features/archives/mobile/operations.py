@@ -31,7 +31,7 @@ ACTION_KINDS = {'archive-create', 'archive-extract', 'archive-add'}
 def ordinary(provider):
     return (isinstance(provider, LocalFiles) and not provider.private
             and provider.storage_namespace == 'local' and not getattr(provider, 'remote_storage', False)
-            and not getattr(provider, 'session_only', False)
+            and (not getattr(provider, 'session_only', False) or getattr(provider, 'external_storage', False))
             and type(provider)._physical is LocalFiles._physical)
 
 

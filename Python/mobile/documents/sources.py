@@ -29,6 +29,9 @@ def saved_connection(app, remote, identity):
 
 def file_source(app, copies, key, *, session_only=False):
     provider = getattr(copies, 'provider', None)
+    # A saved plain path would bypass the drive identity and Files grant on reopen.
+    if getattr(provider, 'external_storage', False) and not session_only:
+        return None
     if not reading_capabilities(copies).private and not reading_capabilities(copies).credential_bound:
         root = getattr(provider, 'root', getattr(copies, 'root', None))
         return dict(type='local', path=str(Path(root) / key)) if root is not None else None

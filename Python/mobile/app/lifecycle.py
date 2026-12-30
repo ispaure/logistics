@@ -279,6 +279,7 @@ class HostLifecycle:
         set_window_available(window, False)
         from ..system.outbound_share import cancel as cancel_outbound_share
         cancel_outbound_share(host)
+        self._retire(getattr(host, '_external_locations', None), 'close')
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):
             self._cancel_task(name)
         self._retire(getattr(getattr(host, '_folder_controller', None), 'tablet_panel', None), 'disconnect')

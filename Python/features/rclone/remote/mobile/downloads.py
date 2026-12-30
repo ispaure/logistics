@@ -53,8 +53,9 @@ class RemoteDownload:
         async def run():
             identity = getattr(self.provider, 'identity', None)
             authority = {'authority': (self.provider.remote, identity)} if identity is not None else {}
+            label = getattr(destination, 'remote', None) or getattr(destination, 'storage_label', 'Local')
             return await app.run_mirror_work(work, 'download', source=f'{self.provider.remote}:{self.path}',
-                destination=f'{getattr(destination, "remote", "Local")} / {target}', **authority)
+                                             destination=f'{label} / {target}', **authority)
         result = await run()
         if not result and reason and self.provider.client is app.cloud_client and self.provider.generation == app.cloud_client.generation:
             title = 'Download without resume?' if self.directory else 'Download from byte zero?'
@@ -68,6 +69,8 @@ class RemoteDownload:
         target = resource_path(target)
         if not target or getattr(destination, 'remote_storage', False):
             raise ValueError('Choose a local destination folder and item name.')
+        if getattr(destination, 'read_only', False):
+            raise PermissionError('Choose a writable download destination.')
         if client is not self.provider.client or client.generation != self.provider.generation:
             raise ValueError('The connection changed. Select the source again.')
         source = self.provider.reopen()

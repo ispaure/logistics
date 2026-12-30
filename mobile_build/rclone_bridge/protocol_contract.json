@@ -58,6 +58,7 @@
     "remove_smb",
     "sd_publish",
     "unprotect_package",
+    "upload_item",
     "vault_info",
     "vault_open"
   ],

@@ -32,36 +32,56 @@ def android_sdk():
     return int(jclass('android.os.Build$VERSION').SDK_INT)
 
 
-def android_drives(app):
+def _mounted_volumes(app):
+    """Yield public volume metadata with the directory this Android version exposes."""
     from java import jclass
-    Context = jclass('android.content.Context')
-    manager = app._impl.native.getSystemService(Context.STORAGE_SERVICE)
-    drives = {'App internal storage': None}
+    native = app._impl.native
+    manager = native.getSystemService(jclass('android.content.Context').STORAGE_SERVICE)
     if android_sdk() < 30:
-        # Pre-Android 11 has no all-files grant. WRITE_EXTERNAL_STORAGE also
-        # cannot grant arbitrary writes to a removable card. Use the public,
-        # permission-free app directories rather than hidden volume APIs or
-        # guessing /storage paths. Null entries represent unavailable volumes.
-        Environment = jclass('android.os.Environment')
-        for directory in app._impl.native.getExternalFilesDirs(None):
-            if directory is None or str(Environment.getExternalStorageState(directory)) != 'mounted':
+        # Earlier releases allow direct file access only in the app's own directories.
+        environment = jclass('android.os.Environment')
+        for directory in native.getExternalFilesDirs(None):
+            if directory is None:
                 continue
-            volume = manager.getStorageVolume(directory)
-            if volume is None:
-                continue
-            path = Path(str(directory.getAbsolutePath()))
-            label = str(volume.getDescription(app._impl.native))
-            drives[f'{label} · app storage · {path}'] = path
-        return drives
+            state = str(environment.getExternalStorageState(directory))
+            if state in ('mounted', 'mounted_ro'):
+                volume = manager.getStorageVolume(directory)
+                if volume is not None:
+                    yield volume, Path(str(directory.getAbsolutePath())), state, True
+        return
     volumes = manager.getStorageVolumes()
     for index in range(volumes.size()):
         volume = volumes.get(index)
         directory = volume.getDirectory()
-        if str(volume.getState()) == 'mounted' and directory is not None:
-            path = Path(str(directory.getAbsolutePath()))
+        state = str(volume.getState())
+        if state in ('mounted', 'mounted_ro') and directory is not None:
+            yield volume, Path(str(directory.getAbsolutePath())), state, False
+
+
+def android_drives(app):
+    drives = {'App internal storage': None}
+    for volume, path, state, app_only in _mounted_volumes(app):
+        if state == 'mounted':
             label = str(volume.getDescription(app._impl.native))
+            if app_only:
+                label += ' · app storage'
             drives[f'{label} · {path}'] = path
     return drives
+
+
+def removable_volumes(app):
+    from ..files.external import Volume
+    if not all_files_allowed():
+        return []
+    result = []
+    for volume, path, state, app_only in _mounted_volumes(app):
+        if volume.isPrimary() or not volume.isRemovable():
+            continue
+        label = str(volume.getDescription(app._impl.native))
+        if app_only:
+            label += ' · app storage'
+        result.append(Volume(label, path, state == 'mounted_ro', uuid=str(volume.getUuid() or '')))
+    return result
 
 
 def all_files_allowed():

@@ -18,11 +18,18 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import MutationIncomplete, check_cancelled
 from commonUtils.runtime.resources.paths import resource_path
 from commonUtils.runtime.resources.mutations import (
-    create_resource_folder, delete_resource, move_resource, rename_resource,
+    create_resource_folder, delete_resource, rename_resource,
 )
 from services.documents.collection_drive import CollectionFiles
 from features.rclone.localcrypt.mobile.resources import encrypted_storage
 from commonUtils.runtime.operations import drain_worker
+
+
+def can_copy_to(provider):
+    """Allow local copies and readable drives, preserving restricted provider policies."""
+    from services.documents.storage import document_writable
+    return isinstance(provider, LocalFiles) and (document_writable(provider)
+                                                 or getattr(provider, 'external_storage', False))
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,7 @@ class FileOperationRequest:
     plaintext_approved: bool = False
     expected_revision: object = None
     expected_parent_revision: object = None
+    replace_revision: object = None
 
     def execute(self, cancelled, *, destination=None, progress=None):
         check_cancelled(cancelled)
@@ -78,6 +86,14 @@ class FileOperationRequest:
             from services.documents.mutations import copy_document_sibling
             return copy_document_sibling(self.provider, self.path, expected_revision=self.expected_revision,
                                          cancelled=cancelled)
+        if self.kind == 'copy-to':
+            from .transfer_plan import transfer
+            if not can_copy_to(self.provider):
+                raise PermissionError('This source does not support copying.')
+            target = destination or self.destination.resolve()
+            if self.provider.private and not target.private and not self.plaintext_approved:
+                raise PermissionError('Confirm copying to unencrypted storage first.')
+            return transfer(self, target, cancelled, progress)
         if self.kind == 'delete':
             from commonUtils.persistence.publication import mutation_lock
             with mutation_lock:
@@ -86,8 +102,8 @@ class FileOperationRequest:
                     raise ValueError('The selected item changed. Review it before deleting.')
                 return delete_resource(self.provider, self.path, cancelled=cancelled)
         if self.kind == 'move':
-            return move_resource(self.provider, self.path, destination or self.destination.resolve(), self.target,
-                                 cancelled=cancelled, progress=progress)
+            from .transfer_plan import transfer
+            return transfer(self, destination or self.destination.resolve(), cancelled, progress)
         raise ValueError('Unknown file operation: ' + self.kind)
 
 
@@ -99,6 +115,11 @@ class FileSelectionMove:
     title: str = 'Move selected items'
     primary: str = 'Move here'
     on_complete: Callable | None = None
+
+    @classmethod
+    def copy_to(cls, provider, entries, *, on_complete=None):
+        return cls(provider, entries, kind='copy-selection', title='Copy to', primary='Copy here',
+                   on_complete=on_complete)
 
 
 @dataclass(frozen=True)

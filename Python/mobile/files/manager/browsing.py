@@ -420,6 +420,8 @@ class FileBrowsing:
         roots = {'Local files': None, 'Shared files': device_files(self.private_root, include_collections=include_collections)}
         if not enabled(self.private_root):
             roots['Received Files'] = MobileLocalFiles(inbox_path(self.private_root))
+        from ..external import external_roots
+        roots.update(external_roots(getattr(self, 'app', self)))
         return roots
 
     def file_provider_for(self, label):

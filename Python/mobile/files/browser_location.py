@@ -211,12 +211,15 @@ class FolderLocationHeader(toga.Box):
         elif self.folder_location and self.folder_location != previous_location:
             self.folder_name.restart_pan()
         self.update_back_icon()
-        kinds = [('storage_remote', 'Online folder')] if remote else [('storage_local', 'On-device folder')]
+        external = getattr(provider, 'storage_label', None) if getattr(provider, 'external_storage', False) else None
+        kinds = [('storage_remote', 'Online folder')] if remote else [
+            ('storage_local', 'External folder' if external else 'On-device folder')]
         if encrypted:
             state = 'unlocked' if unlocked else 'locked'
             kinds.append(('folder_' + state, 'Encrypted folder, ' + state))
         identity_key = (remote, encrypted, unlocked, session_only)
-        if identity_key == getattr(self, '_identity_key', None):
+        if (identity_key == getattr(self, '_identity_key', None)
+                and external == getattr(self, '_external_label', None)):
             return
         for child in list(self.storage_icons.children):
             self.storage_icons.remove(child)
@@ -232,7 +235,7 @@ class FolderLocationHeader(toga.Box):
                     foreground=name if name.startswith('folder_') else 'file_icon',
                     outlined=False, eink_outlined=False)
             self.storage_icons.add(indicator)
-        identity = 'Cloud' if remote else 'On-device'
+        identity = 'Cloud' if remote else external or 'On-device'
         if encrypted:
             state = 'Unlocked (Session Only)' if unlocked and session_only else 'Unlocked' if unlocked else 'Locked'
             identity += ' · ' + state
@@ -248,6 +251,7 @@ class FolderLocationHeader(toga.Box):
             self.center_storage_identity()
         self._storage_kinds = kinds
         self._identity_key = identity_key
+        self._external_label = external
 
     def center_android_identity(self, identity):
         """Center icons with their caption as one ellipsizing native text run."""

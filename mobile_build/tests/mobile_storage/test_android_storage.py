@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from mobile.settings.storage import android_drives, all_files_allowed
+from mobile.settings.storage import android_drives, all_files_allowed, removable_volumes
 
 
 class Directory:
@@ -77,6 +77,27 @@ class AndroidStorageTests(unittest.TestCase):
             }):
                 self.assertEqual(android_drives(app), {'App internal storage': None,
                                  'SD card · /storage/1234-5678': Path('/storage/1234-5678')})
+
+    def test_only_mounted_removable_non_primary_volumes_are_offered(self):
+        def volume(name, state='mounted', *, primary=False, removable=True):
+            return SimpleNamespace(getDescription=lambda context: 'Card', getDirectory=lambda: Directory('/storage/' + name),
+                                   getState=lambda: state, getUuid=lambda: name, isPrimary=lambda: primary,
+                                   isRemovable=lambda: removable)
+
+        volumes = [volume('phone', primary=True), volume('not-removable', removable=False),
+                   volume('missing', 'removed'), volume('usb'), volume('card', 'mounted_ro')]
+        manager = SimpleNamespace(getStorageVolumes=lambda: SimpleNamespace(size=lambda: len(volumes),
+                                                                            get=volumes.__getitem__))
+        native = SimpleNamespace(getSystemService=lambda service: manager)
+        app = SimpleNamespace(_impl=SimpleNamespace(native=native))
+        with self.java(36, **{
+            'android.content.Context': SimpleNamespace(STORAGE_SERVICE='storage'),
+            'android.os.Environment': SimpleNamespace(isExternalStorageManager=lambda: True),
+        }):
+            self.assertEqual([(v.path, v.uuid, v.read_only) for v in removable_volumes(app)],
+                             [(Path('/storage/usb'), 'usb', False), (Path('/storage/card'), 'card', True)])
+        with self.java(30, **{'android.os.Environment': SimpleNamespace(isExternalStorageManager=lambda: False)}):
+            self.assertEqual(removable_volumes(app), [])
 
     def test_legacy_app_directories_need_no_all_files_api(self):
         for sdk in (24, 28, 29):

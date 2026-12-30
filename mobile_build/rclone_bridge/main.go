@@ -162,7 +162,7 @@ func cancel() {
 func operationTimeout(action string) time.Duration {
 	duration := 2 * time.Minute
 	switch action {
-	case "mirror_sync", "mirror_review", "download_stream":
+	case "mirror_sync", "mirror_review", "download_stream", "upload_item":
 		return 0 // Sync runs until completion or explicit cancellation, as on desktop.
 	case "crypt_raw_write", "crypt_metadata", "crypt_manifest", "mirror_validate":
 		duration = 30 * time.Minute

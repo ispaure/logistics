@@ -11,6 +11,7 @@ with Back or resume the file later from **Documents → Recent**.
 | Source | What you will find |
 | --- | --- |
 | **Local → On My Phone / On My Tablet** | Ordinary files and files shared with Logistics. |
+| **Local → External storage…** | Connected Android SD cards and USB drives, or folders you choose in Files on iPhone and iPad. |
 | **Local → Rclone Copies** | Managed offline copies, including readable copies and encrypted LocalCrypt copies. |
 | **Cloud → Rclone Remotes** | Online folders from loaded credential packages. |
 | **Server → Computer** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
@@ -27,6 +28,71 @@ Wide windows show the workspace list beside the browser. Narrow windows
 open the browser on its own screen. Rotating or folding keeps your current
 folder. Use the folder-view button in the Workspaces header, next to Transfers,
 to switch Rclone Copies, Cloud and Server → Computer between a hierarchy and a flat list.
+
+## Use a connected drive
+
+Connect the drive, then open **Workspaces → Local → External storage…**.
+Browsing a drive leaves your [managed storage setting](../settings/settings.md#file-storage)
+and existing sync mappings alone.
+
+- **Android 11 and later** lists mounted removable drives. If prompted,
+  enable **All files access** in Android Settings and tap **External storage…**
+  again. The Android system folder and Logistics collection folder stay
+  separate. Earlier supported Android versions expose only the app's own
+  storage area on a removable card.
+- **iPhone and iPad** open Files. Choose a folder on the drive to grant
+  access for this window's session. Use **Choose another folder…** to add
+  more. **Disconnect folder…** releases access and leaves the files in place.
+  Choose the folder again after restarting the app.
+
+For a file or folder, tap **… → Copy to…** to keep the original or **Move…**
+to remove it after transfer. Choose the destination, open the folder and
+tap **Copy here** or **Move here**. To transfer several items, use **Select
+items** and the copy or move button. A drive marked **read-only** can be
+a source. It won't appear as a writable destination.
+
+The drive with a plus sign beside the location selector connects storage
+from Open, Save As, Copy, Move or Download. You can also connect a folder
+in Workspaces before starting a new document. On a local name conflict,
+choose **Keep both**, **Skip**, or **Review later**. **Replace file** is
+available for a different regular file. The app checks the original version
+again before replacing it. Apply a choice to remaining conflicts in a batch
+when appropriate. Folders are never overwritten. An encrypted destination
+still requires an unused name.
+
+### Drive actions
+
+- Open the folder menu and tap **Drive details…** to check available space,
+  write access and the format when the system reports it. The app checks
+  free space before local transfers and flags incompatible FAT names and
+  files of 4 GiB or larger on known FAT volumes. If the system cannot mount
+  a drive, check its format, cable and power supply in Files or Android Storage.
+- Choose **Remember this folder** to save its relative path and the drive
+  identifier or Files folder name on this device. Android requires a
+  matching mounted volume. On iPhone or iPad, select the original folder
+  again in Files. **Forget a folder…** removes the shortcut.
+- Drag onto a folder to move an item within a location. Drop on **Copy to…**
+  at the bottom to choose a drive or device folder. With a connection
+  unlocked, **Upload to…** sends a selection directly from a drive.
+- Choose **Compare or back up…** on a folder. Select a parent folder and
+  tap **Compare here**. The app compares the folder of the same name and
+  lists new and changed items. Copy only new items or include changed files.
+  Extra destination files stay in place. Compare again after a cancellation.
+- Use the existing archive commands to create and extract archives on a
+  writable drive. To open an existing Notes Library, browse to its marked
+  folder and choose **Open as Notes Library**. Its attachment setting applies.
+- Keep the picker open during a file transfer. Cancel stops remaining work.
+  **Transfers → File transfers…** lists recent ordinary operations for this
+  window and lets you revisit unfinished items. Private transfers stay in
+  their own workflow.
+- Use **Eject in Android Storage…** and follow Android’s instructions.
+  On iPhone and iPad, **Disconnect folder…** releases this app’s access.
+  Wait for writes in all apps to finish before unplugging.
+
+Reopen a file from the connected folder. For a permanent favourite, copy it
+to the device first. Finish transfers and save edits before ejecting a drive. If the drive
+disconnects, reconnect it, reopen the location and inspect both folders
+before retrying. An interrupted transfer may leave temporary data on the drive.
 
 ## Search and act on a file
 
@@ -58,7 +124,7 @@ the file is open in an editor.
 
 Use the open folder’s **…** button beside its view controls to create a
 **New folder…** or enter **Select items**. An individual item's menu
-offers **Move…** and, where the storage supports it, **Duplicate**.
+offers **Copy to…**, **Move…** and **Duplicate** where supported.
 
 To drag a file or folder, press and hold, then move your finger before
 the item menu opens. Drop it on a folder in the same writable location.
@@ -108,6 +174,6 @@ for permissions, deleting an inactive copy and returning to an old location.
 
 Choose **Select items** from the current folder’s **…** menu. Tap the circles
 or the rows to select files and folders. The selection bar shows the count and
-the available group actions, including **Move…**, **Archive** and **Delete…**.
+the available group actions, including **Copy to…**, **Move…**, **Archive** and **Delete…**.
 Deleting asks for confirmation. Tap **×** in the leading corner to clear
 selection and stay in the same folder.
