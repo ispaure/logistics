@@ -39,6 +39,7 @@ class ConnectionsPanel(qt.QWidget):
         self.tabs.setDocumentMode(True)
         layout.addWidget(self.tabs, 1)
         self.sections = {}
+        self._retiring = {}
         self.refresh()
 
     def refresh(self):
@@ -47,12 +48,14 @@ class ConnectionsPanel(qt.QWidget):
         if [key for key, _ in wanted] != list(self.sections):
             with qt.QSignalBlocker(self.tabs):
                 self.tabs.clear()
+                previous, self.sections = self.sections, {}
                 for key, title in wanted:
-                    panel = self.sections.get(key) or self._create(key)
+                    panel = previous.pop(key, None) or self._retiring.pop(key, None) or self._create(key)
                     self.sections[key] = panel
                     self.tabs.addTab(panel, title)
-                for key in set(self.sections) - {key for key, _ in wanted}:
-                    self.sections.pop(key).deleteLater()
+                # Removing a tab must not destroy a credential scan's running QThread.
+                self._retiring.update(previous)
+                self._release_idle_sections()
         if current in self.sections:
             self.show_section(current)
         for panel in self.sections.values():
@@ -62,8 +65,11 @@ class ConnectionsPanel(qt.QWidget):
 
     def _create(self, key):
         from desktop.settings import accounts
-        return {'cloud': accounts.CloudCredentialsPanel, 'servers': accounts.ServersPanel,
-                'remarkable': accounts.RemarkablePanel}[key](self)
+        panel = {'cloud': accounts.CloudCredentialsPanel, 'servers': accounts.ServersPanel,
+                 'remarkable': accounts.RemarkablePanel}[key](self)
+        if key == 'cloud':
+            panel.idle.connect(self._release_idle_sections)
+        return panel
 
     def current_key(self):
         widget = self.tabs.currentWidget()
@@ -75,5 +81,12 @@ class ConnectionsPanel(qt.QWidget):
             self.tabs.setCurrentWidget(panel)
         return panel
 
+    def _release_idle_sections(self):
+        for key, panel in tuple(self._retiring.items()):
+            if getattr(panel, 'can_close', lambda: True)():
+                self._retiring.pop(key).deleteLater()
+
     def can_close(self):
-        return all(getattr(panel, 'can_close', lambda: True)() for panel in self.sections.values())
+        self._release_idle_sections()
+        return not self._retiring and all(getattr(panel, 'can_close', lambda: True)()
+                                          for panel in self.sections.values())

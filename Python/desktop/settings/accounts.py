@@ -36,6 +36,8 @@ def page_header(layout, title, description):
 class CloudCredentialsPanel(qt.QWidget):
     """rclone credential packages, formerly a tab in the rclone feature settings."""
 
+    idle = qt.Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
@@ -43,10 +45,29 @@ class CloudCredentialsPanel(qt.QWidget):
         # RclonePage carries the page title and description.
         from features.rclone.desktop.page import RclonePage
         self.page = RclonePage(self)
+        self._refresh_on_idle = False
+        self.page.load_operation.completed.connect(self._operation_finished)
         layout.addWidget(self.page, 1)
 
     def refresh(self):
-        self.page.refresh()
+        operation = self.page.load_operation
+        if operation.busy and operation.cancelled.is_set():
+            # The feature was switched back on before the old scan stopped.
+            self._refresh_on_idle = True
+        else:
+            self.page.refresh()
+
+    def _operation_finished(self):
+        if not self.page.load_operation.busy:
+            if self._refresh_on_idle:
+                self._refresh_on_idle = False
+                self.page.refresh()
+            else:
+                self.idle.emit()
+
+    def can_close(self):
+        self._refresh_on_idle = False
+        return self.page.can_close()
 
 
 class ServersPanel(qt.QWidget):

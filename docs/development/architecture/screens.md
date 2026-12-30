@@ -70,10 +70,13 @@ widgets are in its `desktop/settings_page.py`
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
 | Appearance | `desktop/settings/appearance.py:AppearanceSettingsPanel` | desktop-shell | Settings → General |
-| Workspaces | `desktop/settings/workspaces.py:WorkspaceSettingsPanel` | desktop-shell | Settings → General |
+| Workspaces & menus | `desktop/settings/workspaces.py:WorkspaceSettingsPanel` | desktop-shell | Settings → General |
+| File browser | `desktop/settings/appearance.py:InterfaceSettingsPanel` | desktop-shell | Settings → General |
 | File indexing | `desktop/settings/indexing.py:IndexSettingsPanel` | desktop-shell | Settings → General |
+| Page turning | `desktop/settings/appearance.py:InterfaceSettingsPanel` | desktop-shell | Settings → General |
 | Privacy & Security | `desktop/settings/privacy_security.py:PrivacyPanel` | desktop-shell | Settings → General |
-| Configuration | `desktop/settings/configuration.py:ConfigurationPanel` | desktop-shell | Settings → General |
+| Updates | `desktop/settings/configuration.py:UpdatesPanel` | desktop-shell | Settings → General |
+| Advanced | `desktop/settings/configuration.py:AdvancedPanel` | desktop-shell | Settings → General |
 | Feature settings | `desktop/settings/feature_settings.py:FeatureSettingsPanel` | desktop-shell | Settings → Features → a feature; Logistics → Tool Settings |
 | Connections | `desktop/settings/connections.py:ConnectionsPanel` | desktop-shell | Settings, with rclone or Notebooks |
 | Cloud credentials | `desktop/settings/accounts.py:CloudCredentialsPanel` | desktop-shell | Settings → Connections (with rclone) |

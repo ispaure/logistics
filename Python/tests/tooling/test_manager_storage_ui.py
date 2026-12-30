@@ -53,7 +53,8 @@ class SettingsAndStorageUITests(unittest.TestCase):
         from logistics_build.build_retention import compiler_cache, storage_inventory, delete_storage
         with TemporaryDirectory() as directory, \
                 patch('logistics_build.xcode_storage.storage_group',
-                      side_effect=lambda project: dict(root=Path(project) / 'xcode-cache', eligible=lambda path: False)), \
+                      side_effect=lambda project, **options: dict(
+                          root=Path(project) / 'xcode-cache', eligible=lambda path: False)), \
                 patch('logistics_build.storage_extras.simulator_inventory', return_value=[]):
             root = Path(directory).resolve()
             with compiler_cache('available', root) as available, compiler_cache('pinned', root) as pinned:
@@ -81,7 +82,7 @@ class SettingsAndStorageUITests(unittest.TestCase):
                 self.wait(dialog)
                 dialog.more.click()
                 self.wait(dialog)
-                self.assertEqual(dialog.table.topLevelItemCount(), 3)
+                self.assertEqual(dialog.table.topLevelItemCount(), 3, dialog.status.text())
                 dialog.group.setCurrentText(CACHES)
                 self.wait(dialog)
                 self.assertEqual(dialog.table.topLevelItemCount(), 2)

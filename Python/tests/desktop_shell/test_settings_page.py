@@ -839,13 +839,71 @@ class SettingsPageTests(QtTestCase):
             page._category_items['feature:test'].setCheckState(0, qt.Qt.CheckState.Unchecked)
             toggle.assert_called_once_with('test', False)
 
+    def test_removed_cloud_tab_stays_alive_until_discovery_stops(self):
+        from threading import Event
+        from desktop.settings.connections import ConnectionsPanel
+        from features.rclone.desktop.page import credentials
+        started, release, destroyed = Event(), Event(), Event()
+
+        def discover(**kwargs):
+            started.set()
+            release.wait(5)
+            return []
+
+        with patch('desktop.settings.connections.available_sections',
+                   return_value=(('cloud', 'Cloud credentials'),)) as available, \
+                patch.object(credentials, 'get_logistics_remote_credentials_zip_lst', side_effect=discover):
+            panel = ConnectionsPanel()
+            self.addCleanup(release.set)
+            cloud = panel.sections['cloud']
+            cloud.destroyed.connect(lambda *_: destroyed.set())
+            self.wait_until(started.is_set)
+            available.return_value = ()
+            panel.refresh()
+            self.assertEqual(panel.tabs.count(), 0)
+            self.assertFalse(panel.can_close())
+            self.assertTrue(cloud.page.load_operation.cancelled.is_set())
+            self.assertFalse(destroyed.is_set())
+            release.set()
+            self.wait_until(destroyed.is_set, drain_deferred=True)
+            self.assertTrue(panel.can_close())
+
+    def test_reenabled_cloud_tab_restarts_cancelled_discovery_once(self):
+        from threading import Event
+        from desktop.settings.connections import ConnectionsPanel
+        from features.rclone.desktop.page import credentials
+        started, release = Event(), Event()
+
+        def discover(**kwargs):
+            started.set()
+            release.wait(5)
+            return []
+
+        cloud_only = (('cloud', 'Cloud credentials'),)
+        with patch('desktop.settings.connections.available_sections', return_value=cloud_only) as available, \
+                patch.object(credentials, 'get_logistics_remote_credentials_zip_lst', side_effect=discover) as scan:
+            panel = ConnectionsPanel()
+            self.addCleanup(release.set)
+            cloud = panel.sections['cloud']
+            self.wait_until(started.is_set)
+            available.return_value = ()
+            panel.refresh()
+            available.return_value = cloud_only
+            panel.refresh()
+            self.assertIs(panel.sections['cloud'], cloud)
+            self.assertEqual(scan.call_count, 1)
+            release.set()
+            self.wait_until(lambda: scan.call_count == 2 and not cloud.page.load_operation.busy)
+            self.assertFalse(cloud.page.load_operation.cancelled.is_set())
+            self.assertTrue(panel.can_close())
+
     def test_sidebar_groups_and_accounts_follow_features(self):
         rclone, notebooks = self.state(), self.state()
         rclone.name, rclone.label = 'rclone', 'rclone'
         notebooks.name, notebooks.label = 'notebooks', 'Notebooks'
         with patch.object(registry, 'get_feature_states', return_value=[rclone, notebooks]), \
                 patch.object(registry, 'get_settings', return_value=[]):
-            page = SettingsPage(); self.addCleanup(page.deleteLater)
+            page = SettingsPage()
             headings = [page.sidebar.topLevelItem(i).data(0, qt.Qt.ItemDataRole.AccessibleTextRole)
                         for i in range(page.sidebar.topLevelItemCount())]
             self.assertEqual(headings, ['General', 'Features', None, None, None])
