@@ -330,32 +330,58 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertEqual(picker.picker_folder.value,'')
         picker.cancel_text_destination()
 
-    def test_connect_from_transfer_picker_preserves_name_and_downloads_to_the_selected_drive(self):
-        from mobile.files.external import ExternalFiles, Volume
+    def test_download_lists_workspaces_drives_without_a_connect_button_and_preserves_name(self):
+        from mobile.files.external import Volume, locations
         app = create_app(self)
         app.show_cloud(present=False)
         run = app.loop.run_until_complete
         request = NS(kind='download', title='Download locally', primary='Download here',
                      complete=AsyncMock(return_value=True))
         picker = app.editor_picker()
-        run(picker.show_destination('note.txt', request))
-        picker.save_as_name.value = 'renamed.txt'
-        previous = picker.editor_picker_location
-        with TemporaryDirectory() as raw:
-            disk = ExternalFiles(Volume('USB', Path(raw)), 'Card')
-            locked = ExternalFiles(Volume('USB', Path(raw), read_only=True), 'Card (read-only)')
-            with patch('mobile.workspaces.external.choose_external', side_effect=[None, locked, disk]):
-                run(picker.connect_external_storage())
-                self.assertEqual(picker.editor_picker_location, previous)
-                run(picker.connect_external_storage())
-                self.assertIn('read-only', picker.save_as_status.value)
-                self.assertEqual(picker.editor_picker_location, previous)
-                run(picker.connect_external_storage())
-                self.assertEqual(picker.editor_picker_location, ('Card', ''))
+        with TemporaryDirectory() as raw, TemporaryDirectory() as read_only:
+            inventory = locations(app)
+            inventory.refresh([Volume('USB', Path(raw)), Volume('SD', Path(read_only), read_only=True)])
+            disk, locked = inventory.roots.values()
+            with patch('mobile.workspaces.external.choose_external', new=AsyncMock()) as connect:
+                run(picker.show_destination('note.txt', request))
+                self.assertFalse(hasattr(picker, 'picker_external'))
+                self.assertNotIn(locked.label, picker.editor_storage_roots)
+                picker.save_as_name.value = 'renamed.txt'
+                self.assertTrue(run(picker.browser_editor_location((disk.label, ''))))
                 self.assertEqual(picker.save_as_name.value, 'renamed.txt')
+                connect.assert_not_awaited()
             with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value=True)):
                 self.assertTrue(run(picker.complete_destination()))
             request.complete.assert_awaited_once_with(app, disk, 'renamed.txt')
+
+    def test_saved_drive_reopens_only_when_selected_and_rejects_a_forgotten_grant(self):
+        from mobile.files.apple_drives import SavedFolder
+        from mobile.files.external import Volume, locations
+        app = create_app(self)
+        app.show_cloud(present=False)
+        run = app.loop.run_until_complete
+        picker = app.editor_picker()
+        request = NS(kind='download', title='Download locally', primary='Download here',
+                     complete=AsyncMock(return_value=True))
+        with TemporaryDirectory() as raw:
+            inventory = locations(app)
+            inventory.refresh([Volume('USB', Path(raw))])
+            disk, = inventory.roots.values()
+            with (patch('mobile.files.apple_drives.apple_host', return_value=True),
+                  patch('mobile.workspaces.external_tab.picker_drives', new=AsyncMock(
+                      return_value={disk.label: SavedFolder('saved')})),
+                  patch('mobile.workspaces.external_tab.reopen_saved_folder',
+                        new=AsyncMock(side_effect=[None, disk])) as reopen):
+                run(picker.show_destination('note.txt', request))
+                reopen.assert_not_awaited()
+                previous = picker.editor_picker_location
+                self.assertFalse(run(picker.browser_editor_location((disk.label, ''))))
+                self.assertEqual(picker.editor_picker_location, previous)
+                self.assertIn('Workspaces', picker.save_as_status.value)
+                self.assertTrue(run(picker.browser_editor_location((disk.label, ''))))
+                self.assertIs(picker.editor_storage_roots[disk.label], disk)
+                self.assertEqual(reopen.await_count, 2)
+                request.complete.assert_not_awaited()
 
     def test_confirmation_hands_selected_destination_to_transfer_and_cancel_does_not(self):
         app=create_app(self)

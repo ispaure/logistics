@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
 import json
+import os
 from pathlib import Path
 from threading import RLock
 
@@ -89,6 +90,12 @@ def resolve(item):
     return url, stale.value
 
 
+@dataclass(frozen=True)
+class SavedFolder:
+    """An available Files grant. A picker holds no persistent scope until selection."""
+    key: str
+
+
 class Access:
     """Keep the opaque Files bookmarks in app-private storage, outside the shared collection."""
 
@@ -135,7 +142,7 @@ class Access:
             atomic_write_json(self.path, [item for item in items if item['id'] != key])
 
 
-def inspect_folders(items):
+def inspect_folders(items, *, writable=False):
     """Check saved grants away from the event loop. Do not retain access for an idle list."""
     from rubicon.objc.runtime import autoreleasepool
     found = []
@@ -149,7 +156,7 @@ def inspect_folders(items):
                     if item['volume'] and volume_uuid(url) != item['volume']:
                         continue
                     root = Path(str(url.path))
-                    if root.is_dir():
+                    if root.is_dir() and (not writable or os.access(root, os.W_OK)):
                         found.append((item['id'], root.name or item['name'], item['volume']))
                 finally:
                     url.stopAccessingSecurityScopedResource()

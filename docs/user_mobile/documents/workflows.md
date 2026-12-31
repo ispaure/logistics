@@ -62,8 +62,8 @@ at the first location that can receive it. If no location can, Logistics says
 so instead of opening the picker. The browser uses the full height above the
 buttons.
 
-For a [connected drive](../folder_hub/folder_hub.md#use-a-connected-drive),
-tap the drive with a plus sign beside the location selector. Choose
+[Connect a drive in Workspaces](../folder_hub/folder_hub.md#use-a-connected-drive),
+then select its folder from the location list. Choose
 **Copy to…** in the file browser to keep the original. A copy uses the saved
 file on disk, so save editor changes first.
 

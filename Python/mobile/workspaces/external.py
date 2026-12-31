@@ -31,10 +31,8 @@ def attach_folder(app, url, *, expected_volume=''):
     return locations(app).attach_url(url, excluded=excluded, expected_volume=expected_volume)
 
 
-async def choose_external(app, valid, *, from_picker=False):
+async def choose_external(app, valid):
     apple = type(app._impl).__module__.startswith('toga_iOS.')
-    if apple and from_picker:
-        return await _apple_folder(app, valid)
     if not apple:
         from ..settings.storage import all_files_allowed, android_sdk
         refresh_android(app, required=True)
@@ -50,7 +48,7 @@ async def choose_external(app, valid, *, from_picker=False):
     from .drive_actions import Shortcuts, disconnect, reconnect, shortcut_label
     from ..files.drive_info import space
     roots = external_roots(app)
-    saved = None if from_picker or not getattr(app, 'private_root', None) else Shortcuts(app.private_root)
+    saved = None if not getattr(app, 'private_root', None) else Shortcuts(app.private_root)
     shortcuts = {item['id']: item for item in saved.items} if saved else {}
     if not roots and not shortcuts:
         if apple:
@@ -75,7 +73,7 @@ async def choose_external(app, valid, *, from_picker=False):
         choices.append(Action('forget', 'Forget a folder…'))
     if apple:
         choices.append(Action('add', 'Choose another folder…'))
-    if roots and not from_picker:
+    if roots:
         choices.append(Action('remove', 'Disconnect folder…' if apple else 'Eject in Android Storage…'))
     cancel = Action('cancel', 'Cancel', Role.CANCEL)
     result = await choose(app.main_window, ChoicePrompt('External storage',

@@ -37,8 +37,6 @@ ICONS = {
     'upload': ('icloud.and.arrow.up', '↑', TRANSFER_PATHS['upload']),
     'copy_to': ('doc.on.doc', '⧉', TRANSFER_PATHS['copy_to']),
     'compare_folders': ('arrow.left.arrow.right', '⇄', TRANSFER_PATHS['compare_folders']),
-    'storage_external': ('externaldrive.badge.plus', '⊞', (((5, 4), (18, 4), (21, 13), (3, 13), (5, 4)),
-        ((3, 13), (3, 19), (12, 19)), ((18, 15), (18, 22)), ((14.5, 18.5), (21.5, 18.5)))),
     'storage_local': ('internaldrive', '▣', (((5, 5), (19, 5), (22, 15), (22, 20), (2, 20), (2, 15), (5, 5)), ((2, 15), (22, 15)), ((16, 18), (19, 18)))),
     'storage_crypt': ('lock', '⚿', (((5, 10), (19, 10), (19, 21), (5, 21), (5, 10)), ((8, 10), (8, 6), (9, 3), (15, 3), (16, 6), (16, 10)), ((12, 14), (12, 17)))),
     'storage_unlocked': ('lock.open', '🔓', (((5, 10), (19, 10), (19, 21), (5, 21), (5, 10)), ((8, 10), (8, 6), (9, 3), (15, 3), (16, 6)), ((12, 14), (12, 17)))),

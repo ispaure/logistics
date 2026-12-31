@@ -22,7 +22,7 @@ from mobile.files import apple_drives
 from mobile.files.apple_drives import Access, Drive, inspect_folders
 from mobile.files.external import locations
 from mobile.settings.external_storage import forget_access
-from mobile.workspaces.external_tab import ExternalTab, drive_rows
+from mobile.workspaces.external_tab import ExternalTab, drive_rows, picker_drives
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -76,6 +76,31 @@ class AppleDrivesTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(inspect_folders(items))
         self.assertEqual(self.url.stopAccessingSecurityScopedResource.call_count, 3)
         self.assertEqual(self.url.startAccessingSecurityScopedResource.call_count, 5)
+
+    async def test_available_drive_is_listed_once_without_holding_scope_or_prompting(self):
+        with patch.dict('sys.modules', {'rubicon.objc.runtime': NS(autoreleasepool=nullcontext)}), \
+                patch.object(apple_drives, 'resolve', return_value=(self.url, False)):
+            self.assertEqual(await picker_drives(self.app, writable=True), {self.provider.label: self.provider})
+            locations(self.app).close()
+            available = await picker_drives(self.app, writable=True)
+            self.assertEqual(available, {self.provider.label: apple_drives.SavedFolder(self.key)})
+            self.assertEqual(self.url.startAccessingSecurityScopedResource.call_count,
+                             self.url.stopAccessingSecurityScopedResource.call_count)
+            with patch.object(apple_drives.os, 'access', return_value=False):
+                self.assertFalse(await picker_drives(self.app, writable=True))
+                self.assertEqual(await picker_drives(self.app, writable=False), available)
+            self.disk.rmdir()
+            self.assertFalse(await picker_drives(self.app, writable=False))
+            self.assertEqual(self.store.items()[0]['id'], self.key)
+
+    async def test_unplugged_active_folder_and_changed_volume_do_not_appear_in_pickers(self):
+        with patch.dict('sys.modules', {'rubicon.objc.runtime': NS(autoreleasepool=nullcontext)}), \
+                patch.object(apple_drives, 'resolve', return_value=(self.url, False)):
+            self.disk.rename(self.disk.with_name('removed'))
+            self.disk.mkdir()
+            self.url.resourceValuesForKeys_error_.return_value.objectForKey.return_value = 'other'
+            self.assertFalse(await picker_drives(self.app, writable=True))
+            self.assertFalse(await picker_drives(self.app, writable=False))
 
     async def test_saved_grant_reopens_without_a_picker_and_refreshes_stale_bookmark(self):
         locations(self.app).close()

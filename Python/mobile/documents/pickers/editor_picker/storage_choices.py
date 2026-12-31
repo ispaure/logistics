@@ -49,39 +49,6 @@ class PickerStorageChoices:
         self.editor_storage_roots.update(self.editor_linked_roots)
         self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
 
-    async def connect_external_storage(self, widget=None, **kwargs):
-        """Connect without losing the current selection, draft or destination on cancel."""
-        from ....workspaces.external import choose_external
-        if self.cloud_busy or not self.visible() or self.entering_creation_folder():
-            return
-        operation, navigation = self.operation, self.app.navigation_generation
-
-        def valid():
-            return (self.active_host and self.app.navigation_generation == navigation and self.visible()
-                    and self.operation is operation and not self.cloud_busy)
-
-        try:
-            provider = await choose_external(self.app, valid, from_picker=True)
-            if provider is None or not valid():
-                return
-            provider.require_connected()
-            if provider.read_only and operation.mode != 'open':
-                self.save_as_status.value = 'This location is read-only. Choose a writable destination.'
-                return
-            self.close_destination_search()
-            self.hide_new_folder()
-            self.editor_storage_roots[provider.label] = provider
-            self._changing_location = True
-            try:
-                self.save_as_storage.items = [*self.editor_storage_roots, *self.editor_locked_roots]
-                self.save_as_storage.value = provider.label
-            finally:
-                self._changing_location = False
-            await self.browser_editor_location((provider.label, ''))
-        except (OSError, ValueError, RuntimeError) as error:
-            if valid():
-                self.save_as_status.value = str(error)[:250]
-
     def offers_tablet(self, action):
         return (getattr(action, 'kind', '') in ('move', 'move-selection', 'copy-selection')
                 and self.app.feature_enabled('notebooks') and not getattr(self.app, 'ordinary_window', False))
@@ -186,12 +153,24 @@ class PickerStorageChoices:
         self.editor_storage_folders.update(folders)
         self.editor_storage_roots.update(dict.fromkeys(folders, roots['Local files']))
 
+    def apply_picker_drives(self, drives):
+        """Use only the external locations checked for this presentation."""
+        self.editor_storage_roots = {label: provider for label, provider in self.editor_storage_roots.items()
+                                     if not getattr(provider, 'external_storage', False)}
+        self.editor_storage_roots.update(drives)
+
     def refresh_unlock_storage(self, *, include_encrypted):
+        from ....files.apple_drives import SavedFolder, apple_host
         label, locked = self.save_as_storage.value, self.editor_locked_roots
+        previous = self.editor_storage_roots
         if getattr(self.operation.destination_action, 'kind', '') in MOVE_ACTIONS:
             self.destination_storage(self.operation.destination_action, include_encrypted=include_encrypted)
         else:
             self.creation_storage(include_encrypted=include_encrypted)
+        if apple_host(self.app):
+            # Credential changes rebuild ordinary roots without the unopened Files grants.
+            self.apply_picker_drives({name: root for name, root in previous.items()
+                                      if isinstance(root, SavedFolder) or getattr(root, 'external_storage', False)})
         if not include_encrypted:
             # A wrong password must still allow another attempt after Back.
             self.editor_locked_roots = locked

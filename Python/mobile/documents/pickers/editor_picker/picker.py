@@ -299,12 +299,20 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
             return
         self._epoch += 1
         epoch = self._epoch
+        navigation = self.app.navigation_generation
         operation = replace(operation or PickerOperation(), mode=mode, filename=name,
                             data=data, creation=creation, destination_action=destination_action)
         if hasattr(self, 'editor_browser'):
             await self.editor_browser.close()
         if not self.active_host or epoch != self._epoch:
             return
+        from ....files.apple_drives import apple_host
+        drives = None
+        if apple_host(self.app):
+            from ....workspaces.external_tab import picker_drives
+            drives = await picker_drives(self.app, writable=mode != 'open')
+            if not self.active_host or epoch != self._epoch or navigation != self.app.navigation_generation:
+                return
         self.reset_creation_steps()
         self.editor_picker_location = self._listed_provider = self._listed_credentials = None
         self.operation = operation
@@ -320,6 +328,8 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
             self.creation_storage()
         else:
             self.destination_storage(destination_action, include_encrypted=action != 'backup')
+        if drives is not None:
+            self.apply_picker_drives(drives)
         source_store = getattr(getattr(self.operation.origin, 'owner', None), '_crypt_reader_store', None)
         source_provider = getattr(source_store, 'provider', None)
         source_reader = getattr(getattr(self.operation.origin, 'owner', None), 'crypt_reader', None)

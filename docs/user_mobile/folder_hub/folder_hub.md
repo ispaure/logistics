@@ -55,9 +55,12 @@ tap **Copy here** or **Move here**. To transfer several items, use **Select
 items** and the copy or move button. A drive marked **read-only** can be
 a source. It won't appear as a writable destination.
 
-The drive with a plus sign beside the location selector connects storage
-from Open, Save As, Copy, Move or Download. You can also connect a folder
-in Workspaces before starting a new document. On a local name conflict,
+Connect a drive in Workspaces first. Open, Save As, Copy, Move and
+Download list available locations directly. On iPhone and iPad, choosing
+an available remembered folder reopens its saved access. If it is missing,
+check the connection in **Workspaces → Local → External**.
+
+On a local name conflict,
 choose **Keep both**, **Skip**, or **Review later**. **Replace file** is
 available for a different regular file. The app checks the original version
 again before replacing it. Apply a choice to remaining conflicts in a batch

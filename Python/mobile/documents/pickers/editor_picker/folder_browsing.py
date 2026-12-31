@@ -199,6 +199,7 @@ class PickerFolderBrowsing:
     async def refresh_editor_browser(self, widget=None, **kwargs):
         if self.cloud_busy:
             return
+        from ....files.apple_drives import SavedFolder
         label, folder = self.save_as_storage.value, self.picker_folder.value
         if label in self.editor_locked_roots:
             return await self.unlock_picker_storage(label)
@@ -222,6 +223,14 @@ class PickerFolderBrowsing:
                 if tablet.session is None or tablet.snapshot is None:
                     raise TabletUnavailable(self.tablet_unavailable_reason(tablet))
                 provider = self.editor_storage_roots[label] = TabletMoveFolders(tablet.session, tablet.snapshot)
+            elif isinstance(saved := self.editor_storage_roots.get(label), SavedFolder):
+                from ....workspaces.external_tab import reopen_saved_folder
+                provider = await reopen_saved_folder(self.app, saved.key, lambda: self._accepts(work))
+                if not self._accepts(work):
+                    return False
+                if provider is None or (self.operation.mode != 'open' and provider.read_only):
+                    raise OSError('Folder unavailable. Check access in Workspaces → Local → External.')
+                self.editor_storage_roots[label] = provider
             else:
                 provider = self.editor_provider(label)
             model = ResourceSelection(provider, mode=self.operation.mode,

@@ -604,7 +604,7 @@ class DocumentCreationTests(unittest.TestCase):
             from mobile.files.operations import FileOperationRequest
             (self.root / 'Files/Projects/Move.txt').write_text('move me')
             await picker.show_destination('Move.txt', FileOperationRequest('move', app.file_provider, 'Projects/Move.txt'))
-            self.assertEqual(list(picker.editor_storage_roots), ['On My Tablet', 'Reference - Local Copy'])
+            self.assertEqual(list(picker.editor_storage_roots), ['On My Tablet', 'reMarkable', 'Reference - Local Copy'])
             self.assertTrue(await picker.browser_editor_location(('Reference - Local Copy', '')))
             self.assertEqual(picker.editor_picker_location, ('Reference - Local Copy', 'Reference'))
             self.assertFalse(picker.picker_parent.enabled)
@@ -618,6 +618,22 @@ class DocumentCreationTests(unittest.TestCase):
               patch('services.documents.mobile_views.document_webview',
                     side_effect=lambda resource=None, inline_video=False, **options: toga.WebView(**options))):
             app.loop.run_until_complete(exercise())
+
+    def test_saved_drive_survives_destination_unlock_refresh(self):
+        from mobile.files.apple_drives import SavedFolder
+        app = self.app
+        picker = app.editor_picker()
+        saved = SavedFolder('bookmark')
+        label = 'External · Pictures'
+        with (patch('mobile.files.apple_drives.apple_host', return_value=True),
+              patch('mobile.workspaces.external_tab.picker_drives', new=AsyncMock(return_value={label: saved}))):
+            app.loop.run_until_complete(picker.show_editor_browser('folder', 'Journal'))
+            self.assertIs(picker.editor_storage_roots[label], saved)
+            for unlocked in (False, True):
+                picker.refresh_unlock_storage(include_encrypted=unlocked)
+                self.assertIn(label, [row.value for row in picker.save_as_storage.items])
+                self.assertIs(picker.editor_storage_roots[label], saved)
+            picker.cancel_text_destination()
 
     def test_creation_forms_share_actual_synced_copy_destinations(self):
         import toga

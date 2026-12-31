@@ -18,7 +18,7 @@ from toga.style.pack import COLUMN
 
 from commonUtils.ui.native.forms import FittedLabel
 from services.mobile_prompts import message
-from ..files.apple_drives import Access, connected_drives, inspect_folders, resolve
+from ..files.apple_drives import Access, SavedFolder, connected_drives, inspect_folders, resolve
 from ..files.external import locations, external_roots
 from ..ui.appearance.controls import list_button
 from ..ui.control_icons import button_icons
@@ -42,6 +42,49 @@ def drive_rows(connected, available, active):
         if not drive.uuid or drive.uuid not in volumes:
             rows.append(('grant', drive.uuid, drive.name))
     return tuple(rows)
+
+
+async def reopen_saved_folder(app, key, valid):
+    """Revalidate saved access after resolution, including Forget in another window."""
+    from .external import attach_folder
+    store = Access(app.private_root)
+    item = next((v for v in store.items() if v['id'] == key), None)
+    if item is None:
+        return None
+    url, stale = await asyncio.to_thread(resolve, item)
+    if not valid() or item not in store.items():
+        return None
+    provider = attach_folder(app, url, expected_volume=item['volume'])
+    provider.access_id = key
+    if stale:
+        store.remember(provider, replace=key)
+    return provider
+
+
+async def picker_drives(app, *, writable):
+    """Offer connected folders without prompting for new permissions."""
+    active = external_roots(app)
+    try:
+        items = Access(app.private_root).items()
+    except (OSError, ValueError):
+        items = []
+    if not items and not active:
+        return {}
+    available, gone = await asyncio.to_thread(ExternalTab.scan, items, active, writable=writable)
+    roots = {label: provider for label, provider in active.items()
+             if label not in gone and not (writable and provider.read_only)}
+    opened = {getattr(provider, 'access_id', None) for provider in active.values()
+              if provider.label not in gone}
+    for key, name, _ in available:
+        if key in opened:
+            continue
+        base = 'External · ' + name
+        label, number = base, 2
+        while label in roots:
+            label = f'{base} ({number})'
+            number += 1
+        roots[label] = SavedFolder(key)
+    return roots
 
 
 class ExternalTab:
@@ -90,14 +133,14 @@ class ExternalTab:
             await asyncio.sleep(1.5)
 
     @staticmethod
-    def scan(items, active):
+    def scan(items, active, *, writable=False):
         gone = []
         for label, provider in active.items():
             try:
                 provider.require_connected()
             except OSError:
                 gone.append(label)
-        return inspect_folders(items), gone
+        return inspect_folders(items, writable=writable), gone
 
     def render(self, rows, error=''):
         if self.rows == (rows, error):
@@ -116,7 +159,7 @@ class ExternalTab:
             self.content.add(button_icons(button, [('storage_drive', '')]))
 
     async def open(self, kind, key):
-        from .external import _apple_folder, attach_folder
+        from .external import _apple_folder
         if self.opening:
             return
         self.opening = True
@@ -138,16 +181,7 @@ class ExternalTab:
             elif kind == 'grant':
                 provider = await _apple_folder(app, valid)
             else:
-                item = next((v for v in Access(app.private_root).items() if v['id'] == key), None)
-                if item is None:
-                    return
-                url, stale = await asyncio.to_thread(resolve, item)
-                if not valid() or item not in Access(app.private_root).items():
-                    return
-                provider = attach_folder(app, url, expected_volume=item['volume'])
-                provider.access_id = key
-                if stale:
-                    Access(app.private_root).remember(provider, replace=key)
+                provider = await reopen_saved_folder(app, key, valid)
             if provider is not None and valid():
                 provider.require_connected()
                 await app.show_files(location=(provider.label, ''), location_provider=provider)

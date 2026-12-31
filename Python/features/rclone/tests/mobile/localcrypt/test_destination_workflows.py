@@ -361,7 +361,7 @@ class DestinationWorkflowTests(unittest.TestCase):
         with patch.object(self.app, 'ordinary_file_roots', return_value=roots):
             self.run_async(self.picker.show_destination(source.name, request))
         self.assertEqual({row.value for row in self.picker.save_as_storage.items},
-                         {'Local', 'Received Files', 'Shared Files', 'Destination'})
+                         {'Local', 'Received Files', 'Shared Files', 'Destination', 'reMarkable'})
         self.picker.save_as_storage.value = 'Destination'
         self.run_async(self.picker._storage_refresh)
         return source, destination

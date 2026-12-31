@@ -168,15 +168,6 @@ class DestinationForm:
         elif creation is not None and not type(self.save_as_storage._impl).__module__.startswith('toga_iOS.'):
             self.save_as_storage.style.flex = 1
             storage_row = toga.Box(children=[self.save_as_storage], style=Pack(direction=ROW))
-        self.picker_external = None
-        if (creation is None and (not action or self._folder_move or action == 'download')
-                and type(self.save_as_storage._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))):
-            self.picker_external = icon_button('storage_external', 'Connect external storage',
-                                               on_press=self.connect_external_storage)
-            if storage_row is self.save_as_storage:
-                self.save_as_storage.style.flex = 1
-                storage_row = toga.Box(children=[self.save_as_storage], style=Pack(direction=ROW, gap=ROW_GAP))
-            storage_row.add(self.picker_external)
         self.picker_storage_row = storage_row
         folder_control = () if self._folder_move else (self.picker_new_folder,)
         self._browse_controls = (storage_row, self.picker_header, *folder_control, self.editor_browser.scroll_container())
@@ -499,8 +490,6 @@ class DestinationForm:
 
     def disable_picker_actions(self):
         self.save_as_storage.enabled = False
-        if self.picker_external is not None:
-            self.picker_external.enabled = False
         self.picker_parent.enabled = False
         self.picker_primary.enabled = False
         if self.location_panel is not None:
@@ -513,8 +502,6 @@ class DestinationForm:
     def present_picker_actions(self, *, ready, has_parent, busy, working,
                                can_create_folder, can_submit, virtual_root):
         self.save_as_storage.enabled = not busy
-        if self.picker_external is not None:
-            self.picker_external.enabled = not busy and not self.entering_creation_folder()
         self.save_as_name.enabled = not working
         if self.creation_type is not None:
             self.creation_type.enabled = not working
