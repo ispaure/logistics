@@ -79,19 +79,37 @@ class TabletPaste:
         dialog.progress.start(check, message='Checking selected notebooks…')
         dialog.update_actions()
 
+    def resolve(self, plan, valid):
+        skipped = set()
+        for conflict in plan.conflicts:
+            if not valid():
+                return None
+            choice = self.ask(conflict.title, conflict.message, 'Keep both', allow_skip=True)
+            if choice == 'skip':
+                skipped.add(conflict.identity)
+            elif choice != 'accept':
+                return None
+        return plan.excluding(skipped)
+
     def confirm(self, plan):
+        return self.ask('Transfer notebooks', plan.prompt, 'Move' if plan.moving else 'Copy') == 'accept'
+
+    def ask(self, title, message, label, *, allow_skip=False):
         modal = qt.QMessageBox(self.dialog)
-        modal.setWindowTitle('Transfer notebooks')
+        modal.setWindowTitle(title)
         modal.setTextFormat(qt.Qt.TextFormat.PlainText)
-        modal.setText(plan.prompt)
-        label = 'Keep both' if plan.collisions else 'Move' if plan.moving else 'Copy'
+        modal.setText(message)
         accept = modal.addButton(label, qt.QMessageBox.ButtonRole.AcceptRole)
+        skip = modal.addButton('Skip', qt.QMessageBox.ButtonRole.ActionRole) if allow_skip else None
         modal.setDefaultButton(modal.addButton(qt.QMessageBox.StandardButton.Cancel))
         self.dialog.prompting = True
         self.dialog.update_actions()
         try:
             modal.exec()
-            return modal.clickedButton() is accept
+            clicked = modal.clickedButton()
+            if skip is not None and clicked is skip:
+                return 'skip'
+            return 'accept' if clicked is accept else 'cancel'
         finally:
             self.dialog.prompting = False
             modal.deleteLater()
@@ -117,10 +135,16 @@ class TabletPaste:
         if self.review is not None:
             endpoint, snapshot, destination = self.review
             self.review = None
-            if (isinstance(result, Selection) and not dialog.progress.cancelled.is_set()
-                    and dialog.same_send_destination(endpoint, snapshot, destination)
-                    and self.confirm(result) and dialog.same_send_destination(endpoint, snapshot, destination)
-                    and endpoint not in _pending):
+
+            def valid():
+                return (not dialog.progress.cancelled.is_set() and endpoint not in _pending
+                        and dialog.same_send_destination(endpoint, snapshot, destination))
+
+            if isinstance(result, Selection):
+                result = self.resolve(result, valid)
+                if result is not None and not result.books:
+                    error = 'All files skipped. Nothing was sent.'
+            if isinstance(result, Selection) and result.books and valid() and self.confirm(result) and valid():
                 self.submit(endpoint, result.targets, result)
             else:
                 self.clipboard = None

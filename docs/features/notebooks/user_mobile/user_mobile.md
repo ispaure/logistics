@@ -41,7 +41,7 @@ Open folders under **My files**. Tap a notebook or choose **⋯ → Retrieve…*
 1. Save and close open notebooks on the tablet. Keep it awake and connected by USB or Wi-Fi.
 2. In Files, select one or more local `.rmdoc` files. Choose **Copy** to keep the originals or **Move** to remove them after verification. If Copy offers a choice, tap **Device, drive or reMarkable…**.
 3. Pick **reMarkable** from the locations. Logistics connects with your saved SSH settings. Choose **My files** or a folder inside it and tap **Copy here** or **Move here**. If the connection fails, retry or return to the previous location.
-4. Review the destination and confirm once. If names repeat, **Keep both** gives every new notebook a separate ID and keeps all existing notebooks.
+4. If titles repeat, review each file. The alert shows the filename, notebook title and folder, and identifies conflicts with an existing tablet item or another selected file. **Keep both** adds a separate notebook. **Skip** leaves the file where it is. **Cancel transfer** stops the entire selection before anything is sent. Confirm the remaining selection once.
 
 The tablet stays listed for other selections. Folders, mixed file types and unsupported notebooks stop the entire transfer. Choose up to 1,024 notebooks of at most 128 MiB each. Download remote files first. Unlock LocalCrypt before sending encrypted files. The copies on the tablet will be readable.
 

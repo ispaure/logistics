@@ -22,7 +22,7 @@ Retrieval reads native ink, images and embedded PDF from the tablet without edit
 
 1. Save and close open notebooks on the tablet. In your file browser, select one or more local `.rmdoc` files. Use **Copy** to keep them or **Cut** to move them if your file browser supports it.
 2. In **Workspaces → Server → reMarkable**, connect and open **My files** or a destination folder. Choose **Paste** or press the usual paste shortcut with the tablet list focused.
-3. Review the operation and folder. **Keep both** leaves existing names intact and assigns a new ID to each notebook. A move removes originals only after Logistics has checked all the copies on the tablet.
+3. Review each repeated title. The dialog identifies the source file and the matching tablet item or other selected file. **Keep both** adds a separate notebook with a new ID. **Skip** leaves that file in place. **Cancel** stops the whole transfer before anything is sent. Confirm the remaining selection and folder. A move removes originals only after Logistics has checked all the copies on the tablet.
 
 Select up to 1,024 notebooks, each at most 128 MiB. A folder, unrelated file or unsupported notebook stops the whole selection. The tablet interface restarts once per group. Allow three minutes after any interface restart before pasting again. If interrupted, use **Check Send Status** in the same app session to find the copies without resending. Check both locations before retrying.
 

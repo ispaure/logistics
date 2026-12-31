@@ -551,6 +551,35 @@ class RemarkableRetrievalTests(QtTestCase):
                 self.assertEqual(dialog.send_button.text(), 'Paste')
                 self.assertNotIn(dialog.connected_endpoint, paste._pending)
 
+    def test_desktop_conflict_names_both_sources_and_skip_preserves_cut_file(self):
+        from features.notebooks.remarkable.desktop import paste
+        with self.temporary_directory() as folder:
+            paths = tuple(Path(folder) / name for name in ('First.rmdoc', 'Second.rmdoc'))
+            for path in paths:
+                path.write_bytes(upload_fixture().to_bytes())
+            dialog = self.connected_dialog()
+
+            def skip(modal):
+                buttons = {button.text(): button for button in modal.buttons()}
+                self.assertEqual(set(buttons), {'Skip', 'Keep both', 'Cancel'})
+                self.assertIn('First.rmdoc', modal.text())
+                self.assertIn('Second.rmdoc', modal.text())
+                self.assertIn('Synthetic upload', modal.text())
+                buttons['Skip'].click()
+                return modal.result()
+
+            with (patch.object(paste, 'clipboard_files', return_value=(paths, True, b'test')),
+                  patch.object(paste, 'open_route') as route,
+                  patch.object(qt.QMessageBox, 'exec', skip),
+                  patch.object(dialog.paste, 'confirm', return_value=False) as confirm):
+                dialog.send_button.click()
+                self.wait_until(lambda: not dialog.progress.busy)
+                plan = confirm.call_args.args[0]
+                self.assertEqual([book.filename for book in plan.books], ['First.rmdoc'])
+                self.assertIn('Skipped 1', plan.prompt)
+                route.assert_not_called()
+                self.assertTrue(all(path.exists() for path in paths))
+
     def test_paste_regular_and_cut_selections_single_publication_and_readback(self):
         from contextlib import nullcontext
         from features.notebooks.remarkable.desktop import paste
@@ -583,6 +612,7 @@ class RemarkableRetrievalTests(QtTestCase):
                 with (patch.object(paste, 'clipboard_files', return_value=(paths, moving, b'test')),
                       patch.object(paste, 'open_route', return_value=nullcontext(Route())) as route,
                       patch.object(paste, 'prune_cut_clipboard') as prune,
+                      patch.object(dialog.paste, 'ask', return_value='accept'),
                       patch.object(dialog.paste, 'confirm', return_value=True) as confirm):
                     dialog.send_button.click()
                     self.wait_until(lambda: not dialog.progress.busy)

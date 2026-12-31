@@ -201,7 +201,7 @@ class TabletPanel:
                 and (snapshot is None or self.snapshot is snapshot))
 
     async def transfer_notebooks(self, folders, folder, items, *, moving, cancel, valid, report):
-        from services.mobile_prompts import confirm
+        from services.mobile_prompts import Action, ChoicePrompt, Role, choose, confirm
         from ..batch import prepare_selection, transfer
         from .tablet import TabletSendRoute
 
@@ -225,9 +225,21 @@ class TabletPanel:
                                                 lambda: not current(), progress)
             if not current():
                 return False, 'The tablet connection changed. Select the folder again.'
+            skipped = set()
+            for conflict in selection.conflicts:
+                prompt = ChoicePrompt(conflict.title, conflict.message, [
+                    Action('keep', 'Keep both'), Action('skip', 'Skip'),
+                    Action('cancel', 'Cancel transfer', Role.CANCEL)], valid=current)
+                answer = await choose(self.app.main_window, prompt)
+                if not current() or answer not in ('keep', 'skip'):
+                    return False, 'Transfer cancelled.'
+                if answer == 'skip':
+                    skipped.add(conflict.identity)
+            selection = selection.excluding(skipped)
+            if not selection.books:
+                return False, 'All files skipped. Nothing was sent.'
             title = 'Move to reMarkable?' if moving else 'Copy to reMarkable?'
-            if not await confirm(self.app.main_window, title, selection.prompt,
-                                 destructive_label='Keep both' if selection.collisions else None, valid=current):
+            if not await confirm(self.app.main_window, title, selection.prompt, valid=current):
                 return False, 'Transfer cancelled.'
             if not current() or key in _pending_sends:
                 return False, 'The tablet connection changed. Select the folder again.'

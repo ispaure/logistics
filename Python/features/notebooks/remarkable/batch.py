@@ -1,6 +1,6 @@
 """One create-only SSH publication for a checked selection of notebooks."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from io import BytesIO
 import tarfile
@@ -28,12 +28,29 @@ class Notebook:
     receipt: UploadReceipt
     target: SendTarget
 
+    @property
+    def filename(self):
+        return document_display_name(self.item.provider, self.item.path)
+
+
+@dataclass(frozen=True)
+class Conflict:
+    identity: str
+    title: str
+    message: str
+
 
 @dataclass(frozen=True)
 class Selection:
     books: tuple[Notebook, ...]
     moving: bool
-    collisions: frozenset[str]
+    existing: frozenset[tuple[str, str]]
+    conflicts: tuple[Conflict, ...]
+    skipped: int = 0
+
+    def excluding(self, skipped):
+        books = tuple(book for book in self.books if book.target.identity not in skipped)
+        return replace(self, books=books, conflicts=(), skipped=len(self.books) - len(books))
 
     @property
     def targets(self):
@@ -46,9 +63,8 @@ class Selection:
         what = f'“{target.title}”' if count == 1 else f'{count} notebooks'
         verb = 'Move' if self.moving else 'Copy'
         lines = [f'{verb} {what} to {target.destination.label}?']
-        if self.collisions:
-            lines.append('Some names are already in use. Each copy gets a new ID and keeps its title. '
-                         'Existing notebooks stay unchanged.')
+        if self.skipped:
+            lines.append(f'Skipped {self.skipped}. Skipped files will stay where they are.')
         if any(book.item.provider.private for book in self.books):
             lines.append('Encrypted notebooks will be readable on the tablet.')
         if self.moving:
@@ -78,16 +94,36 @@ def validate_selection(items, moving):
             raise ValueError('This location is read-only. Use Copy instead.')
 
 
-def collisions(snapshot, targets):
+def existing_matches(snapshot, targets):
     folder = targets[0].destination.identity
-    seen = {snapshot.entries[key].title.casefold() for key in snapshot.children[folder]}
-    conflicts = set()
-    for target in targets:
+    titles = {target.title.casefold() for target in targets}
+    return frozenset((entry.title.casefold(), entry.id) for key in snapshot.children[folder]
+                     if (entry := snapshot.entries[key]).title.casefold() in titles)
+
+
+def name_conflicts(snapshot, books, existing):
+    """Ask about each source separately, including titles shared only within this selection."""
+    matches = {}
+    for name, key in sorted(existing):
+        matches.setdefault(name, []).append(snapshot.entries[key])
+    first = {}
+    for index, book in enumerate(books, 1):
+        target = book.target
         name = target.title.casefold()
-        if name in seen:
-            conflicts.add(name)
-        seen.add(name)
-    return frozenset(conflicts)
+        previous = first.setdefault(name, book)
+        if name in matches:
+            entry = matches[name][0]
+            kind = 'folder' if entry.directory else 'notebook'
+            reason = f'{target.destination.label} already contains a {kind} named “{entry.title}”.'
+            if len(matches[name]) > 1:
+                reason = f'{target.destination.label} already contains {len(matches[name])} items with this name.'
+        elif previous is not book:
+            reason = f'“{previous.filename}” in this selection has the same title in {target.destination.label}.'
+        else:
+            continue
+        message = (f'“{book.filename}” has the notebook title “{target.title}”.\n\n{reason}\n\n'
+                   'Keep both adds a separate notebook with the same title. Skip leaves this file where it is.')
+        yield Conflict(target.identity, f'Name conflict · File {index} of {len(books)}', message)
 
 
 def prepare_selection(items, moving, snapshot, destination, cancelled, report):
@@ -102,7 +138,8 @@ def prepare_selection(items, moving, snapshot, destination, cancelled, report):
         target = SendTarget(str(uuid4()), destination, candidate.title)
         books.append(Notebook(item, selected, candidate.receipt, target))
         del candidate, data
-    return Selection(tuple(books), moving, collisions(snapshot, tuple(book.target for book in books)))
+    existing = existing_matches(snapshot, tuple(book.target for book in books))
+    return Selection(tuple(books), moving, existing, tuple(name_conflicts(snapshot, books, existing)))
 
 
 def reconcile(route, targets, *, failure=''):
@@ -129,7 +166,7 @@ def check_targets(snapshot, selection):
     destination = targets[0].destination
     if (SendDestination.from_snapshot(snapshot, destination.identity) != destination
             or any(t.identity in snapshot.inventory for t in targets)
-            or collisions(snapshot, targets) - selection.collisions):
+            or existing_matches(snapshot, targets) - selection.existing):
         raise ValueError('The tablet folder or its contents changed. Review the selection again.')
 
 
@@ -196,7 +233,8 @@ def transfer(route, selection, cancelled, report, delete):
         return Outcome(f'Check the {count} tablet copies before retrying.{note} {error}', snapshot, removed=tuple(removed))
     verb = 'Moved' if selection.moving else 'Copied'
     what = f'“{targets[0].title}”' if count == 1 else f'{count} notebooks'
-    return Outcome(f'{verb} {what} to {folder.label}.', snapshot, removed=tuple(removed))
+    skipped = f' Skipped {selection.skipped}.' if selection.skipped else ''
+    return Outcome(f'{verb} {what} to {folder.label}.{skipped}', snapshot, removed=tuple(removed))
 
 
 def read_item(item, cancelled):

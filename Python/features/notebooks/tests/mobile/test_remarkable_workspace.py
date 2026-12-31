@@ -450,11 +450,12 @@ class TabletSendTests(unittest.TestCase):
         panel.navigate(FOLDER)
         return panel
 
-    def send(self, app, panel, data, *, approve=True, name='Synthetic.rmdoc'):
+    def send(self, app, panel, data, *, approve=True, name='Synthetic.rmdoc', decision='keep'):
         from services.documents.storage import FileItem
         from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
-        with TemporaryDirectory() as root, patch('services.mobile_prompts.confirm',
-                new=AsyncMock(return_value=approve)) as confirm:
+        with (TemporaryDirectory() as root, patch('services.mobile_prompts.confirm',
+                new=AsyncMock(return_value=approve)), patch('services.mobile_prompts.choose',
+                new=AsyncMock(return_value=decision)) as choose):
             (Path(root) / name).write_bytes(data)
             provider = LocalFiles(Path(root))
             item = FileItem(provider, name, provider.entry(name)['revision'])
@@ -463,7 +464,7 @@ class TabletSendTests(unittest.TestCase):
                 folders, panel.folder, (item,), moving=False, valid=lambda: True, cancel=Event(),
                 report=lambda text: None))
             panel.status.text = notice
-        return confirm
+        return choose
 
     def buttons(self, panel):
         return [getattr(child, 'text', '') for child in panel.view.children]
@@ -476,8 +477,7 @@ class TabletSendTests(unittest.TestCase):
             client = SendFixture()
             panel = self.connected(app, client)
             self.assertNotIn('Send notebook here…', self.buttons(panel))
-            confirm = self.send(app, panel, source)
-            self.assertIsNone(confirm.await_args.kwargs['destructive_label'])
+            self.send(app, panel, source).assert_not_awaited()
             self.assertEqual(len(client.sent), 1)
             sent = client.sent[0]
             identity = next(name for name in sent if name.endswith('.metadata'))[:-len('.metadata')]
@@ -489,11 +489,20 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(panel.status.text, 'Copied “Synthetic upload” to My files / Folder.')
             self.assertIn(identity, panel.snapshot.children[FOLDER])
             # Same name in this folder: confirmation offers Keep both, and a second ID.
-            confirm = self.send(app, panel, source)
-            self.assertEqual(confirm.await_args.kwargs['destructive_label'], 'Keep both')
+            choose = self.send(app, panel, source)
+            prompt = choose.await_args.args[1]
+            self.assertIn('Synthetic.rmdoc', prompt.message)
+            self.assertIn('My files / Folder already contains a notebook named “Synthetic upload”', prompt.message)
+            self.assertEqual([action.label for action in prompt.actions], ['Keep both', 'Skip', 'Cancel transfer'])
             self.assertEqual(len(client.sent), 2)
             self.assertEqual(len([k for k in panel.snapshot.children[FOLDER]
                                   if panel.snapshot.entries[k].title == 'Synthetic upload']), 2)
+            calls = len(client.calls)
+            self.send(app, panel, source, decision='skip')
+            self.assertIn('All files skipped', panel.status.text)
+            self.send(app, panel, source, decision=None)
+            self.assertEqual(panel.status.text, 'Transfer cancelled.')
+            self.assertEqual(len(client.calls), calls)
             # Declining and non-RMDOC files send nothing.
             self.send(app, panel, source, approve=False)
             self.assertEqual(panel.status.text, 'Transfer cancelled.')
@@ -605,21 +614,59 @@ class TabletSendTests(unittest.TestCase):
                 action = (FileSelectionMove if moving else FileSelectionMove.copy_to)(provider, entries)
                 picker = app.editor_picker()
                 run = app.loop.run_until_complete
-                with saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm',
-                        new=AsyncMock(return_value=True)) as confirm:
+                with (saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm',
+                        new=AsyncMock(return_value=True)) as confirm,
+                        patch('services.mobile_prompts.choose', new=AsyncMock(return_value='keep')) as choose):
                     run(picker.show_move_destination(action, start_folder=''))
                     self.assertIn('reMarkable', picker.editor_storage_roots)
                     self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
                     self.assertTrue(picker.picker_primary.enabled)
                     run(picker.complete_destination())
                     self.assertEqual(confirm.await_count, 1)
-                    self.assertEqual(confirm.await_args.kwargs['destructive_label'], 'Keep both')
+                    choose.assert_awaited_once()
+                    prompt = choose.await_args.args[1]
+                    self.assertIn('B.RMDOC', prompt.message)
+                    self.assertIn('“A.rmdoc” in this selection', prompt.message)
+                    self.assertIn('File 2 of 2', prompt.title)
                 self.assertEqual(client.calls.count('remarkable_stage'), 2)
                 self.assertEqual(client.calls.count('remarkable_send'), 1)
                 self.assertEqual(client.calls.count('remarkable_get'), 2)
                 self.assertEqual(len(client.sent), 2)
                 for name in names:
                     self.assertEqual((Path(root) / name).exists(), not moving)
+
+    def test_mixed_decisions_move_only_the_approved_file_and_cancel_before_staging(self):
+        from mobile.files.operations import FileSelectionMove
+        from Python.features.notebooks.tests.desktop.test_remarkable_transfer import fixture
+
+        for last in ('keep', 'cancel'):
+            with self.subTest(last=last), TemporaryDirectory() as root, mobile_app() as app:
+                app.cloud_client = client = SendFixture()
+                client.inventory[BOOK + '.metadata'] = metadata('SYNTHETIC UPLOAD', FOLDER)
+                provider = LocalFiles(Path(root))
+                names = ('Leave.rmdoc', 'Send.rmdoc')
+                for name in names:
+                    (Path(root) / name).write_bytes(fixture().to_bytes())
+                action = FileSelectionMove(provider, tuple((name, provider.entry(name)['revision']) for name in names))
+                picker = app.editor_picker()
+                run = app.loop.run_until_complete
+                with (saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)) as confirm,
+                      patch('services.mobile_prompts.choose', new=AsyncMock(side_effect=['skip', last])) as choose):
+                    run(picker.show_move_destination(action, start_folder=''))
+                    self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
+                    run(picker.complete_destination())
+                self.assertEqual(choose.await_count, 2)
+                for name, call in zip(names, choose.await_args_list):
+                    self.assertIn(name, call.args[1].message)
+                    self.assertIn('SYNTHETIC UPLOAD', call.args[1].message)
+                self.assertTrue((Path(root) / names[0]).exists())
+                self.assertEqual((Path(root) / names[1]).exists(), last == 'cancel')
+                self.assertEqual(client.calls.count('remarkable_stage'), int(last == 'keep'))
+                self.assertEqual(client.calls.count('remarkable_send'), int(last == 'keep'))
+                if last == 'keep':
+                    self.assertIn('Skipped 1', confirm.await_args.args[2])
+                else:
+                    confirm.assert_not_awaited()
 
     def test_failed_second_readback_keeps_both_originals(self):
         from mobile.files.operations import FileSelectionMove
@@ -640,7 +687,8 @@ class TabletSendTests(unittest.TestCase):
             action = FileSelectionMove(provider, tuple((name, provider.entry(name)['revision']) for name in originals))
             picker = app.editor_picker()
             run = app.loop.run_until_complete
-            with saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
+            with (saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)),
+                  patch('services.mobile_prompts.choose', new=AsyncMock(return_value='keep'))):
                 run(picker.show_move_destination(action, start_folder=''))
                 self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
                 run(picker.complete_destination())
