@@ -116,6 +116,11 @@ class FileSelectionMove:
     primary: str = 'Move here'
     on_complete: Callable | None = None
 
+    @property
+    def names(self):
+        from pathlib import PurePosixPath
+        return tuple(PurePosixPath(path).name for path, _ in self.entries)
+
     @classmethod
     def copy_to(cls, provider, entries, *, on_complete=None):
         return cls(provider, entries, kind='copy-selection', title='Copy to', primary='Copy here',

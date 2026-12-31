@@ -201,6 +201,20 @@ class _DocumentOrigin:
             return owner
 
 
+def _document_placement(destination, record, *, closing, has_origin, detached):
+    if destination is None or destination.closing or closing:
+        return 'blocked'
+    dock = record.dock if record is not None else None
+    if not has_origin and dock is not None and dock.is_detached and not record.closed:
+        return 'activate-detached'
+    if dock is not None:
+        return 'reuse'
+    if detached:
+        return 'new-detached'
+    limit = destination.policy.max_tabs
+    return 'blocked' if limit is not None and len(destination.docks) >= limit else 'new-tab'
+
+
 class DocumentsPage(qt.QWidget):
     tab_menus = True
     detached_close_shortcut = True
@@ -249,21 +263,22 @@ class DocumentsPage(qt.QWidget):
     def present(self, window, *, detached=False, allow_new_tabs=True):
         origin = self._creation_workspace
         destination = origin.workspace(self) if origin else self.workspace
-        if destination is None or destination.closing or self.closing:
-            return False
         record = self.records.get(window)
-        if origin is None and record and record.dock and record.dock.is_detached and not record.closed:
+        placement = _document_placement(destination, record, closing=self.closing,
+                                        has_origin=origin is not None, detached=detached)
+        if placement == 'blocked':
+            return False
+        if placement == 'activate-detached':
             dock = record.dock
-            dock.window().showNormal() if dock.window().isMinimized() else dock.window().show()
-            dock.workspace.activate_tab(dock); dock.window().raise_(); dock.window().activateWindow()
+            container = dock.window()
+            container.showNormal() if container.isMinimized() else container.show()
+            dock.workspace.activate_tab(dock)
+            container.raise_()
+            container.activateWindow()
             return True
-        if not detached and (record is None or record.dock is None):
-            if destination.policy.max_tabs is not None and len(destination.docks) >= destination.policy.max_tabs:
+        if placement == 'reuse' and (record.dock.workspace is not destination or record.dock.isFloating()):
+            if not destination.adopt(record.dock, force=True):
                 return False
-        if record is not None and record.dock is not None:
-            if record.dock.workspace is not destination or record.dock.isFloating():
-                if not destination.adopt(record.dock, force=True):
-                    return False
         if record is None:
             native_menu = window.menuBar().isNativeMenuBar() if isinstance(window, qt.QMainWindow) else None
             record = self.records[window] = self.record_type(native_menu=native_menu)
@@ -275,7 +290,7 @@ class DocumentsPage(qt.QWidget):
                     signal.connect(self.idle)
             if isinstance(window, qt.QDialog):
                 window.finished.connect(lambda result, view=window: self._dialog_finished(view))
-        if detached and record.dock is None:
+        if placement == 'new-detached':
             from commonUtils.ui.workspaces.workspace_window import WorkspaceWindow
             main = self.workspace
             policy = replace(main.policy, max_tabs=None if allow_new_tabs else 1)

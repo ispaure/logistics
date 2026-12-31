@@ -163,6 +163,7 @@ class SettingsContribution:
     expose refresh() and can_close() to participate in the host lifecycle.
     scope identifies where custom settings are saved; config_scope overrides
     scope for raw config files. separate_tab gives the custom panel its own section.
+    search_terms are discoverable by the host before it creates the settings panel.
     """
     name: str
     settings_id: str
@@ -172,6 +173,7 @@ class SettingsContribution:
     separate_tab: bool = False
     scope: str = 'application'
     config_scope: str | None = None
+    search_terms: tuple[str, ...] = ()
 
     def __post_init__(self):
         if self.scope not in ('application', 'personal'):

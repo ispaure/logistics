@@ -171,6 +171,7 @@ class MainWindow(pyside.Window):
         self.landing = LandingPage()
         self.landing.launch_requested.connect(self._launch)
         self.landing.chooser_requested.connect(self._show_document_chooser)
+        self.landing.workspace_settings_requested.connect(lambda: self._show_settings(category='workspaces'))
         self.landing.document_requested.connect(self._launch_document)
         self.launch_stack.addWidget(self.landing)
         self.hub = pyside.QWidget()
@@ -287,10 +288,12 @@ class MainWindow(pyside.Window):
         self._update_window_title()
         self._sync_menus()
 
-    def _show_settings(self):
+    def _show_settings(self, *, category=None):
         settings = next((page for _, _, page in self._core_pages
                          if isinstance(page, SettingsPage)), None)
         if settings is not None:
+            if category is not None:
+                settings.show_category(category)
             self.tabs.setCurrentWidget(settings)
             self._reveal_hub()
 

@@ -63,6 +63,36 @@ class FileOperationTests(unittest.TestCase):
         inventory.refresh([Volume('Thumb drive', self.destination.root, read_only=read_only)])
         return next(iter(inventory.roots.values()))
 
+    def test_late_copy_choice_keeps_new_selection_and_respects_navigation(self):
+        from features.rclone.remote.mobile import uploads
+
+        app = self.app
+        disk = self.external_drive()
+        for name in ('one.txt', 'two.txt'):
+            (disk.root / name).write_text(name)
+        self.run_async(app.show_files(location=(disk.label, ''), location_provider=disk))
+        entries = {entry.payload['name']: entry for entry in app.file_browser.entries}
+        app.begin_file_selection()
+        app.check_file_entry(entries['one.txt'])
+
+        async def change_selection(prompt):
+            app.check_file_entry(entries['one.txt'])
+            app.check_file_entry(entries['two.txt'])
+            return 'local'
+
+        async def leave(prompt):
+            app.show_home()
+            return 'remote'
+
+        with patch.object(uploads, 'available', return_value=True), patch.object(uploads, 'upload_to') as upload:
+            with patch.object(app.main_window, 'dialog', side_effect=change_selection):
+                self.run_async(app.copy_checked_files())
+            self.assertFalse(app.editor_picker().visible())
+            self.assertEqual([row['name'] for row in app.file_checked.values()], ['two.txt'])
+            with patch.object(app.main_window, 'dialog', side_effect=leave):
+                self.run_async(app.copy_checked_files())
+            upload.assert_not_awaited()
+
     def test_copy_to_drive_and_retry_only_conflicts(self):
         disk = self.external_drive()
         (disk.root / 'second.txt').write_text('Keep')
@@ -307,6 +337,7 @@ class FileOperationTests(unittest.TestCase):
                 self.select(name)
                 self.run_async(dict(app.file_item_commands())['Move…']())
                 self.assertEqual(picker.editor_picker_location, ('Local', 'Projects/Current'))
+                self.assertEqual(picker.transfer_summary._settings_source_text, name)
                 self.assertTrue(picker.picker_parent.enabled)
                 self.run_async(picker.parent_editor_folder())
                 self.assertEqual(picker.editor_picker_location, ('Local', 'Projects'))
@@ -317,6 +348,14 @@ class FileOperationTests(unittest.TestCase):
         self.run_async(app.move_checked_files())
         self.assertEqual(picker.editor_picker_location, ('Local', 'Projects/Current'))
         self.assertEqual(picker.operation.destination_action.kind, 'move-selection')
+        self.assertEqual(picker.transfer_summary._settings_source_text, '2 selected items')
+        completion = tuple(picker.picker_actions.children)
+        picker._toggle_transfer_review(picker.transfer_review_button)
+        self.assertIn(picker.transfer_review, picker.save_as_view.children)
+        self.assertEqual(set(picker.transfer_review._settings_source_text.splitlines()), {'Folder', 'File.txt'})
+        picker._toggle_transfer_review(picker.transfer_review_button)
+        self.assertNotIn(picker.transfer_review, picker.save_as_view.children)
+        self.assertEqual(tuple(picker.picker_actions.children), completion)
 
     def test_delete_selection_confirms_then_removes_only_selected_items(self):
         app = self.app

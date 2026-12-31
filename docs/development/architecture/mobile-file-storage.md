@@ -116,3 +116,13 @@ sheet, separate Share extension, exact bytes and staged-copy cleanup.
 `mobile/platform/ios/storage_migration.py` relocates old Toga Documents data to `Library/Application Support/Logistics` before services start. Exclusive moves and private journals preserve original identities and stop on conflicts. Public Documents retains ordinary files and `Rclone Copies`; encrypted copies stay private. The plist exposes Documents through Files as **Logisticks**. Open upgrades once before file sharing, since the plist capability takes effect at installation.
 
 Every launch requires Documents' backup exclusion before migration or registration. Run `python3 dev.py test mobile test_ios_storage.py` for migration, missing sources, conflicts and backup failures. Verify actual Finder/Files visibility separately.
+
+
+## Publishing local folder snapshots
+
+A Workspaces listing request reads the provider and prepares the folder tree
+and selection lookup on its worker. The browser publishes the result only if
+the request still owns its route, provider and credential generation. The
+native adapter binds rows on the UI thread and defers cover work to visible
+rows. Retained refreshes reconcile the folder without replacing its search
+descendants or resetting its viewport.

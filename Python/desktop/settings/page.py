@@ -150,7 +150,14 @@ class SettingsPage(qt.QWidget):
 
     def _filter(self):
         enabled = {name for name, state in self._feature_states.items() if state.enabled}
-        self._matches = matches(self._category_items, self.search.text(), enabled)
+        query = self.search.text()
+        terms = {}
+        if query.strip():
+            for entry in registry.get_settings():
+                contribution = entry.contribution
+                terms.setdefault(f'feature:{entry.feature_name}', []).extend(
+                    (contribution.name, *contribution.search_terms))
+        self._matches = matches(self._category_items, query, enabled, feature_terms=terms)
         with qt.QSignalBlocker(self.sidebar):
             for key, item in self._category_items.items():
                 item.setHidden(key not in self._matches)

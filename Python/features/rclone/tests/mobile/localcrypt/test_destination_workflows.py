@@ -100,22 +100,22 @@ class DestinationWorkflowTests(unittest.TestCase):
         self.assertIsNone(picker.panel)
         self.assertIsNone(picker.destination_action)
 
-    def test_move_form_has_no_location_footer_and_yields_space_to_browser(self):
+    def test_move_form_shows_filename_without_repeating_the_destination(self):
         (self.root / 'plan.txt').write_text('plan')
         picker = self.open_move(LocalFiles(self.root), 'plan.txt', '')
         self.assertNotIn(picker.picker_destination, picker.save_as_view.children)
         self.assertEqual(picker.picker_destination.text, '')
-        # With nothing to say, the form leaves the panel so the browser
-        # reaches the action buttons; a message brings it back.
-        self.assertIsNone(picker.picker_form.parent)
+        self.assertEqual(picker.transfer_summary._settings_source_text, 'plan.txt')
+        actions = picker.picker_actions
         picker.save_as_status.value = 'Synthetic notice'
         self.assertIs(picker.picker_form.parent, picker.panel)
         picker.save_as_status.value = ''
-        self.assertIsNone(picker.picker_form.parent)
         picker.show_new_folder()
-        self.assertIs(picker.picker_form.parent, picker.panel)
+        self.assertIn(picker.new_folder_form, picker.save_as_view.children)
         picker.hide_new_folder()
-        self.assertIsNone(picker.picker_form.parent)
+        self.assertNotIn(picker.new_folder_form, picker.save_as_view.children)
+        self.assertIs(picker.picker_form.parent, picker.panel)
+        self.assertIs(picker.picker_actions, actions)
 
     def test_create_nested_folders_then_save_bare_name_and_reopen_exact_bytes(self):
         picker = self.picker

@@ -99,6 +99,11 @@ def dispatch(action, values, context):
         raise ValueError('Unsupported bridge action.')
     if isinstance(result, dict) and all(key in result for key in ('phases', 'source', 'workspace')):
         from logistics_build.tooling_bootstrap import lock_path
+        # Manager History and Fleet read source.commit. Keep the capture and
+        # its on-disk snapshot metadata unchanged, including for retained runs.
+        if action in ('plan', 'journey_plan', 'retained_delivery_plan'):
+            source = result['source']
+            source['commit'] = source['logistics_commit']
         result['resource_locks'] = list(dict.fromkeys([*result.get('resource_locks', ()), str(lock_path(ROOT))]))
     return result
 

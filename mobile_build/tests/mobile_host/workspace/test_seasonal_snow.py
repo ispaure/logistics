@@ -70,7 +70,28 @@ class SeasonalSnowTests(unittest.TestCase):
             mocked = patch.object(snow, name)
             mocked.start()
             self.addCleanup(mocked.stop)
+        motion = patch.object(snow, 'reduce_motion', return_value=False)
+        motion.start()
+        self.addCleanup(motion.stop)
         return snow, window
+
+    def test_reduce_motion_and_document_routes_remove_decoration_and_timer(self):
+        clock = FakeClock(datetime(2026, 12, 20, tzinfo=timezone.utc))
+        snow, _ = self.make_snow(clock)
+        snow.view = Mock()
+        snow.refresh_ios = Mock()
+        snow.refresh()
+        self.assertIsNotNone(snow.deadline)
+        snow.reduce_motion.return_value = True
+        snow.refresh()
+        self.assertIsNone(snow.view)
+        self.assertIsNone(snow.deadline)
+        snow.reduce_motion.return_value = False
+        snow.app.native_host = NS(state=NS(destination='files'))
+        snow.app.routes = NS(screens={'files': [('reader:example', None, '')]})
+        snow.refresh()
+        self.assertIsNone(snow.deadline)
+        self.assertFalse(snow.can_draw())
 
     def test_deadline_fires_at_both_boundaries_without_polling(self):
         clock = FakeClock(datetime(2026, 12, 14, 23, 59, tzinfo=timezone.utc))

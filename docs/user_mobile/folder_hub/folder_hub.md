@@ -51,7 +51,9 @@ and existing sync mappings alone.
 
 For a file or folder, tap **… → Copy to…** to keep the original or **Move…**
 to remove it after transfer. Choose the destination, open the folder and
-tap **Copy here** or **Move here**. To transfer several items, use **Select
+tap **Copy here** or **Move here**. The destination form shows the selected
+filename. For several items, **Review items** lists the names before you
+confirm. To transfer several items, use **Select
 items** and the copy or move button. A drive marked **read-only** can be
 a source. It won't appear as a writable destination.
 

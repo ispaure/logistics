@@ -6,8 +6,9 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
+from commonUtils.runtime.browsing import folder_tree
 from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.collection_drive import CollectionFiles, collection_path
+from services.documents.collection_drive import CollectionFiles, collection_path, visible_transfer_rows
 from services.mobile_prompts import message as prompt_message
 
 from ...ui.control_icons import icon_button
@@ -19,7 +20,6 @@ class FileBrowsing:
 
     @staticmethod
     def file_browser_rows(rows, provider=None):
-        from services.documents.collection_drive import visible_transfer_rows
         return {f'{i + 1}. {"Folder" if row["directory"] else "File"}: {row["name"]}': row
                 for i, row in enumerate(visible_transfer_rows(provider, rows))}
 
@@ -73,26 +73,27 @@ class FileBrowsing:
                     provider = retained
                 request = listing.capture(work, provider, path, (label, folder))
                 browser._notes_requested_location = (str(getattr(provider, 'root', '')), getattr(provider, 'remote', ''), path)
-                rows = await listing.read(request)
-                if rows is None or getattr(app, 'navigation_generation', None) != origin:
+                def prepare(rows):
+                    visible = tuple(visible_transfer_rows(provider, rows))
+                    return FileBrowsing.file_browser_rows(visible), folder_tree(provider, path, visible)
+
+                prepared = await listing.read(request, prepare=prepare)
+                if prepared is None or app.navigation_generation != origin or not listing.accepts(work, request):
                     restore_location()
                     return False
-                if (self.app.navigation_generation != origin
-                        or not listing.accepts(work, request)):
-                    restore_location()
-                    return False
+                lookup, tree = prepared
                 same_folder = getattr(self, 'file_loaded_location', None) == location
                 preserve = preserve_listing and same_folder and self.file_provider is provider and browser.folder_tree is not None
                 if not same_folder:
                     self.end_file_selection()
                 self.file_provider, self.file_path = provider, path
-                self.file_rows = FileBrowsing.file_browser_rows(rows, provider)
+                self.file_rows = lookup
                 # set_entries publishes selection reset once with the new snapshot.
                 self.file_loaded_location = location
                 if preserve:
-                    browser.refresh_entries(rows)
+                    browser.refresh_folder(tree)
                 else:
-                    self.populate_file_browser(rows, location=location)
+                    self.populate_file_browser(None, location=location, tree=tree)
                 self.refresh_file_source_tabs()
                 self.file_status.value = ''
                 return True
@@ -452,7 +453,7 @@ class FileBrowsing:
         # download discovery out of the navigation path, including idle browsing.
         return await self.browse_local_during_transfer(self.file_location.value, preserve_listing=preserve_listing)
 
-    def populate_file_browser(self, rows, password='', *, location=None):
+    def populate_file_browser(self, rows, password='', *, location=None, tree=None):
         from ..browser_preview import LocalThumbnails, dark_paper_thumbnails
         client = self.cloud_client
         provider = self.file_provider
@@ -464,7 +465,10 @@ class FileBrowsing:
         self._update_file_actions_visibility()
         if location is None:
             self.file_browser.history.clear()
-        self.file_browser.set_entries(self.file_provider, self.file_path, rows, location=location)
+        if tree is None:
+            self.file_browser.set_entries(provider, self.file_path, rows, location=location)
+        else:
+            self.file_browser.set_folder(provider, self.file_path, tree, location=location)
         label = self.file_storage.value
         managed_root = label == 'Local files' and self.local_browser_root() == 'Shared files'
         name = ('Local' if managed_root else 'On this device'

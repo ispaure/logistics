@@ -76,6 +76,7 @@ def declare():
                 "Editor defaults",
                 "text_editor",
                 config_files=(Path(__file__).with_name("config") / "config.ini",),
+                search_terms=("word wrap", "indentation", "line numbers", "syntax highlighting"),
             )
         ],
     )

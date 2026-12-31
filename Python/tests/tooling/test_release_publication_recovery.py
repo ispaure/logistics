@@ -24,7 +24,8 @@ from threading import Event
 import unittest
 from unittest.mock import patch
 
-from logistics_build import build_project as owner
+from logistics_build import build_project
+from logistics_build import github_publication as owner
 from logistics_build.release_workflow_contract import verify_release_workflow
 
 
@@ -166,7 +167,7 @@ class PublicationRecoveryTests(unittest.TestCase):
 
     def test_release_plan_hosted_policy_defaults_on_and_off_is_explicit(self):
         from logistics_build.manager_journeys import run_values
-        project = object.__new__(owner.LogisticsProject)
+        project = object.__new__(build_project.LogisticsProject)
         project.root, project.interpreter = self.root, Path(sys.executable)
         for choice in (None, 'on', 'off'):
             with self.subTest(choice=choice):
@@ -216,13 +217,13 @@ class PublicationRecoveryTests(unittest.TestCase):
         argv = ['build_project', 'release', '--root', str(self.root), '--tag', self.tag,
             '--commit', self.commit, '--operation-receipt', str(self.receipt),
             '--publication-owner', self.token, '--test-evidence-request', str(self.root / 'request.json')]
-        with patch('sys.argv', argv), patch.object(owner.manager_settings, 'settings', return_value=({}, {})), \
-                patch.object(owner, 'github_client', return_value=object()), \
-                patch.object(owner.signal, 'signal'), \
+        with patch('sys.argv', argv), patch.object(build_project.manager_settings, 'settings', return_value=({}, {})), \
+                patch.object(build_project, 'github_client', return_value=object()), \
+                patch.object(build_project.signal, 'signal'), \
                 patch('logistics_build.release_test_evidence.publish_note') as publish, \
                 patch.object(owner.subprocess, 'run') as run:
             with self.assertRaisesRegex(RuntimeError, 'lacks owned publication recovery'):
-                owner.main()
+                build_project.main()
         publish.assert_not_called()
         run.assert_not_called()
 
@@ -230,13 +231,13 @@ class PublicationRecoveryTests(unittest.TestCase):
         argv = ['build_project', 'release', '--root', str(self.root), '--tag', self.tag,
             '--commit', self.commit, '--operation-receipt', str(self.receipt),
             '--publication-owner', self.token, '--test-evidence-request', str(self.root / 'request.json')]
-        with patch('sys.argv', argv), patch.object(owner.manager_settings, 'settings', return_value=({}, {})), \
-                patch.object(owner, 'github_client', return_value=self.client), \
-                patch.object(owner.signal, 'signal'), \
+        with patch('sys.argv', argv), patch.object(build_project.manager_settings, 'settings', return_value=({}, {})), \
+                patch.object(build_project, 'github_client', return_value=self.client), \
+                patch.object(build_project.signal, 'signal'), \
                 patch('logistics_build.release_test_evidence.publish_note') as publish, \
-                patch.object(owner, 'git', side_effect=AssertionError('Old immutable receipt is checked by its owning helper')), \
-                patch.object(owner, 'release_source', return_value=0) as release:
-            self.assertEqual(owner.main(), 0)
+                patch.object(build_project, 'git', side_effect=AssertionError('Old immutable receipt is checked by its owning helper')), \
+                patch.object(build_project, 'release_source', return_value=0) as release:
+            self.assertEqual(build_project.main(), 0)
         publish.assert_not_called()
         self.assertEqual(release.call_args.kwargs['operation_receipt'], self.receipt)
 

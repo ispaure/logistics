@@ -112,6 +112,21 @@ class SettingsPageTests(QtTestCase):
             self.assertFalse(page._category_items['indexing'].isHidden())
             enable.assert_not_called()
 
+    def test_declared_feature_search_terms_are_lazy(self):
+        factory = Mock(return_value=qt.QWidget())
+        contribution = RegisteredContribution('test', 'Test',
+            SettingsContribution('Editor defaults', 'editor.defaults', factory, search_terms=('indentation',)))
+        with patch.object(registry, 'get_feature_states', return_value=[self.state()]), \
+                patch.object(registry, 'get_settings', return_value=[contribution]):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            page.search.setText('test indentation')
+            self.assertEqual(page._matches, {'feature:test': None})
+            factory.assert_not_called()
+            page.search.returnPressed.emit()
+            self.assertIs(page.stack.currentWidget(), page.panels['feature:test'])
+            factory.assert_called_once()
+
     def test_find_shortcut_click_and_escape_preserve_pending_appearance(self):
         from PySide6.QtTest import QTest
         with patch.object(registry, 'get_feature_states', return_value=[]):

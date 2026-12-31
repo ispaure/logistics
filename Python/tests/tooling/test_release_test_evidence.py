@@ -220,9 +220,9 @@ class ReleaseTestEvidenceTests(unittest.TestCase):
                 raise RuntimeError('Fixture stops before tag push')
             # No shared remote in this fixture: the branch lookup fails, so the branch is pushed.
             return subprocess.CompletedProcess(command, 1 if command[:2] == ['git', 'fetch'] else 0)
-        with patch('logistics_build.build_project.git', side_effect=read), \
-             patch('logistics_build.build_project.subprocess.check_output', return_value=''), \
-             patch('logistics_build.build_project.subprocess.run', side_effect=run):
+        with patch('logistics_build.github_publication.git', side_effect=read), \
+             patch('logistics_build.github_publication.subprocess.check_output', return_value=''), \
+             patch('logistics_build.github_publication.subprocess.run', side_effect=run):
             with self.assertRaisesRegex(RuntimeError, 'Fixture stops'):
                 release_source(self.root, None, 'v0.1.0-alpha.1', commit, Event(), reuse_test_results=False)
         tag = next(command for command in commands if command[:2] == ['git', 'tag'])
@@ -244,8 +244,8 @@ class ReleaseTestEvidenceTests(unittest.TestCase):
             commands.append(command)
             if command[:2] == ['git', 'tag']:
                 raise RuntimeError('Fixture stops before tag push')
-        with patch('logistics_build.build_project.subprocess.check_output', side_effect=[commit, '']), \
-             patch('logistics_build.build_project.subprocess.run', side_effect=run):
+        with patch('logistics_build.github_publication.subprocess.check_output', side_effect=[commit, '']), \
+             patch('logistics_build.github_publication.subprocess.run', side_effect=run):
             with self.assertRaisesRegex(RuntimeError, 'Fixture stops'):
                 release_source(self.root, client, 'v0.1.0-alpha.1', commit, Event(), published_commit=True)
         client.request.assert_called_once_with('GET', client.base + '/commits/' + commit)
@@ -260,7 +260,7 @@ class ReleaseTestEvidenceTests(unittest.TestCase):
         client.base = 'https://api.github.com/repos/owner/project'
         client.request.return_value = {'sha': 'e' * 40}
         commit = self.git('rev-parse', 'HEAD')
-        with patch('logistics_build.build_project.subprocess.run') as run:
+        with patch('logistics_build.github_publication.subprocess.run') as run:
             with self.assertRaisesRegex(ValueError, 'already on GitHub'):
                 release_source(self.root, client, 'v0.1.0-alpha.1', commit,
                                Event(), published_commit=True)

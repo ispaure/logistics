@@ -37,7 +37,9 @@ outputs) and LM Chat's settings, which save with **Save settings**, have no **�
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
 Release the slider to save, or tap **↶** beside **Accent color** to return
 both to the default blue.
-Turn off **Seasonal snow** to hide the animation.
+Turn off **Seasonal snow** to hide the animation. Snow pauses while reading
+and editing. It also follows **Reduce Motion** on iPhone and iPad and stops
+when Android's system animation duration scale is off.
 
 ### Interface size on phones and tablets
 

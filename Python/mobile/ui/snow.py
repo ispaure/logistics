@@ -40,10 +40,36 @@ class SeasonalSnow:
                                           'high_text_contrast_enabled', 0) == 1
         return False
 
+    def reduce_motion(self):
+        if self.backend.startswith('toga_iOS.'):
+            from ctypes import CDLL, c_bool
+            enabled = CDLL(None).UIAccessibilityIsReduceMotionEnabled
+            enabled.restype = c_bool
+            return enabled()
+        from android.provider import Settings
+        resolver = self.app._impl.native.getContentResolver()
+        return Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1.0) == 0
+
+    def over_document(self):
+        routes = getattr(self.app, 'routes', None)
+        if routes is None:
+            return False
+        destination = self.app.native_host.state.destination
+        stack = routes.screens.get(destination, ())
+        adaptive = getattr(self.app, 'adaptive', None)
+        detail = getattr(adaptive, 'detail_routes', ())
+        if destination == 'documents' and getattr(adaptive, 'in_detail', False) and detail:
+            stack = detail
+        route = stack[-1][0] if stack else ''
+        from ..reading.reader_lifecycle import document_route
+        return document_route(route) or route in ('preview', 'documentation', 'pair-document',
+                                                  'text-destination', 'document-name')
+
     def can_draw(self):
         privacy = getattr(self.app, 'screen_privacy', None)
         return (not self.disposed and self.backend.startswith(('toga_iOS.', 'toga_android.'))
                 and getattr(self.app, 'active_host', True) and getattr(self.app, 'scene_active', True)
+                and not self.over_document()
                 and not any(getattr(privacy, flag, False)
                             for flag in ('inactive', 'interrupted', 'shield', 'lock_gates')))
 
@@ -67,7 +93,7 @@ class SeasonalSnow:
                 self.stop_signals()
             return
         self.start_signals()
-        if self.high_contrast():
+        if self.high_contrast() or self.reduce_motion():
             self.cancel_deadline()
             self.remove()
             return
@@ -101,12 +127,12 @@ class SeasonalSnow:
             from java.lang import Runnable
             owner = self
 
-            class ClockOrContrastChanged(dynamic_proxy(Runnable)):
+            class SnowPreferencesChanged(dynamic_proxy(Runnable)):
                 def run(self):
                     owner.clock_changed()
 
             self.android_signals = jclass('io.github.ispaure.logisticsmobile.SnowSignals')(
-                self.app._impl.native, ClockOrContrastChanged())
+                self.app._impl.native, SnowPreferencesChanged())
         elif not self.observers:
             from ctypes import CDLL, c_void_p
             from rubicon.objc import Block, ObjCClass, ObjCInstance, objc_id
@@ -116,6 +142,7 @@ class SeasonalSnow:
             notifications = [
                 ('UIApplicationSignificantTimeChangeNotification', self.clock_changed),
                 ('NSSystemTimeZoneDidChangeNotification', self.clock_changed),
+                ('UIAccessibilityReduceMotionStatusDidChangeNotification', self.refresh),
             ]
             if window.respondsToSelector('registerForTraitChanges:withHandler:'):
                 self.trait_block = Block(lambda view, previous: self.refresh(), None, objc_id, objc_id)

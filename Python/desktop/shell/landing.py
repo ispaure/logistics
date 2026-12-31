@@ -28,10 +28,10 @@ class _LaunchColumns:
     tool_columns: int
 
     @classmethod
-    def measure(cls, viewport_width, *, documents_only, column_spacing, tool_spacing):
+    def measure(cls, viewport_width, *, documents_only, has_saved_files, column_spacing, tool_spacing):
         margin, maximum = (16, 880) if documents_only else (36, 1200)
         width = max(240, min(maximum, viewport_width - 2 * margin))
-        split = not documents_only and width >= 720
+        split = not documents_only and has_saved_files and width >= 720
         choices_width = (width - column_spacing) * 2 // 3 if split else width
         saved_width = width - column_spacing - choices_width if split else width
         document_columns = 1 + int(choices_width >= 640) + int(choices_width >= 960)
@@ -73,6 +73,7 @@ class LaunchCard(qt.QPushButton):
 
 class LandingPage(qt.QWidget):
     chooser_requested = qt.Signal()
+    workspace_settings_requested = qt.Signal()
     launch_requested = qt.Signal(str)
     document_requested = qt.Signal(str, bool)
     saved_lists_changed = qt.Signal()
@@ -165,10 +166,12 @@ class LandingPage(qt.QWidget):
             self.tool_grid = qt.QGridLayout()
             self.tool_grid.setSpacing(spacing.SECTION)
             choices_layout.addLayout(self.tool_grid)
-            hint = qt.QLabel('Sidebar preference · Settings → Appearance → Menus')
-            hint.setToolTip('Settings → Appearance → Menus → Launch with sidebar')
-            hint.setObjectName('launchHint')
-            hint.setWordWrap(True)
+            hint = qt.QLabel('<a href="workspaces">Show sidebar on launch</a>')
+            hint.setToolTip('Settings → Workspaces & menus → Show sidebar on launch')
+            hint.setTextInteractionFlags(qt.Qt.TextInteractionFlag.TextBrowserInteraction)
+            hint.setFocusPolicy(qt.Qt.FocusPolicy.StrongFocus)
+            hint.linkActivated.connect(lambda _key: self.workspace_settings_requested.emit())
+            self.workspace_settings_link = hint
             choices_layout.addWidget(hint)
         self.document_section = qt.QWidget()
         self.document_grid = qt.QGridLayout(self.document_section)
@@ -193,7 +196,11 @@ class LandingPage(qt.QWidget):
         self._saved_timer.setSingleShot(True)
         self._saved_timer.timeout.connect(self.refresh_saved_lists)
         signals.lists_changed.connect(self._lists_changed)
+        self.empty_saved_hint = qt.QLabel('Favourites and recent documents will appear here.')
+        self.empty_saved_hint.setObjectName('launchHint')
+        self.empty_saved_hint.setWordWrap(True)
         self.saved_files = qt.QWidget()
+        self.saved_files.hide()
         saved_layout = qt.QVBoxLayout(self.saved_files)
         saved_layout.setContentsMargins(*spacing.NO_MARGINS)
         saved_layout.setSpacing(spacing.SECTION)
@@ -206,6 +213,7 @@ class LandingPage(qt.QWidget):
         saved_layout.addLayout(self.recent_layout)
         saved_layout.addStretch()
         self.columns.addWidget(self.saved_files, 1, 0)
+        layout.addWidget(self.empty_saved_hint)
         centered.addWidget(content, 0, qt.Qt.AlignmentFlag.AlignHCenter)
         centered.addStretch()
         self.scroll.viewport().installEventFilter(self)
@@ -298,6 +306,10 @@ class LandingPage(qt.QWidget):
             if key in buttons:
                 buttons[key].setFocus()
         if changed:
+            has_saved = any(model.total for model in self._saved_models.values())
+            self.saved_files.setVisible(has_saved)
+            self.empty_saved_hint.setVisible(not has_saved)
+            self._fit_content()
             # Batches and edits create new widgets after the existing Recent rows.
             # Restore visual keyboard order, including the remove and fold buttons.
             order = [button for group in self._saved_buttons.values() for button in group.values()]
@@ -391,6 +403,7 @@ class LandingPage(qt.QWidget):
         tool_grid = getattr(self, 'tool_grid', None)
         columns = _LaunchColumns.measure(
             self.scroll.viewport().width(), documents_only=self._documents_only,
+            has_saved_files=not self.saved_files.isHidden(),
             column_spacing=self.columns.horizontalSpacing(),
             tool_spacing=tool_grid.spacing() if tool_grid is not None else 0,
         )
@@ -449,7 +462,7 @@ class LandingPage(qt.QWidget):
     def _order_actions(self):
         if self._documents_only:
             return
-        order = [*self._tool_cards, self.open_chooser]
+        order = [self.open_chooser, *self._tool_cards, self.workspace_settings_link]
         for key, button in self.editor_buttons.items():
             if key in self.editor_new_buttons:
                 order.append(self.editor_new_buttons[key])
@@ -524,7 +537,7 @@ class DocumentChooser(LandingPage):
 
 
 class LaunchSurface(qt.QWidget):
-    """Keep the settings control above the central content without a layout slot."""
+    """Reserve header clearance for settings and release controls."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -580,7 +593,7 @@ class LaunchSurface(qt.QWidget):
 
     def position_settings(self):
         button = self.settings_button
-        button.move(12, max(12, self.height() - button.height() - 12))
+        button.move(12, 12)
         button.raise_()
         update = self.update_button
         version = self.version_label
@@ -595,7 +608,7 @@ class LaunchSurface(qt.QWidget):
         # Keep the scrollable launch page below the floating release controls.
         # Top-aligned section headings otherwise sit underneath an update offer.
         header_clearance = max((control.geometry().bottom() + 13
-                                for control in (version, update) if not control.isHidden()), default=0)
+                                for control in (button, version, update) if not control.isHidden()), default=0)
         layout = self.layout()
         if layout is not None and layout.contentsMargins().top() != header_clearance:
             layout.setContentsMargins(0, header_clearance, 0, 0)

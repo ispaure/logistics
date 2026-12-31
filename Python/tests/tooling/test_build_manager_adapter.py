@@ -25,6 +25,36 @@ from mobile_build.deployment import firebase_deploy, manager_settings, testfligh
 
 
 class BridgeProtocolTests(unittest.TestCase):
+    def test_manager_history_uses_the_selected_project_revision(self):
+        from build_manager import Phase, Plan
+        from logistics_build import manager_bridge
+
+        source = dict(logistics_commit='a' * 40, commonUtils_commit='b' * 40, dirty=True, fingerprint='fixture')
+        root = str(manager_bridge.ROOT)
+        plan = Plan('Logistics', 'Fixture', source, (Phase('check', ('fixture',), root),), root)
+        cases = (
+            ('plan', 'make_plan', dict(operation='Build', target='ios', backend='This Mac')),
+            ('journey_plan', 'make_journey', dict(intent=dict(schema=1, goal='deliver',
+                                                             platforms=['ios', 'android'],
+                                                             destinations=['testflight', 'firebase']))),
+            ('retained_delivery_plan', 'retained_delivery_plan', dict(run_directory=root, destinations=['ios-devices'])),
+        )
+        for action, method, values in cases:
+            with self.subTest(action=action), patch.dict(os.environ), patch.object(LogisticsProject, method, return_value=plan):
+                exported = Plan.from_data(manager_bridge.dispatch(action, values, {}))
+                self.assertEqual(exported.source, dict(source, commit=source['logistics_commit']))
+                self.assertNotIn('commit', plan.source)
+
+    def test_connection_inspection_is_not_a_build(self):
+        from build_manager import Phase, Plan
+        from logistics_build import manager_bridge
+
+        root = str(manager_bridge.ROOT)
+        plan = Plan('Logistics', 'Verify', dict(logistics_commit='a' * 40),
+                    (Phase('verify', ('fixture',), root),), root, effect='inspect')
+        with patch.dict(os.environ), patch.object(LogisticsProject, 'verification_plan', return_value=plan):
+            self.assertNotIn('commit', manager_bridge.dispatch('verification', {}, {})['source'])
+
     def test_normal_request_uses_sdk_and_preserves_bootstrap_routing(self):
         from contextlib import redirect_stderr, redirect_stdout
         from io import StringIO

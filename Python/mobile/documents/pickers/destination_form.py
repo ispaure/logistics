@@ -30,18 +30,33 @@ class _PickerKeyboardLayout:
     visible_height: float
     searching: bool
     hide_browser: bool
-    compact_actions: bool
+    hide_form: bool
     expand_form: bool
+    compact_actions: bool
+    action_width: float
+    form_width: float
+    stack_new_folder: bool
+    new_folder_action_width: float
+
+    def hide_control(self, *, secondary, preserve_selector):
+        return (self.searching and secondary) or (self.hide_browser and not preserve_selector)
 
 
-def _picker_keyboard_layout(*, visible_height, compact, naming, paired,
-                            editing_folder, search_active, apple, creating):
+def _picker_keyboard_layout(*, visible_height, width, compact, naming, paired,
+                            editing_folder, search_active, apple, creating, empty_form, folder_move):
     searching = search_active and not paired and not naming and not editing_folder
     hide_browser = editing_folder or (compact and not paired and not searching)
     compact_actions = (compact and not paired and not searching and visible_height < 220
                        and (not apple or not creating))
     expand_form = naming or editing_folder or (compact and not paired)
-    return _PickerKeyboardLayout(visible_height, searching, hide_browser, compact_actions, expand_form)
+    action_width = 112 if compact_actions else width
+    form_width = max(48, width - action_width) if compact_actions else width
+    available = form_width - 2 * DESTINATION_PADDING
+    stack_new_folder = available < 430 if folder_move else creating
+    return _PickerKeyboardLayout(visible_height, searching, hide_browser,
+                                 searching or (not naming and empty_form), expand_form,
+                                 compact_actions, action_width, form_width, stack_new_folder,
+                                 available if stack_new_folder else available / 2)
 
 
 class DestinationForm:
@@ -139,11 +154,17 @@ class DestinationForm:
         # creation summary keeps a destination line below the browser.
         location_fields = [self.picker_destination, self.save_as_status] if creation is not None else [self.save_as_status]
         self.save_as_status.on_change = self._picker_status_changed
-        if action in ('move-selection', 'copy-selection'):
-            count = len(destination_action.entries)
-            summary = self.editor_browser.status_label(f'{count} selected item' + ('s' if count != 1 else ''))
-            summary.style.flex = 0
-            location_fields.insert(0, summary)
+        self.transfer_summary = self.transfer_review = self.transfer_review_button = None
+        if action in ('move', 'move-selection', 'copy-selection'):
+            names = (name,) if action == 'move' else destination_action.names
+            count = len(names)
+            text = names[0] if count == 1 else f'{count} selected items'
+            self.transfer_summary = destination_label(text)
+            location_fields.insert(0, self.transfer_summary)
+            if count > 1:
+                self.transfer_review = destination_label('\n'.join(names))
+                self.transfer_review_button = destination_button('Review items', self._toggle_transfer_review)
+                location_fields.insert(1, self.transfer_review_button)
         if creation is not None:
             self._build_creation_naming(operation, name_fields)
             self.save_as_view = toga.Box(children=location_fields,
@@ -300,16 +321,18 @@ class DestinationForm:
             paired = self.creation_layout is not None and self.creation_layout.paired
             controls = () if naming else self._browse_controls
             editing_folder = self.entering_creation_folder()
+            width = self.app.adaptive.content_width(self.app.native_host.state.destination, margin=0)
             layout = _picker_keyboard_layout(
-                visible_height=picker_visible_height(self.app, compact),
+                visible_height=picker_visible_height(self.app, compact), width=width,
                 compact=compact, naming=naming, paired=paired, editing_folder=editing_folder,
                 search_active=self._search_keyboard_active, apple=apple, creating=self.creation_type is not None,
+                empty_form=self._empty_move_form(), folder_move=self._folder_move,
             )
             searching, hide_browser = layout.searching, layout.hide_browser
             # The search field is mounted inside the browser header or list.
             # Keep both attached while typing, with the list using the space
             # normally reserved for the destination details.
-            _tuck_control(self.picker_form, searching or (not naming and self._empty_move_form()))
+            _tuck_control(self.picker_form, layout.hide_form)
             if not hide_browser:
                 controls = reversed(controls)
             for control in controls:
@@ -322,46 +345,45 @@ class DestinationForm:
                     (self.creation_type is not None and control is self.creation_location.storage)) and apple
                     and not self._naming_keyboard_active)
                 secondary = control is self.picker_storage_row or control is self.picker_new_folder
-                _tuck_control(control, (searching and secondary)
-                              or (hide_browser and (editing_folder or not preserve_selector)))
+                _tuck_control(control, layout.hide_control(secondary=secondary,
+                              preserve_selector=preserve_selector and not editing_folder))
             # A landscape keyboard can leave only ~100 logical pixels.
             # Put full-size completion buttons beside the scrollable form;
             # stacking both areas would squash the native buttons to a sliver.
             if self.creation_type is not None:
-                width = (self.name_panel.style.width if paired else
-                         self.app.adaptive.content_width(self.app.native_host.state.destination, margin=0))
+                format_width = self.name_panel.style.width if paired else width
                 # UIKit location selections also present a keyboard inputView.
                 # Only collapse formats for text entry, not location browsing;
                 # retain the naming-session flag across transient focus loss.
                 format_keyboard = compact and (not apple or self._naming_keyboard_active)
-                self.creation_formats.fit(format_keyboard, layout.visible_height - 120, width)
+                self.creation_formats.fit(format_keyboard, layout.visible_height - 120, format_width)
             # Creation's UIKit completion lives in its native navigation bar.
             # Other picker forms retain their existing short-viewport layout.
             tight = layout.compact_actions
             actions = self.name_actions if naming else self.picker_actions
             changes = ((self.panel, 'direction', ROW if tight else COLUMN),
                        (actions, 'direction', COLUMN if tight else ROW),
-                       (actions, 'width', 112 if tight else NONE),
+                       (actions, 'width', layout.action_width if tight else NONE),
                        (actions, 'margin_bottom', 0 if tight else 12))
             for control, field, value in changes:
                 if getattr(control.style, field) != value:
                     setattr(control.style, field, value)
             if not naming:
-                width = self.app.adaptive.content_width(self.app.native_host.state.destination, margin=0)
-                form_width = max(48, width - 112) if tight else width
+                form_width = layout.form_width
                 self.save_as_status.fit(form_width)
                 fit_destination_text(self.picker_destination, form_width - 2 * DESTINATION_PADDING)
-                self.picker_actions.fit(112 if tight else width)
+                self.picker_actions.fit(layout.action_width)
+                for control in (self.transfer_summary, self.transfer_review_button, self.transfer_review):
+                    if control is not None and control in self.save_as_view.children:
+                        fit_destination_text(control, form_width - 2 * DESTINATION_PADDING)
                 if self.new_folder_form in self.save_as_view.children:
-                    available = form_width - 2 * DESTINATION_PADDING
-                    stacked = self.creation is not None
+                    stacked = layout.stack_new_folder
                     if self._folder_move:
-                        stacked = available < 430
                         direction = COLUMN if stacked else ROW
                         if self.new_folder_form.style.direction != direction:
                             self.new_folder_form.style.update(direction=direction, gap=DESTINATION_GAP if stacked else 0)
                             self.new_folder_name.style.flex = 0 if stacked else 1
-                    self.new_folder_actions.fit(available if stacked else available / 2)
+                    self.new_folder_actions.fit(layout.new_folder_action_width)
             expand_form = layout.expand_form
             flex = 1 if expand_form else 0
             form = self.name_form if naming else self.picker_form
@@ -374,6 +396,11 @@ class DestinationForm:
             else:
                 minimum = 72 if self.location_panel is not None else 120
             natural = self.save_as_view.layout.min_height or (minimum if self._folder_move else 180)
+            if self.transfer_summary is not None:
+                # Pack may not have measured the newly expanded rows yet.
+                visible = (self.transfer_summary, self.transfer_review_button, self.transfer_review)
+                natural = max(natural, sum(control.layout.min_height for control in visible
+                    if control is not None and control in self.save_as_view.children))
             height = NONE if expand_form else min(max(minimum, natural), max(minimum, self.app.main_window.size.height / 2))
             if form.style.height != height:
                 form.style.height = height
@@ -396,6 +423,16 @@ class DestinationForm:
                     from ...ui.keyboard import reveal_picker_input
                     reveal_picker_input(self)
             self._keyboard_reveal = self.app.loop.call_soon(reveal)
+
+    def _toggle_transfer_review(self, widget, **kwargs):
+        review = self.transfer_review
+        if review in self.save_as_view.children:
+            self.save_as_view.remove(review)
+            widget.text = 'Review items'
+        else:
+            self.save_as_view.insert(self.save_as_view.children.index(widget) + 1, review)
+            widget.text = 'Hide items'
+        self.fit_keyboard(getattr(self, '_compact_keyboard', False))
 
     def _empty_move_form(self):
         """A move form with no message, summary or new-folder field takes no space.

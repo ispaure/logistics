@@ -22,6 +22,20 @@ The [journey adapter](build-manager-journeys.md) builds dependency graphs. The d
 
 Schema 1 binds source, backend, workspace and effects to ordered phases with structured argv, cwd, timeouts, environment overrides, dependencies and cleanup flags. Treat plans as trusted executable configuration. Inherit provider secrets through protected references/environment. Run a reviewed plan with `build-manager run PLAN.json --project NAME`; without `--output` the Manager creates the run in `tmp/build-manager/runs/`, where History and storage cleanup find it. Presets use `build-manager start --preset NAME`. A Manager that requires `--output` gets a fresh folder under `tmp/build-manager/runs/`. Effects also require `--confirm`.
 
+For a saved preset, use `build-manager start --project Logistics --preset "Full Release"`
+or replace the name with the intended mobile preset. Check the saved recipients
+and destinations before confirming. Running a separately reviewed plan also uses
+the Manager, though its History row can have an empty preset name. If a workspace
+is busy, wait for its owner to finish and check the saved run before retrying.
+Reconcile uncertain deliveries before starting another one.
+
+The bridge includes the selected Logistics revision as `source.commit` for
+Manager History and Fleet. It keeps `source.logistics_commit`, the shared
+revision, dirty flag and snapshot fingerprint. Connection verification does
+not report a build. Older records may lack `source.commit`, so **Latest changes**
+can say **Never built** until a new run passes. Check individual delivery steps
+for publication status. A passed test can update **Latest changes** on its own.
+
 The executor publishes atomic `result.json`, redacted logs and artifact hashes. Failed dependencies skip consumers. Required skips and timeouts fail the result. Independent diagnostics and owned cleanup can still run. Older saved plans retain their original commands and approval requirements.
 
 `build_snapshots.py` captures either a committed revision with its commonUtils gitlink, or current files in both trees including nonignored additions, deletions and executable modes. Capture records both identities and rechecks content before reuse. Private settings, SDKs, external links and root `tmp/` outputs stay outside the capture. A root `tmp/` entry in the index or retained Git history blocks guest transfer. Local Debug and signed mobile preparation can capture edits. Signed preparation binds native/runtime proof to the exact capture. GitHub publication requires committed clean source. Staging embeds and verifies the capture fingerprint.
@@ -202,7 +216,7 @@ With reuse enabled, one unambiguous branch-push run can satisfy matching validat
 
 New plans journal tag/write intent against the reviewed owner, repository, tag object, commit and gitlink. Resume an existing tag only with that exact receipt. Reconcile legacy or foreign attempts manually. Review the existing ZIP's digest and source/dependency manifests. Metadata repair changes reviewed title/body while preserving draft/prerelease state and assets.
 
-`build_project._owned_release_source` holds one receipt lock across retained-source
+`github_publication._owned_release_source` holds one receipt lock across retained-source
 binding, owned tag publication and observation. Its private `_RetainedPublication`
 owner shares that receipt state across the phases; each irreversible write keeps
 its durable intent before the effect, and observation never starts outside the lock.

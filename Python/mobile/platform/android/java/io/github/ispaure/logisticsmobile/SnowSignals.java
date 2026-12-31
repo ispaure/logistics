@@ -13,7 +13,7 @@ import android.os.Looper;
 import android.provider.Settings;
 import androidx.core.content.ContextCompat;
 
-/** Delivers calendar and contrast changes on the UI thread while snow is enabled. */
+/** Delivers calendar, contrast and motion preference changes on the UI thread while snow is enabled. */
 public final class SnowSignals {
     private final Context context;
     private Runnable changed;
@@ -22,7 +22,7 @@ public final class SnowSignals {
             notifyChanged();
         }
     };
-    private final ContentObserver contrast = new ContentObserver(new Handler(Looper.getMainLooper())) {
+    private final ContentObserver accessibility = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override public void onChange(boolean selfChange) {
             notifyChanged();
         }
@@ -36,9 +36,12 @@ public final class SnowSignals {
         ContextCompat.registerReceiver(context, clock, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         try {
             context.getContentResolver().registerContentObserver(
-                Settings.Secure.getUriFor("high_text_contrast_enabled"), false, contrast);
+                Settings.Secure.getUriFor("high_text_contrast_enabled"), false, accessibility);
+            context.getContentResolver().registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, accessibility);
         } catch (RuntimeException failure) {
             context.unregisterReceiver(clock);
+            context.getContentResolver().unregisterContentObserver(accessibility);
             throw failure;
         }
     }
@@ -53,7 +56,7 @@ public final class SnowSignals {
         try {
             context.unregisterReceiver(clock);
         } finally {
-            context.getContentResolver().unregisterContentObserver(contrast);
+            context.getContentResolver().unregisterContentObserver(accessibility);
         }
     }
 }

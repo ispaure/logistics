@@ -125,19 +125,24 @@ class FileSelectionUI:
             return
         selection = self.selected_file_roots()
         from features.rclone.remote.mobile.uploads import available, upload_to
-        provider = self.file_provider
-        if available(self.app, provider):
-            from services.mobile_prompts import Action, ChoicePrompt, Role, choose
-            local = 'Device, drive or reMarkable…' if self.app.feature_enabled('notebooks') else 'Device or drive…'
-            location = await choose(self.app.main_window, ChoicePrompt('Copy selected items', 'Choose a destination.',
-                [Action('local', local), Action('remote', 'Upload to…'), Action('cancel', 'Cancel', Role.CANCEL)]))
-            if location not in ('local', 'remote') or self.file_provider is not provider:
-                return
-            if location == 'remote':
-                self.end_file_selection()
-                return await upload_to(self.app, provider, selection)
-        self.end_file_selection()
-        await self.copy_files_to(provider, selection)
+        from .selection_transfer import copy_selection
+
+        app, browser = self.app, self.file_browser
+        provider, folder, handler = self.file_provider, self.file_path, browser.on_check_entry
+        navigation, client = app.navigation_generation, app.cloud_client
+        generation = getattr(client, 'generation', None)
+
+        def current():
+            return (app.active_host and app.navigation_generation == navigation and not app.cloud_busy
+                    and self.file_browser is browser and not browser.closed and handler is not None
+                    and browser.on_check_entry is handler and self.file_provider is provider and self.file_path == folder
+                    and app.cloud_client is client and getattr(client, 'generation', None) == generation
+                    and self.selected_file_roots() == selection)
+
+        remote = (lambda: upload_to(app, provider, selection)) if available(app, provider) else None
+        return await copy_selection(app.main_window, current=current, finish=self.end_file_selection,
+            local=lambda: self.copy_files_to(provider, selection), remote=remote,
+            include_tablet=app.feature_enabled('notebooks'))
 
     async def copy_files_to(self, provider, entries):
         from ..operations import FileSelectionMove

@@ -41,20 +41,20 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
 
     def refresh_entries(self, rows):
         """Replace a directory snapshot while retaining its location and viewport."""
-        from commonUtils.runtime.browsing import (
-            BrowseEntry,
-            BrowseTree,
-            provider_entries,
-        )
-
-        root = self.folder_tree.root
+        from commonUtils.runtime.browsing import folder_tree
         from services.documents.collection_drive import visible_transfer_rows
-        entries = list(provider_entries(self.search_provider, visible_transfer_rows(self.search_provider, rows)))
-        folder = BrowseTree(BrowseEntry(root, root.name, True), max_entries=len(entries) + 1)
-        folder.set_children(root, entries)
+
+        provider = self.search_provider
+        self.refresh_folder(folder_tree(provider, self.search_directory, visible_transfer_rows(provider, rows)))
+
+    def refresh_folder(self, folder):
+        from commonUtils.runtime.browsing import BrowseEntry, BrowseTree
+
+        root = folder.root
         if self.tree is not self.folder_tree:
             # A search may display descendants as well as current-folder rows.
             # Keep those descendants while reconciling the changed parent.
+            entries = [folder.entries[key] for key in folder.children[root]]
             entries.extend(entry for entry in self.tree.entries.values()
                            if entry.identity != root and entry.identity.parent != root)
             tree = BrowseTree(BrowseEntry(root, root.name, True), max_entries=len(entries) + 1)
@@ -221,15 +221,18 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
         return None
 
     def set_entries(self, provider, directory, rows, *, location=None):
+        from services.documents.collection_drive import visible_transfer_rows
+        super().set_entries(provider, directory, visible_transfer_rows(provider, rows), location=location)
+
+    def set_folder(self, provider, directory, tree, *, location=None):
         changed = provider is not self._resource_provider
         release = (provider.acquire() if hasattr(provider, 'acquire') else lambda: None) if changed else None
         self._index_cancel.set()
         self._index_cancel = Event()
         self._index_error = None
         self._index_started = False
-        from services.documents.collection_drive import visible_transfer_rows
         try:
-            super().set_entries(provider, directory, visible_transfer_rows(provider, rows), location=location)
+            super().set_folder(provider, directory, tree, location=location)
         except BaseException:
             if release is not None:
                 release()

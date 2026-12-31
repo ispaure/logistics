@@ -22,7 +22,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui.appearance.theme import SLATE_DARK, SLATE_LIGHT, theme_palette, theme_stylesheet
 from feature_registry.contributions import DocumentLauncherContribution
-from desktop.shell.landing import LandingPage
+from desktop.shell.landing import LandingPage, LaunchSurface
 
 
 class LandingAppearanceTests(QtTestCase):
@@ -91,7 +91,7 @@ class LandingAppearanceTests(QtTestCase):
         self.assertTrue(page.document_section.isVisible())
         self.assertIs(page.document_section.parentWidget(), page.choices)
         self.assertEqual(page.document_grid.getItemPosition(1)[:2], (0, 1))
-        self.assertEqual(page._document_columns, 2)
+        self.assertGreaterEqual(page._document_columns, 2)
         opened = []
         page.chooser_requested.connect(lambda: opened.append(True))
         page.resize(850, 550)
@@ -101,6 +101,13 @@ class LandingAppearanceTests(QtTestCase):
         self.assertEqual(opened, [True])
 
     def test_launch_columns_use_two_to_one_width_and_saved_lists_stack_on_the_right(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        row = dict(title='Example.txt', source=dict(type='local', path='Example.txt'), opener={})
+        store = SimpleNamespace(entries=lambda *args, **kwargs: [row], errors=[])
+        self.enterContext(patch('desktop.documents.catalog.catalog', return_value=store))
+        self.enterContext(patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]))
         page = self.page(SLATE_LIGHT)
         page.resize(1250, 800)
         page.show()
@@ -119,6 +126,36 @@ class LandingAppearanceTests(QtTestCase):
         page._settle_layout()
         self.assertGreater(page.saved_files.y(), page.choices.geometry().bottom())
         self.assertEqual(page.tool_grid.getItemPosition(1)[:2], (1, 0))
+
+    def test_empty_home_reserves_header_clearance_and_keeps_chooser_visible(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        self.enterContext(patch('desktop.documents.catalog.catalog',
+                                return_value=SimpleNamespace(entries=lambda *args, **kwargs: [], errors=[])))
+        self.enterContext(patch('desktop.documents.catalog.unlocked_ciphers', return_value=[]))
+        page = self.page(SLATE_LIGHT)
+        surface = LaunchSurface()
+        self.addCleanup(surface.deleteLater)
+        layout = qt.QVBoxLayout(surface)
+        layout.addWidget(page)
+        font = page.font()
+        font.setPointSize(font.pointSize() + 4)
+        page.setFont(font)
+        surface.show()
+        for width in (640, 900, 1180):
+            with self.subTest(width=width):
+                surface.resize(width, 590)
+                self.app.processEvents()
+                page._settle_layout()
+                self.assertTrue(page.saved_files.isHidden())
+                self.assertEqual(page.choices.width(), page.content.width())
+                self.assertFalse(page.open_chooser.visibleRegion().isEmpty())
+                for button in page.findChildren(qt.QPushButton):
+                    if button.visibleRegion().isEmpty():
+                        continue
+                    bounds = qt.QRect(button.mapTo(surface, qt.QPoint()), button.size())
+                    self.assertFalse(bounds.intersects(surface.settings_button.geometry()))
 
     def test_long_saved_filenames_preserve_columns_and_reopen_the_full_entry(self):
         from types import SimpleNamespace

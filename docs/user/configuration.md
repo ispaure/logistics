@@ -93,7 +93,8 @@ appear while you hover a view or scroll. Otherwise they stay visible. Changes
 apply when you return to Logistics.
 
 Under **Workspaces & menus**, **Show sidebar on launch** controls
-the next workspace you open. Choose **Open full hub with sidebar** to restore
+the next workspace you open. The Home shortcut opens this category directly.
+Choose **Open full hub with sidebar** to restore
 the rail from a focused workspace. On macOS, you can also choose where menus
 appear. **Show Legacy** applies only until you quit Logistics.
 

@@ -130,3 +130,21 @@ Firebase APK or export a device app from the iOS Release archive. A
 device-only iOS run omits TestFlight export and upload. Release devices keep
 the local native and runtime gates. Installation always requires approval of
 the exact package and recipient.
+
+## Scope a saved release and retry in Manager
+
+For an existing preset, list its destinations before planning. On Manager
+versions that support per-run exclusions, pass the same `--exclude-destination`
+options to `plan --preset` and `start --preset`. The selected platform gates
+remain in the plan. The start operation records the preset name in History.
+Save the reviewed destination list and any exclusions with the plan identity
+in the run evidence. If you execute the exact exported plan with `run`, the
+evidence records its preset provenance even on versions whose History row
+leaves that field blank.
+
+If workspace admission fails, wait for the owning run and resume the reviewed
+run in Manager. For a new recipient or a changed destination, use a retained
+delivery plan or prepare a new device-only Manager run. Reconcile the exact
+recipient, artifact and any uncertain provider receipt before retrying. A
+successful tester upload does not need to run again to recover an independent
+GitHub publication.

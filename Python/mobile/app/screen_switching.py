@@ -81,6 +81,9 @@ class ScreenSwitching:
         return True
 
     def schedule_reader_resume(self):
+        snow = getattr(self, 'seasonal_snow', None)
+        if snow is not None:
+            self.loop.call_soon(snow.sync_activity)
         from ..reading.epub_resume import resume_visible_reader
         self.loop.call_soon(resume_visible_reader, self)
 
@@ -253,6 +256,7 @@ class ScreenSwitching:
             self.adaptive.present(view, route=route, title=title)
             from ..reading.reader_chrome import sync_comic_chrome
             sync_comic_chrome(self, self.body)
+            self.schedule_reader_resume()
             if privacy is not None:
                 privacy.refresh()
             return True

@@ -90,8 +90,10 @@ class WorkspacesUI(WorkspacesScreen):
     def folder_path_visible(self, path, *, directory=True):
         """Browsing hides only system files; Show Legacy applies to locations, not folders."""
         from pathlib import PurePosixPath
-        parts = PurePosixPath(str(path)).parts
-        return not any(part.casefold() in {'.ds_store', 'thumbs.db'} for part in parts)
+        folded = str(path).casefold()
+        if '.ds_store' not in folded and 'thumbs.db' not in folded:
+            return True
+        return not any(part in {'.ds_store', 'thumbs.db'} for part in PurePosixPath(folded).parts)
 
     def library_folder_visible(self, record):
         return (self.folder_path_visible(record['folder'])

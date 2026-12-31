@@ -79,7 +79,7 @@ installable mobile apps, device validation and distribution.
 The [documentation wiki](docs/docs.md) is also available through in-app Help.
 Use **Update Logistics** on the desktop landing page to update from a published
 channel. To change the channel or turn off startup checks, open
-**Settings → Configuration → configFile.ini → Updates**.
+**Settings → Updates**.
 [Update settings](docs/user/configuration.md#logistics-updates)
 
 ## License

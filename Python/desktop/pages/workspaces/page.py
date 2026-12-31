@@ -31,6 +31,7 @@ from ui_toolkit.qt.workspace_visibility import workspace_visibility
 from desktop.shell.actions import execute_action
 from services.workflow_host import StateAttribute
 from .controller import FolderController
+from .server_commands import ServerCommands
 
 
 class WorkspacesPage(pyside.QWidget):
@@ -44,6 +45,7 @@ class WorkspacesPage(pyside.QWidget):
         self.tree_presentation = FolderTreePresentation(self)
 
         self.controller = FolderController()
+        self.servers = ServerCommands(self, self._server_connection_changed)
         self.panes_locked = panes_locked
         self._browser_view = None
         self._actions_unlock_view = None
@@ -96,7 +98,7 @@ class WorkspacesPage(pyside.QWidget):
         self.rclone_credentials_button.clicked.connect(self._add_rclone)
         self.add_server_button = pyside.QPushButton('Add server…')
         self.add_server_button.hide()
-        self.add_server_button.clicked.connect(lambda: self._connect_server())
+        self.add_server_button.clicked.connect(lambda: self.servers.connect())
         self.server_actions_button = pyside.QToolButton()
         self.server_actions_button.hide()
         self.server_actions_button.setText('Server actions')
@@ -257,10 +259,10 @@ class WorkspacesPage(pyside.QWidget):
         item = self.folder_tree.itemAt(position)
         entry = item.data(0, pyside.Qt.ItemDataRole.UserRole) if item is not None else None
         source = self._get_selected_source()
-        record = self._server_record(entry)
+        record = self.servers.record_for(entry)
         if record is not None and source.remote:
             menu = pyside.QMenu(self)
-            self._server_actions(menu, record)
+            self.servers.add_actions(menu, record)
             menu.exec(self.folder_tree.viewport().mapToGlobal(position))
             return
         if entry is None or entry.local is None or source.remote:
@@ -457,7 +459,7 @@ class WorkspacesPage(pyside.QWidget):
 
         self.selected_entry_name = entry.name
         self._selected_entry_key = self._entry_key(entry)
-        self.server_actions_button.setEnabled(self._server_record(entry) is not None)
+        self.server_actions_button.setEnabled(self.servers.record_for(entry) is not None)
         self._show_entry(entry)
         if self.isVisible():
             self._browse_entry(entry)
@@ -511,7 +513,7 @@ class WorkspacesPage(pyside.QWidget):
     def _browse_entry(self, entry, *, force=False):
         source = self._get_selected_source()
         online = source.remote
-        server = self._server_record(entry)
+        server = self.servers.record_for(entry)
         key = (online, self._entry_key(entry))
         if server is not None:
             key += (server.connected,)
@@ -574,7 +576,7 @@ class WorkspacesPage(pyside.QWidget):
         config = getattr(location, 'config', None)
         server = record_for(config) if config is not None else None
         if server is not None and not server.connected:
-            return ServerReconnectView(self, server, lambda: self._connect_server(server))
+            return ServerReconnectView(self, server, lambda: self.servers.connect(server))
         target = unlock_target(location, package=package)
         if target is not None:
             name = getattr(location, 'remote', None) or getattr(getattr(location, 'item', None), 'remote', None)
@@ -676,65 +678,19 @@ class WorkspacesPage(pyside.QWidget):
         if panel is not None:
             panel.page.import_button.setFocus()
 
-    @staticmethod
-    def _server_record(entry):
-        from features.rclone.smb.desktop_servers import record_for
-        if entry is not None and entry.remote_source == 'rclone' and entry.remote_context is not None:
-            return record_for(Path(entry.remote_context))
-        return None
-
     def _populate_server_menu(self):
         self.server_menu.clear()
         item = self.folder_tree.currentItem()
         entry = item.data(0, pyside.Qt.ItemDataRole.UserRole) if item is not None else None
-        record = self._server_record(entry)
+        record = self.servers.record_for(entry)
         if record is not None:
-            self._server_actions(self.server_menu, record)
+            self.servers.add_actions(self.server_menu, record)
 
-    def _server_actions(self, menu, record):
-        if record.connected:
-            menu.addAction('Disconnect', lambda: self._disconnect_server(record))
-        else:
-            menu.addAction('Reconnect…', lambda: self._connect_server(record))
-        menu.addAction('Forget connection…', lambda: self._disconnect_server(record, forget=True))
-
-    def _connect_server(self, record=None):
-        from features.rclone.smb.desktop.connection import ServerConnectionDialog
-        dialog = ServerConnectionDialog(self, record)
-        if dialog.exec() == pyside.QDialog.DialogCode.Accepted:
-            from services.folders.managed_folders import FolderEntry
-            entry = FolderEntry(dialog.record.name, remote_name=dialog.record.name,
-                                remote_source='rclone', remote_context=dialog.record.context)
+    def _server_connection_changed(self, entry=None):
+        if entry is not None:
             self._selected_entry_key = self._entry_key(entry)
-            self._browser_key = None
-            self.refresh()
-        dialog.deleteLater()
-
-    def _disconnect_server(self, record, *, forget=False):
-        from features.rclone.smb import desktop_servers as desktop_smb
-        from features.rclone.composition.desktop_service import service
-        from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
-        if forget:
-            buttons = pyside.QMessageBox.StandardButton
-            answer = pyside.QMessageBox.question(self, 'Forget server connection',
-                'Remove this server connection and any saved credentials from this device?',
-                buttons.Yes | buttons.Cancel, buttons.Cancel)
-            if answer != buttons.Yes:
-                return
-        if not prepare_credential_lock([record.context]):
-            pyside.QMessageBox.information(self, 'Disconnect from server',
-                'Finish or cancel the active file operation, then try again.')
-            return
-        try:
-            if forget:
-                desktop_smb.forget(record)
-            else:
-                service.credentials.lock(record.context)
-        except (OSError, ValueError) as error:
-            pyside.QMessageBox.warning(self, 'Server connection', str(error))
-        else:
-            self._browser_key = None
-            self.refresh()
+        self._browser_key = None
+        self.refresh()
 
     def _server_view_revoked(self, view):
         if self._closing or self._browser_view is not view or not view._private_view_guard.locked:
@@ -927,7 +883,7 @@ class WorkspacesPage(pyside.QWidget):
             )
             status_layout.addWidget(remote_label, next_row, 1)
 
-        server = self._server_record(entry)
+        server = self.servers.record_for(entry)
         if server is not None:
             retention = 'Encrypted credentials saved on this device.' if server.encrypted else 'Session-only credentials.'
             status = 'Connected.' if server.connected else 'Disconnected.'

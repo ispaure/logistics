@@ -49,6 +49,21 @@ class DocumentWorkspaceTests(QtTestCase):
     def settle(self):
         for _ in range(5): self.app.processEvents()
 
+    def test_full_workspace_rejects_new_tab_and_reactivates_an_existing_detached_document(self):
+        from dataclasses import replace
+
+        first, extra, detached = qt.QWidget(), qt.QWidget(), qt.QWidget()
+        self.addCleanup(extra.deleteLater)
+        self.page.workspace.policy = replace(self.page.workspace.policy, max_tabs=1)
+        self.assertTrue(self.page.present(first))
+        self.assertFalse(self.page.present(extra))
+        self.assertNotIn(extra, self.page.records)
+        self.assertTrue(self.page.present(detached, detached=True, allow_new_tabs=False))
+        dock = self.page.records[detached].dock
+        self.assertTrue(self.page.present(detached))
+        self.assertIs(self.page.records[detached].dock, dock)
+        self.assertTrue(dock.is_detached)
+
     def test_detached_chooser_owns_its_close_shortcut(self):
         from PySide6.QtTest import QTest
 

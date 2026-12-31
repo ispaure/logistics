@@ -52,7 +52,7 @@ def search_hint(items, results):
     return f'Press Enter to open {path}'
 
 
-def matches(items, query, enabled):
+def matches(items, query, enabled, *, feature_terms=None):
     """Prefer category names over mentions in other pages, then preserve sidebar order."""
     words = query.casefold().split()
     titles, topics = {}, {}
@@ -65,7 +65,9 @@ def matches(items, query, enabled):
         if all(word in name for word in words):
             titles[key] = None
             continue
-        for tab, keywords in _TOPICS.get(key, ()):
+        declared = ' '.join((feature_terms or {}).get(key, ())).casefold()
+        sections = ((None, declared),) if declared else _TOPICS.get(key, ())
+        for tab, keywords in sections:
             if key == 'connections' and tab not in connections:
                 continue
             if all(word in name or word in keywords for word in words):

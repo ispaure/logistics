@@ -71,7 +71,7 @@ class FolderListing:
         return ListingRequest(work, provider, source if source is not None else provider,
                               folder, location)
 
-    async def read(self, request):
+    async def read(self, request, *, prepare=None):
         work = request.work
         if not self.accepts(work, request):
             return None
@@ -79,9 +79,14 @@ class FolderListing:
         finished = asyncio.Event()
         work.request, work.finished = request, finished
         try:
-            rows = await asyncio.to_thread(request.source.list, request.folder,
-                                           cancelled=work.cancel.is_set)
-            return rows if self.accepts(work, request) else None
+            def read_folder():
+                rows = request.source.list(request.folder, cancelled=work.cancel.is_set)
+                if work.cancel.is_set():
+                    return None
+                return prepare(rows) if prepare is not None else rows
+
+            result = await asyncio.to_thread(read_folder)
+            return result if self.accepts(work, request) else None
         except asyncio.CancelledError:
             work.cancel.set()
             raise
