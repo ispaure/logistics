@@ -85,13 +85,15 @@ def actions_for(app, view):
     if destination == 'home':
         buttons = list(getattr(view, '_home_primary_buttons', ()))
     elif destination == 'files':
+        source = getattr(app, 'folder_source', None)
+        external = source == 'Local' and getattr(app, 'folder_local_group', None) == 'External'
         if hasattr(view, '_workspaces_source_row') and app.feature_enabled('rclone'):
-            if (getattr(app, 'folder_source', None) != 'Network shares' or getattr(app, 'folder_server_group', 'Computer') == 'Computer'):
+            if not external and (source != 'Network shares' or getattr(app, 'folder_server_group', 'Computer') == 'Computer'):
                 buttons.append(app.folder_view_toggle)
             buttons.append(app.folder_transfers_button)
         elif hasattr(view, '_workspaces_source_row') and getattr(app, '_file_transfers', None):
             buttons.append(app.folder_transfers_button)
-        if getattr(app, 'folder_source', None) == 'Local':
+        if source == 'Local' and not external:
             buttons.insert(0, view._workspace_search)
     if app.home_unlock_candidates():
         buttons.append(unlock)

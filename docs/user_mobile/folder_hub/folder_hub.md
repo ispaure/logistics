@@ -11,7 +11,7 @@ with Back or resume the file later from **Documents → Recent**.
 | Source | What you will find |
 | --- | --- |
 | **Local → On My Phone / On My Tablet** | Ordinary files and files shared with Logistics. |
-| **Local → External storage…** | Connected Android SD cards and USB drives, or folders you choose in Files on iPhone and iPad. |
+| **Local → External** (iPhone and iPad) or **External storage…** (Android) | Connected drives, SD cards and available folders. |
 | **Local → Rclone Copies** | Managed offline copies, including readable copies and encrypted LocalCrypt copies. |
 | **Cloud → Rclone Remotes** | Online folders from loaded credential packages. |
 | **Server → Computer** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
@@ -31,19 +31,23 @@ to switch Rclone Copies, Cloud and Server → Computer between a hierarchy and a
 
 ## Use a connected drive
 
-Connect the drive, then open **Workspaces → Local → External storage…**.
+Connect the drive, then open **Workspaces → Local**.
 Browsing a drive leaves your [managed storage setting](../settings/settings.md#file-storage)
 and existing sync mappings alone.
 
-- **Android 11 and later** lists mounted removable drives. If prompted,
+- **Android 11 and later** lists mounted removable drives under **External storage…**. If prompted,
   enable **All files access** in Android Settings and tap **External storage…**
   again. The Android system folder and Logistics collection folder stay
   separate. Earlier supported Android versions expose only the app's own
   storage area on a removable card.
-- **iPhone and iPad** open Files. Choose a folder on the drive to grant
-  access for this window's session. Use **Choose another folder…** to add
-  more. **Disconnect folder…** releases access and leaves the files in place.
-  Choose the folder again after restarting the app.
+- **iPhone and iPad** have an **External** tab beside **On My Phone** or
+  **On My Tablet**. The list refreshes while you browse it. If the drive
+  appears, tap **Allow access…**. Otherwise tap **Choose folder in Files…**.
+  In Files, select the drive or the folder you want Logistics to browse.
+  When the drive reconnects, tap the saved folder to reopen it. Some providers
+  may require you to grant access again. **Disconnect folder…** closes the
+  current session. To remove saved access, open **Settings → Connections →
+  External Storage** and tap **Forget**. Files stay on the drive.
 
 For a file or folder, tap **… → Copy to…** to keep the original or **Move…**
 to remove it after transfer. Choose the destination, open the folder and
@@ -67,10 +71,10 @@ still requires an unused name.
   free space before local transfers and flags incompatible FAT names and
   files of 4 GiB or larger on known FAT volumes. If the system cannot mount
   a drive, check its format, cable and power supply in Files or Android Storage.
-- Choose **Remember this folder** to save its relative path and the drive
-  identifier or Files folder name on this device. Android requires a
-  matching mounted volume. On iPhone or iPad, select the original folder
-  again in Files. **Forget a folder…** removes the shortcut.
+- On Android, **Remember this folder** saves the relative path and drive
+  identifier. On iPhone or iPad, **Save folder shortcut** saves a subfolder
+  path under **External → Folder shortcuts…**. These shortcuts may ask you to
+  select the original folder again. **Forget a folder…** removes a shortcut.
 - Drag onto a folder to move an item within a location. Drop on **Copy to…**
   at the bottom to choose a drive or device folder. With a connection
   unlocked, **Upload to…** sends a selection directly from a drive.

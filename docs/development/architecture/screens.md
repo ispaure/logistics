@@ -179,7 +179,7 @@ groups, icons and the features that show them.
 | Workspaces | `mobile/settings/workspaces.py:workspaces` | mobile-host | Settings |
 | Privacy & Security | `mobile/settings/privacy_security.py:privacy` | mobile-host | Settings |
 | Features | `mobile/settings/feature_pages/pages.py:features_list` | mobile-host | Settings |
-| Connections | `mobile/settings/connections.py:connections`, `mobile/settings/rclone.py:rclone`, `mobile/settings/smb.py:smb`, `mobile/settings/remarkable.py:remarkable` | mobile-host | Settings, with rclone or Notebooks |
+| Connections | `mobile/settings/connections.py:connections`, `mobile/settings/rclone.py:rclone`, `mobile/settings/smb.py:smb`, `mobile/settings/remarkable.py:remarkable`, `mobile/settings/external_storage.py:external_storage` | mobile-host | Settings on iOS or with rclone or Notebooks |
 | Help | `mobile/settings/help.py:help` | mobile-host | Settings |
 | About | `mobile/settings/help.py:about` | mobile-host | Settings |
 | Reset | `mobile/settings/categories.py:reset` | mobile-host | Settings, last |

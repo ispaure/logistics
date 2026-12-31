@@ -56,8 +56,13 @@ until a successful handoff. Check `test_editor_picker.py`.
 `mobile/files/external.py` owns the window's external providers and their
 lifetimes. `mobile/settings/storage.py` reads Android volume metadata. Refresh
 it on the UI thread when opening the drive chooser or a document picker.
-The Files picker grants an Apple directory URL until disconnect or window
-retirement. Balance duplicate and rejected grants as well as successful ones.
+On iOS, `mobile/workspaces/external_tab.py` refreshes the visible list.
+AVFoundation supplies device hints where supported. Only a selection in Files
+grants access. `mobile/files/apple_drives.py` keeps opaque bookmarks in private
+storage and probes them without mounting volumes or showing UI. Verify the
+volume identifier when available before attaching a resolved URL. Hold the
+security scope until disconnect or window retirement. Balance duplicate,
+temporary and rejected scopes. Forgetting a grant closes it across windows.
 A display label never authorizes access. Recheck the captured root identity
 at provider boundaries. Leave system folders and managed Android collections
 to their existing owners. Exclude external roots from automatic library
@@ -74,7 +79,7 @@ The per-window transfer list holds no private mappings. External shortcuts
 contain a relative path and a volume identifier or folder name only.
 Direct uploads use the dedicated `upload_item` bridge action. Never route an
 upload through mirror sync. Check
-`test_external_storage.py`, `test_android_storage.py`, `test_file_operations.py`
+`test_apple_drives.py`, `test_external_storage.py`, `test_android_storage.py`, `test_file_operations.py`
 and `test_remote_downloads.py`. For native checks use a disposable Android
 volume and exercise the Files folder picker on an Apple simulator.
 

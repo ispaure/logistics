@@ -89,7 +89,10 @@ async def exercise_scenes(app):
         folder = child.folder_controller()
         assert folder.folder_picker_view is not None and folder.folder_picker_view.window == child.main_window
         assert set(folder.folder_source_buttons) == {'Local'}
-        assert set(folder.folder_local_buttons) == {'Rclone', 'Others'}
+        assert set(folder.folder_local_buttons) == {'Rclone', 'Others', 'External'}
+        folder.folder_local_buttons['External'].on_press()
+        assert folder.external_tab.selected()
+        folder.folder_local_buttons['Others'].on_press()
     finally:
         app.recent_documents.forget('file-reference', app.recent_documents.reference_id(
             app.recent_documents.normalize_source(source)))

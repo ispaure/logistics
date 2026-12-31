@@ -27,6 +27,7 @@ from features.notebooks.ink.mobile.brush_presets import PREFERENCE as NOTEBOOK_B
 _BOOLEAN_VALUES = frozenset({'true', 'false'})
 
 # The values and defaults are the strings stored in the INI.
+WORKSPACE_LOCAL_GROUPS = ('Rclone', 'Others', 'External')
 _SIMPLE_PREFERENCES = {
     CLIPBOARD_KEY: ('false', _BOOLEAN_VALUES, 'Invalid protected clipboard preference.'),
     'transfer_system_notifications': ('false', _BOOLEAN_VALUES, 'Invalid transfer notification preference.'),
@@ -46,7 +47,7 @@ _SIMPLE_PREFERENCES = {
     'notes_search_open': ('ask', {'ask', 'notes', 'viewer'}, 'Invalid Notes Library search opening preference.'),
     PEN_POINTS: ('false', _BOOLEAN_VALUES, 'Invalid board pen pointer preference.'),
     'document_restart': ('resume', {'home', 'resume', 'keep_open'}, 'Invalid document restart preference.'),
-    'workspace_local_group': ('Others', {'Rclone', 'Others'}, 'Invalid local workspace tab.'),
+    'workspace_local_group': ('Others', set(WORKSPACE_LOCAL_GROUPS), 'Invalid local workspace tab.'),
     'workspace_folder_view': ('hierarchy', {'hierarchy', 'list'}, 'Invalid workspace folder view.'),
     'show_legacy': ('false', _BOOLEAN_VALUES, 'Invalid legacy folder preference.'),
     'epub_volume_pages': ('false', _BOOLEAN_VALUES, 'Invalid volume-button page preference.'),

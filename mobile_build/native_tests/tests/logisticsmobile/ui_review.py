@@ -241,7 +241,9 @@ async def exercise_ui_review(app):
                                ('Local', app.folder_external_button)):
             app.folder_source_buttons[source].on_press()
             if source == 'Local':
-                app.folder_local_buttons['Others'].on_press()
+                app.folder_local_buttons['External' if get_os() is OS.IOS else 'Others'].on_press()
+                if get_os() is OS.IOS:
+                    assert action.text == 'Choose folder in Files…'
                 assert action.leading_icons == (('storage_drive', ''),)
                 native = action._impl.native
                 image = native.imageForState(0) if get_os() is OS.IOS else native.getCompoundDrawablesRelative()[0]
@@ -249,6 +251,12 @@ async def exercise_ui_review(app):
             assert list(app.folder_source_actions.children) == [action], source
             assert list(app.folder_picker_header.children) == ([app.folder_credential_row] if source == 'rclone' else [])
             workspaces = app.routes.body('files').children[0]
+            if source == 'Local' and get_os() is OS.IOS:
+                from mobile.app.destination_header import actions_for
+                actions = actions_for(app, workspaces)
+                assert workspaces._workspace_search not in actions and app.folder_view_toggle not in actions
+                app.folder_local_buttons['Others'].on_press()
+                assert not app.folder_source_actions.children
             heading = getattr(workspaces, '_destination_heading_state', None)
             if heading is not None and heading['native_actions']:
                 from .fixtures import ios_toolbar_items

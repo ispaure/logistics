@@ -15,8 +15,20 @@ async def _apple_folder(app, valid):
     result = await pick_ios(app, folders_only=True)
     if not result or not valid():
         return None
+    from ..files.apple_drives import Access
+    provider = attach_folder(app, result[1])
+    try:
+        Access(app.private_root).remember(provider)
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        await message(app.main_window, 'Access for this session only',
+                      'Files could not save access. You can still browse this folder.', valid=valid)
+    return provider
+
+
+def attach_folder(app, url, *, expected_volume=''):
     from services.documents.collection_drive import shared_documents_path
-    return locations(app).attach_url(result[1], excluded=(Path(app.private_root), shared_documents_path(app.private_root)))
+    excluded = (Path(app.private_root), shared_documents_path(app.private_root))
+    return locations(app).attach_url(url, excluded=excluded, expected_volume=expected_volume)
 
 
 async def choose_external(app, valid, *, from_picker=False):
@@ -91,14 +103,14 @@ async def choose_external(app, valid, *, from_picker=False):
     return roots.get(result)
 
 
-async def open_external(app):
+async def open_external(app, *, choose_folder=False):
     generation = app.navigation_generation
 
     def valid():
         return app.active_host and app.navigation_generation == generation
 
     try:
-        provider = await choose_external(app, valid)
+        provider = await (_apple_folder(app, valid) if choose_folder else choose_external(app, valid))
         if provider is not None and valid():
             provider, folder = provider if isinstance(provider, tuple) else (provider, '')
             provider.require_connected()

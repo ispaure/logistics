@@ -15,7 +15,7 @@ from pathlib import Path
 
 from commonUtils.configuration.preferences import INIPreferenceFile, PreferenceObservers
 from ..reading.magnifier import normalize_saved_zoom
-from .preference_schema import DEFAULTS, validate as validate_preferences
+from .preference_schema import DEFAULTS, WORKSPACE_LOCAL_GROUPS, validate as validate_preferences
 
 SECTION = 'Mobile'
 MAX_BYTES = 65536
@@ -220,7 +220,7 @@ class WindowPreferences:
         if 'remote_packages' in changes:
             raise ValueError('Use the original window to change connections.')
         group = changes.pop('workspace_local_group', self.local_group)
-        if group not in ('Rclone', 'Others'):
+        if group not in WORKSPACE_LOCAL_GROUPS:
             raise ValueError('Invalid local workspace tab.')
         if changes:
             self.feature_preferences.save(_window=self.window, **changes)

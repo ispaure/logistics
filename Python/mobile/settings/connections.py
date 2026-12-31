@@ -1,4 +1,4 @@
-"""Settings → Connections: rclone, SMB shares and reMarkable on one page."""
+"""Settings → Connections: rclone, SMB shares, reMarkable and Files on one page."""
 
 # AUTHORSHIP INFORMATION
 
@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.mobile_features import enabled
+from ..files.apple_drives import apple_host
 from .forms import page, subsection
 
 REQUIRED_FEATURES = ('rclone', 'notebooks')
@@ -25,6 +26,9 @@ def connections(app):
     if enabled(app.preferences, 'notebooks'):
         from .remarkable import remarkable
         parts.append(remarkable(app))
+    if apple_host(app):
+        from .external_storage import external_storage
+        parts.append(external_storage(app))
     openers = [part._settings_on_open for part in parts if hasattr(part, '_settings_on_open')]
     for part in parts:
         box.add(subsection(part))

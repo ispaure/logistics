@@ -84,8 +84,8 @@ async def drive_options(app, provider, path):
         android = provider.volume.android
         kind, key = ('android', provider.volume.uuid) if android else ('files', provider.root.name)
         actions = []
-        if key:
-            actions.append(Action('remember', 'Remember this folder'))
+        if key and (android or path):
+            actions.append(Action('remember', 'Remember this folder' if android else 'Save folder shortcut'))
         actions.extend([Action('disconnect', 'Eject in Android Storage…' if android else 'Disconnect folder…'),
                         Action('cancel', 'Close', Role.CANCEL)])
         info = await asyncio.to_thread(description, provider)
@@ -101,7 +101,8 @@ async def drive_options(app, provider, path):
                 'Files may ask for access again.', valid=valid):
             provider.require_connected()
             Shortcuts(app.private_root).pin(kind, path, key)
-            await message(app.main_window, 'Folder remembered', 'Find it under External storage.', valid=valid)
+            detail = 'Find it under External storage.' if android else 'Find it under External → Folder shortcuts.'
+            await message(app.main_window, 'Folder remembered', detail, valid=valid)
     except (OSError, ValueError) as error:
         await message(app.main_window, 'Drive unavailable', str(error), valid=valid)
 

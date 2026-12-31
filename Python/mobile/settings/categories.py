@@ -20,6 +20,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 
+from ..files.apple_drives import apple_host
 from .forms import page, SettingsLabel, page_button
 from .speech import speech_voice_setting
 
@@ -126,4 +127,5 @@ def settings_sections(app):
     owner = SettingsCategories(app)
     return {entry.title: lambda entry=entry: getattr(owner, entry.factory)()
             for entry in CATEGORIES
-            if not entry.required_features or any(enabled(app.preferences, name) for name in entry.required_features)}
+            if not entry.required_features or (entry.factory == 'connections' and apple_host(app))
+            or any(enabled(app.preferences, name) for name in entry.required_features)}

@@ -143,11 +143,15 @@ class ExternalLocations:
         self.roots[label] = provider
         return provider
 
-    def attach_url(self, url, *, excluded=()):
+    def attach_url(self, url, *, excluded=(), expected_volume=''):
         if not url.startAccessingSecurityScopedResource():
             raise PermissionError('Files did not grant access. Choose the folder again.')
         adopted = False
         try:
+            if expected_volume:
+                from .apple_drives import volume_uuid
+                if volume_uuid(url) != expected_volume:
+                    raise OSError('The drive changed. Choose the correct folder in Files.')
             path = Path(str(url.path))
             if not path.is_absolute():
                 raise ValueError('Files did not provide a folder path. Choose a different location.')

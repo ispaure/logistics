@@ -204,9 +204,13 @@ run First Aid.
 
 ## Connections
 
-**Settings → Connections** holds every connection on one page. It appears while
-rclone or Notebooks is on, and shows a section for each.
+**Settings → Connections** groups accounts and storage access. On Android
+it appears when rclone or Notebooks is on.
 
+- **External Storage** (iPhone and iPad) lists folders you have allowed in
+  Files. **Browse external storage** opens the [live drive list](../folder_hub/folder_hub.md#use-a-connected-drive).
+  **Forget** removes saved access in Logistics, including when the drive is
+  offline. Save edits first. Files on the drive stay in place.
 - **rclone** (with rclone): **rclone connections** imports and unlocks
   credential ZIPs. **Parallel folder downloads** copies up to 10 files at once.
 - **SMB shares** (with rclone): **SMB connections** lists direct shares and

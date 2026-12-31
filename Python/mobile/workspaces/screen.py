@@ -29,6 +29,7 @@ from .style import (
     SOURCE_LABELS, compact_icon, folder_scroll, source_actions, source_tab, surface, toolbar_button,
 )
 from .tree_view import FolderTreeView
+from ..files.apple_drives import apple_host
 from ..files.local_sources import device_files_label, device_label as device_label
 from ..ui.metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
 
@@ -64,7 +65,7 @@ class WorkspacesScreen:
     """Present the root on the folder controller that owns its state."""
 
     def open_workspace_search(self):
-        if self.folder_source != 'Local':
+        if self.folder_source != 'Local' or self.folder_local_group == 'External':
             return False
         return self.app.hub_controller().open_document_search(destination='files',
             scope='copies' if self.folder_local_group == 'Rclone' else 'device')
@@ -115,20 +116,28 @@ class WorkspacesScreen:
         self.folder_local_styled = None
         self.folder_local_tabs = toga.Box(style=Pack(direction=ROW, margin_bottom=4))
         self.folder_local_buttons = {}
-        for group in ('Rclone', 'Others'):
+        apple = apple_host(self.app)
+        groups = ('Rclone', 'Others', 'External') if apple else ('Rclone', 'Others')
+        if self.folder_local_group not in groups:
+            self.folder_local_group = 'Others'
+        for group in groups:
             def select_local(widget=None, selected=group, **kwargs):
                 if self.folder_local_group != selected:
                     self.folder_credential_name = 'All'
                     self.folder_credential.on_change = None
                     self.folder_credential.value = 'All'
                     self.folder_credential.on_change = self.change_folder_credential
+                refresh_header = (self.folder_local_group == 'External') != (selected == 'External')
                 self.folder_local_group = selected
                 self.update_folder_list(self.folder_all_choices)
+                if refresh_header:
+                    self.app.adaptive.render()
                 try:
                     self.preferences.save(workspace_local_group=selected)
                 except (OSError, ValueError) as error:
                     self.set_folder_loading('Could not remember workspace tab: ' + str(error))
-            caption = device_files_label(self.app) if group == 'Others' else local_source_label(group)
+            caption = ('External' if group == 'External' else device_files_label(self.app)
+                       if group == 'Others' else local_source_label(group))
             button = subtab_button(caption, on_press=select_local)
             self.folder_local_buttons[group] = button
             self.folder_local_tabs.add(button)
@@ -178,8 +187,8 @@ class WorkspacesScreen:
         self.folder_transfers_button.update(False, None, False)
         from .external import open_external
         async def external(widget):
-            await open_external(self.app)
-        self.folder_external_button = toga.Button('External storage…', on_press=external,
+            await open_external(self.app, choose_folder=apple)
+        self.folder_external_button = toga.Button('Choose folder in Files…' if apple else 'External storage…', on_press=external,
                                                   style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         from ..ui.appearance.controls import list_button
         button_icons(list_button(self.folder_external_button), [('storage_drive', '')])
@@ -296,6 +305,14 @@ class WorkspacesScreen:
             panel.disconnect()
         self._mount_source_controls(source, local_group, has_device_root, credential_filter)
         source_actions(self.app)
+        if local_group == 'External':
+            from .external_tab import ExternalTab
+            if getattr(self, 'external_tab', None) is None:
+                self.external_tab = ExternalTab(self.app)
+            self.folder_buttons, self.folder_tree_buttons = {}, {}
+            self.mount_folder_tab(self.external_tab.content)
+            self.external_tab.start()
+            return
         if tablet:
             self._mount_tablet_source(panel)
             return
