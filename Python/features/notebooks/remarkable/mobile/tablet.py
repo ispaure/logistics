@@ -166,39 +166,9 @@ class TabletSession:
             metadata, observations = metadata_inventory(stream, cancelled)
         return TabletSnapshot.from_metadata(metadata, observations=observations, cancelled=cancelled)
 
-    def verify_moved_notebook(self, target, receipt, cancelled):
-        """Read back the published content before the caller removes its source."""
-        from hashlib import sha256
-        import tarfile
-        from commonUtils.runtime.streams import iter_chunks
-        from ..send import verified_target
-
-        original = receipt.document_id
-        expected = {target.identity + member.name[len(original):]: member for member in receipt.members
-                    if member.name.startswith((original + '.', original + '/'))
-                    and member.name != original + '.metadata'}
-
-        def verify(stream):
-            with tarfile.open(fileobj=stream, mode='r|') as archive:
-                for entry in archive:
-                    check_cancelled(cancelled)
-                    member = expected.pop(entry.name, None)
-                    if member is None:
-                        continue
-                    if not entry.isfile() or entry.size != member.size:
-                        raise ValueError('The tablet returned a changed notebook member.')
-                    digest = sha256()
-                    with archive.extractfile(entry) as content:
-                        for chunk in iter_chunks(content, cancelled=cancelled):
-                            digest.update(chunk)
-                    if digest.hexdigest() != member.sha256:
-                        raise ValueError('The tablet returned a changed notebook member.')
-            if expected:
-                raise ValueError('The tablet copy is missing notebook members.')
-
-        self.receive(target.identity, verify, cancelled)
-        if not verified_target(self.snapshot(), target, directory=False):
-            raise ValueError('The tablet copy changed after publication.')
+    def verify(self, target, receipt, cancelled):
+        from ..batch import verify_members
+        self.receive(target.identity, lambda stream: verify_members(stream, target, receipt, cancelled), cancelled)
 
     def retrieve(self, identity, destination, target, cancelled, progress):
         if not UUID.fullmatch(identity):
@@ -290,92 +260,20 @@ def connect_saved(client, settings, *, valid=lambda: True, on_session=lambda ses
 
 
 def send_payload(candidate, target, output, *, now_ms=None):
-    """Re-key a prepared RMDOC to the fresh target UUID as a bounded tar stream.
-
-    Only the document's own members move; the source ID is never written. The
-    metadata takes the confirmed title and folder, as the desktop route requires.
-    """
-    import json
-    import tarfile
-    import time
-    original = candidate.receipt.document_id
-    if not UUID.fullmatch(target.identity) or target.identity == original:
-        raise ValueError('Choose the notebook again; the send ID is invalid.')
-    start = output.tell()
-    with ZipFile(BytesIO(candidate.archive)) as archive, tarfile.TarFile(fileobj=output, mode='w', format=tarfile.USTAR_FORMAT) as tar:
-        seen = False
-        for info in archive.infolist():
-            name = info.filename
-            if info.is_dir():
-                continue
-            parts = name.split('/')
-            if name.startswith('/') or '\\' in name or any(part in ('', '.', '..') for part in parts):
-                raise ValueError('The notebook archive has unsafe member paths.')
-            root = parts[0]
-            if root != original and not root.startswith(original + '.'):
-                continue  # Root .template files are tablet assets, not notebook members.
-            if info.file_size > STREAM_LIMIT:
-                raise ValueError('The notebook exceeds the 128 MiB send limit.')
-            data = archive.read(info)
-            renamed = target.identity + name[len(original):]
-            if name == original + '.metadata':
-                metadata = json.loads(data)
-                metadata.update(visibleName=target.title, parent=target.destination.identity,
-                                lastModified=str(now_ms if now_ms is not None else int(time.time() * 1000)),
-                                deleted=False, metadatamodified=True, modified=True, synced=False)
-                data = json.dumps(metadata, ensure_ascii=False, indent=4).encode('utf-8')
-                seen = True
-            member = tarfile.TarInfo(renamed)
-            member.size = len(data)
-            member.mode = 0o644
-            tar.addfile(member, BytesIO(data))
-            if output.tell() - start > STREAM_LIMIT:
-                raise ValueError('The notebook exceeds the 128 MiB send limit.')
-        if not seen:
-            raise ValueError('The notebook has no metadata record.')
-        # Last member: the tablet refuses a stream that was cut before it.
-        tar.addfile(tarfile.TarInfo(target.identity + '.sendcomplete'), BytesIO())
-    size = output.tell() - start
-    if size > STREAM_LIMIT:
-        raise ValueError('The notebook exceeds the 128 MiB send limit.')
-    return size
+    from ..batch import send_payload as write
+    return write(candidate, target, output, now_ms=now_ms, limit=STREAM_LIMIT)
 
 
 class TabletSendRoute:
-    """The desktop QualifiedSendRoute contract over the session-pinned SSH bridge.
-
-    The tablet rechecks the fresh ID and folder after Xochitl stops, publishes
-    from a same-filesystem stage in a detached systemd job and rolls back on
-    failure. A refusal is settled; anything else is resolved by Send Status.
-    """
+    """Stream one checked archive per bridge call, then publish the whole selection."""
 
     def __init__(self, session):
         self.session = session
+        self.snapshot = session.snapshot
+        self.verify = session.verify
 
-    def publish(self, target, candidate, *, keep_both, report, cancelled):
-        from ..send import SendDestination, SendRejected
-        check_cancelled(cancelled)
-        snapshot = self.session.snapshot()
-        if (SendDestination.from_snapshot(snapshot, target.destination.identity) != target.destination
-                or target.identity in snapshot.inventory or target.identity == candidate.receipt.document_id):
-            raise SendRejected('The tablet folder changed. Refresh and choose the folder again.')
-        if not keep_both and any(snapshot.entries[key].title.casefold() == target.title.casefold()
-                                 for key in snapshot.children[target.destination.identity]):
-            raise SendRejected('An item in this folder already has this name. Refresh and choose again.')
-        check_cancelled(cancelled)
-        report(0, 0, 'Sending notebook to the tablet…')
-        self.submit(target, candidate)
-        report(0, 0, 'Waiting for the tablet to reopen…')
-
-    def submit(self, target, candidate):
-        """Stream the payload through a pipe so decrypted bytes never reach storage.
-
-        The reader end stays open and is drained after the request, so the
-        writer can never block forever or write to a closed pipe.
-        """
-        import os
+    def stage(self, batch, target, candidate):
         from threading import Thread
-        from ..send import SendRejected
         read_fd, write_fd = os.pipe()
         failure = []
 
@@ -389,36 +287,24 @@ class TabletSendRoute:
         writer = Thread(target=write, name='Logistics tablet send')
         writer.start()
         try:
-            result = self.session.request('remarkable_send', id=target.identity,
+            result = self.session.request('remarkable_stage', run=batch, id=target.identity,
                                           path=target.destination.identity, input_fd=read_fd)
-        except (OSError, ValueError) as error:
+        finally:
             _drain(read_fd, writer)
-            if failure:
-                error = failure[0]
-            # A tablet-side refusal removes its stage before replying; settle it.
-            try:
-                settled = self.status(target) == 'absent'
-            except (OSError, ValueError):
-                settled = False
-            if settled:
-                raise SendRejected(str(error)) from error
-            raise
-        except BaseException:
-            _drain(read_fd, writer)
-            raise
-        _drain(read_fd, writer)
+        if failure:
+            raise failure[0]
+        if result != 'staged':
+            raise OSError('The tablet did not confirm the staged notebook.')
+
+    def publish(self, targets):
+        result = self.session.request('remarkable_send', id=targets[0].identity,
+                                      path=targets[0].destination.identity,
+                                      data=' '.join(target.identity for target in targets))
         if result != 'published':
-            raise OSError('The tablet did not confirm the send.')
+            raise OSError('The tablet did not confirm publication.')
 
-    def status(self, target):
-        value = self.session.request('remarkable_send_status', id=target.identity)
-        if value not in {'absent', 'busy', 'present'}:
-            raise ValueError('The tablet returned an invalid send status.')
-        return value
-
-    def confirm_absent(self, target, *, cancelled):
-        check_cancelled(cancelled)
-        return self.status(target) == 'absent'
+    def status(self, batch):
+        return self.session.request('remarkable_send_status', id=batch)
 
 
 class _PipeWriter:

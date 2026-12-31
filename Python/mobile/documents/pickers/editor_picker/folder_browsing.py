@@ -60,7 +60,7 @@ class PickerFolderBrowsing:
         mode = self.operation.mode
         can_create_folder = mode != 'open' and writable and capabilities(provider).create
         action = getattr(self.operation.destination_action, 'kind', '')
-        if ready and self.save_as_storage.value == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action):
+        if ready and self.save_as_storage.value == TABLET_LOCATION and self.offers_tablet(self.operation.destination_action):
             can_submit = True
         elif action in ACTION_KINDS:
             can_submit = ready and ordinary(provider) and (action == 'archive-add' or can_create_folder)
@@ -203,7 +203,7 @@ class PickerFolderBrowsing:
         if label in self.editor_locked_roots:
             return await self.unlock_picker_storage(label)
         tablet = None
-        if label == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action) is not None:
+        if label == TABLET_LOCATION and self.offers_tablet(self.operation.destination_action):
             from ....app.composition.notebooks import tablet_panel
             tablet = tablet_panel(self.app)
         work = self._begin_work()
@@ -214,6 +214,7 @@ class PickerFolderBrowsing:
         try:
             if tablet is not None:
                 from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
+                self.tablet_items(self.operation.destination_action)
                 if tablet.session is None:
                     await tablet.connect()
                 if not self._accepts(work):

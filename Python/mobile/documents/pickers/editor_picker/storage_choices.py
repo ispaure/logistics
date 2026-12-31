@@ -30,7 +30,7 @@ class PickerStorageChoices:
         self.editor_storage_folders = {}
         self.editor_locked_roots = {}
         self.editor_linked_roots = {}
-        if self.tablet_move_item(destination_action) is not None:
+        if self.offers_tablet(destination_action):
             self.editor_storage_roots[TABLET_LOCATION] = None
         if not self.app.feature_enabled('rclone'):
             return
@@ -82,20 +82,19 @@ class PickerStorageChoices:
             if valid():
                 self.save_as_status.value = str(error)[:250]
 
-    def tablet_move_item(self, action):
-        if not self.app.feature_enabled('notebooks') or getattr(self.app, 'ordinary_window', False):
-            return None
-        kind = getattr(action, 'kind', '')
-        if kind == 'move':
-            path, revision = action.path, action.expected_revision
-        elif kind == 'move-selection' and len(action.entries) == 1:
-            path, revision = action.entries[0]
-        else:
-            return None
-        if (path and path.lower().endswith('.rmdoc') and action.provider is not None
-                and capabilities(action.provider).delete and not getattr(action.provider, 'remote_storage', False)):
-            from services.documents.storage import FileItem
-            return FileItem(action.provider, path, revision)
+    def offers_tablet(self, action):
+        return (getattr(action, 'kind', '') in ('move', 'move-selection', 'copy-selection')
+                and self.app.feature_enabled('notebooks') and not getattr(self.app, 'ordinary_window', False))
+
+    def tablet_items(self, action):
+        from features.notebooks.remarkable.batch import validate_selection
+        from services.documents.storage import FileItem
+        if not self.offers_tablet(action):
+            raise ValueError('This action cannot transfer notebooks to reMarkable.')
+        entries = ((action.path, action.expected_revision),) if action.kind == 'move' else action.entries
+        items = tuple(FileItem(action.provider, path, revision) for path, revision in entries)
+        validate_selection(items, action.kind != 'copy-selection')
+        return items
 
     def initial_location(self, source):
         """Open in the listed location holding the source, else the first usable one.

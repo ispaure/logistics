@@ -16,21 +16,15 @@ Both hosts use `remarkable_archive` for metadata and archive checks and `TabletS
 
 The host regression in `Python/features/notebooks/tests/mobile/test_remarkable_workspace.py` checks ordinary and encrypted destinations with generated records. The Go tests in `mobile_build/rclone_bridge/remarkable_test.go` use temporary loopback SSH identities. A disposable Android guest exercised phone and tablet layouts, declined trust, a failed login, reconnect in a nested folder and a Local retrieval. All five notebook members matched the synthetic peer after reopening the saved archive. The iPhone and iPad runtime, native LocalCrypt retrieval and physical tablet compatibility still require separate checks.
 
-## Mobile Send
+## Shared notebook transfer
 
-Mobile implements the desktop `QualifiedSendRoute` contract in `features/notebooks/remarkable/mobile/tablet.py` (`TabletSendRoute`) and drives it through the shared `remarkable_send.send_notebook` and `reconcile_send`. `features/notebooks/remarkable/mobile/panel.py:TabletPanel` (Workspaces → Server → reMarkable) reaches the app through a `TabletPanelHost` that `Python/mobile/app/composition/notebooks.py` composes, and reads one `.rmdoc` from the system document picker (**Send notebook here…**) or from an on-device provider (**Move… → reMarkable**). The Move picker lists qualified tablet folders by native UUID. `read_item` reads through the provider inside `document_operation` and compares revisions, keeping LocalCrypt plaintext in memory. Both paths share `send_document`, which runs `prepare_upload`, confirms title and folder (**Keep both** on a casefolded name collision) and allocates a fresh UUID. Move streams back the sent members to verify their digests and verifies the tablet entry before removing the captured source revision. **Check Send Status** reconciles unresolved targets by endpoint and pinned fingerprint for the lifetime of the app process.
+Mobile Files exposes reMarkable through the existing Copy and Move destination picker. The picker accepts a single item or a selection and keeps the location visible even for unsupported files. `TabletMoveFolders` represents the folder path as native UUIDs. `TabletPanel` connects through the saved settings and passes its pinned session to `TabletSendRoute`. Retrieval still uses the tablet browser and local destination picker.
 
-`send_payload` re-keys the document’s own members to the new UUID into a pipe (`STREAM_LIMIT`, 320 MiB) whose read end is passed as `input_fd`. A writer thread produces the stream and the read end is drained after the request, so the writer never writes to a closed pipe. The last member is an empty `<id>.sendcomplete` marker, sets `visibleName`, `parent` and `lastModified` in metadata and drops root `.template` members. Absolute, backslash, empty, `.` and `..` member paths are rejected. Before submitting, the route re-reads the snapshot and raises `SendRejected` when the destination ancestry, ID or name check changed.
+`remarkable/batch.py` validates every archive before confirmation, allocating new IDs and comparing titles case-insensitively with siblings and the rest of the selection. It reopens sources one at a time, compares the captured revision and source digest and stages the prepared content. LocalCrypt plaintext stays in memory on the client. Recheck the target ancestry, conflicts and IDs before publication. Move requires a fresh listing, member digests from each tablet archive and unchanged source revisions before deletion. Check Send Status reconciles the original IDs without submitting again or removing sources.
 
-The Go bridge action `remarkable_send` accepts only a pipe descriptor, streams it to SSH stdin (capped at 320 MiB) and runs one shell script over the pinned SSH session in the Xochitl store:
+The Go bridge embeds `mobile_build/rclone_bridge/tablet_transfer.sh`. Desktop reads the same script. The stage request streams a bounded tar through a pipe. A final reserved marker detects truncated streams. Each notebook occupies its own directory outside the active store. Publication uses one detached systemd unit for the selection. A directory lock serializes publication, the job rechecks the interface PID, stops Xochitl, checks the parent and fresh IDs and records each move for rollback. Its exit handler syncs and restarts the interface. Failed recovery preserves staging for inspection.
 
-- Refuses when any `<id>` or `<id>.*` exists, when the parent is not a live `CollectionType`, when a stage exists, when Xochitl is inactive or became active less than 120 s ago (by `ActiveEnterTimestampMonotonic` against `/proc/uptime`, well beyond the default start-limit interval), or when `systemd-run` is missing.
-- Stages the payload in `.logistics-send-<id>` on the same filesystem, refuses unsafe tar paths, a stream without the final `.sendcomplete` marker (a cut-off pipe can still parse as a shorter tar) and any member not named `<id>` or `<id>.<suffix>`.
-- Runs a detached `systemd-run --wait --collect` unit `logistics-send-<id>`. It stops Xochitl, rechecks ID absence and parent, moves the members, syncs and records `published`. Its exit trap removes moved members on failure, syncs, starts Xochitl and writes the outcome, so an SSH drop cannot leave the interface stopped.
-
-Refusals exit with status 3 and one stderr line. Any error is followed by `remarkable_send_status`; `absent` (no running unit, no metadata, stale stage removed) turns it into `SendRejected` with the tablet’s reason. `busy` and `present` leave settlement to readback. Each send restarts Xochitl once, which is why the restart guard exists (see the 3.29.1.0 start-limit note below). Desktop still ships without a qualified route.
-
-`TabletSendTests` in `Python/features/notebooks/tests/mobile/test_remarkable_workspace.py` cover fresh IDs, metadata, Keep both, declined and non-RMDOC picks, a tablet refusal, an interrupted send resolved by status without resubmission, and unsafe paths. The Go script is not covered by an SSH shell fixture and has not run on hardware.
+The three-minute guard compares Linux process start ticks with uptime. Both include suspend. Systemd’s monotonic service timestamp excludes it, so comparing that value directly with uptime can admit rapid restarts after sleep. The checked tablet allowed four starts in ten minutes. The guard limits app-driven restarts and does not control other processes.
 
 The Server source tab appears whenever Notebooks is on; its Computer sub-tab additionally needs rclone (`WorkspacesScreen.server_groups`). The tablet uses the native engine through `prepare_cloud`, which does not depend on the rclone feature.
 
@@ -44,13 +38,7 @@ Host regression coverage includes mixed selections, recursive duplicate and unsa
 
 ## Desktop Send workflow
 
-**Send to tablet…** is visible and disabled in the shipped browser. The desktop host accepts an explicitly qualified route for the connected tablet. The regression tests inject an in-memory fake endpoint.
-
-The host prepares one local RMDOC and asks for confirmation of its notebook title and the current tablet folder. With a same-name item, the prompt offers **Keep both** and **Cancel**. The route must guard the folder ancestry and collisions when it commits. Publication must allocate the fresh UUID supplied by the host and preserve existing notebooks. A successful readback selects the new copy in the refreshed folder so it can be retrieved immediately.
-
-After an interrupted submission, **Check Send Status** reads the original UUID without resubmitting. The host verifies the notebook title and parent UUID. It permits a new submission after finding the copy or after the route confirms the original can no longer appear. An unresolved check survives closing and reopening the browser within the running desktop app.
-
-The fake round trip covers My files and a nested folder, same-name handling, source and existing notebook preservation, and retrieved ink, images and PDF bytes. Physical indexing and native editing still require tablet qualification.
+The connected browser uses `desktop/paste.py` for copied and cut files. The desktop route reuses an authenticated OpenSSH control connection for each POSIX transfer including verification. A pending selection survives reopening the browser within the same app session. The legacy injected single-item route and the folder preview have separate qualification contracts.
 
 ## Desktop folder upload
 
@@ -92,12 +80,7 @@ images and PDF assets in native USB round trips. Verify the re-export after
 a pen edit. An HTTP success alone cannot establish that imported members
 survived.
 
-The desktop browser supports read-only retrieval; mobile adds the single-notebook
-send described above. Before admitting a desktop writer, qualify exact-folder publication, reindexing, native editing and
-readback on the target firmware, as well as interruption and duplicate
-prevention. On firmware 3.29.1.0 a repeated-stop trial hit the Xochitl
-systemd start limit and triggered a reboot. Direct SSH publication remains
-unqualified until the restart guard and recovery are verified on hardware.
+A USB SSH check copied two generated ink notebooks to My files, confirmed the running service and unchanged boot ID, and verified both payloads and preservation of the existing IDs. Both new notebooks appeared on the tablet. The revised cooldown, failure and rollback paths use simulated services. Physical failure injection, pen editing and re-export remain separate checks. On firmware 3.29.1.0 a repeated-stop trial hit the Xochitl systemd start limit and triggered a reboot.
 Keep run-specific details with their [validation artifacts](../../../development/testing/validation-artifacts.md).
 
 For an inventory and desktop render rehearsal, use

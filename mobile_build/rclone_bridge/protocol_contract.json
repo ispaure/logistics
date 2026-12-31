@@ -47,6 +47,7 @@
     "remarkable_probe",
     "remarkable_send",
     "remarkable_send_status",
+    "remarkable_stage",
     "remote_archive",
     "remote_cache_archive",
     "remote_cache_close",

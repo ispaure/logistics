@@ -16,7 +16,7 @@ func executeRequest(ctx context.Context, action string, request bridgeRequest) (
 	var result any
 	var err error
 	switch action {
-	case "remarkable_probe", "remarkable_list", "remarkable_get", "remarkable_send", "remarkable_send_status":
+	case "remarkable_probe", "remarkable_list", "remarkable_get", "remarkable_stage", "remarkable_send", "remarkable_send_status":
 		return scopedTabletRead(ctx, action, request)
 	case "add_smb":
 		result, err = addSMB(request.Remote, request.Host, request.User, request.Password, request.Domain, request.Port, request.Session)

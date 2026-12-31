@@ -105,7 +105,7 @@ def tablet_panel_host(app):
     from ...files.item_commands import native_menu
     from ...files.operations import retiring_work
     from ...workspaces.style import compact_icon, folder_name, folder_row, ROW_HEIGHT
-    from commonUtils.runtime.resources.mutations import delete_resource
+    from services.documents.mutations import delete_document_tree
 
     def open_settings():
         from ...settings.remarkable import show_tablets
@@ -114,7 +114,7 @@ def tablet_panel_host(app):
     return TabletPanelHost(
         open_settings=open_settings,
         credential_store=lambda: _credential_store(app),
-        delete_source=delete_resource,
+        delete_source=delete_document_tree,
         retiring_work=retiring_work,
         list_button=list_button,
         icon_button=icon_button,
@@ -138,7 +138,7 @@ def new_tablet_panel(app):
 
 
 def tablet_panel(app):
-    """Get the window's tablet connection for the Move destination picker."""
+    """Get the window's tablet connection for the Copy and Move destination picker."""
     folder = app.folder_controller()
     panel = getattr(folder, 'tablet_panel', None)
     if panel is None:

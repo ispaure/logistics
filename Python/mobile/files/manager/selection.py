@@ -128,8 +128,9 @@ class FileSelectionUI:
         provider = self.file_provider
         if available(self.app, provider):
             from services.mobile_prompts import Action, ChoicePrompt, Role, choose
+            local = 'Device, drive or reMarkable…' if self.app.feature_enabled('notebooks') else 'Device or drive…'
             location = await choose(self.app.main_window, ChoicePrompt('Copy selected items', 'Choose a destination.',
-                [Action('local', 'Device or drive…'), Action('remote', 'Upload to…'), Action('cancel', 'Cancel', Role.CANCEL)]))
+                [Action('local', local), Action('remote', 'Upload to…'), Action('cancel', 'Cancel', Role.CANCEL)]))
             if location not in ('local', 'remote') or self.file_provider is not provider:
                 return
             if location == 'remote':

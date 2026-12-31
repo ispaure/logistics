@@ -520,11 +520,12 @@ class RemarkableRetrievalTests(QtTestCase):
             self.wait_until(lambda: not dialog.progress.busy)
         self.assertEqual(picker.call_count, 1)
 
-    def test_send_is_visibly_unavailable_without_a_qualified_route(self):
+    def test_paste_and_retrieve_use_the_current_tablet_folder(self):
         dialog = self.connected_dialog()
-        self.assertFalse(dialog.send_button.isEnabled())
+        self.assertTrue(dialog.send_button.isEnabled())
+        self.assertEqual(dialog.send_button.text(), 'Paste')
         self.assertIn('My files', dialog.send_status.text())
-        self.assertIn('passes tablet qualification', dialog.send_status.text())
+        self.assertIn('.rmdoc', dialog.send_status.text())
         dialog.browser.navigate(FOLDER)
         self.assertIn('My files / Same', dialog.send_status.text())
         dialog.browser.views.select_source(dialog.browser.model.browse_index(DOCUMENT))
@@ -532,6 +533,66 @@ class RemarkableRetrievalTests(QtTestCase):
         with patch.object(qt.QFileDialog, 'getOpenFileName') as picker:
             dialog.choose_send_file()
         picker.assert_not_called()
+
+    def test_paste_login_failure_does_not_reserve_an_unsubmitted_transfer(self):
+        from features.notebooks.remarkable.desktop import paste
+        with self.temporary_directory() as folder:
+            path = Path(folder) / 'One.rmdoc'
+            path.write_bytes(upload_fixture().to_bytes())
+            dialog = self.connected_dialog()
+            with (patch.object(paste, 'clipboard_files', return_value=((path,), True, b'test')),
+                  patch.object(paste, 'open_route', side_effect=OSError('Login failed')) as route,
+                  patch.object(dialog.paste, 'confirm', return_value=True)):
+                dialog.send_button.click()
+                self.wait_until(lambda: not dialog.progress.busy)
+                self.assertEqual(route.call_count, 1)
+                self.assertTrue(path.is_file())
+                self.assertIn('Login failed', dialog.progress.message.text())
+                self.assertEqual(dialog.send_button.text(), 'Paste')
+                self.assertNotIn(dialog.connected_endpoint, paste._pending)
+
+    def test_paste_regular_and_cut_selections_single_publication_and_readback(self):
+        from contextlib import nullcontext
+        from features.notebooks.remarkable.desktop import paste
+        for moving in (False, True):
+            tablet = FakeTablet(upload_fixture())
+            prepared = {}
+            verified = []
+
+            class Route:
+                def snapshot(self):
+                    return tablet.snapshot()
+
+                def stage(self, batch, target, candidate):
+                    prepared[target.identity] = candidate
+
+                def publish(self, targets):
+                    for target in targets:
+                        tablet.publish(target, prepared[target.identity], keep_both=True,
+                                       report=lambda *_: None, cancelled=lambda: False)
+
+                def verify(self, target, receipt, cancelled):
+                    verified.append(target.identity)
+
+            with self.subTest(move=moving), self.temporary_directory() as folder:
+                paths = tuple(Path(folder) / name for name in ('A.rmdoc', 'B.rmdoc'))
+                for path in paths:
+                    path.write_bytes(upload_fixture().to_bytes())
+                dialog = self.connected_dialog(tablet.snapshot())
+                dialog.browser.navigate(FOLDER)
+                with (patch.object(paste, 'clipboard_files', return_value=(paths, moving, b'test')),
+                      patch.object(paste, 'open_route', return_value=nullcontext(Route())) as route,
+                      patch.object(paste, 'prune_cut_clipboard') as prune,
+                      patch.object(dialog.paste, 'confirm', return_value=True) as confirm):
+                    dialog.send_button.click()
+                    self.wait_until(lambda: not dialog.progress.busy)
+                    self.assertEqual(confirm.call_count, 1, dialog.progress.message.text())
+                    self.assertEqual(route.call_count, 1)
+                    self.assertEqual(len(verified), 2, dialog.progress.message.text())
+                    self.assertEqual(prune.call_count, int(moving))
+                self.assertEqual(dialog.browser.directory, FOLDER)
+                self.assertTrue(all(path.exists() != moving for path in paths))
+                dialog.close()
 
     def test_send_and_retrieve_root_and_nested_copies_with_keep_both(self):
         book = upload_fixture(template='Logistics Grid')

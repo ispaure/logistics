@@ -63,6 +63,7 @@
     "ink/templates.py",
     "documents/thumbnail.py",
     "remarkable/archive.py",
+    "remarkable/batch.py",
     "remarkable/store.py",
     "remarkable/mobile/tablet.py",
     "remarkable/mobile/tablet_credentials.py",

@@ -36,20 +36,16 @@ Open **Workspaces → Server → reMarkable**. The tab needs only **Notebooks** 
 
 Open folders under **My files**. Tap a notebook or choose **⋯ → Retrieve…**, select a writable device folder or unlocked LocalCrypt folder, then tap **Retrieve here**. Ordinary storage asks for confirmation. **Transfers** reports the result after the saved copy has been read back and checked. If the filename already exists, choose a new name and retry. Notebooks up to 128 MiB (the same limit as desktop sends) can be retrieved. The tablet browser supports individual copies. Folder transfer, Move and Trash are unavailable.
 
-### Send a notebook to the tablet
+### Copy or move notebooks to the tablet
 
-1. Close any open notebook on the tablet and keep it awake.
-2. Choose how to send it.
-   - In **Workspaces → Server → reMarkable**, open the destination folder, tap **Send notebook here…** and choose an `.rmdoc` with the system file picker (files on the device and in apps such as iCloud Drive or Google Drive).
-   - For an on-device `.rmdoc`, choose **⋯ → Move… → reMarkable**. Browse **My files** and its subfolders, then tap **Move here**. The picker connects using your saved settings. If the tablet can't be reached, a message explains why: tap **Retry** to check again, or **Cancel** to return to the previous location. On Mac, choose **OK** to retry. LocalCrypt notebooks are decrypted in memory and require an unlocked connection.
-3. Logistics checks the notebook the same way the desktop does: unsupported page objects, missing templates and encrypted PDFs stop the send before anything reaches the tablet. Notebooks up to 128 MiB can be sent, the same limit as desktop.
-4. Confirm the title and folder. If an item in the folder already has that name, the button reads **Keep both** and the copy is added beside it.
+1. Save and close open notebooks on the tablet. Keep it awake and connected by USB or Wi-Fi.
+2. In Files, select one or more local `.rmdoc` files. Choose **Copy** to keep the originals or **Move** to remove them after verification. If Copy offers a choice, tap **Device, drive or reMarkable…**.
+3. Pick **reMarkable** from the locations. Logistics connects with your saved SSH settings. Choose **My files** or a folder inside it and tap **Copy here** or **Move here**. If the connection fails, retry or return to the previous location.
+4. Review the destination and confirm once. If names repeat, **Keep both** gives every new notebook a separate ID and keeps all existing notebooks.
 
-The tablet receives a notebook with a new ID. To show it, the tablet’s interface closes and reopens for a few seconds. **Move** removes the local file after Logistics verifies the tablet copy. **Send notebook here…** keeps the local file.
+The tablet stays listed for other selections. Folders, mixed file types and unsupported notebooks stop the entire transfer. Choose up to 1,024 notebooks of at most 128 MiB each. Download remote files first. Unlock LocalCrypt before sending encrypted files. The copies on the tablet will be readable.
 
-If the tablet’s interface restarted less than two minutes ago, the send is refused; wait, then send again. Any refusal sends nothing. If the connection drops mid-send, the button becomes **Check Send Status**: it checks the original copy without sending again and allows a new send only once that copy is found or confirmed absent. An unresolved send is remembered until the app closes.
-
-Sending changes files on the tablet, unlike retrieval. Try it first with a notebook you also keep elsewhere.
+The tablet interface closes and reopens once for the group. Wait three minutes after an interface restart before the next transfer. Move checks the contents of every copy before removing any original. If the connection drops, use **Workspaces → Server → reMarkable → Check Send Status** before retrying. This checks the original IDs without resending or deleting local files. Unresolved transfers are remembered until the app closes.
 
 ## Page templates
 

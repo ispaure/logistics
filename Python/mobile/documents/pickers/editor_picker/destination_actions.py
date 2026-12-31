@@ -20,7 +20,7 @@ class PickerDestinationActions:
         if action == 'download':
             return await self.complete_download()
         self.close_destination_search()
-        if self.tablet_move_item(self.operation.destination_action) is not None:
+        if self.offers_tablet(self.operation.destination_action):
             from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
             if isinstance(self._listed_provider, TabletMoveFolders):
                 return await self.complete_tablet_move(self._listed_provider)
@@ -47,18 +47,17 @@ class PickerDestinationActions:
     async def complete_tablet_move(self, folders):
         from ....app.composition.notebooks import tablet_panel
         action = self.operation.destination_action
-        item = self.tablet_move_item(action)
         work = self._begin_work()
         work.mutation = True
-        self.save_as_status.value = 'Checking the notebook…'
+        self.save_as_status.value = 'Checking notebooks…'
 
         def valid():
-            return (not work.cancel.is_set() and self.active_host
-                    and self.app.navigation_generation == work.navigation)
+            return self._work_current(work)
 
         try:
             work.awake = self.app.acquire_awake_lease()
-            moved, notice = await tablet_panel(self.app).move_notebook(folders, work.location[1], item,
+            moved, notice = await tablet_panel(self.app).transfer_notebooks(
+                folders, work.location[1], self.tablet_items(action), moving=action.kind != 'copy-selection',
                 cancel=work.cancel, valid=valid, report=lambda value: setattr(self.save_as_status, 'value', value))
             work.committed = moved
             if not self._accepts(work):

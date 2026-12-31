@@ -143,12 +143,15 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
         return work
 
     def _accepts(self, work):
+        return self._work_current(work) and work.location == (self.save_as_storage.value, self.picker_folder.value)
+
+    def _work_current(self, work):
+        """Check worker ownership without reading native picker controls."""
         client = getattr(self.app, 'cloud_client', None)
         return (self._work is work and work.owner_operation is self.operation and work.epoch == self._epoch and self.active_host
                 and not work.cancel.is_set() and client is work.client
                 and getattr(client, 'generation', None) == work.credential_generation
                 and self.app.navigation_generation == work.navigation
-                and work.location == (self.save_as_storage.value, self.picker_folder.value)
                 and (work.gate is None or (not work.gate.locked
                      and work.gate.revision == work.gate_revision)))
 

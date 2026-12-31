@@ -63,6 +63,7 @@ ACTIONS = frozenset(
         "remarkable_probe",
         "remarkable_list",
         "remarkable_get",
+        "remarkable_stage",
         "remarkable_send",
         "remarkable_send_status",
         "remote_archive",

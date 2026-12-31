@@ -23,10 +23,11 @@ from ..ssh import DEFAULT_HOST, DEFAULT_PORT, TABLET_USER, UUID, export_document
 from ..store import TabletSnapshot
 from ..transfer import PreparedUpload
 from .browser import TabletBrowser
+from .paste import TabletPaste
 from .download import DownloadDetails
 from .upload import FolderUpload
 
-TITLE = 'Retrieve RMDOC from reMarkable Tablet'
+TITLE = 'reMarkable notebook transfers'
 SEND_UNAVAILABLE = 'Send is unavailable until a supported transfer route passes tablet qualification.'
 
 @dataclass
@@ -49,7 +50,7 @@ class RetrievalDialog(qt.QDialog):
         self.prompting = False
         self.connection_generation = 0
         self.restore_browse = None
-        # The launcher supplies no route while hardware qualification is pending.
+        self.paste = TabletPaste(self) if qualified_send_route is None else None
         self.qualified_send_route = qualified_send_route
         self.preparing_send = None
         self.active_send = None
@@ -58,7 +59,7 @@ class RetrievalDialog(qt.QDialog):
         self.download_outcome = None
         self.active_download = False
         layout = qt.QVBoxLayout(self)
-        hint = qt.QLabel('Connect the tablet by USB and leave it awake. OpenSSH handles any password prompt.')
+        hint = qt.QLabel('Connect over USB or Wi-Fi and keep the tablet awake. OpenSSH handles any password prompt.')
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
@@ -110,7 +111,7 @@ class RetrievalDialog(qt.QDialog):
         self.results_button = buttons.addButton('Download results', qt.QDialogButtonBox.ButtonRole.ActionRole)
         self.results_button.clicked.connect(self.show_download_results)
         self.send_button = buttons.addButton('Send to tablet…', qt.QDialogButtonBox.ButtonRole.ActionRole)
-        self.send_button.clicked.connect(self.choose_send_file)
+        self.send_button.clicked.connect(self.paste.start if self.paste else self.choose_send_file)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.close_button = buttons.button(qt.QDialogButtonBox.StandardButton.Close)
@@ -153,6 +154,9 @@ class RetrievalDialog(qt.QDialog):
         route = self.send_route()
         destination = SendDestination.from_snapshot(self.browser.snapshot, self.browser.directory)
         self.upload.update(idle, connected, destination)
+        if self.paste:
+            self.paste.update(idle and connected, destination)
+            return
         pending = _pending_sends.get(self.connected_endpoint) if route is not None else None
         self.send_button.setText('Check Send Status' if pending else 'Send to tablet…')
         if pending is not None:
@@ -205,6 +209,8 @@ class RetrievalDialog(qt.QDialog):
             self.browser.deleteLater()
         self.browser = TabletBrowser(snapshot, self)
         self.browser_layout.addWidget(self.browser)
+        if self.paste:
+            self.paste.attach(self.browser)
         if self.restore_browse is not None:
             ancestry, selected, query, view = self.restore_browse
             self.restore_browse = None
@@ -398,6 +404,9 @@ class RetrievalDialog(qt.QDialog):
         self.update_actions()
 
     def completed(self, result, error):
+        if self.paste and self.paste.completed(result, error):
+            self.update_actions()
+            return
         if self.upload.completed(result, error):
             self.update_actions()
             return
@@ -441,8 +450,7 @@ class RetrievalDialog(qt.QDialog):
             self.install_snapshot(snapshot)
             self.connected_endpoint = endpoint
             count = sum(not entry.directory for entry in snapshot.entries.values())
-            mode = ' Tablet browsing is read-only.' if self.send_route() is None and self.upload.route() is None else ''
-            self.progress.message.setText(f'Found {count} documents.{mode}')
+            self.progress.message.setText(f'Found {count} documents.')
         elif not error and isinstance(result, Path):
             self.progress.message.setText(f'Saved {result}')
         self.update_actions()

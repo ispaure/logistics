@@ -156,7 +156,10 @@ def ssh_connection(host, cancelled=lambda: False, *, port=DEFAULT_PORT, timeout=
 
 
 @contextmanager
-def ssh_stream(host, command, cancelled, *, port=DEFAULT_PORT, connection=None, input_data=None):
+def ssh_stream(host, command, cancelled, *, port=DEFAULT_PORT, connection=None, input_data=None, input_writer=None):
+    if input_writer is not None and (not callable(input_writer) or input_data is not None):
+        raise TypeError('Choose one SSH input source.')
+    sending = input_writer is not None or input_data is not None
     if input_data is not None and not isinstance(input_data, bytes):
         raise TypeError('SSH input must be immutable bytes.')
     check_cancelled(cancelled)
@@ -167,7 +170,7 @@ def ssh_stream(host, command, cancelled, *, port=DEFAULT_PORT, connection=None, 
                                  control_path=connection.socket if connection else 'none', batch_only=connection is not None)
         args.append(STORE + command)
         grouped = os.name != 'nt'
-        with subprocess.Popen(args, stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL, stdout=subprocess.PIPE,
+        with subprocess.Popen(args, stdin=subprocess.PIPE if sending else subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=errors, env=env, start_new_session=grouped) as process:
             finished = Event()
             stop_lock = Lock()
@@ -193,13 +196,16 @@ def ssh_stream(host, command, cancelled, *, port=DEFAULT_PORT, connection=None, 
             def send():
                 try:
                     with process.stdin:
+                        if input_writer is not None:
+                            input_writer(process.stdin)
+                            return
                         for offset in range(0, len(input_data), 256 * 1024):
                             check_cancelled(cancelled)
                             process.stdin.write(input_data[offset:offset + 256 * 1024])
                 except Exception as error:
                     input_errors.append(error)
 
-            sender = Thread(target=send, daemon=True) if input_data is not None else None
+            sender = Thread(target=send, daemon=True) if sending else None
             if sender is not None:
                 sender.start()
             try:

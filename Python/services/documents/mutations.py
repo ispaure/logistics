@@ -17,11 +17,11 @@ from commonUtils.persistence.publication import mutation_lock
 from .storage import document_operation, document_writable
 
 
-def delete_document_tree(provider, path, *, cancelled=lambda: False):
+def delete_document_tree(provider, path, *, cancelled=lambda: False, expected=None):
     if not document_writable(provider):
         raise PermissionError('This storage cannot delete documents.')
     with document_operation(provider, cancelled):
-        return delete_resource(provider, path, cancelled=cancelled)
+        return delete_resource(provider, path, cancelled=cancelled, expected=expected)
 
 
 def copy_path(source, *, directory=False, number=1):

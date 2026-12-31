@@ -193,212 +193,83 @@ class TabletPanel:
         return None if self.session is None else (self.session.endpoint, self.session.fingerprint)
 
     def add_send_button(self):
-        from features.notebooks.remarkable.send import SendDestination
-        pending = _pending_sends.get(self.send_key())
-        if pending is not None:
+        if _pending_sends.get(self.send_key()):
             self.view.add(toga.Button('Check Send Status', enabled=not self.sending, on_press=self.check_send))
-        elif SendDestination.from_snapshot(self.snapshot, self.folder) is not None:
-            self.view.add(toga.Button('Sending…' if self.sending else 'Send notebook here…',
-                                      enabled=not self.sending, on_press=self.choose_send))
 
     def send_valid(self, session, snapshot=None):
         return (self.app.active_host and self.session is session
                 and (snapshot is None or self.snapshot is snapshot))
 
-    def send_origin(self):
-        """The connected session and current folder a send will publish into."""
-        from features.notebooks.remarkable.send import SendDestination
-        session, snapshot, folder = self.session, self.snapshot, self.folder
-        if self.sending or session is None or snapshot is None or _pending_sends.get(self.send_key()):
-            return None
-        destination = SendDestination.from_snapshot(snapshot, folder)
-        return None if destination is None else (session, snapshot, folder, destination)
-
-    async def choose_send(self, widget=None, **kwargs):
-        """Pick an .rmdoc with the system picker and send it into this folder."""
-        from commonUtils.runtime.streams import read_up_to
-        from commonUtils.ui.native.documents import pick_document
-        from features.notebooks.remarkable.mobile.tablet import ARCHIVE_LIMIT
-        origin = self.send_origin()
-        if origin is None:
-            return
-        self.sending = True
-        self.render()
-        try:
-            picked = await pick_document(self.app, title='Choose a notebook to send')
-            if picked is None or not self.app.active_host:
-                return
-            adapter, reference = picked
-
-            def read(cancelled):
-                with adapter.open(reference) as (name, stream):
-                    if not name.lower().endswith('.rmdoc'):
-                        raise ValueError('Choose one .rmdoc file.')
-                    return read_up_to(stream, ARCHIVE_LIMIT + 1, cancelled=cancelled)
-            await self.send_document(read, origin)
-        finally:
-            self.sending = False
-            self.render()
-
-    async def move_notebook(self, folders, folder, item, *, cancel, valid, report):
-        from services.documents.storage import document_operation
+    async def transfer_notebooks(self, folders, folder, items, *, moving, cancel, valid, report):
+        from services.mobile_prompts import confirm
+        from ..batch import prepare_selection, transfer
+        from .tablet import TabletSendRoute
 
         session, snapshot = folders.session, folders.snapshot
-        if self.sending or _pending_sends.get(self.send_key()):
+        key = self.send_key()
+        if self.sending or _pending_sends.get(key):
             raise ValueError('Check the previous send in Workspaces → Server → reMarkable first.')
-        if not self.send_valid(session, snapshot):
-            raise ValueError('The tablet connection changed. Browse the destination again.')
         destination = folders.destination(folder)
+
+        def current():
+            return valid() and self.send_valid(session, snapshot) and not session.retired.is_set()
+
+        def progress(message):
+            self.app.loop.call_soon_threadsafe(lambda: report(message) if current() else None)
+
+        if not current():
+            raise ValueError('The tablet connection changed. Browse the destination again.')
         self.sending = True
         try:
-            selected = await asyncio.to_thread(item.validate)
-            sent = await self.send_document(lambda cancelled: read_item(item, cancelled),
-                                            (session, snapshot, destination.identity, destination),
-                                            move_valid=valid)
-            if sent is None:
-                return False, self.status.text
-            target, receipt = sent
-            report('Verifying the notebook on the tablet…')
+            selection = await asyncio.to_thread(prepare_selection, items, moving, snapshot, destination,
+                                                lambda: not current(), progress)
+            if not current():
+                return False, 'The tablet connection changed. Select the folder again.'
+            title = 'Move to reMarkable?' if moving else 'Copy to reMarkable?'
+            if not await confirm(self.app.main_window, title, selection.prompt,
+                                 destructive_label='Keep both' if selection.collisions else None, valid=current):
+                return False, 'Transfer cancelled.'
+            if not current() or key in _pending_sends:
+                return False, 'The tablet connection changed. Select the folder again.'
+            targets = _pending_sends[key] = selection.targets
 
-            def remove_source(cancelled):
-                def stopped():
-                    return cancelled() or session.retired.is_set() or not valid()
-                session.verify_moved_notebook(target, receipt, stopped)
-                with document_operation(item.provider, stopped):
-                    self.host.delete_source(item.provider, item.path, cancelled=stopped, expected={'': selected})
+            def execute(cancelled):
+                return transfer(TabletSendRoute(session), selection, lambda: cancelled() or not current(),
+                                progress, self.host.delete_source)
 
-            await self.host.retiring_work(remove_source, cancel)
-            return True, f'Moved “{target.title}” to {destination.label}.'
+            result = await self.host.retiring_work(execute, cancel)
+            self.accept_transfer(key, session, targets, result)
+            return result.snapshot is not None, result.message
         finally:
             self.sending = False
             self.render()
 
-    async def send_document(self, read, origin, *, move_valid=None):
-        """Check, confirm and publish one RMDOC read by ``read(cancelled)``."""
-        from uuid import uuid4
-        from features.notebooks.remarkable.mobile.tablet import ARCHIVE_LIMIT, TabletSendRoute
-        from features.notebooks.remarkable.send import SendTarget
-        from features.notebooks.remarkable.transfer import prepare_upload
-        from services.mobile_prompts import confirm
-        session, snapshot, folder, destination = origin
-        moving = move_valid is not None
-        def cancelled():
-            return not self.app.active_host or (moving and not move_valid())
-        def valid():
-            return not cancelled() and self.send_valid(session, snapshot)
-        try:
-            def prepare():
-                data = read(cancelled)
-                if len(data) > ARCHIVE_LIMIT:
-                    raise ValueError('The notebook exceeds the 128 MiB send limit.')
-                return prepare_upload(data, cancelled=cancelled)
-            self.status.text = 'Checking the selected notebook…'
-            self.render()
-            candidate = await asyncio.to_thread(prepare)
-            if moving and not valid():
-                raise ValueError('The tablet connection or folder changed. Browse the destination again.')
-            if not self.send_valid(session, snapshot):
-                # Android pauses the app for the system picker, and pausing
-                # ends the tablet session. Reconnect to the same tablet with
-                # the saved settings and return to the same, unchanged folder.
-                session, snapshot = await self.resume_send_session(session, folder, destination)
-                if session is None:
-                    return
-            elif not moving and self.folder != folder:
-                self.status.text = 'The tablet folder changed. Choose the file again.'
-                return
-            title = candidate.title
-            collision = any(snapshot.entries[key].title.casefold() == title.casefold()
-                            for key in snapshot.children[folder])
-            verb = 'Move' if moving else 'Send'
-            body = f'{verb} “{title}” to {destination.label}?'
-            if collision:
-                body += '\n\nAn item in this folder already has this name. Both tablet items will be kept.'
-            if moving:
-                body += '\n\nThe local file will be removed once the tablet’s copy has been verified.'
-            body += ('\n\nThe tablet’s interface restarts briefly to show the new notebook. '
-                     'Close any open notebook on the tablet first.')
-            if not await confirm(self.app.main_window, f'{verb} notebook to tablet', body,
-                                 destructive_label='Keep both' if collision else None,
-                                 valid=valid):
-                self.status.text = f'{verb} cancelled.'
-                return
-            if not valid() or _pending_sends.get(self.send_key()):
-                self.status.text = 'The tablet connection or folder changed. Choose the file again.'
-                return
-            target = SendTarget(str(uuid4()), destination, title)
-            key = self.send_key()
-            _pending_sends[key] = target
-            result = await self.run_send(session, key, TabletSendRoute(session), target, candidate, collision,
-                                         cancelled=cancelled)
-            if result is not None and result.snapshot is not None:
-                return target, candidate.receipt
-        except (OSError, ValueError, tarfile.TarError, OperationCancelled) as error:
-            if self.send_valid(session) or self.session is None:
-                self.status.text = str(error) or 'The notebook could not be prepared.'
-
-    async def resume_send_session(self, previous, folder, destination):
-        from features.notebooks.remarkable.send import SendDestination
-        if self.session is None and self.pending is None and self.app.active_host:
-            await self.connect()
-        session, snapshot = self.session, self.snapshot
-        if (session is None or snapshot is None or session.endpoint != previous.endpoint
-                or session.fingerprint != previous.fingerprint):
-            if self.session is not None or not self.status.text.strip():
-                self.status.text = 'Reconnect to the same tablet, then choose the file again.'
-            return None, None
-        if SendDestination.from_snapshot(snapshot, folder) != destination:
-            self.status.text = 'The tablet folder changed. Choose the file again.'
-            return None, None
-        self.folder, self.page = folder, 0
-        return session, snapshot
+    def accept_transfer(self, key, session, targets, result):
+        if not result.pending and _pending_sends.get(key) is targets:
+            del _pending_sends[key]
+        if self.send_valid(session):
+            self.status.text = result.message
+            if result.snapshot is not None:
+                self.snapshot = result.snapshot
+                if self.folder not in self.snapshot.children:
+                    self.folder, self.page = ROOT, 0
 
     async def check_send(self, widget=None, **kwargs):
-        from features.notebooks.remarkable.mobile.tablet import TabletSendRoute
+        from ..batch import reconcile
+        from .tablet import TabletSendRoute
         session, key = self.session, self.send_key()
-        target = _pending_sends.get(key)
-        if self.sending or target is None:
+        targets = _pending_sends.get(key)
+        if self.sending or not targets:
             return
         self.sending = True
+        self.status.text = 'Checking send status…'
         self.render()
         try:
-            await self.run_send(session, key, TabletSendRoute(session), target, None, False)
+            result = await asyncio.to_thread(reconcile, TabletSendRoute(session), targets)
+            self.accept_transfer(key, session, targets, result)
         finally:
             self.sending = False
             self.render()
-
-    async def run_send(self, session, key, route, target, candidate, keep_both, *, cancelled=lambda: False):
-        from features.notebooks.remarkable.send import reconcile_send, send_notebook
-
-        def report(done, total, message):
-            def show():
-                if self.send_valid(session):
-                    self.status.text = message
-            self.app.loop.call_soon_threadsafe(show)
-
-        def read_snapshot(cancelled):
-            return session.snapshot()
-
-        def work():
-            def stopped():
-                return session.retired.is_set() or cancelled()
-            if candidate is None:
-                return reconcile_send(route, target, read_snapshot, report=report, cancelled=stopped)
-            return send_notebook(route, target, candidate, read_snapshot, keep_both=keep_both,
-                                 report=report, cancelled=stopped)
-        self.status.text = 'Sending notebook to the tablet…' if candidate is not None else 'Checking send status…'
-        self.render()
-        result = await asyncio.to_thread(work)
-        if not result.pending and _pending_sends.get(key) is target:
-            del _pending_sends[key]
-        if not self.send_valid(session):
-            return
-        self.status.text = result.message
-        if result.snapshot is not None:
-            self.snapshot = result.snapshot
-            if self.folder not in self.snapshot.children:
-                self.folder, self.page = ROOT, 0
-        return result
 
     def add_entry(self, entry):
         host = self.host
@@ -428,24 +299,6 @@ class TabletPanel:
             self.menus.append(menu.document_actions)
             row.add(menu)
         self.view.add(host.folder_row(row))
-
-
-def read_item(item, cancelled):
-    """Read one provider file into memory, rejecting changes during the read."""
-    from commonUtils.runtime.streams import read_up_to
-    from features.notebooks.remarkable.mobile.tablet import ARCHIVE_LIMIT
-    from services.documents.storage import document_display_name, document_operation
-    with document_operation(item.provider, cancelled):
-        before = item.validate()
-        if not document_display_name(item.provider, item.path).lower().endswith('.rmdoc'):
-            raise ValueError('Only .rmdoc notebooks can be sent to the tablet.')
-        with item.provider.open(item.path) as source:
-            data = read_up_to(source, ARCHIVE_LIMIT + 1, cancelled=cancelled)
-        after = item.validate()
-        # Encrypted providers report stored (ciphertext) sizes; compare revisions.
-        if before.get('revision') != after.get('revision'):
-            raise ValueError('The notebook changed while it was being read. Try again.')
-    return data
 
 
 @dataclass(frozen=True)

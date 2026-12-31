@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tarfile
+from threading import Event
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -394,7 +395,7 @@ class SendFixture(Fixture):
 
     def __init__(self):
         super().__init__()
-        self.sent, self.send_error, self.status_value = [], None, None
+        self.sent, self.send_error, self.status_value, self.staged = [], None, None, {}
 
     def request(self, action, **args):
         if action == 'remarkable_send':
@@ -402,6 +403,16 @@ class SendFixture(Fixture):
             assert args['expected'] == self.pin and args['password'] == 'fixture'
             if self.send_error is not None:
                 raise self.send_error
+            group = args['data'].split()
+            assert group[0] == args['id'] and set(group) == set(self.staged)
+            for identity in group:
+                members = self.staged.pop(identity)
+                self.sent.append(members)
+                self.inventory[identity + '.metadata'] = members[identity + '.metadata']
+            return 'published'
+        if action == 'remarkable_stage':
+            self.calls.append(action)
+            assert args['expected'] == self.pin and args['password'] == 'fixture'
             with os.fdopen(os.dup(args['input_fd']), 'rb') as source:
                 raw = source.read()
             with tarfile.open(fileobj=BytesIO(raw)) as payload:
@@ -409,13 +420,13 @@ class SendFixture(Fixture):
             identity = args['id']
             assert all(name.split('/', 1)[0].split('.', 1)[0] == identity for name in members)
             assert identity + '.metadata' not in self.inventory
-            self.sent.append(members)
-            self.inventory[identity + '.metadata'] = members[identity + '.metadata']
-            return 'published'
+            self.staged[identity] = members
+            return 'staged'
         if action == 'remarkable_send_status':
             self.calls.append(action)
             if self.status_value is not None:
                 return self.status_value
+            self.staged.clear()
             return 'present' if args['id'] + '.metadata' in self.inventory else 'absent'
         if action == 'remarkable_get' and args['id'] != BOOK:
             self.calls.append(action)
@@ -425,19 +436,6 @@ class SendFixture(Fixture):
             with os.fdopen(os.dup(args['output_fd']), 'wb') as output:
                 return output.write(base64.b64decode(archive(members)))
         return super().request(action, **args)
-
-
-class PickedDocument:
-    def __init__(self, name, data):
-        self.name, self.data = name, data
-
-    def open(self, reference):
-        from contextlib import contextmanager
-
-        @contextmanager
-        def opened():
-            yield self.name, BytesIO(self.data)
-        return opened()
 
 
 class TabletSendTests(unittest.TestCase):
@@ -453,10 +451,18 @@ class TabletSendTests(unittest.TestCase):
         return panel
 
     def send(self, app, panel, data, *, approve=True, name='Synthetic.rmdoc'):
-        picked = (PickedDocument(name, data), object())
-        with patch('commonUtils.ui.native.documents.pick_document', new=AsyncMock(return_value=picked)), \
-                patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=approve)) as confirm:
-            app.loop.run_until_complete(panel.choose_send())
+        from services.documents.storage import FileItem
+        from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
+        with TemporaryDirectory() as root, patch('services.mobile_prompts.confirm',
+                new=AsyncMock(return_value=approve)) as confirm:
+            (Path(root) / name).write_bytes(data)
+            provider = LocalFiles(Path(root))
+            item = FileItem(provider, name, provider.entry(name)['revision'])
+            folders = TabletMoveFolders(panel.session, panel.snapshot)
+            _, notice = app.loop.run_until_complete(panel.transfer_notebooks(
+                folders, panel.folder, (item,), moving=False, valid=lambda: True, cancel=Event(),
+                report=lambda text: None))
+            panel.status.text = notice
         return confirm
 
     def buttons(self, panel):
@@ -469,7 +475,7 @@ class TabletSendTests(unittest.TestCase):
         with mobile_app() as app:
             client = SendFixture()
             panel = self.connected(app, client)
-            self.assertIn('Send notebook here…', self.buttons(panel))
+            self.assertNotIn('Send notebook here…', self.buttons(panel))
             confirm = self.send(app, panel, source)
             self.assertIsNone(confirm.await_args.kwargs['destructive_label'])
             self.assertEqual(len(client.sent), 1)
@@ -480,7 +486,7 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(list(sent)[-1], identity + '.sendcomplete')
             record = json.loads(sent[identity + '.metadata'])
             self.assertEqual((record['visibleName'], record['parent']), ('Synthetic upload', FOLDER))
-            self.assertEqual(panel.status.text, 'Sent “Synthetic upload” to My files / Folder.')
+            self.assertEqual(panel.status.text, 'Copied “Synthetic upload” to My files / Folder.')
             self.assertIn(identity, panel.snapshot.children[FOLDER])
             # Same name in this folder: confirmation offers Keep both, and a second ID.
             confirm = self.send(app, panel, source)
@@ -490,9 +496,9 @@ class TabletSendTests(unittest.TestCase):
                                   if panel.snapshot.entries[k].title == 'Synthetic upload']), 2)
             # Declining and non-RMDOC files send nothing.
             self.send(app, panel, source, approve=False)
-            self.assertEqual(panel.status.text, 'Send cancelled.')
-            self.send(app, panel, source, name='notes.pdf')
-            self.assertEqual(panel.status.text, 'Choose one .rmdoc file.')
+            self.assertEqual(panel.status.text, 'Transfer cancelled.')
+            with self.assertRaisesRegex(ValueError, 'only .rmdoc'):
+                self.send(app, panel, source, name='notes.pdf')
             self.assertEqual(len(client.sent), 2)
 
     def test_move_to_nested_tablet_folder_verifies_localcrypt_notebook_before_removing_it(self):
@@ -584,32 +590,82 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(picker.editor_picker_location, ('reMarkable', ''))
             self.assertEqual(next(iter(picker.editor_picker_rows.values()))['path'], FOLDER)
 
-    def test_picker_pause_reconnects_to_same_tablet_and_folder(self):
-        from Python.features.notebooks.tests.desktop.test_remarkable_transfer import fixture as upload_fixture
-        source = upload_fixture().to_bytes()
-        with mobile_app() as app:
-            client = SendFixture()
-            panel = self.connected(app, client)
-            picked = (PickedDocument('Synthetic.rmdoc', source), object())
+    def test_copy_and_move_selections_publish_once_and_verify_every_notebook(self):
+        from mobile.files.operations import FileSelectionMove
+        from Python.features.notebooks.tests.desktop.test_remarkable_transfer import fixture
 
-            async def pick_and_pause(*args, **kwargs):
-                panel.disconnect()  # Android onPause → privacy conceal ends the session.
-                return picked
-            with saved_tablets(VERIFIED), \
-                    patch('commonUtils.ui.native.documents.pick_document', new=pick_and_pause), \
-                    patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
-                app.loop.run_until_complete(panel.choose_send())
-            self.assertEqual(len(client.sent), 1)
-            self.assertEqual(panel.folder, FOLDER)
-            self.assertEqual(panel.status.text, 'Sent “Synthetic upload” to My files / Folder.')
-            # A different tablet after resuming never receives the notebook.
-            client.pin = 'SHA256:' + 'B' * 43
-            with saved_tablets(VERIFIED, SavedTablet('Other', 'fixture', client.pin)), \
-                    patch('commonUtils.ui.native.documents.pick_document', new=pick_and_pause), \
-                    patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
-                app.loop.run_until_complete(panel.choose_send())
-            self.assertEqual(len(client.sent), 1)
-            self.assertIn('same tablet', panel.status.text)
+        for moving in (False, True):
+            with self.subTest(moving=moving), TemporaryDirectory() as root, mobile_app() as app:
+                app.cloud_client = client = SendFixture()
+                provider = LocalFiles(Path(root))
+                names = ('A.rmdoc', 'B.RMDOC')
+                for name in names:
+                    (Path(root) / name).write_bytes(fixture().to_bytes())
+                entries = tuple((name, provider.entry(name)['revision']) for name in names)
+                action = (FileSelectionMove if moving else FileSelectionMove.copy_to)(provider, entries)
+                picker = app.editor_picker()
+                run = app.loop.run_until_complete
+                with saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm',
+                        new=AsyncMock(return_value=True)) as confirm:
+                    run(picker.show_move_destination(action, start_folder=''))
+                    self.assertIn('reMarkable', picker.editor_storage_roots)
+                    self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
+                    self.assertTrue(picker.picker_primary.enabled)
+                    run(picker.complete_destination())
+                    self.assertEqual(confirm.await_count, 1)
+                    self.assertEqual(confirm.await_args.kwargs['destructive_label'], 'Keep both')
+                self.assertEqual(client.calls.count('remarkable_stage'), 2)
+                self.assertEqual(client.calls.count('remarkable_send'), 1)
+                self.assertEqual(client.calls.count('remarkable_get'), 2)
+                self.assertEqual(len(client.sent), 2)
+                for name in names:
+                    self.assertEqual((Path(root) / name).exists(), not moving)
+
+    def test_failed_second_readback_keeps_both_originals(self):
+        from mobile.files.operations import FileSelectionMove
+        from Python.features.notebooks.tests.desktop.test_remarkable_transfer import fixture
+
+        class DamagedSecondCopy(SendFixture):
+            def request(self, action, **args):
+                if action == 'remarkable_get' and self.calls.count(action) == 1:
+                    self.sent[1][args['id'] + '.content'] = b'changed'
+                return super().request(action, **args)
+
+        with TemporaryDirectory() as root, mobile_app() as app:
+            app.cloud_client = client = DamagedSecondCopy()
+            provider = LocalFiles(Path(root))
+            originals = {name: fixture().to_bytes() for name in ('One.rmdoc', 'Two.rmdoc')}
+            for name, data in originals.items():
+                (Path(root) / name).write_bytes(data)
+            action = FileSelectionMove(provider, tuple((name, provider.entry(name)['revision']) for name in originals))
+            picker = app.editor_picker()
+            run = app.loop.run_until_complete
+            with saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
+                run(picker.show_move_destination(action, start_folder=''))
+                self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
+                run(picker.complete_destination())
+            self.assertEqual(client.calls.count('remarkable_get'), 2)
+            self.assertEqual(client.calls.count('remarkable_send'), 1)
+            for name, data in originals.items():
+                self.assertEqual((Path(root) / name).read_bytes(), data)
+
+    def test_unsupported_files_still_offer_tablet_and_return_to_previous_location(self):
+        from mobile.files.operations import FileSelectionMove
+        with TemporaryDirectory() as root, mobile_app() as app:
+            app.cloud_client = client = SendFixture()
+            provider = LocalFiles(Path(root))
+            picker = app.editor_picker()
+            run = app.loop.run_until_complete
+            for kind in (FileSelectionMove, FileSelectionMove.copy_to):
+                action = kind(provider, (('A.rmdoc', None), ('B.txt', None)))
+                run(picker.show_move_destination(action, start_folder=''))
+                self.assertIn('reMarkable', picker.editor_storage_roots)
+                previous = picker.editor_picker_location
+                picker.save_as_storage.value = 'reMarkable'
+                run(picker._storage_refresh)
+                self.assertIn('only .rmdoc', picker.save_as_status.value)
+                self.assertEqual((picker.save_as_storage.value, picker.picker_folder.value), previous)
+                self.assertNotIn('remarkable_stage', client.calls)
 
     def test_send_streams_notebooks_beyond_the_old_16_mib_limit(self):
         from Python.features.notebooks.tests.desktop.test_remarkable_transfer import fixture as upload_fixture
@@ -632,10 +688,10 @@ class TabletSendTests(unittest.TestCase):
         with mobile_app() as app:
             client = SendFixture()
             panel = self.connected(app, client)
-            client.send_error = ValueError('The tablet interface restarted less than two minutes ago.')
+            client.send_error = ValueError('The tablet interface restarted less than three minutes ago.')
             self.send(app, panel, source)
             self.assertIn('Send stopped.', panel.status.text)
-            self.assertIn('two minutes', panel.status.text)
+            self.assertIn('three minutes', panel.status.text)
             self.assertFalse(_pending_sends)
             # A lost reply while the tablet job runs stays pending; Send is replaced.
             client.send_error, client.status_value = OSError('connection dropped'), 'busy'
@@ -650,7 +706,7 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(client.calls.count('remarkable_send'), sends)  # never resubmitted
             self.assertEqual(panel.status.text, 'No notebook was published. You can send again.')
             self.assertFalse(_pending_sends)
-            self.assertIn('Send notebook here…', self.buttons(panel))
+            self.assertNotIn('Send notebook here…', self.buttons(panel))
 
     def test_send_payload_rejects_reused_id_and_oversize(self):
         from features.notebooks.remarkable.mobile import tablet
@@ -664,8 +720,13 @@ class TabletSendTests(unittest.TestCase):
             tablet.send_payload(candidate, SendTarget(candidate.receipt.document_id, destination, 'x'), BytesIO())
         with patch.object(tablet, 'STREAM_LIMIT', 64), self.assertRaises(ValueError):
             tablet.send_payload(candidate, SendTarget(FOLDER, destination, 'x'), BytesIO())
-        # Member paths that escape the tablet stage are refused before sending.
         from dataclasses import replace
+        reserved = BytesIO(candidate.archive)
+        with ZipFile(reserved, 'a') as output:
+            output.writestr(candidate.receipt.document_id + '.sendcomplete', b'')
+        with self.assertRaisesRegex(ValueError, 'reserved'):
+            tablet.send_payload(replace(candidate, archive=reserved.getvalue()), SendTarget(FOLDER, destination, 'x'), BytesIO())
+        # Member paths that escape the tablet stage are refused before sending.
         unsafe = BytesIO()
         with ZipFile(BytesIO(candidate.archive)) as source, ZipFile(unsafe, 'w') as output:
             for info in source.infolist():
