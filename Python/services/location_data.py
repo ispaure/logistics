@@ -39,6 +39,7 @@ import sys
 import time
 
 from commonUtils.persistence import atomic_write_bytes
+from .location_summary import _BUILT_IN as _BUILT_IN
 from .location_summary import Saved as Saved, describe as describe, summary as summary
 
 FOLDER = 'Location Data'
