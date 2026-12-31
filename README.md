@@ -4,6 +4,32 @@ Browse files, read and edit documents, play media, and work with remote or
 encrypted offline folders in one app. Logistics runs on Windows, macOS and
 Linux. The Android and iOS development app supports a subset of these tools.
 
+## Requirements
+
+Desktop: macOS 14.4 or later, Windows 10 (1809 or later) or Windows 11, or Linux
+with glibc 2.34 or later on x86-64 and 2.39 or later on ARM64.
+[Qt 6.12 supported platforms](https://doc.qt.io/qt-6.12/supported-platforms.html)
+
+### Build tools
+
+- Git, with the commonUtils submodule
+- Python 3.12.2, installed by the launcher
+- uv 0.13.4, installed by the launcher if missing
+- Build Deployment Manager, at the revision pinned in `build-manager-dependency.json`
+- Xcode with the iOS Simulator SDK 27.1.x, for the mobile app (iOS 15.0 or later)
+- Briefcase 0.4.5 with Toga 0.5.7, for the mobile app
+- Go 1.26.9, for the mobile rclone bridge
+- Android SDK, Java 17 and NDK 27.2.12479018, for Android
+
+See [developer setup](docs/development/setup/setup.md) and the
+[mobile build handbook](docs/development/build-release/mobile-handbook.md).
+
+### Optional extras
+
+- LibVLC distribution packages: Linux video playback ([Video Player](docs/features/video/user/user.md))
+- FFmpeg on PATH: YouTube Downloader
+- Supplied software and rclone credentials: the ignored `Software/` and `Credentials/rclone/` folders ([Private resource directories](docs/user/configuration.md#private-resource-directories))
+
 ## Get started
 
 1. Download **release.zip** from [GitHub Releases](https://github.com/ispaure/logistics/releases)
@@ -19,9 +45,7 @@ Linux. The Android and iOS development app supports a subset of these tools.
    | Linux | Open a terminal in the folder and run `bash LaunchLogistics_LINUX_UV.sh` |
 
 The first launch needs an internet connection to set up Python and the required
-packages. Use macOS 14.4 or later, Windows 10 (1809 or later), or Windows 11.
-On Linux, the pinned Qt wheels need glibc 2.34 or later on x86-64 and
-2.39 or later on ARM64. [Qt 6.12 supported platforms](https://doc.qt.io/qt-6.12/supported-platforms.html)
+packages. Check the [supported systems](#requirements) first.
 
 For a Git checkout, clone with the shared utilities and run the same launcher.
 
