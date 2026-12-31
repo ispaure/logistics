@@ -106,4 +106,4 @@ destination within 15 minutes. A destination can keep its own copy.
 For an on-device `.rmdoc` file, choose **Move… → reMarkable** and browse to the
 tablet folder. The same destination is available from unlocked LocalCrypt.
 Logistics verifies the tablet copy before removing the source file.
-See [sending to the tablet](../../features/notebooks/user_mobile/user_mobile.md#send-a-notebook-to-the-tablet).
+See [sending to the tablet](../../features/notebooks/user_mobile/user_mobile.md#copy-or-move-notebooks-to-the-tablet).
