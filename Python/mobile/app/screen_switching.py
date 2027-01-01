@@ -100,6 +100,8 @@ class ScreenSwitching:
         from features.reading.speech.mobile.markdown import stop_markdown_speech
         stop_markdown_speech(self)
         self.navigation_generation += 1
+        from ..ui.appearance.skin_refresh import shifted
+        shifted(self)
 
     def _cancel_abandoned_cloud_listing(self, body):
         """Leaving a remote folder that is still loading cancels that load.
@@ -198,7 +200,8 @@ class ScreenSwitching:
         from ..ui.appearance.theme import native_theme_configuration, refresh_appearance
         refresh_appearance(self)
         refresh_notebook_thumbnails(self)
-        enabled = self.preferences.values.get('android_eink') != 'true'
+        from services.skins.profile import Profile
+        enabled = not Profile.mobile(self.preferences.values).high_contrast
         editors = [owner.editor for owner in self.text_views.values()]
         private = getattr(self, 'private_sessions', None)
         if private is not None:

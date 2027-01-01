@@ -178,6 +178,42 @@ class MediaAppearanceTests(unittest.TestCase):
         self.assertEqual(result.devicePixelRatio(), 2)
         self.assertEqual(image.pixelColor(0, 0).getRgb(), (210, 45, 10, 140))
 
+    def test_high_contrast_resolves_legacy_and_optional_simulation(self):
+        from services.skins import high_contrast, media, web
+        from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE, Profile
+        legacy = media.MediaPreferences.mobile({'android_eink': 'true'})
+        self.assertTrue(legacy.profile.high_contrast)
+        self.assertFalse(legacy.profile.simulate)
+        standard = media.MediaPreferences.mobile({'android_eink': 'true', CONTRAST: 'standard',
+                                                  SIMULATE: 'true', REFRESH: 'true', GHOST: 'true'})
+        self.assertFalse(standard.profile.refresh)
+        self.assertFalse(standard.profile.ghost)
+        self.assertEqual(standard.for_role('image'), media.DEFAULT)
+        contrast = media.MediaPreferences(profile=Profile(high_contrast=True))
+        self.assertLess(contrast.for_role('image').saturation, 1)
+        self.assertEqual(media.MediaPreferences(image='original', profile=contrast.profile).for_role('image'), media.DEFAULT)
+        simulation = media.MediaPreferences(profile=Profile(True, True, False, True))
+        self.assertTrue(simulation.for_role('thumbnail').paper)
+        self.assertTrue(simulation.profile.ghost)
+        self.assertFalse(simulation.profile.refresh)
+        self.assertNotEqual(high_contrast.colors(contrast.profile)['window'],
+                            high_contrast.colors(simulation.profile)['window'])
+        self.assertIn('url(#logistics-paper)', web.stylesheet(simulation))
+        self.assertIn('logistics-ghost', web.stylesheet(simulation))
+        self.assertNotIn('logistics-ghost', web.stylesheet(contrast))
+
+    def test_paper_dither_keeps_colors_and_has_stable_detail(self):
+        from PIL import Image
+        from services.skins import media
+        from services.skins.profile import Profile
+        source = Image.new('RGBA', (24, 21), (173, 102, 66, 161))
+        treatment = media.MediaPreferences(profile=Profile(True, True)).for_role('image')
+        painted = media.paint(source, treatment)
+        self.assertEqual(painted.tobytes(), media.paint(source, treatment).tobytes())
+        self.assertGreater(len(painted.getcolors()), 1)
+        self.assertTrue(all(red > blue and alpha == 161 for _, (red, _, blue, alpha) in painted.getcolors()))
+        self.assertEqual(source.getpixel((0, 0)), (173, 102, 66, 161))
+
 
 if __name__ == '__main__':
     unittest.main()

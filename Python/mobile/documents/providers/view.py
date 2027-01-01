@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 import logging
 import toga
+from services.skins.profile import Profile
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
@@ -97,7 +98,7 @@ class ProviderDocumentView:
         from commonUtils.ui.native.code_input import CodeInput
         from ...reading.font_scaling import bind, font_size
         view.crypt_text = CodeInput(loop=owner.loop, filename=reader.name, readonly=not reader.editable,
-            highlighting=owner.preferences.values.get('android_eink') != 'true',
+            highlighting=not Profile.mobile(owner.preferences.values).high_contrast,
             on_change=owner.private_source_changed,
             style=Pack(flex=1, font_size=font_size(owner, reader.kind)))
         bind(owner, view.crypt_text, reader.kind)

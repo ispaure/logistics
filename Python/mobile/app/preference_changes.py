@@ -11,15 +11,6 @@ class PreferenceChanges:
         self.seasonal_snow.refresh()
         self.settings_status.text = ''
 
-    def change_android_eink(self, widget, **kwargs):
-        from ..settings.forms import save_boolean_switch
-        if not save_boolean_switch(self.preferences, widget, 'android_eink', self.change_android_eink, self.settings_status):
-            return
-        from ..ui.appearance.theme import configure_android_eink
-        configure_android_eink(self)
-        self.refresh_native_theme()
-        self.settings_status.text = ''
-
     def change_session_speech(self, widget, **kwargs):
         from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'session_speech_when_locked', self.change_session_speech, self.settings_status):
@@ -63,7 +54,7 @@ class PreferenceChanges:
     def reload_preferences(self, widget=None, **kwargs):
         self.preferences.reload()
         from services.skins import media
-        media.configure(media.MediaPreferences.read(self.preferences.values.get))
+        media.configure(media.MediaPreferences.mobile(self.preferences.values))
         from ..privacy.clipboard import controller
         policy = controller(self)
         if policy is not None:

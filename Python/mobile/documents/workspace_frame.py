@@ -3,6 +3,7 @@
 import weakref
 
 import toga
+from services.skins.profile import Profile
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
@@ -227,7 +228,7 @@ class WorkspaceFrame:
         self.main.style.width, self.main.style.flex = available, 0
         self.row.insert(0, left)
         if (type(self.row._impl).__module__.startswith('toga_android.')
-                and self.navigation.app.preferences.values.get('android_eink') == 'true'):
+                and Profile.mobile(self.navigation.app.preferences.values).high_contrast):
             if not hasattr(self, 'drawer_separator'):
                 from ..ui.appearance.surfaces import surface
                 self.drawer_separator = surface(toga.Box(style=Pack(width=1)), radius=0,
@@ -316,7 +317,7 @@ class WorkspaceFrame:
         foldable = has_fold(navigation.app, self.row)
         priority = (destination == 'files' or opened) and (
             foldable or
-            navigation.app.preferences.values.get('android_eink') == 'true')
+            Profile.mobile(navigation.app.preferences.values).high_contrast)
         allocation = panes(available, self.row.layout.content_height or 1,
                            fold=fold, browser_priority=priority,
                            leading_fraction=.4 if priority and foldable else None)

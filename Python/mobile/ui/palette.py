@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from functools import partial
 from services import appearance_palette
+from services.skins import high_contrast, media
 from services.appearance_palette import (
     MOBILE_LIGHT as LIGHT, MOBILE_DARK as DARK, EINK, argb, DEFAULT_ACCENT, validate_accent,
     set_accent, set_eink_enabled, eink_enabled,
@@ -34,6 +35,9 @@ def set_android_system_dark(dark):
 def android_palette(dark=False):
     if _android_system_dark is not None:
         dark = _android_system_dark
+    profile = media.current().profile
+    if profile.high_contrast:
+        return high_contrast.colors(profile)
     return EINK if eink_enabled() else DARK if dark else LIGHT
 
 
@@ -48,7 +52,9 @@ def eink_html(content):
     """Add reversible presentation CSS without altering document pixels or data."""
     if not eink_enabled():
         return content
-    style = '<style id="logistics-eink">' + EINK_CSS + '</style>'
+    profile = media.current().profile
+    css = high_contrast.web_styles(profile) if profile.high_contrast else EINK_CSS
+    style = '<style id="logistics-eink">' + css + '</style>'
     if '</head>' in content:
         return content.replace('</head>', style + '</head>', 1)
     return style + content
@@ -56,7 +62,9 @@ def eink_html(content):
 
 def eink_script():
     import json
+    profile = media.current().profile
+    css = high_contrast.web_styles(profile) if profile.high_contrast else EINK_CSS
     return ('(()=>{const old=document.getElementById("logistics-eink");if(old)old.remove();'
         + ('const style=document.createElement("style");style.id="logistics-eink";style.textContent='
-           + json.dumps(EINK_CSS) + ';(document.head||document.documentElement).appendChild(style);' if eink_enabled() else '')
+           + json.dumps(css) + ';(document.head||document.documentElement).appendChild(style);' if eink_enabled() else '')
         + '})()')

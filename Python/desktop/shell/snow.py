@@ -56,6 +56,8 @@ class SnowOverlay(qt.QWidget):
             return
         high_contrast = (self.accessibility.contrastPreference() ==
                          qt.Qt.ContrastPreference.HighContrast)
+        from services.skins import media
+        high_contrast = high_contrast or media.current().profile.high_contrast
         enabled = self.store.safe_values().get(FIELD, 'true').lower() == 'true'
         active = snow_enabled(enabled, high_contrast)
         self.setVisible(active)

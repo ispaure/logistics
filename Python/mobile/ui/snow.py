@@ -30,7 +30,8 @@ class SeasonalSnow:
         self.trait_registration = self.trait_block = None
 
     def high_contrast(self):
-        if self.app.preferences.values['android_eink'] == 'true':
+        from services.skins.profile import Profile
+        if Profile.mobile(self.app.preferences.values).high_contrast:
             return True
         if self.backend.startswith('toga_iOS.'):
             return self.app.main_window._impl.native.traitCollection.accessibilityContrast == 1

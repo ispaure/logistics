@@ -214,6 +214,7 @@ window.notebookPagePreviews = rows => {
   if (!$('pagesDialog').open) return;
   for (let row of rows) {
     let card = document.createElement('button'), image = document.createElement('img'), caption = document.createElement('span');
+    image.dataset.mediaRole = 'thumbnail';
     card.type = 'button';
     card.dataset.page = row.index;
     card.setAttribute('aria-label', 'Page ' + (row.index + 1) + (row.warning ? ': preview unavailable' : ''));

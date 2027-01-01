@@ -16,6 +16,7 @@ from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
 from uuid import uuid4
 import toga
+from services.skins.profile import Profile
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
@@ -439,7 +440,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         self._epub_retirement_requested = False
         self.epub_view = chapter_view(content, getattr(self, 'epub_view', None), offset=self.epub_offset,
             on_event=event, on_link=lambda href: self.epub_link(reader, epoch, index, href),
-            motion_enabled=self.preferences.values.get('android_eink') != 'true')
+            motion_enabled=not Profile.mobile(self.preferences.values).high_contrast)
         bridge = self.epub_view._chapter_bridge
         from ..ui.fold_layout import bind_epub_geometry
         bind_epub_geometry(self.epub_view)

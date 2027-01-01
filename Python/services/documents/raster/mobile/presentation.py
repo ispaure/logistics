@@ -1,9 +1,12 @@
 """Install Logistics' still-image pipeline at its mobile toolkit boundary."""
 
 from functools import lru_cache
+from weakref import WeakKeyDictionary
 
 from services.skins import media
 from .. import pipeline as raster
+
+_display_cache = WeakKeyDictionary()
 
 
 def apple_picture(image=None):
@@ -13,18 +16,19 @@ def apple_picture(image=None):
 
 def display_image(source, role):
     treatment = media.current().for_role(role)
-    if source is None or treatment == media.TREATMENTS['original']:
+    if source is None or treatment == media.DEFAULT:
         return source
-    from io import BytesIO
-    from PIL import Image
-    from toga import Image as TogaImage
-
     try:
-        with Image.open(BytesIO(source.data)) as pixels, BytesIO() as output:
-            pixels.thumbnail((2560, 2560))
-            media.paint(pixels, treatment).save(output, format='PNG')
-            return TogaImage(src=output.getvalue())
-    except (AttributeError, OSError, ValueError):
+        previous = _display_cache.get(source)
+        if previous is not None and previous[0] == treatment:
+            return previous[1]
+        if not type(source._impl).__module__.startswith('toga_iOS.'):
+            return source
+        from services.skins.apple import render
+        result = render(source, treatment)
+        _display_cache[source] = treatment, result
+        return result
+    except (AttributeError, ImportError, OSError, TypeError, ValueError):
         return source
 
 
@@ -32,6 +36,9 @@ class _MediaImage:
     def __init__(self, *args, role='image', **kwargs):
         self._media_role = role
         self._appearance = media.current().for_role(role)
+        self._compositor = False
+        self._android_media = False
+        self._native_treatment = media.DEFAULT
         super().__init__(*args, **kwargs)
         media.follow(self, _MediaImage._refresh_media)
 
@@ -44,11 +51,22 @@ class _MediaImage:
         # Keep the original available to readers, accessibility and output.
         from toga import Image
         self._image = source if source is None or isinstance(source, Image) else Image(src=source)
-        self._impl.set_image(display_image(self._image, self._media_role))
+        self._impl.set_image(self._display())
         self.refresh()
 
+    def _display(self):
+        treatment = self._appearance
+        if treatment != self._native_treatment:
+            from commonUtils.ui.native.text_size import native_backend
+            self._native_treatment = treatment
+            if native_backend(self).startswith('toga_android.'):
+                from services.skins.android import apply
+                self._android_media = True
+                self._compositor = apply(self._impl.native, treatment)
+        return self._image if self._android_media else display_image(self._image, self._media_role)
+
     def _show_media(self):
-        image = display_image(self._image, self._media_role)
+        image = self._display()
         picture = getattr(self._impl, 'picture', None)
         if picture is not None:
             self._impl.hide_magnifier()

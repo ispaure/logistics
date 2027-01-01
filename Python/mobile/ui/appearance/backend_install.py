@@ -65,13 +65,14 @@ def install_appearance(app):
 
 
 def _install_ios_appearance(app):
+    from toga_iOS.widgets.progressbar import ProgressBar
     from toga_iOS.widgets.switch import Switch
-    original_switch_create = Switch.create
-    def create_switch(impl):
-        original_switch_create(impl)
-        _accent_controls.add(impl)
-        paint_accent_control(impl)
-    Switch.create = create_switch
+    for widget_type in (Switch, ProgressBar):
+        def create_control(impl, previous=widget_type.create):
+            previous(impl)
+            _accent_controls.add(impl)
+            paint_accent_control(impl)
+        widget_type.create = create_control
     from ...platform.ios.reader_chrome import install
     install()
     import toga_iOS.widgets.box as box_module
@@ -106,6 +107,8 @@ def _install_ios_appearance(app):
             interface = self.interface
             if interface is not None:
                 interface.on_scroll()
+                from .skin_refresh import scrolled
+                scrolled(interface)
 
     scroll_module.TogaScrollView = LogisticsScrollView
     from ctypes import c_bool
@@ -196,6 +199,7 @@ def _install_ios_appearance(app):
     for cls in (Label, TextInput, MultilineTextInput, Selection):
         original = cls.set_color
         def set_color(impl, value, previous=original):
+            _widgets.add(impl)
             if isinstance(impl, Label) and impl in _surfaces and impl._surface_roles[1]:
                 impl.native.textColor = apple_color(impl._surface_roles[1])
                 return
@@ -336,11 +340,28 @@ def _install_android_appearance(app):
     original_box_background = Box.set_background_color
     def box_background(impl, value):
         _android_boxes.add(impl)
-        if eink_enabled():
-            impl.native_toplevel.setBackgroundColor(argb('#ffffff'))
+        if eink_enabled() and value is not None:
+            impl.native_toplevel.setBackgroundColor(argb(android_palette()['window']))
         else:
             original_box_background(impl, value)
     Box.set_background_color = box_background
+    from android.view import View
+    from toga_android.widgets import scrollcontainer
+
+    class ScrollListener(dynamic_proxy(View.OnScrollChangeListener)):
+        def __init__(self, impl):
+            super().__init__()
+            self.owner = weakref.ref(impl)
+
+        def onScrollChange(self, view, scroll_x, scroll_y, old_x, old_y):
+            impl = self.owner()
+            if impl is not None:
+                impl.interface.on_scroll()
+                if scroll_x != old_x or scroll_y != old_y:
+                    from .skin_refresh import scrolled
+                    scrolled(impl.interface)
+
+    scrollcontainer.TogaOnScrollListener = ScrollListener
     from toga_android.widgets.webview import WebView
 
     from ...platform.android.markdown_font import install_font_responses

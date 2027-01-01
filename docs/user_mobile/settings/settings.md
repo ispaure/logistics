@@ -34,9 +34,10 @@ outputs) and LM Chat's settings, which save with **Save settings**, have no **�
 
 ## Appearance and E Ink status
 
-Use **Media appearance** to choose Original, Softened or Grayscale for
-thumbnails, images and pages, and supported video. The choices apply to
-displayed media while source files and exports keep their colors.
+**Follow skin** uses original media colors in the standard skin and softens
+thumbnails, images and pages in High Contrast. Use **Media appearance** to
+select Original, Softened or Grayscale for each role. Inline video supports
+these controls. Source files and exports keep their colors.
 
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
 Release the slider to save, or tap **↶** beside **Accent color** to return
@@ -55,10 +56,16 @@ Comics → EPUB books** for books.
 
 ### Contrast
 
-On Android, enable **Appearance → High contrast / E Ink** for black-on-white
-text, distinct selection and control boundaries, and reduced animation. It also
-applies to open HTML views. Images and comic pages keep their colors. Turn it
-off to return to the system appearance.
+Enable **Appearance → High Contrast** for dark text on light surfaces, defined
+control boundaries and distinct selections. iOS keeps its rounded controls,
+with flat black-and-white circle buttons. Android uses more square corners.
+**Simulate E Ink** adds gray paper and a light texture. The media treatment also
+applies to notebook pages, images, PDFs and board previews.
+
+**Simulate refresh** adds a brief pulse after scrolling or moving between
+screens. **Simulate ghosting in web views** adds a faint edge after moving
+content in the document and board views that support it. Both settings are
+optional and respect reduced motion.
 
 ## Features
 

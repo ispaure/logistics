@@ -375,6 +375,7 @@ renderEraserChoices();
     for (let row of rows) {
       if (previews.querySelector('[data-page="' + row.index + '"]')) continue;
       let card = document.createElement('button'), image = document.createElement('img'), caption = document.createElement('span');
+      image.dataset.mediaRole = 'thumbnail';
       card.dataset.page = row.index;
       card.setAttribute('aria-label', 'Page ' + (row.index + 1) + (row.warning ? ': preview unavailable' : ''));
       card.setAttribute('aria-current', String(row.index === state.index));

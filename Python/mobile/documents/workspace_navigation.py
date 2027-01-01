@@ -17,6 +17,7 @@ from typing import NamedTuple
 import weakref
 
 import toga
+from services.skins.profile import Profile
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
@@ -380,7 +381,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         foldable = has_fold(self.app, frame.row) if frame is not None else False
         self.wide = self.wide or fold is not None
         if frame is not None and frame.destination == 'files':
-            minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
+            minimum = 516 if Profile.mobile(self.app.preferences.values).high_contrast else 640
             from ..ui.fold_layout import browser_columns
             self.wide = browser_columns(self.content_width('files', margin=0),
                 self.app.main_window.size.height, minimum=minimum, fold=fold,
@@ -400,7 +401,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             id(frame), self.wide, self.layout_width, self.pinned,
             tuple(self.menu_open.items()), frame.row.layout.content_width if frame else 0,
             fold, foldable, split_height, self.content_width(frame.destination) if frame else 0,
-            self.app.preferences.values.get('android_eink'),
+            Profile.mobile(self.app.preferences.values).high_contrast,
         )
         if layout != self.last_layout:
             if frame is None or not frame.reflow_split():

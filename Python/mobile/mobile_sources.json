@@ -30,6 +30,7 @@
     "ui/appearance/navigation_clearance.py",
     "ui/appearance/backend_install.py",
     "ui/appearance/theme.py",
+    "ui/appearance/skin_refresh.py",
     "ui/appearance/surfaces.py",
     "ui/appearance/__init__.py",
     "app/lifecycle.py",

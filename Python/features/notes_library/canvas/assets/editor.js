@@ -157,6 +157,12 @@ const board = window.board = {
             return;
         this.frame = requestAnimationFrame(() => {
             this.frame = 0;
+            if (window.logisticsRefresh) {
+                const viewport = `${this.camera.x},${this.camera.y},${this.camera.z}`;
+                if (this.paperViewport && this.paperViewport !== viewport)
+                    window.dispatchEvent(new Event('logistics-screen-shift'));
+                this.paperViewport = viewport;
+            }
             this.previewBudget = 24;
             paint(this);
             placePlayers();

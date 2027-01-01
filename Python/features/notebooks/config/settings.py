@@ -20,7 +20,7 @@ DEFAULT_PORT = 22
 
 def paper_preview_enabled():
     from commonUtils.configuration.settings import get_setting
-    return get_setting('Preview', 'paper_pro_colors_bool', True, path=CONFIG)
+    return get_setting('Preview', 'paper_pro_colors_bool', False, path=CONFIG)
 
 
 def remarkable_endpoint():

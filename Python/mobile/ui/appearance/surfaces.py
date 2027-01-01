@@ -24,6 +24,7 @@ from commonUtils.ui.native.appearance import (
 )
 
 from ..palette import DARK, LIGHT, android_palette, argb, eink_enabled
+from services.skins import high_contrast, media
 
 _widgets = weakref.WeakSet()
 _surfaces = weakref.WeakKeyDictionary()
@@ -31,11 +32,12 @@ _template_icons = weakref.WeakSet()
 _android_boxes = weakref.WeakSet()
 _android_webviews = weakref.WeakSet()
 _android_backgrounds = weakref.WeakSet()
+_apple_webviews = weakref.WeakSet()
 _accent_controls = weakref.WeakSet()
 
 
 _apple_palette = DynamicAppleColors(lambda dark: DARK if dark else LIGHT)
-_apple_accent = (LIGHT['accent'], DARK['accent'])
+_apple_accent = (LIGHT['accent'], DARK['accent'], media.current().profile)
 
 
 def refresh_apple_palette():
@@ -45,9 +47,11 @@ def refresh_apple_palette():
     provider even when the system appearance itself has not changed.
     """
     global _apple_palette, _apple_accent
-    accent = (LIGHT['accent'], DARK['accent'])
+    profile = media.current().profile
+    accent = (LIGHT['accent'], DARK['accent'], profile)
     if accent != _apple_accent:
-        _apple_palette = DynamicAppleColors(lambda dark: DARK if dark else LIGHT)
+        colors = high_contrast.colors(profile) if profile.high_contrast else None
+        _apple_palette = DynamicAppleColors(lambda dark: colors or (DARK if dark else LIGHT))
         _apple_accent = accent
 
 
@@ -69,6 +73,7 @@ def paint_webview_background(view):
         # setter: Rubicon maps ``opaque`` (getter ``isOpaque``) to no setter on
         # WKWebView, so assigning the attribute left the view opaque and white.
         impl.native.setOpaque_(False)
+        _apple_webviews.add(impl)
         impl.native.backgroundColor = apple_color('window')
         impl.native.scrollView.backgroundColor = apple_color('window')
     elif backend.startswith('toga_android.'):
@@ -77,11 +82,8 @@ def paint_webview_background(view):
 
 
 def _paint_android_webview(impl):
-    if eink_enabled():
-        impl.native.setBackgroundColor(argb('#ffffff'))
-    else:
-        dark = impl.native.getResources().getConfiguration().uiMode & 0x30 == 0x20
-        impl.native.setBackgroundColor(argb(android_palette(dark)['window']))
+    dark = impl.native.getResources().getConfiguration().uiMode & 0x30 == 0x20
+    impl.native.setBackgroundColor(argb(android_palette(dark)['window']))
 
 
 def paint_accent_control(impl):
@@ -89,9 +91,20 @@ def paint_accent_control(impl):
     import toga
     backend = type(impl).__module__
     if backend.startswith('toga_iOS.'):
+        active = media.current().profile.high_contrast
         impl.native.tintColor = apple_color('accent')
         if isinstance(impl.interface, toga.Switch):
-            impl.native_switch.onTintColor = apple_color('accent')
+            impl.native_switch.onTintColor = apple_color('button_ink' if active else 'accent')
+        elif isinstance(impl.interface, toga.ProgressBar):
+            impl.native.progressTintColor = apple_color('primary' if active else 'accent')
+            impl.native.trackTintColor = apple_color('progress_track' if active else 'alternate')
+        else:
+            native = impl.native
+            native.backgroundColor = apple_color('surface')
+            native.layer.cornerRadius = 8 if active else 0
+            native.layer.borderWidth = 1 if active else 0
+            if active:
+                native.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(native.traitCollection).CGColor
     elif backend.startswith('toga_android.'):
         if isinstance(impl.interface, toga.ProgressBar):
             paint_eink_progress(impl)
@@ -147,21 +160,46 @@ def paint_surface(impl, radius):
     if eink_outlined is None:
         eink_outlined = outlined or (button and not getattr(impl, '_list_row', False))
     border = 'control_border' if button and outlined else 'border'
+    profile = media.current().profile
+    role = getattr(impl, '_action_role', None)
+    selected = getattr(impl, '_surface_eink_selected', False)
     glass = False
     if type(impl).__module__.startswith('toga_iOS.'):
         bar = getattr(impl, '_native_bar_control', False)
         glass = getattr(impl, '_native_glass_control', False) and not bar
-        if bar or glass:
+        item = getattr(impl.interface, '_native_reader_item', None)
+        if bar and item is not None:
+            from ...platform.ios.reader_chrome import paint_bar_item
+            paint_bar_item(item)
+        if profile.high_contrast:
+            circle = glass or (bar and getattr(impl.interface, 'control_icon', None))
+            glass = False
+            if circle:
+                background, foreground, outlined, radius = 'button_paper', 'button_ink', True, 22
+            elif button and not getattr(impl, '_list_row', False) and background != 'transparent':
+                outlined = True
+            if selected:
+                background = 'selection' if background != 'transparent' else background
+                foreground = 'on_selection' if foreground else None
+            elif role in ('primary', 'destructive'):
+                background, foreground = (('primary', 'on_selection') if role == 'primary' else
+                                           ('destructive_fill', 'on_destructive'))
+        elif bar or glass:
             background, outlined, radius = 'transparent', False, 0
+    elif profile.high_contrast:
+        radius = min(radius, 5)
+        if role in ('primary', 'destructive') and not selected:
+            background, foreground = (('primary', 'on_selection') if role == 'primary' else
+                                       ('destructive_fill', 'on_destructive'))
     inset = getattr(impl, '_content_inset',
                     8 if background != 'transparent' and not getattr(impl.interface, 'control_icon', None) else 0)
-    if eink_enabled() and getattr(impl, '_surface_eink_selected', False) and foreground:
+    if eink_enabled() and selected and foreground:
         foreground = 'text'
     style = SurfaceStyle(radius=radius, background=background, foreground=foreground,
         outlined=outlined, border=border, glass=glass, content_inset=inset,
         trailing_inset=getattr(impl, '_content_trailing_inset', inset),
         high_contrast_outlined=eink_outlined,
-        high_contrast_selected=getattr(impl, '_surface_eink_selected', False),
+        high_contrast_selected=selected,
         accessory=getattr(impl, '_settings_accessory', None))
     _surface_painter.paint(impl, style)
 
@@ -211,15 +249,16 @@ def paint_eink_button(impl, *, outlined=True):
     if not hasattr(impl, '_eink_button_style'):
         impl._eink_button_style = impl.native.getBackground(), impl.native.getStateListAnimator(), impl.native.getElevation()
     filled = getattr(impl, '_action_role', None) == 'primary'
-    background = '#000000' if filled else '#ffffff'
+    colors = android_palette()
+    background = colors['primary' if filled else 'surface']
     drawable = GradientDrawable()
     drawable.setColor(argb(background))
-    drawable.setCornerRadius(impl.scale_in(_surfaces.get(impl, 8)))
+    drawable.setCornerRadius(impl.scale_in(min(5, _surfaces.get(impl, 8))))
     if outlined and not getattr(impl, '_eink_borderless', False):
-        drawable.setStroke(max(1, impl.scale_in(1)), argb('#000000'))
+        drawable.setStroke(max(1, impl.scale_in(1)), argb(colors['control_border']))
     _set_android_background(impl.native, drawable)
     impl.native.setBackgroundTintList(ColorStateList.valueOf(argb(background)))
-    impl.native.setTextColor(argb('#ffffff' if filled else '#000000'))
+    impl.native.setTextColor(argb('#ffffff' if filled else colors['text']))
     impl.native.setStateListAnimator(None)
     impl.native.setElevation(0)
 
@@ -231,10 +270,11 @@ def paint_eink_switch(impl):
                 impl.native.getThumbTintList(), impl.native.getTrackTintList())
         from android.graphics.drawable import GradientDrawable
         thumb, track = GradientDrawable(), GradientDrawable()
-        thumb.setColor(argb('#000000'))
+        colors = android_palette()
+        thumb.setColor(argb(colors['primary']))
         thumb.setSize(impl.scale_in(20), impl.scale_in(24))
-        track.setColor(argb('#ffffff'))
-        track.setStroke(max(1, impl.scale_in(1)), argb('#000000'))
+        track.setColor(argb(colors['surface']))
+        track.setStroke(max(1, impl.scale_in(1)), argb(colors['control_border']))
         track.setSize(impl.scale_in(44), impl.scale_in(24))
         impl.native.setThumbTintList(None)
         impl.native.setTrackTintList(None)

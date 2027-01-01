@@ -39,7 +39,19 @@ def bar_group(buttons, *, size=44):
     item, group = apple_bar_group(buttons, native_control=bar_control, size=size)
     for button in buttons:
         button._native_reader_item = item
+    paint_bar_item(item)
     return item, group
+
+
+def paint_bar_item(item):
+    from services.skins import media
+
+    if item.respondsToSelector('setHidesSharedBackground:'):
+        dark_outline = media.current().profile.high_contrast
+        if dark_outline:
+            item.hidesSharedBackground = True
+        elif item.hidesSharedBackground:
+            item.hidesSharedBackground = False
 
 
 from commonUtils.ui.native.bars import apple_bar_separator as bar_separator

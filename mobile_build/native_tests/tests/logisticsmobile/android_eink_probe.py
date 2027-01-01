@@ -22,6 +22,8 @@ from toga.style import Pack
 from mobile.app.application import LogisticsMobile
 from mobile.ui import palette
 from mobile.app.preferences import Preferences
+from services.skins.high_contrast import CONTRAST as CONTRAST_COLORS
+from services.skins.profile import CONTRAST
 from .fixtures import capture_window
 
 BUNDLE = 'io.github.ispaure.logisticsremoteprobe'
@@ -29,6 +31,10 @@ DRAFT = 'E Ink toggle must preserve this draft.'
 
 
 class EInkProbe(LogisticsMobile):
+    @property
+    def contrast_choice(self):
+        return self.settings_navigation.sections['Appearance'].skin_controls[CONTRAST]
+
     def startup(self):
         self.storage_root = Path(self.paths.cache) / 'android-eink-validation'
         super().startup()
@@ -56,7 +62,7 @@ class EInkProbe(LogisticsMobile):
             self.show_settings()
             self.settings_navigation.choose('Appearance')
             if phase == 0:
-                assert not self.android_eink_choice.value and not palette.eink_enabled()
+                assert not self.contrast_choice.value and not palette.eink_enabled()
                 self.new_document()
                 self.editor.value = DRAFT
                 self.show_settings()
@@ -65,11 +71,12 @@ class EInkProbe(LogisticsMobile):
                 report['original_ink'] = original_ink
                 await asyncio.sleep(.5)
                 await capture_window(self, output / 'default-settings.png')
-                self.android_eink_choice.value = True
-                await self.until(lambda: palette.eink_enabled() and self.editor._impl.native.getCurrentTextColor() == palette.argb('#000000'))
+                self.contrast_choice.value = True
+                await self.until(lambda: palette.eink_enabled() and self.editor._impl.native.getCurrentTextColor()
+                                 == palette.argb(CONTRAST_COLORS['text']))
                 assert self.editor.value == DRAFT
-                assert hasattr(self.android_eink_choice._impl, '_eink_switch_style')
-                assert Preferences(self.private_root).values['android_eink'] == 'true'
+                assert hasattr(self.contrast_choice._impl, '_eink_switch_style')
+                assert Preferences(self.private_root).values[CONTRAST] == 'high-contrast'
                 await asyncio.sleep(.5)
                 await capture_window(self, output / 'eink-settings.png')
                 self.show_documents()
@@ -84,15 +91,15 @@ class EInkProbe(LogisticsMobile):
                     if await view.evaluate_javascript('document.body && document.body.textContent') == 'private mode check':
                         break
                     await asyncio.sleep(.1)
-                assert await view.evaluate_javascript('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+                assert await view.evaluate_javascript('getComputedStyle(document.body).color') == 'rgb(22, 24, 23)'
                 assert await view.evaluate_javascript('getComputedStyle(document.body).backgroundColor') == 'rgb(255, 255, 255)'
                 self.show_settings()
                 self.settings_navigation.choose('Appearance')
-                self.android_eink_choice.value = False
+                self.contrast_choice.value = False
                 await self.until(lambda: not palette.eink_enabled())
                 await asyncio.sleep(.3)
                 assert not await view.evaluate_javascript('Boolean(document.getElementById("logistics-eink"))')
-                self.android_eink_choice.value = True
+                self.contrast_choice.value = True
                 await asyncio.sleep(.3)
                 assert await view.evaluate_javascript('Boolean(document.getElementById("logistics-eink"))')
                 try:
@@ -109,19 +116,19 @@ class EInkProbe(LogisticsMobile):
                     'open_draft_preserved', 'private_webview_live_toggle_and_restore', 'private_html_bound_no_disk_fallback']
                 report['phase'] = 1
             elif phase == 1:
-                assert self.android_eink_choice.value and palette.eink_enabled()
-                assert self.editor._impl.native.getCurrentTextColor() == palette.argb('#000000')
+                assert self.contrast_choice.value and palette.eink_enabled()
+                assert self.editor._impl.native.getCurrentTextColor() == palette.argb(CONTRAST_COLORS['text'])
                 await asyncio.sleep(.5)
                 await capture_window(self, output / 'restored-eink-settings.png')
-                self.android_eink_choice.value = False
+                self.contrast_choice.value = False
                 await self.until(lambda: not palette.eink_enabled() and self.editor._impl.native.getCurrentTextColor() == report['original_ink'])
-                assert Preferences(self.private_root).values['android_eink'] == 'false'
+                assert Preferences(self.private_root).values[CONTRAST] == 'standard'
                 await asyncio.sleep(.5)
                 await capture_window(self, output / 'restored-default-settings.png')
                 report['cases'] += ['enabled_restores_on_process_restart', 'disable_restores_original_palette']
                 report['phase'] = 2
             else:
-                assert not self.android_eink_choice.value and not palette.eink_enabled()
+                assert not self.contrast_choice.value and not palette.eink_enabled()
                 assert self.editor._impl.native.getCurrentTextColor() == report['original_ink']
                 report['cases'].append('disabled_restores_on_process_restart')
                 report['phase'] = 3

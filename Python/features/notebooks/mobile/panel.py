@@ -208,7 +208,7 @@ class NotebookPanel(CanvasLifecycleMixin, CanvasCommandsMixin):
 
     @property
     def paper_preview(self):
-        return self.app.preferences.values.get('notebook_paper_preview', 'true') == 'true'
+        return self.app.preferences.values.get('notebook_paper_preview', 'false') == 'true'
 
     @property
     def paper_appearance_preferences(self):

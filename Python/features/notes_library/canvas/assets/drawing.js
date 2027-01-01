@@ -359,6 +359,47 @@ function paintLoading(c, n, p, z, top, moving, dark) {
     c.stroke();
     c.restore();
 }
+const treatedArtwork = new WeakMap();
+function previewArtwork(bitmap, treatment) {
+    const key = JSON.stringify(treatment);
+    const cached = treatedArtwork.get(bitmap);
+    if (cached?.key === key) return cached.image;
+    const view = document.createElement('canvas');
+    const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height));
+    view.width = Math.max(1, Math.round(bitmap.width * scale));
+    view.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = view.getContext('2d', {willReadFrequently:true});
+    context.drawImage(bitmap, 0, 0, view.width, view.height);
+    try {
+        const pixels = context.getImageData(0, 0, view.width, view.height);
+        const data = pixels.data;
+        const thresholds = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+        const low = [22,24,21], high = [230,228,219];
+        for (let y = 0, i = 0; y < view.height; y++) {
+            for (let x = 0; x < view.width; x++, i += 4) {
+                const luma = .299 * data[i] + .587 * data[i+1] + .114 * data[i+2];
+                const threshold = thresholds[(y & 3) * 4 + (x & 3)] - 8;
+                for (let channel = 0; channel < 3; channel++) {
+                    let value = luma + (data[i+channel] - luma) * treatment.saturation;
+                    value = 128 + (value - 128) * treatment.contrast;
+                    if (treatment.paper) {
+                        const step = Math.round(Math.max(0, Math.min(255, value + threshold)) / 12) / 21;
+                        value = .22 * value + .78 * (low[channel] + (high[channel] - low[channel]) * step);
+                    }
+                    data[i+channel] = value;
+                }
+            }
+        }
+        context.putImageData(pixels, 0, 0);
+    } catch (error) {
+        if (error.name !== 'SecurityError') throw error;
+        treatedArtwork.set(bitmap, {key, image: bitmap});
+        return bitmap;
+    }
+    treatedArtwork.set(bitmap, {key, image:view});
+    return view;
+}
+
 function paint(board) {
     const {surface, model, camera, selected, palette: p} = board;
     // A detached surface (a saved thumbnail) keeps its own pixel size.
@@ -446,25 +487,29 @@ function paint(board) {
         cardShape(c, n, 1);
         c.clip();
         if (preview?.bitmap) {
-            const img = preview.bitmap;
+            const bitmap = preview.bitmap;
             const treatment = detached ? null : window.logisticsMedia?.thumbnail;
+            const useRaster = treatment && (treatment.paper || !('filter' in c));
+            const img = useRaster ? previewArtwork(bitmap, treatment) : bitmap;
             c.save();
             if (treatment) {
                 c.globalAlpha *= treatment.opacity;
-                if ('filter' in c)
+                if (!useRaster)
                     c.filter = `saturate(${treatment.saturation}) contrast(${treatment.contrast})`;
             }
             if (group && n.backgroundStyle === 'repeat') {
                 c.save();
                 c.translate(n.x, n.y);
                 c.fillStyle = c.createPattern(img, 'repeat');
+                if (img !== bitmap && typeof c.fillStyle.setTransform === 'function')
+                    c.fillStyle.setTransform(new DOMMatrix().scale(bitmap.width / img.width, bitmap.height / img.height));
                 c.fillRect(0, 0, n.width, n.height);
                 c.restore();
             } else {
                 const contentH = Math.max(1, n.height - (group ? 0 : 32));
                 const factor = (group && n.backgroundStyle !== 'ratio' ? Math.max : Math.min)(
-                    n.width / img.width, contentH / img.height);
-                const iw = img.width * factor, ih = img.height * factor;
+                    n.width / bitmap.width, contentH / bitmap.height);
+                const iw = bitmap.width * factor, ih = bitmap.height * factor;
                 c.drawImage(
                     img, n.x + (n.width - iw) / 2, n.y + (group ? 0 : 32) + (contentH - ih) / 2, iw, ih);
             }

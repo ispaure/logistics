@@ -1,11 +1,13 @@
 """Theme changes: recolouring live chrome, Android navigation bars and E Ink mode."""
 
 from ..palette import android_palette, argb, eink_enabled
+from services.skins import media
 from .surfaces import (
     _accent_controls,
     _android_backgrounds,
     _android_boxes,
     _android_webviews,
+    _apple_webviews,
     _paint_android_webview,
     _surfaces,
     _template_icons,
@@ -50,6 +52,9 @@ def refresh_appearance(app):
         host = getattr(app, 'native_host', None)
         window = getattr(app, '_main_window', None)
         if host is not None and window is not None:
+            from .skin_refresh import configure
+            configure(app)
+            apply_apple_bars(host, window)
             color = apple_color('window')
             window._impl.native.backgroundColor = color
             window._impl.native.tintColor = apple_color('accent')
@@ -67,6 +72,13 @@ def refresh_appearance(app):
                 routes.folders.paint_canvas(retire_snapshots=True)
         for impl, radius in list(_surfaces.items()):
             paint_surface(impl, radius)
+        for impl in list(_widgets):
+            if type(impl).__module__.startswith('toga_iOS.'):
+                impl.set_color(impl.interface.style.color)
+        for impl in list(_apple_webviews):
+            if not getattr(impl.interface, '_document_retired', False):
+                impl.native.backgroundColor = apple_color('window')
+                impl.native.scrollView.backgroundColor = apple_color('window')
         if hasattr(app, 'chat_view'):
             app.sync_chat_appearance()
         return
@@ -105,6 +117,8 @@ def refresh_appearance(app):
     host = getattr(app, 'native_host', None)
     window = getattr(app, '_main_window', None)
     if host is not None and window is not None:
+        from .skin_refresh import configure
+        configure(app)
         colour = host.root._impl.get_theme_color(R.attr.colorBackground)
         host.root._impl.native.setBackgroundColor(colour)
         window._impl.container.native_content.setBackgroundColor(colour)
@@ -129,6 +143,35 @@ def refresh_appearance(app):
         if body.children:
             from ...platform.android.reader_chrome import sync
             sync(app, body.children[0], host.state.destination)
+
+
+def apply_apple_bars(host, window):
+    """Use opaque rounded iOS chrome while the High Contrast skin is active."""
+    from rubicon.objc import ObjCClass
+
+    active = media.current().profile.high_contrast
+    native_window = window._impl.native
+    native_window.overrideUserInterfaceStyle = 1 if active else 0
+    adapter = host.adapter
+    if adapter is None:
+        return
+    bars = [(vc.navigationBar, 'UINavigationBarAppearance') for vc in adapter.navigation]
+    bars.append((adapter.controller.tabBar, 'UITabBarAppearance'))
+    if not hasattr(adapter, '_skin_bar_styles'):
+        adapter._skin_bar_styles = {}
+    for bar, appearance_type in bars:
+        key = bar.ptr.value
+        if active:
+            if key not in adapter._skin_bar_styles:
+                adapter._skin_bar_styles[key] = bar.standardAppearance, bar.scrollEdgeAppearance
+            appearance = ObjCClass(appearance_type).alloc().init()
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = apple_color('surface')
+            appearance.shadowColor = apple_color('border')
+            bar.standardAppearance = appearance
+            bar.scrollEdgeAppearance = appearance
+        elif key in adapter._skin_bar_styles:
+            bar.standardAppearance, bar.scrollEdgeAppearance = adapter._skin_bar_styles.pop(key)
 
 
 def refresh_android_navigation(host):
@@ -176,12 +219,16 @@ def refresh_android_navigation(host):
 
 
 def configure_android_eink(app):
-    """Android is a single-activity host; other platforms keep their own themes."""
+    """Resolve the mobile skin and update Android's native contrast settings."""
+    preferences = media.MediaPreferences.mobile(app.preferences.values)
+    media.configure(preferences)
+    if type(app._impl).__module__.startswith('toga_iOS.'):
+        refresh_apple_palette()
     if type(app._impl).__module__.startswith('toga_android.'):
         from java import jclass
         jclass('io.github.ispaure.logisticsmobile.BooxWindow').configure(app._impl.native)
         from ..palette import set_eink_enabled
-        enabled = app.preferences.values['android_eink'] == 'true'
+        enabled = preferences.profile.high_contrast
         set_eink_enabled(enabled)
         from commonUtils.ui.native.panning_title import (
             set_android_title_motion_suppressed,

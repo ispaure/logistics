@@ -311,7 +311,7 @@ class HostLifecycle:
         # callbacks, Back delegates and scheduled effects attached to it.
         for view in tuple(getattr(host, 'text_views', {}).values()):
             self._retire(view, 'dispose')
-        for name in ('_keyboard_dismissal', 'seasonal_snow'):
+        for name in ('_keyboard_dismissal', 'seasonal_snow', '_paper_effect'):
             self._retire(getattr(host, name, None), 'dispose')
         for name in ('adaptive', 'routes'):
             self._retire(getattr(host, name, None), 'uninstall')

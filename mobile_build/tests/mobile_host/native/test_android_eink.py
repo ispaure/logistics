@@ -25,6 +25,8 @@ from mobile.app.preferences import Preferences
 from mobile.ui.appearance.theme import configure_android_eink
 from commonUtils.ui.appearance.colors import contrast_ratio
 from mobile.app.application import LogisticsMobile
+from services.skins import media
+from services.skins.profile import CONTRAST, REFRESH, SIMULATE
 
 
 class AndroidEInkTests(unittest.TestCase):
@@ -70,6 +72,7 @@ class AndroidEInkTests(unittest.TestCase):
 
     def tearDown(self):
         palette.set_eink_enabled(False)
+        media.configure(media.MediaPreferences())
 
     def test_default_persistence_validation_and_platform_boundary(self):
         with TemporaryDirectory() as folder:
@@ -119,15 +122,21 @@ class AndroidEInkTests(unittest.TestCase):
             fixture_cleanup.callback(close_loop, app.loop)
             fixture_cleanup.callback(app.main_window.close)
             app.show_settings()
-            self.assertFalse(hasattr(app, 'android_eink_choice'))
-            switch = SimpleNamespace(value=True, on_change=app.change_android_eink)
+            controls = app.settings_navigation.sections['Appearance'].skin_controls
+            switch = controls[CONTRAST]
+            self.assertFalse(controls[SIMULATE].enabled)
             with patch('mobile.ui.appearance.theme.configure_android_eink') as apply, patch.object(app, 'refresh_native_theme') as refresh:
-                app.change_android_eink(switch)
-                self.assertEqual(app.preferences.values['android_eink'], 'true')
+                switch.value = True
+                if app.preferences.values[CONTRAST] == 'system':
+                    switch.on_change()
+                self.assertEqual(app.preferences.values[CONTRAST], 'high-contrast')
+                self.assertTrue(controls[SIMULATE].enabled)
+                self.assertFalse(controls[REFRESH].enabled)
                 apply.assert_called_once_with(app)
                 refresh.assert_called_once_with()
                 with patch.object(app.preferences, 'save', side_effect=ValueError('Concurrent edit')):
                     switch.value = False
-                    app.change_android_eink(switch)
+                    if not switch.value:
+                        switch.on_change()
                 self.assertTrue(switch.value)
                 self.assertIn('Concurrent edit', app.settings_status.text)

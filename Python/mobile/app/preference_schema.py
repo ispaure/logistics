@@ -17,6 +17,7 @@ import json
 
 from services.appearance_palette import DEFAULT_ACCENT
 from services.skins.media import MEDIA_ROLES, TREATMENTS
+from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
 from ..privacy.clipboard import KEY as CLIPBOARD_KEY
 
 from ..reading.magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
@@ -30,14 +31,18 @@ _BOOLEAN_VALUES = frozenset({'true', 'false'})
 # The values and defaults are the strings stored in the INI.
 WORKSPACE_LOCAL_GROUPS = ('Rclone', 'Others', 'External')
 _SIMPLE_PREFERENCES = {
-    **{f'media_{role}_str': ('original', TREATMENTS.keys(), 'Invalid media treatment.') for role in MEDIA_ROLES},
+    **{f'media_{role}_str': ('skin', TREATMENTS.keys(), 'Invalid media treatment.') for role in MEDIA_ROLES},
+    CONTRAST: ('system', {'system', 'standard', 'high-contrast'}, 'Invalid skin preference.'),
+    SIMULATE: ('false', _BOOLEAN_VALUES, 'Invalid E Ink simulation preference.'),
+    REFRESH: ('false', _BOOLEAN_VALUES, 'Invalid refresh simulation preference.'),
+    GHOST: ('false', _BOOLEAN_VALUES, 'Invalid ghosting simulation preference.'),
     CLIPBOARD_KEY: ('false', _BOOLEAN_VALUES, 'Invalid protected clipboard preference.'),
     'transfer_system_notifications': ('false', _BOOLEAN_VALUES, 'Invalid transfer notification preference.'),
     'rclone_parallel_folder_downloads': ('true', _BOOLEAN_VALUES, 'Invalid parallel folder download preference.'),
     'session_trusted_wifi': ('false', _BOOLEAN_VALUES, 'Invalid trusted Wi-Fi session preference.'),
     'session_speech_when_locked': ('false', _BOOLEAN_VALUES, 'Invalid speech lock-screen preference.'),
     'playlist_speech_when_locked': ('false', _BOOLEAN_VALUES, 'Invalid speech lock-screen preference.'),
-    'notebook_paper_preview': ('true', _BOOLEAN_VALUES, 'Invalid notebook preview preference.'),
+    'notebook_paper_preview': ('false', _BOOLEAN_VALUES, 'Invalid notebook preview preference.'),
     'notebook_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid notebook paper appearance.'),
     'pdf_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid PDF paper appearance.'),
     'platform_image_decoder': ('false', _BOOLEAN_VALUES, 'Invalid platform image decoder preference.'),

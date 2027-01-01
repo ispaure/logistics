@@ -1,4 +1,4 @@
-"""Settings → Appearance: accent, seasonal snow and Android E Ink."""
+"""Settings → Appearance: skin, media, accent and seasonal snow."""
 
 # AUTHORSHIP INFORMATION
 
@@ -14,6 +14,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from commonUtils.ui.native.appearance import accessible_name
 from services.skins import media
+from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
 from .forms import SettingsLabel, page, save_boolean_switch, section_heading, subsection, switch_row
 
 
@@ -29,8 +30,7 @@ def appearance(app):
         key='seasonal_snow'))
     app.snow_choice.on_change = app.change_seasonal_snow
     backend = type(app._impl).__module__
-    if backend.startswith('toga_android.'):
-        android_contrast(app, box)
+    box.skin_controls = skin_appearance(app, box)
     media_appearance(app, box)
     if backend.startswith(('toga_iOS.', 'toga_android.')):
         box.add(section_heading('Image compatibility'))
@@ -47,13 +47,13 @@ def media_appearance(app, box):
     choices = {label: value for value, label in labels.items()}
     for role, title in zip(media.MEDIA_ROLES, ('Thumbnails', 'Images and pages', 'Supported video')):
         key = f'media_{role}_str'
-        original = app.preferences.values.get(key, 'original')
+        original = app.preferences.values.get(key, 'skin')
         picker = toga.Selection(items=list(choices), value=labels[original], style=Pack(height=BUTTON_HEIGHT))
         accessible_name(picker, title)
 
         def changed(widget, *, field=key, **kwargs):
             value = choices.get(widget.value)
-            saved = app.preferences.values.get(field, 'original')
+            saved = app.preferences.values.get(field, 'skin')
             if value is None or value == saved:
                 return
             try:
@@ -62,7 +62,7 @@ def media_appearance(app, box):
                 widget.value = labels[saved]
                 app.settings_status.text = str(error)
             else:
-                media.configure(media.MediaPreferences.read(app.preferences.values.get))
+                media.configure(media.MediaPreferences.mobile(app.preferences.values))
                 app.settings_status.text = ''
 
         picker.on_change = changed
@@ -79,13 +79,51 @@ def document_text(app, box):
         box.add(subsection(text_size(app, title, key)))
 
 
-def android_contrast(app, box):
-    app.android_eink_choice = toga.Switch('High contrast / E Ink',
-        value=app.preferences.values['android_eink'] == 'true', style=Pack(height=BUTTON_HEIGHT))
-    box.add(switch_row(app, 'High contrast / E Ink', app.android_eink_choice,
-        'Black text on white with simpler, clearer controls. Overrides dark mode and reader colors.',
-        key='android_eink'))
-    app.android_eink_choice.on_change = app.change_android_eink
+def skin_appearance(app, box):
+    box.add(section_heading('Skin'))
+    controls = {}
+    descriptions = (
+        (CONTRAST, 'High Contrast', 'Use strong outlines, dark text, and clear selection states.'),
+        (SIMULATE, 'Simulate E Ink', 'Use gray paper and a subtle texture with muted media.'),
+        (REFRESH, 'Simulate refresh', 'Show a short, subtle pulse after moving content.'),
+        (GHOST, 'Simulate ghosting in web views', 'Leave a faint edge after moving document content.'),
+    )
+
+    def load():
+        profile = media.MediaPreferences.mobile(app.preferences.values).profile
+        for key, value in ((CONTRAST, profile.high_contrast), (SIMULATE, profile.simulation_requested),
+                           (REFRESH, profile.refresh_requested), (GHOST, profile.ghost_requested)):
+            control = controls[key]
+            handler = control.on_change
+            control.on_change = None
+            control.value = value
+            control.on_change = handler
+        controls[SIMULATE].enabled = profile.high_contrast
+        controls[REFRESH].enabled = profile.simulate
+        controls[GHOST].enabled = profile.simulate
+
+    for key, title, note in descriptions:
+        control = controls[key] = toga.Switch(title, style=Pack(height=BUTTON_HEIGHT))
+
+        def changed(widget, *, field=key, **kwargs):
+            value = str(widget.value).lower()
+            if field == CONTRAST:
+                value = 'high-contrast' if widget.value else 'standard'
+            try:
+                app.preferences.save(**{field: value})
+            except (OSError, ValueError) as error:
+                app.settings_status.text = str(error)
+            else:
+                from ..ui.appearance.theme import configure_android_eink
+                configure_android_eink(app)
+                app.refresh_native_theme()
+                app.settings_status.text = ''
+            load()
+
+        control.on_change = changed
+        box.add(switch_row(app, title, control, note))
+    load()
+    return controls
 
 
 def image_switch(app, key, title):

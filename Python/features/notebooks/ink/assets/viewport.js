@@ -338,6 +338,8 @@ function render() {
     clearEraserTrace();
     if (explicitPageFraming()) resetViewportPosition = true;
     else resetViewportZoom(false);
+    if (render.pageIndex !== undefined && render.pageIndex !== state.index && window.logisticsRefresh)
+      window.dispatchEvent(new Event('logistics-screen-shift'));
     render.pageIndex = state.index
   }
   resize();

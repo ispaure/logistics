@@ -14,6 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from services.skins.profile import Profile
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
@@ -404,7 +405,7 @@ def prepare_epub_page(host, controller, view, content):
         margin=int(host.preferences.values['reading_margin']), theme=host.preferences.values['reading_theme'], typography=typography_options(host.preferences.values),
         on_chapter=controller.open_provider_epub_chapter,
         on_position=position_changed,
-        motion_enabled=host.preferences.values.get('android_eink') != 'true',
+        motion_enabled=not Profile.mobile(host.preferences.values).high_contrast,
         sidebar_factory=lambda *args, **kwargs: ChapterDrawer(*args, app=host, **kwargs))
     if speech is not None and not speech.closed:
         del old_panel.speech_panel
@@ -430,7 +431,7 @@ def prepare_epub_page(host, controller, view, content):
         from ...ui.appearance.controls import hierarchy_row_style
         chapters.row_style, chapters.current = hierarchy_row_style, index
         chapters.render()
-    view.provider_epub_view.page_motion_enabled = lambda: host.preferences.values.get('android_eink') != 'true'
+    view.provider_epub_view.page_motion_enabled = lambda: not Profile.mobile(host.preferences.values).high_contrast
     if epub_surface is None:
         view.provider_epub_view.page_motion = (
             lambda surface, delta: begin_page_slide(surface, delta, host.preferences.values),

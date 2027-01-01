@@ -77,9 +77,18 @@ history, neural views and the file index.
 
 ## Appearance and workspace layout
 
-The visual effects controls can soften or desaturate file thumbnails, images
-and pages, and supported video separately. The setting applies while you view
-the media. Files and exports retain their source colors.
+Turn on **High Contrast** for clearer focus, stronger outlines and distinct
+selection states. **Simulate E Ink** adds gray paper and muted color with a
+subtle texture. **Simulate refresh** adds a brief pulse after moving content.
+**Simulate ghosting in web views** adds a faint, temporary edge after scrolling
+or turning pages and can be used on its own.
+
+**Follow skin** uses original media colors in the standard skin and softens
+thumbnails, images and pages in High Contrast. Set any role to **Original**,
+**Softened** or **Grayscale** for a different treatment. When enabled, the paper
+simulation also applies to displayed media. Inline video and compatibility
+playback support the media treatment. Files and exports retain their source
+colors.
 
 In **Appearance → Theme and effects**, choose the theme, accent color and
 dark surface tint. **Choose…** opens a color picker. The swatch shows the
