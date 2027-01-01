@@ -9,15 +9,15 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.testing.stages import TestStage
-
-TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import json
 import os
 import sys
 import time
 
+from commonUtils.testing.stages import TestStage
+
+TEST_STAGE = TestStage.REGRESSION
 TRANSFER_DIAGNOSTIC_DELAY = 15
 
 
@@ -250,14 +250,46 @@ def native_state(view):
     return state
 
 
-async def wait_for_text(view, expected, *, absent=None, timeout=30):
+def _consume_retired_query(query):
+    if not query.cancelled():
+        query.exception()
+
+
+async def _current_body_text(view, get_view):
+    script = 'String(document.body ? document.body.textContent || "" : "")'
+    if get_view is None:
+        return await view.evaluate_javascript(script)
+    query = asyncio.ensure_future(view.evaluate_javascript(script))
+    try:
+        while get_view() is view:
+            done, _ = await asyncio.wait((query,), timeout=.1)
+            if done:
+                return query.result()
+        return None
+    finally:
+        # WebKit may still deliver this completion after the view is retired.
+        query.add_done_callback(_consume_retired_query)
+
+
+async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=None):
+    """Require text from the original view or a current view resolved by its owner."""
     last = None
+
+    def current():
+        return get_view() if get_view is not None else view
+
     async def loaded():
         nonlocal last
         while True:
+            candidate = current()
+            if candidate is None:
+                await asyncio.sleep(.1)
+                continue
             try:
-                value = await view.evaluate_javascript('String(document.body ? document.body.textContent || "" : "")')
+                value = await _current_body_text(candidate, get_view)
             except RuntimeError as error:
+                if current() is not candidate:
+                    continue
                 # WKWebView can reject evaluation while replacing a document.
                 # An error never counts as cleared/rendered content; retry until
                 # the replacement actually returns the required text.
@@ -265,6 +297,8 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30):
                     raise
                 last = str(error)
                 await asyncio.sleep(.1)
+                continue
+            if current() is not candidate:
                 continue
             if not isinstance(value, str):
                 raise RuntimeError('WebView body text did not return a string.')
@@ -279,7 +313,7 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30):
     first_wait = min(timeout, 15)
     done, _ = await asyncio.wait([task], timeout=first_wait)
     if not done and timeout > first_wait:
-        state = native_state(view)
+        state = native_state(current())
         if state.get('platform_backend', '').startswith('toga_iOS.'):
             # Capture the still-running process before the final failure exits
             # the app. This does not extend the existing render deadline.
@@ -289,7 +323,8 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30):
                 pid=os.getpid(), expected=expected[:40], sent_ns=time.time_ns())), flush=True)
         done, _ = await asyncio.wait([task], timeout=timeout - first_wait)
     if not done:
-        state = native_state(view)
+        failed_view = current()
+        state = native_state(failed_view)
         print('LOGISTICS_NATIVE_WEBVIEW_STATE=' + json.dumps(state), flush=True)
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
@@ -300,7 +335,7 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30):
             # Exiting during that work can leave only a binary-image inventory.
             await asyncio.sleep(60)
         try:
-            url = view.url
+            url = failed_view.url
         except (AttributeError, RuntimeError) as error:
             state['url_error'] = str(error)
             url = None

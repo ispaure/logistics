@@ -9,13 +9,19 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.testing.stages import TestStage
-from commonUtils.runtime.diagnostics import Severity, log
-
-TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import json
+
+from commonUtils.runtime.diagnostics import Severity, log
+from commonUtils.testing.stages import TestStage
+
 from .web_checks import wait_for_text
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+async def wait_for_notebook_text(panel, expected):
+    await wait_for_text(panel.web, expected, get_view=lambda: panel.web)
 
 
 def verify_native_pencil_binding(app, panel, state):
@@ -57,7 +63,7 @@ async def reopen_renamed_notebook(app, resource):
     await app.recent_opener(session)()
     panel = app.notebook_panel
     assert panel.document.resource.path == name
-    await wait_for_text(panel.web, 'Native notebook')
+    await wait_for_notebook_text(panel, 'Native notebook')
     await panel.perform({'op': 'rename', 'name': 'Unsaved native title'})
     assert panel.document.dirty
     with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value='cancel')) as dialog:
@@ -110,7 +116,7 @@ async def exercise_notebooks(app, *, return_to_home=True):
     assert panel.session.id in app.workspace.sessions
     assert app.native_host.state.destination == 'home'
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:initial-web-ready')
-    await wait_for_text(panel.web, 'Notebook')
+    await wait_for_notebook_text(panel, 'Notebook')
     result = await panel.web.evaluate_javascript("JSON.stringify({canvas:!!document.getElementById('paper'),pen:typeof PointerEvent,tools:document.getElementById('tool').options.length,native_pen:state.native_pen,native_nonce:state.native_pen_nonce,input_view:window.logisticsInputTrace?.().view_id})")
     properties = json.loads(result)
     assert properties['canvas'] and properties['pen'] == 'function' and properties['tools'] == len(panel.editor.state()['tools'])
@@ -119,7 +125,7 @@ async def exercise_notebooks(app, *, return_to_home=True):
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:reload')
     assert await panel.load(lambda: panel.repository.open(panel.key), panel.key)
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:initial-web-ready')
-    await wait_for_text(panel.web, 'Notebook')
+    await wait_for_notebook_text(panel, 'Notebook')
     verify_native_pencil_binding(app, panel, json.loads(await panel.web.evaluate_javascript(
         'JSON.stringify({native_pen:state.native_pen,native_nonce:state.native_pen_nonce,input_view:window.logisticsInputTrace?.().view_id})')))
     assert retired.on_navigation_starting._raw is None
@@ -292,7 +298,7 @@ async def exercise_notebooks(app, *, return_to_home=True):
     assert await open_notebook(app, key=key)
     assert len(app.notebook_panel.editor.notebook.pages) == 2
     reopened = app.notebook_panel
-    await wait_for_text(reopened.web, 'Native notebook')
+    await wait_for_notebook_text(reopened, 'Native notebook')
     # The corner control follows the shared document-close workflow. Save this
     # synthetic local resource first so closing does not request a user choice.
     await reopened.perform(dict(op='save'))
@@ -308,7 +314,7 @@ async def exercise_notebooks(app, *, return_to_home=True):
     else:
         assert await open_notebook(app, key=key)
         current = app.notebook_panel
-        await wait_for_text(current.web, 'Native notebook')
+        await wait_for_notebook_text(current, 'Native notebook')
     state = json.loads(await current.web.evaluate_javascript('JSON.stringify({busy})'))
     assert not state['busy'], 'Reopened canvas was left waiting for acknowledgement'
     if return_to_home:

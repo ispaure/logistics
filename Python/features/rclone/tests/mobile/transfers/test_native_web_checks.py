@@ -343,6 +343,37 @@ class NativeWebCheckTests(unittest.IsolatedAsyncioTestCase):
         await wait_for_text(view, 'Document closed.', absent='Nested Markdown note', timeout=2)
         self.assertEqual(view.evaluate_javascript.await_count, 3)
 
+    async def test_current_view_recovers_without_waiting_for_a_retired_native_callback(self):
+        started = asyncio.Event()
+        reply = asyncio.get_running_loop().create_future()
+
+        async def old_query(_script):
+            started.set()
+            return await reply
+
+        original = SimpleNamespace(evaluate_javascript=AsyncMock(side_effect=old_query))
+        replacement = SimpleNamespace(evaluate_javascript=AsyncMock(return_value='Notebook'))
+        owner = SimpleNamespace(web=original)
+        waiter = asyncio.create_task(wait_for_text(original, 'Notebook', timeout=1, get_view=lambda: owner.web))
+        await asyncio.wait_for(started.wait(), 1)
+        owner.web = replacement
+        await waiter
+        self.assertFalse(reply.done())
+        replacement.evaluate_javascript.assert_awaited_once()
+        reply.set_result('Document closed.')
+
+    async def test_late_matching_text_from_the_retired_view_cannot_pass(self):
+        replacement = SimpleNamespace(evaluate_javascript=AsyncMock(side_effect=['Other notes', 'Notebook']))
+        owner = SimpleNamespace()
+
+        async def old_query(_script):
+            owner.web = replacement
+            return 'Notebook'
+
+        original = owner.web = SimpleNamespace(evaluate_javascript=AsyncMock(side_effect=old_query))
+        await wait_for_text(original, 'Notebook', timeout=1, get_view=lambda: owner.web)
+        self.assertEqual(replacement.evaluate_javascript.await_count, 2)
+
     async def test_persistent_webkit_failure_times_out_and_other_errors_propagate(self):
         view = SimpleNamespace(url='https://logistics.invalid/closed/', evaluate_javascript=AsyncMock(
             side_effect=RuntimeError('WKErrorDomain Code=5 unsupported type')))
