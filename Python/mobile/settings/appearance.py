@@ -15,7 +15,7 @@ from toga.style import Pack
 from commonUtils.ui.native.appearance import accessible_name
 from services.skins import media
 from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
-from .forms import SettingsLabel, page, save_boolean_switch, section_heading, subsection, switch_row
+from .forms import SettingsLabel, page, resettable, save_boolean_switch, section_heading, subsection, switch_row
 
 
 def appearance(app):
@@ -66,6 +66,7 @@ def media_appearance(app, box):
                 app.settings_status.text = ''
 
         picker.on_change = changed
+        resettable(app, picker, key, title=title, value=lambda default: labels[default])
         box.add(SettingsLabel(title), picker)
 
 
@@ -105,8 +106,19 @@ def skin_appearance(app, box):
         controls[REFRESH].enabled = profile.simulate
         controls[GHOST].enabled = profile.simulate
 
+    def apply():
+        from ..ui.appearance.theme import configure_android_eink
+        configure_android_eink(app)
+        app.refresh_native_theme()
+        app.settings_status.text = ''
+        load()
+
     for key, title, note in descriptions:
         control = controls[key] = toga.Switch(title, style=Pack(height=BUTTON_HEIGHT))
+
+        def restore(field=key):
+            app.preferences.reset(field)
+            apply()
 
         def changed(widget, *args, field=key, **kwargs):
             if loading:
@@ -118,15 +130,12 @@ def skin_appearance(app, box):
                 app.preferences.save(**{field: value})
             except (OSError, ValueError) as error:
                 app.settings_status.text = str(error)
+                load()
             else:
-                from ..ui.appearance.theme import configure_android_eink
-                configure_android_eink(app)
-                app.refresh_native_theme()
-                app.settings_status.text = ''
-            load()
+                apply()
 
         control.on_change = changed
-        box.add(switch_row(app, title, control, note))
+        box.add(switch_row(app, title, control, note, key=key, reset=restore))
     load()
     return controls
 

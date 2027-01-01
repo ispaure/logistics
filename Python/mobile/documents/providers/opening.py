@@ -171,6 +171,11 @@ class ProviderDocumentOpening:
         owner.clear_private_reader(discard=True)
         view.adopt(owner)
         self.session.reader = reader
+        # The editable view is now available for pairing. Its menu was built
+        # while the session was still opening and the route may already be laid out.
+        menu = getattr(owner, 'crypt_actions_menu', None)
+        if menu is not None:
+            menu.refresh()
         progress = getattr(owner, "_provider_progress", None)
         if progress is not None:
             progress.live = True

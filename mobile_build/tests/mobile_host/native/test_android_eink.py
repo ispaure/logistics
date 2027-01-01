@@ -140,3 +140,7 @@ class AndroidEInkTests(unittest.TestCase):
                         switch.on_change()
                 self.assertTrue(switch.value)
                 self.assertIn('Concurrent edit', app.settings_status.text)
+                switch._preference_reset.press()
+                self.assertFalse(switch.value)
+                self.assertFalse(app.preferences.is_set(CONTRAST))
+                self.assertFalse(controls[SIMULATE].enabled)

@@ -73,7 +73,11 @@ def paint_webview_background(view):
         # setter: Rubicon maps ``opaque`` (getter ``isOpaque``) to no setter on
         # WKWebView, so assigning the attribute left the view opaque and white.
         impl.native.setOpaque_(False)
-        _apple_webviews.add(impl)
+        try:
+            _apple_webviews.add(impl)
+        except TypeError:
+            # A bridge that cannot be weakly retained still gets the initial paint.
+            pass
         impl.native.backgroundColor = apple_color('window')
         impl.native.scrollView.backgroundColor = apple_color('window')
     elif backend.startswith('toga_android.'):
