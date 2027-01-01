@@ -69,6 +69,17 @@ Desktop SMB uses this full-copy path for every selected item. A staged copy
 publishes to the chosen local destination only after the worker rechecks the
 credential grant. The remote browser exposes download and export operations.
 
+Desktop **Save Selected Items To…** batches sibling files into one staged
+rclone copy with up to ten transfers. It sends the exact filenames on standard
+input and checks their revisions against one folder listing before and after
+the copy. Each verified file publishes separately without replacing an existing
+destination. A failed batch can fall back to individual copies. Folder copies
+also use the desktop concurrency policy, including its single-transfer rule
+for `-VM` paths.
+For a full single-file copy of at least 64 MiB from a cloud source with a usable
+checksum, rclone uses parallel ranges. The worker verifies the staged bytes
+against that checksum and retries with one stream if the ranged copy fails.
+
 For files of at least 8 MiB, `transfers/download_recovery.py` records the job
 ID, selection, physical destination, parent and partial inode, source version,
 logical offset, stored-prefix SHA-256 and publication state. The worker syncs

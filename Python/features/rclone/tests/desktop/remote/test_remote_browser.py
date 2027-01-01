@@ -537,6 +537,80 @@ class RemoteBrowserTests(QtTestCase):
                 if capture:
                     window.grab().save(capture)
 
+    def test_desktop_selected_file_batch_keeps_revision_and_publication_guards(self):
+        from threading import Event
+        from commonUtils.runtime.resources.local import LocalFiles
+        from desktop.browser.moves import MoveSource, copy_selection
+        from features.rclone.transfers import remote_download
+
+        with self.temporary_directory() as folder:
+            root = Path(folder)
+            source = root / 'source'
+            source.mkdir()
+            names = ('# take [1].txt', 'another.txt', 'third.bin')
+            for name in (*names, 'unselected.txt'):
+                (source / name).write_text(name)
+            config = root / 'account.conf'
+            config.write_text(f'[Files]\ntype=alias\nremote={source}\n')
+            provider = RemoteResources(config, 'Files', binary=self.binary)
+            self.addCleanup(provider.close)
+            rows = {row['name']: row for row in provider.list()}
+            selected = tuple(MoveSource(provider, name, rows[name]['revision'], False) for name in names)
+            copy = remote_download._copy
+
+            def prepare(label):
+                target = root / label
+                target.mkdir()
+                return target
+
+            def run(target, cancelled=lambda: False):
+                return copy_selection(selected, LocalFiles(target), '', cancelled=cancelled, report=lambda *_: None)
+
+            output = prepare('batch')
+            with patch.object(remote_download, '_copy', wraps=copy) as commands:
+                result = run(output)
+            self.assertFalse(result.failed, result.issues)
+            self.assertEqual([item.path for item, _ in result.completed], list(names))
+            self.assertEqual({item.name: item.read_text() for item in output.iterdir()}, dict(zip(names, names)))
+            commands.assert_called_once()
+            arguments = commands.call_args.args[0]
+            self.assertIn('--files-from-raw', arguments)
+            self.assertIn('--transfers=10', arguments)
+            self.assertTrue(set(names).isdisjoint(arguments))
+
+            conflicted = prepare('conflict')
+
+            def interfere(*args, **kwargs):
+                copy(*args, **kwargs)
+                (source / names[0]).write_text('changed size and revision')
+                (conflicted / names[1]).write_text('external destination')
+
+            with patch.object(remote_download, '_copy', side_effect=interfere):
+                result = run(conflicted)
+            self.assertTrue(result.failed)
+            self.assertEqual([item.path for item, _ in result.completed], [names[2]])
+            self.assertEqual(len(result.issues), 2)
+            self.assertIn('changed', result.issues[0])
+            self.assertIn('already exists', result.issues[1])
+            self.assertEqual({item.name: item.read_text() for item in conflicted.iterdir()},
+                             {names[1]: 'external destination', names[2]: names[2]})
+
+            # Use the fresh source revision for a cancellation after copying to the stage.
+            rows = {row['name']: row for row in provider.list()}
+            selected = tuple(MoveSource(provider, name, rows[name]['revision'], False) for name in names)
+            stopped = Event()
+
+            def cancel_after_staging(*args, **kwargs):
+                copy(*args, **kwargs)
+                stopped.set()
+
+            abandoned = prepare('cancelled')
+            with patch.object(remote_download, '_copy', side_effect=cancel_after_staging):
+                result = run(abandoned, cancelled=stopped.is_set)
+            self.assertTrue(result.cancelled)
+            self.assertFalse(result.completed)
+            self.assertEqual(list(abandoned.iterdir()), [])
+
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.remote.desktop.browser import RemoteLocation

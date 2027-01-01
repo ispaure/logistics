@@ -50,7 +50,7 @@ class BrowserExport(qt.QObject):
             return
         provider = self.host.provider
         if sources is None:
-            sources = tuple(MoveSource(provider, row['path'], row.get('revision'))
+            sources = tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'))
                             for row in self.host.file_browser.selected_rows())
         if not sources:
             return
@@ -85,13 +85,18 @@ class BrowserExport(qt.QObject):
         from services.documents.storage import FileItem
         relative = provider.relative(path)
         try:
-            entry = provider.entry(relative)
-            if not entry.get('directory'):
+            remote = getattr(provider, 'remote_storage', False)
+            entry = None
+            if remote:
+                entry = next((row for row in self.host.file_browser.selected_rows() if row['path'] == relative), None)
+            if entry is None:
+                entry = provider.entry(relative)
+            if not remote and not entry.get('directory'):
                 entry = FileItem(provider, relative).validate()
         except (OSError, ValueError) as error:
             qt.QMessageBox.warning(self.host, 'Save copies', str(error))
             return
-        self.prepare((MoveSource(provider, relative, entry.get('revision')),))
+        self.prepare((MoveSource(provider, relative, entry.get('revision'), entry.get('directory')),))
 
     def _finish(self, result, error):
         if self.release is not None:

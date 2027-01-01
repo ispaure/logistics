@@ -9,7 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import nullcontext
 from dataclasses import dataclass
+from itertools import groupby
 from pathlib import Path
 
 from commonUtils.filesystem.local_access import check_local_path
@@ -26,6 +28,7 @@ class MoveSource:
     provider: object
     path: str
     revision: object = None
+    directory: bool | None = None
 
     @property
     def physical(self):
@@ -136,35 +139,59 @@ def move_selection(sources, destination, folder, state_root, *, cancelled, repor
 
 
 def copy_selection(sources, destination, folder, *, cancelled, report):
+    from features.rclone.transfers.launch import transfer_concurrency
+    from features.rclone.transfers.remote_download import download_remote_item, stage_remote_files
     from .copy_items import copy_item
 
     completed, issues = [], []
     paths = {item.physical for item in sources}
     sources = tuple(item for item in sources if not any(parent in paths for parent in item.physical.parents))
-    for index, item in enumerate(sources, 1):
-        name = Path(item.path).name
-        target = '/'.join(filter(None, (folder, name)))
 
-        def progress(*, phase, done=0, total=0):
-            report(done, total, f'{phase} · {name} ({index}/{len(sources)})')
+    def batch_key(item):
+        if (type(destination) is LocalFiles and getattr(item.provider, 'remote_storage', False)
+                and item.directory is False and item.revision is not None and transfer_concurrency(item.path) > 1):
+            return item.provider, item.path.rpartition('/')[0]
+        return None, id(item)
 
-        try:
-            if getattr(item.provider, 'remote_storage', False):
-                from features.rclone.transfers.remote_download import download_remote_item
+    index = 0
+    try:
+        for (provider, parent), items in groupby(sources, key=batch_key):
+            items = tuple(items)
+            revisions = {item.path: item.revision for item in items}
+            stage = nullcontext()
+            if provider is not None and len(revisions) == len(items) > 1:
+                stage = stage_remote_files(provider, parent, revisions, destination.root / folder,
+                                           cancelled=cancelled, progress=lambda stats: report(
+                                               stats.get('bytes') or 0, stats.get('totalBytes') or 0,
+                                               f'Downloading {len(items)} selected files'))
+            with stage as publish:
+                for item in items:
+                    index += 1
+                    name = Path(item.path).name
+                    target = '/'.join(filter(None, (folder, name)))
 
-                def remote_progress(stats):
-                    progress(phase='Downloading', done=stats.get('bytes') or 0, total=stats.get('totalBytes') or 0)
+                    def progress(*, phase, done=0, total=0):
+                        report(done, total, f'{phase} · {name} ({index}/{len(sources)})')
 
-                download_remote_item(item.provider, item.path, destination.root / target, cancelled=cancelled,
-                                     progress=remote_progress, recoverable=False, expected_revision=item.revision)
-            else:
-                copy_item(item.provider, item.path, destination, target, cancelled=cancelled, progress=progress,
-                          revision=item.revision)
-            completed.append((item, destination.root / target))
-        except OperationCancelled:
-            return BrowserMoveResult(tuple(completed), tuple(issues), True, bool(issues))
-        except (OSError, ValueError) as error:
-            issues.append(f'{name}: {error}')
+                    try:
+                        if publish is not None:
+                            publish(item.path)
+                        elif getattr(item.provider, 'remote_storage', False):
+                            def remote_progress(stats):
+                                progress(phase='Downloading', done=stats.get('bytes') or 0,
+                                         total=stats.get('totalBytes') or 0)
+
+                            download_remote_item(item.provider, item.path, destination.root / target,
+                                                 cancelled=cancelled, progress=remote_progress, recoverable=False,
+                                                 expected_revision=item.revision, expected_directory=item.directory)
+                        else:
+                            copy_item(item.provider, item.path, destination, target, cancelled=cancelled,
+                                      progress=progress, revision=item.revision)
+                        completed.append((item, destination.root / target))
+                    except (OSError, ValueError) as error:
+                        issues.append(f'{name}: {error}')
+    except OperationCancelled:
+        return BrowserMoveResult(tuple(completed), tuple(issues), True, bool(issues))
     return BrowserMoveResult(tuple(completed), tuple(issues), False, bool(issues))
 
 
@@ -230,7 +257,8 @@ class BrowserMoves(qt.QObject):
 
     def selected_sources(self):
         provider = self.host.provider
-        return tuple(MoveSource(provider, row['path'], row.get('revision')) for row in self.browser.selected_rows())
+        return tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'))
+                     for row in self.browser.selected_rows())
 
     def cut_selected(self):
         if self.host.isEnabled() and not self.host.closing and not self.busy:

@@ -9,12 +9,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
+from hashlib import new as hash_new
 import json
 from pathlib import Path
 from queue import Empty, Queue
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
+from unicodedata import normalize
 
 from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.filesystem.transfers import validate_name
@@ -26,12 +28,14 @@ from commonUtils.runtime.platform.capabilities import Capability, require_capabi
 from commonUtils.runtime.operations import check_cancelled
 from features.rclone.credentials import application_session as session
 from features.rclone.remote.resources import remote_failure
+from .launch import transfer_concurrency
 
 
-def _copy(arguments, environment, check, progress, *, smb=False, observe=None):
+def _copy(arguments, environment, check, progress, *, smb=False, observe=None, input_file=None):
     require_capability(Capability.SUBPROCESS, 'remote download')
     check()
-    child = subprocess.Popen(arguments, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    child = subprocess.Popen(arguments, stdin=input_file if input_file is not None else subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL,
                              stderr=subprocess.PIPE, env=environment, **get_process_group_kwargs())
     events = Queue()
     pending = b''
@@ -74,9 +78,105 @@ def _copy(arguments, environment, check, progress, *, smb=False, observe=None):
             raise OSError(remote_failure(error, smb=smb))
 
 
+def _arguments(provider, command, source, stage, *, batch=False):
+    smb = getattr(provider, 'smb', False)
+    limits = ['--retries', '1'] if smb or batch else []
+    if smb:
+        limits += ['--low-level-retries', '1', '--contimeout', '15s', '--timeout', '30s']
+    return [str(provider.binary), '--config', session.NULL_CONFIG, '--log-level', 'ERROR',
+            '--use-json-log', '--stats', '1s', '--stats-log-level', 'ERROR',
+            *limits, *command, '--', source, str(stage)]
+
+
+def _verify_staged_file(path, version, check):
+    digest = hash_new(version['algorithm'])
+    with path.open('rb') as stream:
+        while block := stream.read(4 * 1024 * 1024):
+            check()
+            digest.update(block)
+    if digest.hexdigest() != version['checksum']:
+        raise OSError('Downloaded content does not match the selected file checksum.')
+
+
+@contextmanager
+def stage_remote_files(provider, folder, revisions, destination, *, cancelled, progress):
+    """Stage exact sibling files together. Fall back to individual copies before publication."""
+    with ExitStack() as work:
+        def check():
+            check_cancelled(cancelled)
+            provider.check()
+            check_local_path(destination)
+
+        def entries():
+            return {row['path']: row for row in provider.list(folder, cancelled=cancelled)
+                    if row['path'] in revisions}
+
+        names = {path: Path(path).name for path in revisions}
+        try:
+            work.enter_context(provider.operation(cancelled))
+            # Keep names distinct on case-insensitive or Unicode-normalizing disks.
+            if len({normalize('NFC', name).casefold() for name in names.values()}) != len(names):
+                raise ValueError('The selected filenames need separate copies.')
+            destination = destination.resolve(strict=True)
+            parent = destination.stat()
+            check()
+            for name in names.values():
+                validate_name(name)
+                target = destination / name
+                check_local_path(target, recursive=True)
+                if target.exists() or target.is_symlink():
+                    raise FileExistsError(name)
+            original = entries()
+            if set(original) != set(revisions) or any(row['directory'] or row['revision'] != revisions[path]
+                                                     for path, row in original.items()):
+                raise ValueError('The selected files changed.')
+            launched = session.launch(provider.context, f'{provider.remote}:{folder}', '', whole=True)
+            if launched is None:
+                raise ValueError('The remote credential session has ended.')
+            environment, source, _ = launched
+            temporary = Path(work.enter_context(TemporaryDirectory(prefix='.logistics-download-', dir=destination)))
+            staged = temporary / 'items'
+            with TemporaryFile(dir=temporary) as selection:
+                selection.write(('\n'.join(names.values()) + '\n').encode('utf-8'))
+                selection.seek(0)
+                arguments = _arguments(provider, ['copy', '--files-from-raw', '-', '--no-traverse',
+                                                  f'--transfers={transfer_concurrency(folder)}'], source, staged,
+                                       batch=True)
+                _copy(arguments, environment, check, progress, smb=getattr(provider, 'smb', False),
+                      input_file=selection)
+            check()
+            current = entries()
+        except (OSError, ValueError):
+            work.close()
+            yield None
+            return
+
+        def publish(path):
+            name = names[path]
+            item = staged / name
+            before, after = original[path], current.get(path)
+            if after is None or after['directory'] or after['revision'] != before['revision']:
+                raise ValueError('The selected item changed during the download. Select it again.')
+            if item.is_symlink() or not item.is_file() or (before['size'] >= 0 and item.stat().st_size != before['size']):
+                raise OSError('The remote download did not produce the complete selected file.')
+            check()
+            current_parent = destination.stat()
+            if ((current_parent.st_dev, current_parent.st_ino) != (parent.st_dev, parent.st_ino)
+                    or destination.resolve(strict=True) != destination):
+                raise ValueError('The download folder was moved or replaced.')
+            target = destination / name
+            check_local_path(target, recursive=True)
+            try:
+                rename_exclusive(item, target)
+            except FileExistsError:
+                raise FileExistsError('An item with that name already exists. Choose another name.') from None
+
+        yield publish
+
+
 def download_remote_item(provider, path, destination, *, cancelled, progress=lambda _stats: None,
                          resume_key=None, from_zero=False, approved=None, recoverable=True,
-                         expected_revision=None, listing=None, verify_progress=None):
+                         expected_revision=None, expected_directory=None, listing=None, verify_progress=None):
     """Use the browser's credential generation throughout the staged transfer."""
     relative = provider.relative(path)
     smb = getattr(provider, 'smb', False)
@@ -99,6 +199,11 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
         def selected_entry():
             if expected_revision is None:
                 return provider.entry(relative)
+            if expected_directory is False:
+                row = provider.entry(relative)
+                if not row['directory'] and row['revision'] == expected_revision:
+                    return row
+                raise ValueError('The selected item changed. Select it again before downloading.')
             # A remote's --stat result for a folder can describe it as a
             # synthetic root. Compare like-for-like with the browser listing.
             for row in provider.list(relative.rpartition('/')[0], cancelled=cancelled):
@@ -147,23 +252,48 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
         if launched is None:
             raise ValueError('The remote credential session has ended. Reopen this remote.')
         environment, source, _ = launched
+        version = None
+        if (listing is None and not directory and entry['size'] >= 64 * 1024 * 1024
+                and not smb and not getattr(provider, 'encrypted', False) and transfer_concurrency(relative) > 1):
+            ranges = DesktopRanges(provider, relative)
+            if ranges.cloud_hash:
+                try:
+                    candidate = ranges.stat()
+                    if candidate.get('checksum') and candidate['size'] == entry['size']:
+                        version = candidate
+                except (OSError, RestartRequired):
+                    pass
         with TemporaryDirectory(prefix='.logistics-download-', dir=destination.parent) as temporary:
             staged = Path(temporary) / 'item'
-            command = ['copy', '--create-empty-src-dirs'] if directory else ['copyto']
-            limits = ['--retries', '1', '--low-level-retries', '1',
-                      '--contimeout', '15s', '--timeout', '30s'] if smb else []
-            arguments = [str(provider.binary), '--config', session.NULL_CONFIG,
-                '--log-level', 'ERROR', '--use-json-log', '--stats', '1s', '--stats-log-level', 'ERROR',
-                *limits, *command, '--', source, str(staged)]
+            if directory:
+                command = ['copy', '--create-empty-src-dirs', f'--transfers={transfer_concurrency(relative)}']
+            else:
+                command = ['copyto']
+            arguments = _arguments(provider, command, source, staged)
             observer = None
             if listing is not None:
                 from .desktop_playback import DesktopCopyFiles
                 observer = DesktopCopyFiles(listing, provider, relative, staged,
                                             single=None if directory else relative, staged=True)
                 arguments[arguments.index('--log-level') + 1] = 'INFO'
-            try:
-                _copy(arguments, environment, check, progress, **({'smb': True} if smb else {}),
+
+            def run(argv):
+                _copy(argv, environment, check, progress, **({'smb': True} if smb else {}),
                       **({'observe': observer.record} if observer else {}))
+
+            try:
+                if version is None:
+                    run(arguments)
+                else:
+                    tuned = ['--retries', '1', '--multi-thread-cutoff=64Mi', '--multi-thread-chunk-size=16Mi']
+                    try:
+                        run([*arguments[:-3], *tuned, *arguments[-3:]])
+                        _verify_staged_file(staged, version, check)
+                    except OSError:
+                        check()
+                        staged.unlink(missing_ok=True)
+                        run([*arguments[:-3], '--multi-thread-streams=0', *arguments[-3:]])
+                        _verify_staged_file(staged, version, check)
             finally:
                 if observer:
                     observer.drain()
