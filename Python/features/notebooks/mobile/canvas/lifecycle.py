@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 from commonUtils.ui.native.inline_html import set_inline_html
+from commonUtils.ui.native.keyboard import native_value
 from commonUtils.ui.native.text_size import native_backend
 from toga.style import Pack
 
@@ -12,12 +13,24 @@ from ...ink.bridge import Bridge
 from ...ink.mobile.brush_presets import PREFERENCE as BRUSH_PRESETS
 from ...ink.mobile.surface import mobile_editor_html
 from .presentation_sync import CanvasPresentationUpdate
+from .script_waits import bounded_input_result, input_true
+
+
+_STARTUP_WAIT = 8
+_CANVAS_DOM_READY = "document.readyState === 'complete' && typeof window.notebookIdle === 'function'"
+
+
+def cancel_startup_check(panel):
+    task = getattr(panel, '_canvas_startup', None)
+    panel._canvas_startup = None
+    if task is not None and task is not asyncio.current_task(loop=task.get_loop()):
+        task.cancel()
 
 
 class CanvasLifecycleMixin:
     """Panel behaviour that owns the canvas WebView from mounting to retirement."""
 
-    def mount_canvas(self):
+    def mount_canvas(self, *, retry_startup=True):
         self.retire_canvas()
         self.bridge = Bridge()
         self._position_sequence = -1
@@ -26,8 +39,9 @@ class CanvasLifecycleMixin:
         self.web = document_webview(resource, on_navigation_starting=self.navigate,
                                     on_webview_load=self.canvas_loaded, style=Pack(flex=1))
         web = self.web
+        ios = native_backend(web).startswith('toga_iOS.')
         web._on_content_terminated = lambda: self.canvas_terminated(web)
-        if native_backend(self.web).startswith('toga_iOS.'):
+        if ios:
             # The host reserves system/header clearance. A second WK inset
             # moves the canvas and breaks window-to-DOM pen coordinates.
             self.web._impl.native.scrollView.contentInsetAdjustmentBehavior = 2  # never
@@ -57,7 +71,7 @@ class CanvasLifecycleMixin:
         if restore_location:
             self.view.insert(0, location)
         self.refresh_native_canvas_layout()
-        if native_backend(self.web).startswith('toga_iOS.'):
+        if ios:
             from ...ink.mobile.pencil.native_pen import attach as attach_native_pen
             self.pen_input = attach_native_pen(self.web, window=self.app.main_window._impl.native,
                 window_owner=self.app.main_window)
@@ -77,6 +91,35 @@ class CanvasLifecycleMixin:
         set_inline_html(self.web, 'https://logistics.invalid/notebooks/', mobile_editor_html(
             state, self.bridge.url, stylesheet=self.app.presentation.css_variables(),
             paper_preview=self._paper_preview_sent))
+        if ios and retry_startup and not self._canvas_ready:
+            self._canvas_startup = self.app.loop.create_task(self.check_canvas_startup(web))
+
+    async def check_canvas_startup(self, web):
+        """Recover a visible iOS canvas that never finished its first load."""
+        def waiting():
+            return (self.web is web and not self.closed and not self._canvas_ready
+                    and self.app.active_host and web.parent is self.view
+                    and not getattr(web, 'private_closed', False)
+                    and native_value(web._impl.native.window) is not None)
+
+        try:
+            await asyncio.sleep(_STARTUP_WAIT)
+            if not waiting():
+                return
+            try:
+                ready = input_true(await bounded_input_result(web.evaluate_javascript(_CANVAS_DOM_READY), 2))
+            except (TimeoutError, ValueError, RuntimeError):
+                ready = False
+            if not waiting():
+                return
+            if ready:
+                await self.canvas_loaded(web)
+            elif not self.busy and not self.native_input_pending and self.bridge.sequence == 0:
+                logging.getLogger(__name__).warning('Notebook canvas startup stalled; replacing its WebView.')
+                self.mount_canvas(retry_startup=False)
+        finally:
+            if getattr(self, '_canvas_startup', None) is asyncio.current_task():
+                self._canvas_startup = None
 
     def canvas_terminated(self, web):
         """Rebuild the canvas from the open notebook after iOS ended its page."""
@@ -96,6 +139,10 @@ class CanvasLifecycleMixin:
     async def canvas_loaded(self, widget=None, **kwargs):
         if widget is not self.web:
             return
+        if (native_backend(widget).startswith('toga_iOS.')
+                and str(native_value(widget._impl.native.URL)) == 'about:blank'):
+            return
+        cancel_startup_check(self)
         self._canvas_ready = True
         self._fold_signature = ()
         if getattr(self, 'native_drawing_tools', None) is not None:
@@ -160,6 +207,7 @@ class CanvasLifecycleMixin:
         self._fold_pending = self.app.loop.create_task(update.run())
 
     def retire_canvas(self):
+        cancel_startup_check(self)
         tools = getattr(self, 'native_drawing_tools', None)
         if tools is not None:
             tools.close()

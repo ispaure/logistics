@@ -525,6 +525,7 @@ async def exercise_notebook_images(app, *, output=None):
     from io import BytesIO
     from pathlib import Path
     from tempfile import TemporaryDirectory
+    from unittest.mock import patch
     from commonUtils.runtime.resources.local import LocalFiles
     from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
     from features.rclone.localcrypt.mobile.resources import CryptFiles
@@ -626,7 +627,24 @@ async def exercise_notebook_images(app, *, output=None):
                 assert_notebook_is_protected(ciphertext,saved,original_pdf)
             assert close_notebook(app,panel.session.id,'discard')
             report['phase']=label+':reopen'
-            panel = await open_canvas()
+            if label == 'LocalCrypt' and backend.startswith('toga_iOS.'):
+                from features.notebooks.mobile.canvas import lifecycle
+                load = lifecycle.set_inline_html
+                stalled = None
+
+                def stall_once(web, url, html):
+                    nonlocal stalled
+                    if stalled is None:
+                        stalled = web
+                        return None
+                    return load(web, url, html)
+
+                with patch.object(lifecycle, 'set_inline_html', new=stall_once):
+                    panel = await open_canvas()
+                assert stalled is not None and panel.web is not stalled and stalled.private_closed
+                report['ios_private_startup_recovery'] = True
+            else:
+                panel = await open_canvas()
             reopened=ImageWorkflow(evaluate,lambda:panel.editor,capture,progress=readiness)
             await reopened.idle()
             assert verify_native_image_view(panel,provider)==backend

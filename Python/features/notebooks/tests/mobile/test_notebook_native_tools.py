@@ -71,7 +71,9 @@ class NativeToolsTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_initial_canvas_ready_requests_native_header_render_without_rotation(self):
         from features.notebooks.mobile.panel import NotebookPanel
-        panel = NS(web=object(), bridge=object(), native_drawing_tools=object(),
+        backend = type('WebView', (), {'__module__': 'toga_iOS.widgets.webview'})()
+        backend.native = NS(URL='app-document://logistics.invalid/notebooks/')
+        panel = NS(web=NS(_impl=backend), bridge=object(), native_drawing_tools=object(),
             app=NS(adaptive=NS(render=unittest.mock.Mock())), refresh_fold=unittest.mock.Mock(),
             prefetch_pdf_neighbors=unittest.mock.Mock())
         await NotebookPanel.canvas_loaded(panel, panel.web)

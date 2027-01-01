@@ -12,10 +12,86 @@ __status__ = "Production"
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
+import asyncio
+import json
+import sys
 import unittest
-from unittest.mock import Mock, patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType, SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
+from features.notebooks.ink.mobile.pencil import hover as module
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app
+
+
+class NotebookStartupTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        from features.notebooks.mobile.canvas import lifecycle
+        self.enterContext(patch.object(lifecycle, '_STARTUP_WAIT', 0))
+        self.watch = lifecycle.CanvasLifecycleMixin.check_canvas_startup
+        self.web = SimpleNamespace(parent=object(), _impl=SimpleNamespace(native=SimpleNamespace(window=object())),
+                                   evaluate_javascript=AsyncMock(return_value=False))
+        self.panel = SimpleNamespace(web=self.web, view=self.web.parent, closed=False, _canvas_ready=False,
+                                     app=SimpleNamespace(active_host=True), bridge=SimpleNamespace(sequence=0),
+                                     busy=False, native_input_pending=False, mount_canvas=Mock(),
+                                     canvas_loaded=AsyncMock())
+
+    async def test_stalled_ios_canvas_gets_one_replacement(self):
+        await self.watch(self.panel, self.web)
+        self.panel.mount_canvas.assert_called_once_with(retry_startup=False)
+        self.panel.canvas_loaded.assert_not_awaited()
+
+    async def test_ready_dom_recovers_a_missing_load_callback_without_replacement(self):
+        self.web.evaluate_javascript.return_value = True
+        await self.watch(self.panel, self.web)
+        self.panel.canvas_loaded.assert_awaited_once_with(self.web)
+        self.panel.mount_canvas.assert_not_called()
+
+    async def test_ios_blank_load_does_not_mark_the_canvas_ready(self):
+        from features.notebooks.mobile.canvas import lifecycle
+        self.web._impl.native.URL = 'about:blank'
+        with patch.object(lifecycle, 'native_backend', return_value='toga_iOS.widgets.webview'):
+            await lifecycle.CanvasLifecycleMixin.canvas_loaded(self.panel, self.web)
+        self.assertFalse(self.panel._canvas_ready)
+
+    async def test_retired_canvas_cannot_take_over_after_the_dom_probe(self):
+        replacement = object()
+
+        async def query(_script):
+            self.panel.web = replacement
+            return False
+
+        self.web.evaluate_javascript.side_effect = query
+        await self.watch(self.panel, self.web)
+        self.assertIs(self.panel.web, replacement)
+        self.panel.mount_canvas.assert_not_called()
+        self.panel.canvas_loaded.assert_not_awaited()
+
+    async def test_canvas_with_active_input_is_not_replaced(self):
+        self.panel.native_input_pending = True
+        await self.watch(self.panel, self.web)
+        self.panel.mount_canvas.assert_not_called()
+
+    async def test_cancelled_watch_cannot_touch_a_retired_private_canvas(self):
+        from features.notebooks.mobile.canvas.lifecycle import cancel_startup_check
+        evaluating = asyncio.Event()
+        reply = asyncio.get_running_loop().create_future()
+
+        async def query(_script):
+            evaluating.set()
+            return await reply
+
+        self.web.evaluate_javascript.side_effect = query
+        task = self.panel._canvas_startup = asyncio.create_task(self.watch(self.panel, self.web))
+        await asyncio.wait_for(evaluating.wait(), 1)
+        self.web.private_closed = True
+        cancel_startup_check(self.panel)
+        reply.set_result(False)
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertIsNone(self.panel._canvas_startup)
+        self.panel.mount_canvas.assert_not_called()
 
 
 class NotebookInputLifecycleTests(unittest.TestCase):
@@ -100,14 +176,6 @@ class NotebookInputLifecycleTests(unittest.TestCase):
             pen.close.assert_called_once_with()
             self.assertIsNone(panel.web)
 
-
-import asyncio
-import json
-import sys
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from types import ModuleType, SimpleNamespace
-from features.notebooks.ink.mobile.pencil import hover as module
 
 class PencilInputTraceTests(unittest.IsolatedAsyncioTestCase):
     def make(self,folder):

@@ -57,6 +57,8 @@ The iOS Photos picker loads the selected image through PhotosUI and samples it w
 
 Fence pending canvas edits before save, page changes and close. Replacement canvases get fresh bridge identities. On desktop, library autosave and Ctrl+S can start a save outside the page's queue. `NotebookWorkspace.perform` holds the page's single in-flight command until that save finishes. It then runs and answers that command, and refreshes the saved status with `page_appended_script` rather than a full update. A full update here would mark the next queued command as answered. Boox uses vendor preview for eligible Ballpoint and Fineliner input with shared Canvas fallback. The preview can hold a burst of strokes while each stroke enters the ordered save queue at pen-up. After 120 ms idle, the app hands off the rendered page and rearms the SDK after frame submission. PDF-backed pages keep their ink separate from embedded PDF backgrounds. Create annotation copies without overwriting. Capture owns a separate image clipboard. `Editor.page_links` maps PDF targets through redirects and `ink/assets/links.js` routes finger taps and desktop modifier-clicks. See `test_notebook_images.py`, `test_pdf_annotation.py` and mobile `test_notebook_pdf_prewarm.py`.
 
+On iOS, the canvas owner checks a visible first load if WebKit has not reported completion after eight seconds. A ready DOM completes setup. If the canvas has admitted no commands and has no pending input, the owner can replace a stalled WebView once using the current editor and the same storage policy. Closing or replacing the canvas cancels the check.
+
 ## Current implementation and acceptance boundary
 
 - Use host tests for creation, ink, export and recovery. For changes to the
