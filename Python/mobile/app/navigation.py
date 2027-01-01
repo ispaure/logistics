@@ -255,6 +255,7 @@ def install_apple_destination_layout(host):
     def refresh():
         nonlocal pending, projected
         pending = False
+        adapter.destination_projection_pending = False
         if host.adapter is not adapter:
             return
         rail.layout()
@@ -282,6 +283,7 @@ def install_apple_destination_layout(host):
         original(value)
         if host.adapter is adapter and not pending:
             pending = True
+            adapter.destination_projection_pending = True
             navigation_owner(host).loop.call_soon(refresh)
 
     container.on_native_layout = layout
@@ -389,8 +391,16 @@ def install_apple_selection(app):
                 host.state.select(destination)
             restore_apple_selection(host)
             if host.adapter is not None:
-                host.adapter.controller.view.setNeedsLayout()
-                host.adapter.controller.view.layoutIfNeeded()
+                controller = host.adapter.controller
+                if native_notifications and native_selection:
+                    # Apply the toolkit refresh after the route has set its
+                    # toolbar, instead of forcing both the old and new layout.
+                    if hasattr(host.adapter, 'navigation_for'):
+                        app.adaptive.sync_destination_bar(host.state.destination)
+                    controller.refreshContent()
+                else:
+                    controller.view.setNeedsLayout()
+                    controller.view.layoutIfNeeded()
             app.resize_workspace()
         pending = app.loop.call_soon(complete)
 
@@ -412,7 +422,7 @@ def apple_selection_delegate():
     """Authoritative post-selection callbacks for phone tabs and iPad sidebars."""
     global _apple_selection_delegate
     if _apple_selection_delegate is None:
-        from rubicon.objc import ObjCClass, objc_method, objc_property, SEL
+        from rubicon.objc import ObjCClass, objc_method, objc_property
 
         class LogisticsTabSelectionDelegate(ObjCClass('NSObject')):
             owner = objc_property(object, weak=True)
@@ -425,9 +435,6 @@ def apple_selection_delegate():
             def tabBarController_didSelectViewController_(self, controller, selected) -> None:
                 app = self.owner
                 if app is not None:
-                    # Preserve Toga's layout refresh. The legacy tab-bar event
-                    # is deliberately ignored because its selection can be old.
-                    controller.performSelector(SEL('refreshContent'), withObject=None, afterDelay=0)
                     host = app.native_host
                     destination = apple_destination(host, selected)
                     if destination is not None:

@@ -288,6 +288,8 @@ class ApplicationStartup:
         from ..system.audio_output import for_app
         for_app(self)
         self.native_host.install(self.main_window)
+        if hasattr(self, 'startup_screen'):
+            self.startup_screen.retain_workspace_cover()
         from .navigation import install_apple_selection, install_destination_icons
         install_destination_icons(self.native_host)
         install_apple_selection(self)

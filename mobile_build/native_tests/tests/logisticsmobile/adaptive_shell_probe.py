@@ -42,6 +42,22 @@ class ShellProbe(ToolbarProbe):
         (self.output / 'progress.json').write_text(json.dumps(self.report, indent=2))
         return sample
 
+    async def sample_handoff(self, name):
+        from mobile.platform.ios.system_occlusions import native_geometry as geometry
+        from mobile.platform.ios.toolbar import vertical_edge
+
+        frames = []
+        for _ in range(6):
+            host = self.native_host
+            destination = host.state.destination
+            controller = host.adapter.content_controller(destination)
+            navigation = host.adapter.navigation_for(destination)
+            frames.append(dict(destination=destination, geometry=geometry(controller.view),
+                               vertical_edge=vertical_edge(controller), bar_hidden=bool(navigation.isNavigationBarHidden()),
+                               layout_pending=self.adaptive.layout_pending or getattr(self, '_host_resize_scheduled', False)))
+            await asyncio.sleep(1 / 60)
+        self.report['handoffs'][name] = frames
+
     async def wait_phase(self, phase):
         from mobile.platform.ios.reader_chrome import occlusion_geometry
         native = self.main_window._impl.native
@@ -70,6 +86,7 @@ class ShellProbe(ToolbarProbe):
                            ('workspaces', self.show_workspaces), ('chat', self.show_chat),
                            ('settings', self.show_settings)):
             show()
+            await self.sample_handoff(phase + '-' + name)
             await self.record(phase + '-' + name)
         self.show_documents_hub()
         for repeat in range(2):
@@ -134,8 +151,9 @@ class ShellProbe(ToolbarProbe):
     async def check(self):
         self.output = Path(self.paths.cache) / 'shell-qa'
         self.output.mkdir(exist_ok=True)
-        self.report = dict(success=False, screens=[], checks=[], system_split_view_verified=False)
+        self.report = dict(success=False, screens=[], checks=[], handoffs={}, system_split_view_verified=False)
         try:
+            await self.sample_handoff('startup-visible')
             await asyncio.sleep(2)
             self.boundary_pose = {1: 'portrait', 3: 'landscape-left',
                                   4: 'landscape-right'}[pose_snapshot(self)['interface_orientation']]

@@ -183,6 +183,31 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
 
 
 class StartupCoverTests(unittest.IsolatedAsyncioTestCase):
+    async def test_ios_cover_waits_for_stable_geometry_and_survives_root_replacement(self):
+        from mobile.app.startup import StartupScreen
+        from mobile.platform.ios.startup_cover import AppleStartupCover
+
+        overlay = Mock(superview=None)
+        window = Mock(snapshotViewAfterScreenUpdates=Mock(return_value=overlay))
+        window.addSubview.side_effect = lambda view: setattr(view, 'superview', window)
+        app = SimpleNamespace(active_host=True, main_window=SimpleNamespace(_impl=SimpleNamespace(native=window)))
+        screen = object.__new__(StartupScreen)
+        screen.cover = cover = AppleStartupCover(app)
+        self.assertTrue(overlay.accessibilityViewIsModal)
+        self.assertTrue(overlay.userInteractionEnabled)
+        overlay.superview = None  # The adapter replaced the root controller.
+        screen.retain_workspace_cover()
+        self.assertEqual(window.addSubview.call_count, 2)
+
+        early = (0, 850)
+        settled = (2, 770)
+        with patch.object(cover, '_FRAME', 0), \
+             patch.object(cover, 'geometry', side_effect=[None, early, early, settled, settled, settled]) as samples:
+            await screen.reveal_workspace(app)
+        self.assertEqual(samples.call_count, 6)
+        overlay.removeFromSuperview.assert_called_once_with()
+        self.assertIsNone(screen.cover)
+
     async def test_android_snapshot_includes_flattened_window_children_and_cleans_up(self):
         container = SimpleNamespace(native_parent=Mock(), native_content=Mock())
         root, image, bitmap, canvas = Mock(), Mock(), Mock(), Mock()

@@ -151,6 +151,7 @@
     "platform/ios/content_background.py",
     "platform/ios/reader_chrome.py",
     "platform/ios/reader_progress.py",
+    "platform/ios/startup_cover.py",
     "platform/ios/system_occlusions.py",
     "platform/ios/toolbar.py",
     "platform/ios/workspace_columns.py",

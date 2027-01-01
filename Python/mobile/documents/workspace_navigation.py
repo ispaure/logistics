@@ -53,6 +53,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         self.rendering = False
         self.last_layout = None
         self._pending_destination_bar = None
+        self._deferred_render = None
 
     @property
     def pinned(self):
@@ -66,6 +67,25 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         # Both Apple and Android use the same measured content split, inside
         # their existing native navigation controller, including compact Back.
         self.render()
+
+    @property
+    def layout_pending(self):
+        return self._deferred_render is not None or self._pending_destination_bar is not None
+
+    def schedule_render(self):
+        """Render a native-only route change unless the route already rendered."""
+        if self._deferred_render is None:
+            self._deferred_render = self.app.loop.call_soon(self._render_deferred)
+
+    def _render_deferred(self):
+        self._deferred_render = None
+        if getattr(self.app, 'active_host', True):
+            self.render()
+
+    def _cancel_deferred_render(self):
+        if self._deferred_render is not None:
+            self._deferred_render.cancel()
+            self._deferred_render = None
 
     def update_destination_bar(self, destination):
         host = self.app.native_host
@@ -138,6 +158,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
 
     def uninstall(self):
         self._pending_destination_bar = None
+        self._cancel_deferred_render()
         columns = getattr(self, 'file_columns', None)
         if columns is not None:
             columns.close()
@@ -314,6 +335,8 @@ class WorkspaceNavigation(AdaptiveWorkspace):
     def render(self, destination=None, *, preserve_drawer=False):
         if self.rendering:
             return
+        if destination is None or destination == self.app.native_host.state.destination:
+            self._cancel_deferred_render()
         self.rendering = True
         try:
             self._sync_native_allocation(destination)

@@ -134,7 +134,7 @@ class ScreenSwitching:
         if batch is not None and batch.view is not None and batch.view not in body.children:
             comics.retire_private_comic_batch()
         # UIKit Back/swipe callbacks also need to restore the retained toolbar.
-        self.loop.call_soon(self.adaptive.render)
+        self.adaptive.schedule_render()
         private = getattr(self, 'private_sessions', None)
         if private is not None and getattr(self, 'files_view', None) in body.children:
             # Native Back does not call show_view. Apply the same hidden private

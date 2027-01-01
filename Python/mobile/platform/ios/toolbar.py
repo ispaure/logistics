@@ -265,11 +265,15 @@ def mount_leading(controller, buttons, *, replaces_back=False):
 
 def clear_actions(nav):
     from rubicon.objc import SEL
-    nav.rightBarButtonItems = None
+    if list(nav.rightBarButtonItems or ()):
+        nav.rightBarButtonItems = None
     if nav.respondsToSelector(SEL('setTrailingItemGroups:')):
-        nav.trailingItemGroups = []
-        nav.pinnedTrailingGroup = None
-        nav.additionalOverflowItems = None
+        if list(nav.trailingItemGroups or ()):
+            nav.trailingItemGroups = []
+        if nav.pinnedTrailingGroup is not None:
+            nav.pinnedTrailingGroup = None
+        if nav.additionalOverflowItems is not None:
+            nav.additionalOverflowItems = None
 
 
 def sync_screen(app, view, destination, *, returning_to=None):
@@ -323,7 +327,8 @@ def sync_screen(app, view, destination, *, returning_to=None):
     title = getattr(view, '_ios_toolbar_title', None)
     if title is not None:
         text = str(title() if callable(title) else title)
-        controller.navigationItem.title = text
+        if str(controller.navigationItem.title or '') != text:
+            controller.navigationItem.title = text
         if getattr(view, '_ios_toolbar_document_title', False):
             from ...documents.document_title_bar import mount_apple_title
             mount_apple_title(view, controller, text)

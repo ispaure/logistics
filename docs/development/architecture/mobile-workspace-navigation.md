@@ -354,7 +354,9 @@ update enabled state without replacing unchanged groups. Root actions follow
 `destination_actions`; clear stale reader items while updating the current root.
 Title-only roots can hide their bar; titled detail routes keep Back.
 Use the deferred Apple selection handler for both legacy Toga and modern iPad
-delegate callbacks. Read the settled controller before toolbar projection.
+delegate callbacks. Apply the native refresh after committing the selected route
+and its toolbar. A synchronous route render consumes any scheduled render for
+the same visible destination. Read the settled controller before toolbar projection.
 Refresh final item titles/images at cold start and after attachment or vertical
 edge changes. A visible vertical bar can require one nonanimated hide/show
 per window/edge; preserve keyboard and reader-owned hidden states.

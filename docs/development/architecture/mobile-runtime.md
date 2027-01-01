@@ -418,7 +418,9 @@ storage through workspace opening, yielding a draw turn before each. Labels
 exclude private names and paths. With restoration enabled, reopen the active
 ordinary document before reveal. Otherwise show Home. Android holds a native
 loading snapshot until measured workspace bounds stabilize and suppresses
-premature taps and accessibility. Wait for `on_running` to interact in native
+premature taps and accessibility. iOS holds the loading frame while UIKit
+finishes the first destination bar, safe-area layout and restored route.
+Wait for `on_running` to interact in native
 probes. Startup failure logs phase and error type, shows a generic recovery page
 and withholds readiness. Secondary scene failure releases its own window and
 writers.

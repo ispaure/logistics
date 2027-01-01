@@ -73,8 +73,17 @@ class StartupScreen:
                 self.bar.setNavigationBarHidden(not self.bar_visible, animated=False)
 
     def cover_workspace(self, app):
-        if type(app._impl).__module__.startswith('toga_android.'):
+        backend = type(app._impl).__module__
+        if backend.startswith('toga_android.'):
             self.cover = AndroidStartupCover(app)
+        elif backend.startswith('toga_iOS.'):
+            from ..platform.ios.startup_cover import AppleStartupCover
+            self.cover = AppleStartupCover(app)
+
+    def retain_workspace_cover(self):
+        restack = getattr(getattr(self, 'cover', None), 'restack', None)
+        if restack is not None:
+            restack()
 
     async def reveal_workspace(self, app):
         cover = getattr(self, 'cover', None)

@@ -26,6 +26,24 @@ WORKSPACE_HEIGHT = 500
 
 
 class WorkspaceNavigationTests(unittest.TestCase):
+    def test_synchronous_route_render_consumes_its_deferred_refresh(self):
+        import asyncio
+        from unittest.mock import Mock
+
+        navigation, app = self.navigation, self.app
+        with patch.object(navigation, '_sync_native_allocation') as render_work:
+            navigation.schedule_render()
+            navigation.schedule_render()
+            navigation.render()
+            app.loop.run_until_complete(asyncio.sleep(0))
+            render_work.assert_called_once_with(None)
+
+        with patch.object(navigation, 'render', Mock()) as render:
+            navigation.schedule_render()
+            navigation.schedule_render()
+            app.loop.run_until_complete(asyncio.sleep(0))
+            render.assert_called_once_with()
+
     def test_file_markdown_reader_has_no_drawer_but_keeps_document_actions(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from services.documents.provider_documents import ProviderDocuments
@@ -198,6 +216,9 @@ class WorkspaceNavigationTests(unittest.TestCase):
         files.navigationItem.title = 'Workspaces'
         files.navigationItem.titleView = 'stale comic title'
         files.navigationItem.rightBarButtonItems = ['stale reader actions']
+        files.navigationItem.trailingItemGroups = ['stale reader group']
+        files.navigationItem.pinnedTrailingGroup = None
+        files.navigationItem.additionalOverflowItems = None
         app = NS(refresh_reader_exit=Mock(), routes=NS(apple=True), native_host=NS(
             state=NS(destination='documents'), destinations=('documents', 'files'),
             adapter=NS(navigation=[NS(topViewController=reader), NS(topViewController=files)],
