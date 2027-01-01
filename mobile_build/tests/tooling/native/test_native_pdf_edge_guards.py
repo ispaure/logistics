@@ -12,9 +12,10 @@ __status__ = "Production"
 import asyncio
 import importlib.util
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 
@@ -109,6 +110,26 @@ class NativePDFCleanupTests(unittest.IsolatedAsyncioTestCase):
 
 
 class NativePDFQueuedNavigationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_short_finger_tap_dispatches_both_events_before_yielding(self):
+        from mobile_build.native_tests.tests.logisticsmobile import notebook_link_probe
+        timeline = []
+        def obtain(down, timestamp, action, _count, _properties, coordinates, *_options):
+            return SimpleNamespace(action=action, down=down, timestamp=timestamp, point=coordinates[0],
+                                   recycle=lambda: None)
+        motion = SimpleNamespace(ACTION_DOWN=0, ACTION_UP=1, PointerProperties=SimpleNamespace,
+                                 PointerCoords=SimpleNamespace, obtain=obtain)
+        def dispatch(event):
+            timeline.append((event.action, event.down, event.timestamp, event.point.x, event.point.y))
+        async def pause(_duration):
+            timeline.append('yield')
+        with patch.dict(sys.modules, {
+            'java': SimpleNamespace(jarray=lambda _type: lambda count: [None] * count),
+            'android.os': SimpleNamespace(SystemClock=SimpleNamespace(uptimeMillis=lambda: 1000)),
+            'android.view': SimpleNamespace(MotionEvent=motion, InputDevice=SimpleNamespace(SOURCE_TOUCHSCREEN=1)),
+        }), patch.object(notebook_link_probe, 'asyncio', SimpleNamespace(sleep=pause)):
+            await notebook_link_probe.Probe.android_gesture(None, SimpleNamespace(dispatchTouchEvent=dispatch), [12, 34])
+        self.assertEqual(timeline, [(0, 940, 940, 12, 34), (1, 940, 1000, 12, 34), 'yield'])
+
     async def test_zoomed_link_requires_the_current_hittable_target(self):
         state = dict(page=0, zoom=2, revision=7, point=[100, 160], center_link=True)
         bridge = AsyncMock(side_effect=[dict(state, revision=6), dict(state, center_link=False), state])

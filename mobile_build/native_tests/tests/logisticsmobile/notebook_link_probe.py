@@ -57,8 +57,11 @@ class Probe(NotebookProbe):
         from java import jarray
         from android.os import SystemClock
         from android.view import MotionEvent, InputDevice
-        start = SystemClock.uptimeMillis()
-        async def deliver(action, p, tick):
+        short_tap = end is None and tool == 1 and not cancel and not moved_back
+        duration = 60
+        start = SystemClock.uptimeMillis() - (duration if short_tap else 0)
+
+        def dispatch(action, p, tick):
             props = jarray(MotionEvent.PointerProperties)(1)
             coords = jarray(MotionEvent.PointerCoords)(1)
             props[0] = MotionEvent.PointerProperties()
@@ -72,13 +75,24 @@ class Probe(NotebookProbe):
                 native.dispatchTouchEvent(event)
             finally:
                 event.recycle()
+
+        if short_tap:
+            # Submit a 60 ms tap in one UI turn. A coroutine pause between
+            # these events can become a long press on a loaded emulator.
+            dispatch(MotionEvent.ACTION_DOWN, point, 0)
+            dispatch(MotionEvent.ACTION_UP, point, duration)
+            await asyncio.sleep(.08)
+            return
+
+        async def deliver(action, p, tick):
+            dispatch(action, p, tick)
             await asyncio.sleep(.08)
         await deliver(0, point, 0)
         if end is not None:
             await deliver(2, end, 20)
         if moved_back:
             await deliver(2, point, 40)
-        await deliver(3 if cancel else 1, point if moved_back or end is None else end, 60)
+        await deliver(3 if cancel else 1, point if moved_back or end is None else end, duration)
 
     async def pdf_point(self, canvas, x=.3, y=.35):
         surface = canvas.scroll
