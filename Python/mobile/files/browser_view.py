@@ -235,11 +235,11 @@ class LocalFileBrowser(FileBrowser):
             previous.clear_passwords()
         self.thumbnails = source
 
-    def refresh_entries(self, rows):
+    def refresh_entries(self, rows=(), *, folder=None):
         if self.thumbnails is not None:
             self._reset_previews()
             self.thumbnails.clear_passwords()
-        return super().refresh_entries(rows)
+        return super().refresh_entries(rows, folder=folder)
 
     def refresh_notebook_thumbnails(self, dark):
         if self.thumbnails is None or self.thumbnails.dark_notebooks == dark:

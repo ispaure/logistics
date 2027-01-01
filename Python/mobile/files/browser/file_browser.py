@@ -39,17 +39,14 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
     COMPLETION_HEIGHT = 18
     TILE_ROW_HEIGHT = RecycledBrowser.TILE_ROW_HEIGHT + COMPLETION_HEIGHT
 
-    def refresh_entries(self, rows):
+    def refresh_entries(self, rows=(), *, folder=None):
         """Replace a directory snapshot while retaining its location and viewport."""
-        from commonUtils.runtime.browsing import folder_tree
+        from commonUtils.runtime.browsing import BrowseEntry, BrowseTree, folder_tree
         from services.documents.collection_drive import visible_transfer_rows
 
-        provider = self.search_provider
-        self.refresh_folder(folder_tree(provider, self.search_directory, visible_transfer_rows(provider, rows)))
-
-    def refresh_folder(self, folder):
-        from commonUtils.runtime.browsing import BrowseEntry, BrowseTree
-
+        if folder is None:
+            provider = self.search_provider
+            folder = folder_tree(provider, self.search_directory, visible_transfer_rows(provider, rows))
         root = folder.root
         if self.tree is not self.folder_tree:
             # A search may display descendants as well as current-folder rows.

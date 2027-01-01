@@ -91,7 +91,7 @@ class FileBrowsing:
                 # set_entries publishes selection reset once with the new snapshot.
                 self.file_loaded_location = location
                 if preserve:
-                    browser.refresh_folder(tree)
+                    browser.refresh_entries(folder=tree)
                 else:
                     self.populate_file_browser(None, location=location, tree=tree)
                 self.refresh_file_source_tabs()

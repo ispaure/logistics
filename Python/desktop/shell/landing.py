@@ -593,10 +593,11 @@ class LaunchSurface(qt.QWidget):
 
     def position_settings(self):
         button = self.settings_button
-        button.move(12, 12)
-        button.raise_()
         update = self.update_button
         version = self.version_label
+        on_landing = not version.isHidden()
+        button.move(12, 12 if on_landing else max(12, self.height() - button.height() - 12))
+        button.raise_()
         version.setMaximumWidth(max(0, self.width() - 24))
         version.adjustSize()
         version.move(max(12, self.width() - version.width() - 12), 12)
@@ -607,8 +608,9 @@ class LaunchSurface(qt.QWidget):
         update.raise_()
         # Keep the scrollable launch page below the floating release controls.
         # Top-aligned section headings otherwise sit underneath an update offer.
+        header_controls = (button, version, update) if on_landing else (version, update)
         header_clearance = max((control.geometry().bottom() + 13
-                                for control in (button, version, update) if not control.isHidden()), default=0)
+                                for control in header_controls if not control.isHidden()), default=0)
         layout = self.layout()
         if layout is not None and layout.contentsMargins().top() != header_clearance:
             layout.setContentsMargins(0, header_clearance, 0, 0)
