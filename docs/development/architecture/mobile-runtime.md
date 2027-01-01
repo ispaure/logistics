@@ -310,6 +310,8 @@ while a reader or preview can still be shown again. Check
 owners. On a disposable emulator, compare repeated foreground close and
 reopen against the same sequence with Home and resume. Sample registered
 widgets, retired views, descriptors by class, and app memory after settling.
+iOS document retirement removes the keyboard-focus gesture, detaches the view
+and clears its load and navigation callbacks before replacing closed content.
 
 Home and Documents retire native command menus before replacing their document
 rows. This drops the UIKit actions that otherwise retain removed row trees.

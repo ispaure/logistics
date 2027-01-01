@@ -87,7 +87,7 @@ def install_ios_events():
     from toga.platform import get_factory
     if not get_factory().WebView.__module__.startswith('toga_iOS.'):
         return
-    from rubicon.objc import ObjCClass, objc_method, py_from_ns
+    from rubicon.objc import ObjCClass, objc_id, objc_method, py_from_ns, send_super
     # This single test-lifetime table holds weak native references. Counting
     # Python wrappers alone cannot establish WKWebView release.
     _lifecycle.native_views = ObjCClass('NSHashTable').weakObjectsHashTable().retain()
@@ -109,6 +109,7 @@ def install_ios_events():
         @objc_method
         def webViewWebContentProcessDidTerminate_(self, webview) -> None:
             native_event(self, 'web-process-terminated')
+            send_super(__class__, self, 'webViewWebContentProcessDidTerminate:', webview, restype=None, argtypes=[objc_id])
     webview.TogaWebView = LogisticsLoadDiagnosticWebView
 
 

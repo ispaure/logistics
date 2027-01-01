@@ -268,7 +268,7 @@ async def exercise_library(app, fixtures, epub, comic, passed):
         stack.enter_context(patch.object(ChapterBridge, 'navigation', navigation))
         stack.enter_context(patch.object(ChapterBridge, '__init__', created))
         if get_os() is OS.IOS:
-            from rubicon.objc import objc_method, py_from_ns
+            from rubicon.objc import objc_id, objc_method, py_from_ns, send_super
             from toga_iOS.widgets import webview
             original_native = webview.TogaWebView
             class LogisticsDiagnosticWebView(original_native):
@@ -287,6 +287,8 @@ async def exercise_library(app, fixtures, epub, comic, passed):
                 @objc_method
                 def webViewWebContentProcessDidTerminate_(self, webview) -> None:
                     _log_ios_webview('web-process-terminated', self)
+                    send_super(__class__, self, 'webViewWebContentProcessDidTerminate:', webview,
+                               restype=None, argtypes=[objc_id])
             stack.enter_context(patch.object(webview, 'TogaWebView', LogisticsDiagnosticWebView))
         try:
             return await _exercise_library(app, fixtures, epub, comic, passed)

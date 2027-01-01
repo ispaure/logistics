@@ -68,19 +68,13 @@ def _failed_step(job):
 
 
 def _ios_runner_disconnected(client, failed):
-    """An assigned GitHub iOS runner vanished without completing its native test step."""
+    """Every failed native iOS runner vanished before it returned a test verdict."""
     from logistics_build.hosted_requirements import RUNNER_DISCONNECTED, runner_failure_annotations, runner_unavailable
 
     candidates = [job for job in failed if job['name'] in _IOS_NATIVE_JOBS and job['conclusion'] == 'failure']
-    if len(candidates) != 1:
-        return False
-    candidate = candidates[0]
-    if not candidate.get('runner_id') or candidate.get('runner_group_name') != 'GitHub Actions':
-        return False
-    steps = candidate.get('steps', ())
-    active = [step for step in steps if step.get('started_at') and not step.get('completed_at')]
-    if (len(active) != 1 or active[0].get('name') != _IOS_NATIVE_STEP or active[0].get('conclusion')
-            or any(step.get('conclusion') not in (None, 'success', 'skipped') for step in steps)):
+    candidate_names = {job['name'] for job in candidates}
+    checks = {job.get('check_run_url') for job in candidates}
+    if not candidates or len(candidates) != len(candidate_names) or len(candidates) != len(checks):
         return False
     downstream = {'package': 'Check hosted validation results', _NATIVE_GATE[0]: _NATIVE_GATE[1]}
     if not downstream.keys() <= {job['name'] for job in failed}:
@@ -89,12 +83,22 @@ def _ios_runner_disconnected(client, failed):
     def request(path):
         return client.get(client.base + path)
 
+    def disconnected(job):
+        if not job.get('runner_id') or job.get('runner_group_name') != 'GitHub Actions':
+            return False
+        steps = job.get('steps', ())
+        active = [step for step in steps if step.get('started_at') and not step.get('completed_at')]
+        if (len(active) != 1 or active[0].get('name') != _IOS_NATIVE_STEP or active[0].get('conclusion')
+                or any(step.get('conclusion') not in (None, 'success', 'skipped') for step in steps)):
+            return False
+        annotations = runner_failure_annotations(job, client.repository, request)
+        return [(row.get('path'), row.get('message')) for row in annotations] == [('.github', RUNNER_DISCONNECTED)]
+
     try:
-        annotations = runner_failure_annotations(candidate, client.repository, request)
-        if len(annotations) != 1 or (annotations[0].get('path'), annotations[0].get('message')) != ('.github', RUNNER_DISCONNECTED):
+        if not all(disconnected(job) for job in candidates):
             return False
         for job in failed:
-            if job is candidate:
+            if job in candidates:
                 continue
             if job['name'] in downstream:
                 if job['conclusion'] != 'failure' or _failed_step(job) != downstream[job['name']]:

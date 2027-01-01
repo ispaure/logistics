@@ -102,18 +102,25 @@ class MarkdownDocumentTests(unittest.TestCase):
         events = []
         native = SimpleNamespace(stopLoading=lambda: events.append('stop'),
             evaluateJavaScript=lambda script, **kwargs: events.append(('clear', script)),
+            removeGestureRecognizer=lambda gesture: events.append(('gesture', gesture)),
             navigationDelegate=object(), UIDelegate=object())
         backend = type('IOSWebView', (), {'__module__': 'toga_iOS.widgets.webview'})()
         backend.native = native
-        view = SimpleNamespace(_impl=backend,
+        gesture = object()
+        view = SimpleNamespace(_impl=backend, _keyboard_focus_gesture=gesture, on_webview_load=object(),
+            on_navigation_starting=object(), parent=SimpleNamespace(remove=lambda view: events.append('detach')),
             set_content=lambda url, content: events.append(('navigate', url, content)))
         retire_webview(view)
-        self.assertEqual(events[0], 'stop')
-        self.assertEqual(events[1][0], 'clear')
-        self.assertIn('Document closed.', events[1][1])
-        self.assertIn('replaceChildren(body)', events[1][1])
-        self.assertNotIn('document.open(', events[1][1])
-        self.assertEqual(events[2][0], 'navigate')
+        retire_webview(view)
+        self.assertEqual(events[:3], [('gesture', gesture), 'detach', 'stop'])
+        self.assertEqual(len(events), 5)
+        self.assertEqual(events[3][0], 'clear')
+        self.assertIn('Document closed.', events[3][1])
+        self.assertIn('replaceChildren(body)', events[3][1])
+        self.assertNotIn('document.open(', events[3][1])
+        self.assertEqual(events[4][0], 'navigate')
+        self.assertIsNone(view.on_webview_load)
+        self.assertIsNone(view.on_navigation_starting)
         self.assertIsNone(native.navigationDelegate)
         self.assertIsNone(native.UIDelegate)
 

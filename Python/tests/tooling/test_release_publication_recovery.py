@@ -736,6 +736,23 @@ class PublicationRecoveryTests(unittest.TestCase):
         self.assertEqual(self.client.posts, [(77, 1)])
         self.assertEqual(json.loads(self.receipt.read_text())['attempt'], 2)
 
+    def test_two_ios_disconnects_require_both_exact_provider_verdicts(self):
+        for confirmed in (True, False):
+            with self.subTest(confirmed=confirmed):
+                self.setUp()
+                iphone, annotations = self.ios_runner_disconnected()
+                ipad = next(job for job in self.client.jobs if job['name'] == 'mobile-build / Validate iOS ipad')
+                ipad.update(conclusion='failure', runner_id=13, runner_group_name='GitHub Actions',
+                            steps=[dict(step) for step in iphone['steps']])
+                if confirmed:
+                    annotations[92] = [dict(row) for row in annotations[90]]
+                    self.assertEqual(self.run_owned(), 0)
+                    self.assertEqual(self.client.posts, [(77, 1)])
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'Required release jobs failed'):
+                        self.run_owned()
+                    self.assertFalse(self.client.posts)
+
     def test_disconnect_never_masks_a_test_result_or_another_failure(self):
         for scenario in ('app verdict', 'user cancellation', 'other failure'):
             with self.subTest(scenario=scenario):

@@ -24,6 +24,23 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class ImageStageCleanupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_page_action_uses_both_owners_after_a_late_webview_callback(self):
+        evaluate = AsyncMock(side_effect=TimeoutError('late callback'))
+        editor = NS(index=0)
+        workflow = checks.ImageWorkflow(evaluate, lambda: editor, AsyncMock())
+        workflow.wait = AsyncMock()
+
+        await workflow.go_to_page(0)
+        evaluate.assert_awaited_once()
+        workflow.wait.assert_awaited_once()
+        self.assertIn('state.index===0', workflow.wait.call_args.args[0])
+
+        editor.index = 1
+        with self.assertRaises(AssertionError) as raised:
+            await workflow.go_to_page(0)
+        self.assertIsInstance(raised.exception.__cause__, TimeoutError)
+        self.assertEqual(evaluate.await_count, 2)
+
     def test_protected_file_check_distinguishes_headers_from_short_byte_sequences(self):
         notebook = b'PK\x03\x04' + b'dummy notebook entry' * 3
         pdf = b'%PDF-1.7\n' + b'dummy PDF objects' * 3

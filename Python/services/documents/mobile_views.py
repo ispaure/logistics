@@ -169,14 +169,20 @@ def retire_webview(view):
     from commonUtils.ui.native.inline_html import set_inline_html
     if getattr(view, '_document_retired', False):
         return
+    view._document_retired = True
     view._on_content_terminated = None
     impl = getattr(view, '_impl', None)
+    native = getattr(impl, 'native', None)
     if impl is not None:
         # Private pages bypass set_content when cleared; drop the copy first.
         impl._recovery_page = None
     binding = getattr(view, '_font_binding', None)
     if binding is not None:
         binding.dispose()
+    gesture = getattr(view, '_keyboard_focus_gesture', None)
+    if gesture is not None and native is not None:
+        native.removeGestureRecognizer(gesture)
+        view._keyboard_focus_gesture = None
     clear_private = getattr(view, 'clear_private_content', None)
     if clear_private is not None:
         parent = getattr(view, 'parent', None)
@@ -184,10 +190,8 @@ def retire_webview(view):
             parent.remove(view)
         clear_private()
         return
-    native = getattr(view._impl, 'native', None)
     backend = native_backend(view)
     if backend.startswith('toga_android.') and native is not None:
-        view._document_retired = True
         view.on_webview_load = None
         view.on_navigation_starting = None
         if view.parent is not None:
@@ -199,6 +203,11 @@ def retire_webview(view):
         native.destroy()
         return
     if backend.startswith('toga_iOS.') and native is not None:
+        view.on_webview_load = None
+        view.on_navigation_starting = None
+        parent = getattr(view, 'parent', None)
+        if parent is not None:
+            parent.remove(view)
         native.stopLoading()
         native.navigationDelegate = None
         native.UIDelegate = None

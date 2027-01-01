@@ -218,6 +218,28 @@ class ImageWorkflow:
     async def send(self, action):
         await self.action('send(' + json.dumps(action) + ')')
 
+    async def go_to_page(self, index):
+        error = None
+        try:
+            command = json.dumps(dict(op='page', index=index))
+            await self.evaluate('(()=>{send(' + command + ');return true})()')
+        except (TimeoutError, RuntimeError) as failure:
+            if isinstance(failure, RuntimeError) and 'WKErrorDomain Code=5' not in str(failure):
+                raise
+            error = failure
+        try:
+            # The native callback can arrive late even after the command took
+            # effect. Require the page on both sides without dispatching twice.
+            await self.wait(f"typeof state!=='undefined' && state.index==={index} && window.notebookIdle?.() && "
+                            "(state.password_required ? imageCache.size===0 : "
+                            "state.images.every(p=>imageCache.get(p.src)?.complete && imageCache.get(p.src)?.naturalWidth))",
+                            f'Notebook page {index + 1} did not become ready')
+            assert self.editor().index == index
+        except AssertionError as failure:
+            if error is not None:
+                raise failure from error
+            raise
+
     async def unlock(self):
         await self.wait("typeof state!=='undefined' && state.password_required && !document.getElementById('pdfUnlock').hidden", 'Password form absent')
         await self.action("$('pdfPassword').value='wrong-password';$('pdfUnlock').requestSubmit()")
@@ -356,7 +378,7 @@ class ImageWorkflow:
         await self.capture('second-page')
         await self.action("$('zoom').value='1.5';$('zoom').dispatchEvent(new Event('change'));$('viewport').scrollTop=430;$('cutImage').click()")
         assert len(self.editor().notebook.page(1).images)==1
-        await self.send(dict(op='page',index=0))
+        await self.go_to_page(0)
         await self.action("$('zoom').value='fit';$('zoom').dispatchEvent(new Event('change'));$('viewport').scrollTop=0;$('pasteImage').click()")
         cut_pasted=await self.js('return imageQA.current().corners')
         assert all(abs(a-b)<.1 for p,q in zip(copied,cut_pasted) for a,b in zip(p,q)), (copied,cut_pasted)
@@ -641,7 +663,11 @@ async def exercise_notebook_images(app, *, output=None):
 
             panel = await open_canvas()
             async def evaluate(code):
-                return await bounded_input_result(panel.web.evaluate_javascript(code), 8)
+                web = panel.web
+                result = await bounded_input_result(web.evaluate_javascript(code), 8)
+                if panel.closed or panel.web is not web:
+                    raise TimeoutError('The notebook canvas was replaced before its response arrived.')
+                return result
             async def capture(phase):
                 await capture_window(app,output/(label+'-'+phase+'.png'))
                 if backend.startswith('toga_iOS.'):

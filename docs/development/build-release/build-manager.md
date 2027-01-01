@@ -204,9 +204,10 @@ print("Preserved legacy wheels:", target)
 
 Hosted reuse requires authenticated successful workflow families for the exact source, all mandatory jobs and at most 24 hours of age. An owned beta or main tag can also reuse an entirely passing family from a published release of the same version and commit on an earlier channel. Families with unavailable runners or incomplete proof run again. Each tag still runs packaging and publication. [Signed local coverage](build-tooling.md#signed-local-coverage-in-hosted-releases) is a separate input-bound mechanism.
 
-Build Manager can retry failed jobs once when GitHub confirms an assigned iOS runner
-lost contact before returning a native test verdict. The retry keeps the same tag
-and gates. A recorded app or test failure still blocks publication.
+Build Manager can retry failed jobs once when GitHub confirms the assigned iOS
+runners lost contact before returning native test verdicts. Each disconnected
+runner needs its own GitHub annotation. The retry keeps the same tag and gates.
+A recorded app or test failure still blocks publication.
 
 ### Reusing automatic hosted validation
 
