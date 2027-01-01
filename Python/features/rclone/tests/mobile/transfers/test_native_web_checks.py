@@ -374,6 +374,23 @@ class NativeWebCheckTests(unittest.IsolatedAsyncioTestCase):
         await wait_for_text(original, 'Notebook', timeout=1, get_view=lambda: owner.web)
         self.assertEqual(replacement.evaluate_javascript.await_count, 2)
 
+    async def test_notebook_startup_waits_for_the_current_canvas_snapshot(self):
+        from mobile_build.native_tests.tests.logisticsmobile.notebook_checks import wait_for_notebook_canvas
+
+        panel = SimpleNamespace()
+        snapshot = dict(ready=True, canvas=True, pen='function', tools=28,
+                        native_pen=True, native_nonce='new', input_view='new')
+        replacement = SimpleNamespace(evaluate_javascript=AsyncMock(side_effect=[
+            RuntimeError('WKErrorDomain Code=5 unsupported type'), '', json.dumps(snapshot, separators=(',', ':'))]))
+
+        async def retire(_script):
+            panel.web = replacement
+            return '{"ready":true,"input_view":"retired"}'
+
+        panel.web = SimpleNamespace(evaluate_javascript=AsyncMock(side_effect=retire))
+        self.assertEqual(await wait_for_notebook_canvas(panel, timeout=1), snapshot)
+        self.assertEqual(replacement.evaluate_javascript.await_count, 3)
+
     async def test_persistent_webkit_failure_times_out_and_other_errors_propagate(self):
         view = SimpleNamespace(url='https://logistics.invalid/closed/', evaluate_javascript=AsyncMock(
             side_effect=RuntimeError('WKErrorDomain Code=5 unsupported type')))

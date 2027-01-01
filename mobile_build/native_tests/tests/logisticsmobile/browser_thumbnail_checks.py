@@ -18,6 +18,12 @@ import struct
 from threading import Event
 from time import monotonic
 from unittest.mock import patch
+from zipfile import ZipFile
+import zlib
+
+from commonUtils.testing.stages import TestStage
+
+TEST_STAGE = TestStage.REGRESSION
 
 
 def _android_emulator():
@@ -27,12 +33,6 @@ def _android_emulator():
     except ImportError:
         return False
     return str(Build.HARDWARE) in ('ranchu', 'goldfish') or 'generic' in str(Build.FINGERPRINT)
-from zipfile import ZipFile
-import zlib
-
-from commonUtils.testing.stages import TestStage
-
-TEST_STAGE = TestStage.REGRESSION
 
 
 def png(width, rgb):
@@ -248,6 +248,9 @@ async def exercise_browser_thumbnails(app):
                            'Row mode lost the scrolled viewport')
             actual = browser._list_entries[browser._visible_rows()[0]]
             assert actual.identity == anchor.identity, (anchor.label, actual.label)
+            # Hold new decodes until the retained list has restored its anchor
+            # and the explicit scroll to the top has reached the native view.
+            gate.clear()
             app.show_home()
             await wait_for(lambda: not browser._previews_visible, 'Hidden browser kept scheduling work')
             await app.show_files()
@@ -264,6 +267,7 @@ async def exercise_browser_thumbnails(app):
                 if 0 in browser._visible_rows():
                     break
             assert 0 in browser._visible_rows(), list(browser._visible_rows())
+            gate.set()
             await expect_formats(browser, contents, 'The four preview formats did not all render')
             assert image_header(cached(browser, '001-image.png'), max_bytes=1024 * 1024).width == 160
             assert image_header(cached(browser, '004-comic.cbz'), max_bytes=1024 * 1024).height == 108

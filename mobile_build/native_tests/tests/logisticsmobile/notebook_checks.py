@@ -19,9 +19,29 @@ from .web_checks import wait_for_text
 
 TEST_STAGE = TestStage.REGRESSION
 
+_CANVAS_STARTUP_SNAPSHOT = """(() => {
+    const canvas = document.getElementById('paper');
+    const tools = document.getElementById('tool');
+    if (document.readyState !== 'complete' || !canvas || !tools ||
+            !document.body.textContent.includes('Notebook') ||
+            typeof window.notebookIdle !== 'function' || typeof state === 'undefined') return '';
+    return JSON.stringify({
+        ready: true, canvas: true, pen: typeof PointerEvent, tools: tools.options.length,
+        native_pen: state.native_pen, native_nonce: state.native_pen_nonce,
+        input_view: window.logisticsInputTrace?.()?.view_id,
+    });
+})()"""
+
 
 async def wait_for_notebook_text(panel, expected):
     await wait_for_text(panel.web, expected, get_view=lambda: panel.web)
+
+
+async def wait_for_notebook_canvas(panel, *, timeout=30):
+    """Read the startup contract from one evaluation on the current canvas."""
+    result = await wait_for_text(panel.web, '"ready":true', get_view=lambda: panel.web,
+                                 timeout=timeout, script=_CANVAS_STARTUP_SNAPSHOT)
+    return json.loads(result)
 
 
 def verify_native_pencil_binding(app, panel, state):
@@ -116,18 +136,14 @@ async def exercise_notebooks(app, *, return_to_home=True):
     assert panel.session.id in app.workspace.sessions
     assert app.native_host.state.destination == 'home'
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:initial-web-ready')
-    await wait_for_notebook_text(panel, 'Notebook')
-    result = await panel.web.evaluate_javascript("JSON.stringify({canvas:!!document.getElementById('paper'),pen:typeof PointerEvent,tools:document.getElementById('tool').options.length,native_pen:state.native_pen,native_nonce:state.native_pen_nonce,input_view:window.logisticsInputTrace?.().view_id})")
-    properties = json.loads(result)
+    properties = await wait_for_notebook_canvas(panel)
     assert properties['canvas'] and properties['pen'] == 'function' and properties['tools'] == len(panel.editor.state()['tools'])
     verify_native_pencil_binding(app, panel, properties)
     retired = panel.web
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:reload')
     assert await panel.load(lambda: panel.repository.open(panel.key), panel.key)
     log(Severity.INFO, 'Native notebook', 'LOGISTICS_NATIVE_DETAIL=notebook:initial-web-ready')
-    await wait_for_notebook_text(panel, 'Notebook')
-    verify_native_pencil_binding(app, panel, json.loads(await panel.web.evaluate_javascript(
-        'JSON.stringify({native_pen:state.native_pen,native_nonce:state.native_pen_nonce,input_view:window.logisticsInputTrace?.().view_id})')))
+    verify_native_pencil_binding(app, panel, await wait_for_notebook_canvas(panel))
     assert retired.on_navigation_starting._raw is None
     panel.navigate(retired, panel.bridge.url + '?command=ignored')
     assert panel.bridge.sequence == 0

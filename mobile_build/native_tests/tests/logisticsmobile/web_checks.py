@@ -255,8 +255,7 @@ def _consume_retired_query(query):
         query.exception()
 
 
-async def _current_body_text(view, get_view):
-    script = 'String(document.body ? document.body.textContent || "" : "")'
+async def _current_web_text(view, get_view, script):
     if get_view is None:
         return await view.evaluate_javascript(script)
     query = asyncio.ensure_future(view.evaluate_javascript(script))
@@ -271,7 +270,8 @@ async def _current_body_text(view, get_view):
         query.add_done_callback(_consume_retired_query)
 
 
-async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=None):
+async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=None,
+                        script='String(document.body ? document.body.textContent || "" : "")'):
     """Require text from the original view or a current view resolved by its owner."""
     last = None
 
@@ -286,7 +286,7 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=Non
                 await asyncio.sleep(.1)
                 continue
             try:
-                value = await _current_body_text(candidate, get_view)
+                value = await _current_web_text(candidate, get_view, script)
             except RuntimeError as error:
                 if current() is not candidate:
                     continue
@@ -304,7 +304,7 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=Non
                 raise RuntimeError('WebView body text did not return a string.')
             last = value
             if expected in str(value) and (absent is None or absent not in str(value)):
-                return
+                return value
             await asyncio.sleep(.1)
     # Toga Android can re-enter its cooperative loop from native callbacks;
     # asyncio's current-task timeout context is not reliable at that boundary.
@@ -340,4 +340,4 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=Non
             state['url_error'] = str(error)
             url = None
         raise RuntimeError(f'WebView did not render {expected!r}; last value={last!r}, url={url!r}, native={state!r}') from None
-    await task
+    return await task
