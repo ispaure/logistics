@@ -11,13 +11,16 @@ __status__ = "Production"
 
 import asyncio
 import base64
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.testing.stages import TestStage
-from mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks import ImageWorkflow, write_capture_diagnostic
+from mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks import (
+    ImageWorkflow, capture_ios_canvas_png, write_capture_diagnostic,
+)
 
 TEST_STAGE = TestStage.REGRESSION
 BAD = dict(width=401, height=320, pixels=[[255,255,255,255],[20,190,60,255],[0,0,0,255],[0,0,0,0]])
@@ -25,6 +28,24 @@ GOOD = dict(width=400, height=320, pixels=[[230,76,38,255],[20,190,60,255],[0,0,
 
 
 class CaptureDiagnosticTests(unittest.IsolatedAsyncioTestCase):
+    async def test_ios_canvas_export_waits_for_encoding_and_preserves_all_png_bytes(self):
+        png = b'\x89PNG\r\n\x1a\nsynthetic-fixture'
+        encoded = 'data:image/png;base64,' + base64.b64encode(png).decode()
+        chunks = [encoded[start:start + 16] for start in range(0, len(encoded), 16)]
+        evaluate = AsyncMock(side_effect=[True, '{"size":null,"error":null}',
+                                         json.dumps(dict(size=len(encoded), error=None)), *chunks])
+        with patch('mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks.CANVAS_PNG_CHUNK', 16):
+            self.assertEqual(await capture_ios_canvas_png(evaluate), png)
+        calls = [call.args[0] for call in evaluate.await_args_list]
+        self.assertIn('canvas.toBlob', calls[0])
+        self.assertIn('slice(16, 32)', calls[4])
+        self.assertEqual(len(calls), 3 + len(chunks))
+
+    async def test_ios_canvas_export_reports_encoding_failure(self):
+        evaluate = AsyncMock(side_effect=[True, '{"size":null,"error":"PNG encoding failed"}'])
+        with self.assertRaisesRegex(AssertionError, 'PNG encoding failed'):
+            await capture_ios_canvas_png(evaluate)
+
     async def test_readiness_retries_a_missing_reply_but_actions_run_once(self):
         evaluate = AsyncMock(side_effect=[TimeoutError('Missing reply'), '{"ready": true}'])
         progress = Mock()
@@ -75,7 +96,6 @@ class CaptureDiagnosticTests(unittest.IsolatedAsyncioTestCase):
 
 class CaptureEvidenceWriterTests(unittest.TestCase):
     def test_original_current_clipboard_bytes_and_hashes_are_separate_from_json(self):
-        import json
         from hashlib import sha256
         png = b'\x89PNG\r\n\x1a\nsynthetic-fixture'
         source = 'data:image/png;base64,' + base64.b64encode(png).decode()

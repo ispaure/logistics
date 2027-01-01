@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
+import base64
 import json
 import math
 
@@ -367,6 +368,51 @@ class ImageWorkflow:
 
 IMAGE_FIXTURE_SHA256 = '53ea0caccddb485387031ade567c107bd9159fcbe30b3878433305f5dc69ab79'
 IMAGE_PROVIDER_TIMEOUT = 120
+CANVAS_PNG_CHUNK = 256 * 1024
+
+
+async def capture_ios_canvas_png(evaluate):
+    """Export full PNG evidence without a synchronous encode or a large JS reply."""
+    async def export():
+        await evaluate("""(() => {
+            const result = window.imageQACanvasExport = {png: null, error: null};
+            canvas.toBlob(blob => {
+                if (!blob) { result.error = 'Canvas PNG encoding returned no data'; return; }
+                const reader = new FileReader();
+                reader.onload = () => { result.png = reader.result; };
+                reader.onerror = () => { result.error = 'Canvas PNG could not be read'; };
+                reader.readAsDataURL(blob);
+            }, 'image/png');
+            return true;
+        })()""")
+        while True:
+            status = json.loads(await evaluate("""JSON.stringify({
+                size: window.imageQACanvasExport.png?.length ?? null,
+                error: window.imageQACanvasExport.error
+            })"""))
+            if status['error']:
+                raise AssertionError(status['error'])
+            size = status['size']
+            if size is not None:
+                break
+            await asyncio.sleep(.05)
+        chunks = []
+        for start in range(0, size, CANVAS_PNG_CHUNK):
+            end = min(start + CANVAS_PNG_CHUNK, size)
+            chunk = await evaluate(f"""(() => {{
+                const part = window.imageQACanvasExport.png.slice({start}, {end});
+                if ({end} === {size}) delete window.imageQACanvasExport;
+                return part;
+            }})()""")
+            assert isinstance(chunk, str) and len(chunk) == end - start, 'Incomplete canvas PNG data'
+            chunks.append(chunk)
+        header, _, payload = ''.join(chunks).partition(',')
+        assert header == 'data:image/png;base64', 'Wrong canvas PNG media type'
+        png = base64.b64decode(payload, validate=True)
+        assert png.startswith(b'\x89PNG\r\n\x1a\n'), 'Canvas PNG signature is missing'
+        return png
+
+    return await asyncio.wait_for(export(), 8)
 
 
 
@@ -533,7 +579,6 @@ async def exercise_notebook_images(app, *, output=None):
     from features.notebooks.documents.mobile.workspace import open_notebook,close_notebook,panels
     from .fixtures import capture_window
     from .timings import measure
-    import base64
     import traceback
     report=dict(success=False,providers=[],cleanup=dict(errors=[],original_restored=False),error='',
         scope='Native WebView/PDF renderer and actual Local/Secret LocalCrypt; synthetic pointer-handler delivery',
@@ -599,8 +644,12 @@ async def exercise_notebook_images(app, *, output=None):
                 return await bounded_input_result(panel.web.evaluate_javascript(code), 8)
             async def capture(phase):
                 await capture_window(app,output/(label+'-'+phase+'.png'))
-                encoded=await evaluate("canvas.toDataURL('image/png')")
-                (output/(label+'-'+phase+'-canvas.png')).write_bytes(base64.b64decode(encoded.split(',',1)[1]))
+                if backend.startswith('toga_iOS.'):
+                    png = await capture_ios_canvas_png(evaluate)
+                else:
+                    encoded = await evaluate("canvas.toDataURL('image/png')")
+                    png = base64.b64decode(encoded.split(',', 1)[1])
+                (output/(label+'-'+phase+'-canvas.png')).write_bytes(png)
             def readiness(snapshot):
                 report['wait_state'] = dict(snapshot, phase=report['phase'],
                     panel_closed=panel.closed, canvas_ready=getattr(panel,'_canvas_ready',False),
