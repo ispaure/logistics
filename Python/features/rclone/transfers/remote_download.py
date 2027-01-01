@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from queue import Empty, Queue
 import subprocess
-from tempfile import TemporaryDirectory, TemporaryFile
+from tempfile import TemporaryDirectory
 from unicodedata import normalize
 
 from commonUtils.filesystem.local_access import check_local_path
@@ -28,13 +28,17 @@ from commonUtils.runtime.platform.capabilities import Capability, require_capabi
 from commonUtils.runtime.operations import check_cancelled
 from features.rclone.credentials import application_session as session
 from features.rclone.remote.resources import remote_failure
+from .desktop_download_stream import write_selection
 from .launch import transfer_concurrency
 
 
-def _copy(arguments, environment, check, progress, *, smb=False, observe=None, input_file=None):
+LARGE_SELECTION_DOWNLOAD = 256 * 1024 * 1024
+
+
+def _copy(arguments, environment, check, progress, *, smb=False, observe=None, input_data=None):
     require_capability(Capability.SUBPROCESS, 'remote download')
     check()
-    child = subprocess.Popen(arguments, stdin=input_file if input_file is not None else subprocess.DEVNULL,
+    child = subprocess.Popen(arguments, stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL,
                              stderr=subprocess.PIPE, env=environment, **get_process_group_kwargs())
     events = Queue()
@@ -43,6 +47,9 @@ def _copy(arguments, environment, check, progress, *, smb=False, observe=None, i
     reading = True
     with ProcessSupervisor(child) as supervisor:
         reader = supervisor.start(read_stream, args=(child.stderr, 'stderr', events))
+        input_failures = []
+        writer = (supervisor.start(write_selection, args=(child.stdin, input_data, input_failures))
+                  if input_data is not None else None)
         while reading or child.poll() is None:
             check()
             try:
@@ -72,10 +79,14 @@ def _copy(arguments, environment, check, progress, *, smb=False, observe=None, i
                     diagnostics.extend(line + b'\n')
                     diagnostics = diagnostics[-65536:]
         reader.join()
+        if writer is not None:
+            writer.join(timeout=1)
         check()
         if child.returncode:
             error = BinaryCommandError(child.returncode, (diagnostics + pending)[-65536:])
             raise OSError(remote_failure(error, smb=smb))
+        if input_failures or writer is not None and writer.is_alive():
+            raise OSError('The remote download did not receive its complete file selection.')
 
 
 def _arguments(provider, command, source, stage, *, batch=False):
@@ -136,14 +147,11 @@ def stage_remote_files(provider, folder, revisions, destination, *, cancelled, p
             environment, source, _ = launched
             temporary = Path(work.enter_context(TemporaryDirectory(prefix='.logistics-download-', dir=destination)))
             staged = temporary / 'items'
-            with TemporaryFile(dir=temporary) as selection:
-                selection.write(('\n'.join(names.values()) + '\n').encode('utf-8'))
-                selection.seek(0)
-                arguments = _arguments(provider, ['copy', '--files-from-raw', '-', '--no-traverse',
-                                                  f'--transfers={transfer_concurrency(folder)}'], source, staged,
-                                       batch=True)
-                _copy(arguments, environment, check, progress, smb=getattr(provider, 'smb', False),
-                      input_file=selection)
+            arguments = _arguments(provider, ['copy', '--files-from-raw', '-', '--no-traverse',
+                                              f'--transfers={transfer_concurrency(folder)}'], source, staged,
+                                   batch=True)
+            selection = ('\n'.join(names.values()) + '\n').encode('utf-8')
+            _copy(arguments, environment, check, progress, smb=getattr(provider, 'smb', False), input_data=selection)
             check()
             current = entries()
         except (OSError, ValueError):
@@ -176,7 +184,8 @@ def stage_remote_files(provider, folder, revisions, destination, *, cancelled, p
 
 def download_remote_item(provider, path, destination, *, cancelled, progress=lambda _stats: None,
                          resume_key=None, from_zero=False, approved=None, recoverable=True,
-                         expected_revision=None, expected_directory=None, listing=None, verify_progress=None):
+                         expected_revision=None, expected_directory=None, listing=None, verify_progress=None,
+                         retry_progress=lambda *_: None, prefer_resume=False):
     """Use the browser's credential generation throughout the staged transfer."""
     relative = provider.relative(path)
     smb = getattr(provider, 'smb', False)
@@ -187,7 +196,7 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
     validate_name(destination.name)
     destination = destination.parent.resolve(strict=True) / destination.name
     check_local_path(destination, recursive=True)
-    from .desktop_download_source import DesktopRanges, desktop_queue
+    from .desktop_download_source import DesktopRanges, desktop_queue, retry_download
     from .download_recovery import MINIMUM, RestartRequired, recover
 
     with provider.operation(cancelled), ExitStack() as work:
@@ -224,23 +233,33 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
             matched = queue.matching(selection, destination)
             if matched:
                 queued = matched['id']
-        entry = None if queued else selected_entry()
+        entry = None
+        if not queued:
+            entry = (retry_download(selected_entry, check, retry_progress, 0, None)
+                     if recoverable and not from_zero else selected_entry())
         if from_zero and entry['directory']:
             raise ValueError('The selected file became a directory. Select the source again.')
         if from_zero and queue is not None:
             work.enter_context(queue.restart(selection, destination, approved, entry['size']))
         if queued or (recoverable and not from_zero and not entry['directory'] and
                       (entry['size'] >= MINIMUM or entry['size'] < 0)):
-            queue = queue or desktop_queue(provider)
             def report(done, total):
                 progress(dict(bytes=done, totalBytes=total, transfers=0, totalTransfers=1))
-            playback = None
-            if listing is not None:
-                size = queue.load(queued)['source']['size'] if queued else entry['size']
-                playback = listing.member(relative, size, provider)
-            return recover(queue, selection, destination, lambda: DesktopRanges(provider, relative),
-                           check=check, progress=report, key=queued, playback=playback,
-                           verify_progress=verify_progress)
+
+            try:
+                queue = queue or desktop_queue(provider)
+                playback = None
+                if listing is not None:
+                    size = queue.load(queued)['source']['size'] if queued else entry['size']
+                    playback = listing.member(relative, size, provider)
+                return recover(queue, selection, destination,
+                               lambda: DesktopRanges(provider, relative, retrying=retry_progress,
+                                                     selection_check=selected_entry if expected_revision is not None else None),
+                               check=check, progress=report, key=queued, playback=playback,
+                               verify_progress=verify_progress)
+            except RestartRequired as error:
+                if not prefer_resume or queued or error.checkpoint is not None:
+                    raise
         if destination.exists() or destination.is_symlink():
             raise FileExistsError('An item with that name already exists. Choose another name.')
         directory = entry['directory']

@@ -29,6 +29,7 @@ class MoveSource:
     path: str
     revision: object = None
     directory: bool | None = None
+    size: int | None = None
 
     @property
     def physical(self):
@@ -140,16 +141,21 @@ def move_selection(sources, destination, folder, state_root, *, cancelled, repor
 
 def copy_selection(sources, destination, folder, *, cancelled, report):
     from features.rclone.transfers.launch import transfer_concurrency
-    from features.rclone.transfers.remote_download import download_remote_item, stage_remote_files
+    from features.rclone.transfers.remote_download import LARGE_SELECTION_DOWNLOAD, download_remote_item, stage_remote_files
     from .copy_items import copy_item
 
     completed, issues = [], []
     paths = {item.physical for item in sources}
     sources = tuple(item for item in sources if not any(parent in paths for parent in item.physical.parents))
 
+    def prefers_resume(item):
+        return (type(destination) is LocalFiles and item.directory is False and item.size is not None
+                and (item.size < 0 or item.size >= LARGE_SELECTION_DOWNLOAD))
+
     def batch_key(item):
         if (type(destination) is LocalFiles and getattr(item.provider, 'remote_storage', False)
-                and item.directory is False and item.revision is not None and transfer_concurrency(item.path) > 1):
+                and item.directory is False and item.revision is not None and transfer_concurrency(item.path) > 1
+                and not prefers_resume(item)):
             return item.provider, item.path.rpartition('/')[0]
         return None, id(item)
 
@@ -181,9 +187,14 @@ def copy_selection(sources, destination, folder, *, cancelled, report):
                                 progress(phase='Downloading', done=stats.get('bytes') or 0,
                                          total=stats.get('totalBytes') or 0)
 
+                            def remote_retry(done, total, _attempt, delay):
+                                progress(phase=f'Reconnecting in {delay}s', done=done, total=total or 0)
+
+                            resume = prefers_resume(item)
                             download_remote_item(item.provider, item.path, destination.root / target,
-                                                 cancelled=cancelled, progress=remote_progress, recoverable=False,
-                                                 expected_revision=item.revision, expected_directory=item.directory)
+                                                 cancelled=cancelled, progress=remote_progress, recoverable=resume,
+                                                 expected_revision=item.revision, expected_directory=item.directory,
+                                                 prefer_resume=resume, retry_progress=remote_retry)
                         else:
                             copy_item(item.provider, item.path, destination, target, cancelled=cancelled,
                                       progress=progress, revision=item.revision)
@@ -257,7 +268,7 @@ class BrowserMoves(qt.QObject):
 
     def selected_sources(self):
         provider = self.host.provider
-        return tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'))
+        return tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'), row.get('size'))
                      for row in self.browser.selected_rows())
 
     def cut_selected(self):

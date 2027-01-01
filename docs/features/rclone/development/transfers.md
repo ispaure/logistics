@@ -76,6 +76,8 @@ the copy. Each verified file publishes separately without replacing an existing
 destination. A failed batch can fall back to individual copies. Folder copies
 also use the desktop concurrency policy, including its single-transfer rule
 for `-VM` paths.
+Single selected files of at least 256 MiB prefer the resumable worker when the
+source supports it. Smaller full copies use rclone directly.
 For a full single-file copy of at least 64 MiB from a cloud source with a usable
 checksum, rclone uses parallel ranges. The worker verifies the staged bytes
 against that checksum and retries with one stream if the ranged copy fails.
@@ -89,6 +91,11 @@ preserved. Workspace sync filters out the reserved partial names. Restart verifi
 prefix, trims an uncommitted tail and checks space for the remainder. A
 publishing job verifies the complete stage or the exclusively renamed target
 before retiring its journal. A destination lock serializes competing workers.
+The desktop worker streams across successive checkpoints on a single request.
+For transient connection errors it checks the version and reconnects at the
+last verified byte, with up to seven consecutive retries and increasing delay.
+The progress window shows when it is reconnecting. Cancellation and source or
+credential changes still stop the worker and preserve the last checkpoint.
 
 Desktop binds journals to the active configuration and uses the credential ZIP
 cipher for session-only accounts or the existing credential-derived cipher for

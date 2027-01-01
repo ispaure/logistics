@@ -25,7 +25,7 @@ from commonUtils.runtime.resources.lifetime import ResourceLeases, WorkerCancell
 from commonUtils.runtime.resources.paths import resource_path
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from ..credentials import application_session as session
-from .failures import remote_failure  # noqa: F401 - its callers import it from here too
+from .failures import RemoteCommandError, remote_failure
 
 UPLOAD_TIMEOUT = 24 * 60 * 60  # rclone's own --timeout ends stalled transfers.
 _providers = weakref.WeakSet()
@@ -161,7 +161,7 @@ class RemoteResources:
             if (missing or operation == 'lsjson' and '--stat' in flags) and error.returncode in {3, 4}:
                 message = remote_failure(error, smb=True) if self.smb else 'The remote file was not found.'
                 raise FileNotFoundError(message) from None
-            raise OSError(remote_failure(error, smb=self.smb)) from None
+            raise RemoteCommandError(error, smb=self.smb) from None
         except TimeoutError:
             self._check_active()
             if self.smb:

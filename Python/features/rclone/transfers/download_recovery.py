@@ -303,6 +303,11 @@ def _stored(size, encrypted):
     return size + 32 + 16 * ((size + 65535) // 65536) if encrypted and size else size
 
 
+def _source_version(source, check, offset=0, total=None):
+    download_stat = getattr(source, 'download_stat', None)
+    return download_stat(check, offset, total) if download_stat is not None else source.stat()
+
+
 def recover(queue, selection, target, source, *, check, progress, key=None, verify_progress=None, verified=None, playback=None, folder_member=False):
     """Open the versioned range reader only when remote data is still required.
 
@@ -335,7 +340,8 @@ def recover(queue, selection, target, source, *, check, progress, key=None, veri
             else:
                 if callable(source):
                     source = source()
-                current = source.stat()
+                current = (_source_version(source, check, job['offset'], job['source']['size']) if job else
+                           _source_version(source, check))
             if current['encoded'] and current['size'] == 0:
                 raise RestartRequired('This empty encrypted file needs a fresh header. Download from byte zero?')
         except RestartRequired as error:
@@ -403,37 +409,40 @@ def _complete_stage(queue, job, stage, target, source, check, progress, verify_p
                     start = stream.tell()
                     playback.checkpoint(start, stream.read(min(CHUNK, offset - start)))
         progress(offset, size)
-        while offset < size:
-            check()
-            count = min(chunk, size - offset)
-            try:
-                data = source.read(current, offset, count)
-            except RestartRequired as error:
-                raise error.bind(job)
-            if len(data) != _stored(offset + count, encoded) - _stored(offset, encoded):
-                raise OSError('The source returned an incomplete or invalid range.')
-            check()
-            with playback.owner.changed if playback is not None and encoded else nullcontext():
-                stream.write(data)
-                stream.flush()
-            os.fsync(stream.fileno())
-            digest.update(data)
-            if content:
-                content.update(data)
-            offset += count
-            job.update(offset=offset, digest=digest.hexdigest())
-            queue.save(job)
-            if playback is not None:
-                if encoded:
-                    playback.encrypted_checkpoint(offset, playback.cipher_header or data[:32])
-                else:
-                    playback.checkpoint(offset - count, data)
-            progress(offset, size)
+        if offset < size:
+            open_reader = getattr(source, 'download_reader', None)
+            with open_reader(current, check) if open_reader is not None else nullcontext(source.read) as read:
+                while offset < size:
+                    check()
+                    count = min(chunk, size - offset)
+                    try:
+                        data = read(current, offset, count)
+                    except RestartRequired as error:
+                        raise error.bind(job)
+                    if len(data) != _stored(offset + count, encoded) - _stored(offset, encoded):
+                        raise OSError('The source returned an incomplete or invalid range.')
+                    check()
+                    with playback.owner.changed if playback is not None and encoded else nullcontext():
+                        stream.write(data)
+                        stream.flush()
+                    os.fsync(stream.fileno())
+                    digest.update(data)
+                    if content:
+                        content.update(data)
+                    offset += count
+                    job.update(offset=offset, digest=digest.hexdigest())
+                    queue.save(job)
+                    if playback is not None:
+                        if encoded:
+                            playback.encrypted_checkpoint(offset, playback.cipher_header or data[:32])
+                        else:
+                            playback.checkpoint(offset - count, data)
+                    progress(offset, size)
         if content and content.hexdigest() != current['checksum']:
             raise ValueError('Downloaded content does not match the source checksum. Discard the job.')
         if job['state'] != 'publishing':
             try:
-                if source.stat() != current:
+                if _source_version(source, check, offset, size) != current:
                     raise ValueError('The source changed during download. Discard the interrupted job.')
             except RestartRequired as error:
                 raise error.bind(job)

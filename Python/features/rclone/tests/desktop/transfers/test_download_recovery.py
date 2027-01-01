@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import contextmanager
 from hashlib import sha256
 import multiprocessing
 import os
@@ -99,6 +100,107 @@ class RecoveryTests(unittest.TestCase):
         self.run_copy()
         self.assertEqual(self.target.read_bytes(), self.source.data)
         self.assertEqual(self.queue.jobs(), [])
+
+    def desktop_stream_source(self, stream_factory, retrying):
+        from features.rclone.transfers import desktop_download_source
+
+        reader = desktop_download_source.DesktopRanges.__new__(desktop_download_source.DesktopRanges)
+        reader.provider, reader.path, reader.http = object(), 'source', None
+        reader.retrying = retrying
+        reader.selection_check = None
+        reader.stat = self.source.stat
+        reader.chunk_size = recovery.CHUNK
+        self.enterContext(patch.object(desktop_download_source, 'open_rclone_stream', stream_factory))
+        self.enterContext(patch.object(desktop_download_source, 'RETRY_DELAYS', (0, 0)))
+        return reader
+
+    def test_desktop_automatically_reconnects_from_its_verified_offset(self):
+        from features.rclone.transfers.desktop_download_stream import DownloadInterrupted
+
+        starts, retries = [], []
+        fixture = self.source
+        chunk = recovery.CHUNK
+
+        @contextmanager
+        def open_stream(_provider, _path, offset, count, check):
+            starts.append((offset, count))
+            first = offset == 0
+
+            class Stream:
+                position = offset
+
+                def read(self, length):
+                    check()
+                    if first and self.position >= chunk:
+                        raise DownloadInterrupted('Simulated interrupted range')
+                    data = fixture.data[self.position:self.position + length]
+                    self.position += len(data)
+                    return data
+
+                def finish(self):
+                    assert self.position == len(fixture.data)
+
+            yield Stream()
+
+        reader = self.desktop_stream_source(open_stream, lambda *event: retries.append(event))
+        with patch.object(recovery, '_prefix', wraps=recovery._prefix) as verify:
+            recovery.recover(self.queue, {'path': 'source'}, self.target, reader, check=self.check,
+                             progress=lambda *_: None)
+        length = len(fixture.data)
+        self.assertEqual(starts, [(0, length), (chunk, length - chunk)])
+        self.assertEqual(retries, [(chunk, length, 1, 0)])
+        self.assertEqual([call.args[1] for call in verify.call_args_list], [0, length])
+        self.assertEqual(self.target.read_bytes(), fixture.data)
+        self.assertEqual(self.queue.jobs(), [])
+
+    def test_desktop_retries_stop_when_cancelled_or_the_source_changes(self):
+        from commonUtils.runtime.operations import OperationCancelled
+        from features.rclone.transfers.desktop_download_stream import DownloadInterrupted
+
+        fixture = self.source
+        chunk = recovery.CHUNK
+        for action in ('cancel', 'change'):
+            with self.subTest(action=action):
+                self.target = self.root / f'{action}.bin'
+                fixture.version = 'original'
+                opened = []
+                cancelled = False
+
+                @contextmanager
+                def open_stream(_provider, _path, offset, _count, _check):
+                    opened.append(offset)
+
+                    class Stream:
+                        position = offset
+
+                        def read(self, count):
+                            if self.position == chunk:
+                                raise DownloadInterrupted('Simulated interrupted range')
+                            self.position += count
+                            return fixture.data[offset:offset + count]
+
+                    yield Stream()
+
+                def retrying(*_):
+                    nonlocal cancelled
+                    if action == 'cancel':
+                        cancelled = True
+                    else:
+                        fixture.version = 'changed'
+
+                def check():
+                    if cancelled:
+                        raise OperationCancelled()
+
+                reader = self.desktop_stream_source(open_stream, retrying)
+                expected = OperationCancelled if action == 'cancel' else ValueError
+                with self.assertRaises(expected):
+                    recovery.recover(self.queue, {'path': 'source'}, self.target, reader, check=check,
+                                     progress=lambda *_: None)
+                self.assertEqual(opened, [0])
+                job = self.queue.matching({'path': 'source'}, self.target)
+                self.assertEqual(job['offset'], chunk)
+                self.assertFalse(self.target.exists())
 
     @unittest.skipUnless(os.name == 'posix', 'requires sparse ftruncate')
     def test_large_checkpoint_resumes_only_the_missing_range(self):

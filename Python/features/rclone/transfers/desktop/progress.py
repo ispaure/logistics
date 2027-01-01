@@ -38,6 +38,9 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             if update.state == 'verifying':
                 self.window.bar.setFormat('Verifying: %p%' if update.total else 'Verifying…')
                 self.window.bar.setToolTip('Checking the saved bytes before publication.')
+            elif update.state == 'retrying':
+                self.window.bar.setFormat('Waiting to reconnect · %p%' if update.total else 'Waiting to reconnect…')
+                self.window.bar.setToolTip('The verified download remains saved while the connection retries.')
             else:
                 super().progress(update)
 
@@ -65,6 +68,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             self.release = release
             self.busy = False
             self.cancelled = Event()
+            self.attempt = 1
             self.restart_offered = False
             self.checkpoint = None
             self.parser = RcloneProgressParser()
@@ -83,7 +87,8 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             try:
                 return download_remote_item(provider, path, destination,
                     cancelled=self.cancelled.is_set, progress=self.report, verify_progress=self.verifying,
-                    listing=files, resume_key=resume_key, from_zero=from_zero, approved=approved)
+                    listing=files, resume_key=resume_key, from_zero=from_zero, approved=approved,
+                    retry_progress=self.retrying)
             except RestartRequired as error:
                 self.restart_offered = True
                 self.checkpoint = error.checkpoint
@@ -104,17 +109,24 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
                 self.reported.emit(ProcessUpdate(done, total if status.measured else 0,
                                                  'Verifying the destination…', 'verifying', 1))
 
+        def retrying(self, done, total, _retry, delay):
+            if not self.cancelled.is_set():
+                self.attempt += 1
+                message = f'Connection interrupted. Retrying in {delay}s from {done:,} verified bytes.'
+                self.output.emit(message + '\n')
+                self.reported.emit(ProcessUpdate(done, total or 0, message, 'retrying', self.attempt))
+
         @qt.Slot(object)
         def publish(self, update):
             if not self.busy or self.cancelled.is_set():
                 return
             self.progress.emit(update)
-            self.status.emit(update.state, 1, update.message)
+            self.status.emit(update.state, self.attempt, update.message)
 
         def cancel(self):
             if self.busy and not self.cancelled.is_set():
                 self.cancelled.set()
-                self.status.emit('stopping', 1, 'Cancelling safely…')
+                self.status.emit('stopping', self.attempt, 'Cancelling safely…')
 
         @qt.Slot()
         def finish(self):
@@ -123,17 +135,17 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             self.busy = False
             error = self.worker.error or ''
             if self.worker.result is not None:
-                result = ProcessResult('succeeded', 0, 1)
+                result = ProcessResult('succeeded', 0, self.attempt)
                 message = 'Downloaded successfully.'
                 published(destination)
             elif error:
-                result = ProcessResult('failed', None, 1, error)
+                result = ProcessResult('failed', None, self.attempt, error)
                 self.output.emit(error)
                 message = error
             else:
-                result = ProcessResult('cancelled', None, 1)
+                result = ProcessResult('cancelled', None, self.attempt)
                 message = 'Cancelled.'
-            self.status.emit(result.state, 1, message)
+            self.status.emit(result.state, self.attempt, message)
             self.completed.emit(result)
 
     release = provider.acquire()

@@ -9,19 +9,46 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import ExitStack, contextmanager
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import re
+from socket import EAI_AGAIN, gaierror
+from ssl import SSLEOFError
+from time import monotonic, sleep
 from types import SimpleNamespace
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 from features.rclone.localcrypt.storage_locations import application_root
 from features.rclone.credentials import application_session as session
+from features.rclone.remote.failures import RemoteCommandError
 from services.documents.credential_state import credential_authority
 from services.location_cache.sealing import keeping_for, session_only
+from .desktop_download_stream import DownloadInterrupted, open_rclone_stream
 from .download_recovery import DownloadQueue, RestartRequired
+
+
+RETRY_DELAYS = (1, 2, 4, 8, 15, 30, 60)
+
+
+def retry_download(work, check, retrying, offset, total):
+    for attempt, delay in enumerate((*RETRY_DELAYS, None), 1):
+        check()
+        try:
+            return work()
+        except (TimeoutError, ConnectionError, IncompleteRead, SSLEOFError, RemoteCommandError) as error:
+            if isinstance(error, RemoteCommandError) and not error.retryable:
+                raise
+            if delay is None:
+                raise OSError('The connection kept failing. Resume this download from its saved progress.') from None
+            retrying(offset, total, attempt, delay)
+            deadline = monotonic() + delay
+            while (remaining := deadline - monotonic()) > 0:
+                check()
+                sleep(min(.1, remaining))
 
 
 def _file_command(provider, operation, path, *flags, **options):
@@ -65,7 +92,15 @@ class HttpRanges:
                 raise RestartRequired('The server cannot verify the source version. Download from byte zero?') from None
             if error.code in (412, 416):
                 raise ValueError('The server file changed. Inspect the interrupted download.') from None
+            if error.code in (408, 429, 500, 502, 503, 504):
+                raise DownloadInterrupted(f'The download server returned HTTP {error.code}.') from None
             raise OSError(f'The download server returned HTTP {error.code}.') from None
+        except URLError as error:
+            reason = error.reason
+            if (isinstance(reason, (TimeoutError, ConnectionError, SSLEOFError))
+                    or isinstance(reason, gaierror) and reason.errno == EAI_AGAIN):
+                raise DownloadInterrupted('The connection to the download server was interrupted.') from None
+            raise OSError('Could not connect to the download server. Check the connection settings.') from None
 
     def stat(self):
         with self.request('HEAD', {}) as reply:
@@ -77,7 +112,8 @@ class HttpRanges:
                 raise RestartRequired('The server did not confirm a stable version and byte ranges. Download from byte zero?')
             return dict(size=int(length), version=[reply.geturl(), tag], encoded=False)
 
-    def read(self, version, offset, count):
+    @contextmanager
+    def stream(self, version, offset, count, check):
         end = offset + count - 1
         url, tag = version['version']
         with self.request('GET', {'Range': f'bytes={offset}-{end}', 'If-Match': tag}) as reply:
@@ -86,21 +122,40 @@ class HttpRanges:
                     or reply.headers.get('Content-Length', str(count)) != str(count)
                     or reply.headers.get('Content-Encoding', 'identity') != 'identity'):
                 raise RestartRequired('The server did not honor the verified byte range. Download from byte zero?')
-            data = bytearray()
-            while len(data) <= count:
-                self.check()
-                block = reply.read1(min(256 * 1024, count + 1 - len(data)))
-                if not block:
-                    break
-                data.extend(block)
-            if len(data) > count:
-                raise RestartRequired('The server returned more than the requested range. Download from byte zero?')
+            yield HttpDownloadStream(reply, check)
+
+    def read(self, version, offset, count):
+        with self.stream(version, offset, count, self.check) as stream:
+            data = stream.read(count)
+            stream.finish()
             return data
 
 
+class HttpDownloadStream:
+    def __init__(self, reply, check):
+        self.reply, self.check = reply, check
+
+    def read(self, count):
+        data = bytearray()
+        while len(data) < count:
+            self.check()
+            block = self.reply.read1(min(256 * 1024, count - len(data)))
+            if not block:
+                raise DownloadInterrupted('The remote connection ended before the requested bytes arrived.')
+            data.extend(block)
+        return data
+
+    def finish(self):
+        self.check()
+        if self.reply.read1(1):
+            raise RestartRequired('The server returned more than the requested range. Download from byte zero?')
+
+
 class DesktopRanges:
-    def __init__(self, provider, path):
+    def __init__(self, provider, path, *, retrying=lambda *_: None, selection_check=None):
         self.provider, self.path = provider, path
+        self.retrying = retrying
+        self.selection_check = selection_check
         self.values = session.credentials(provider.context)
         self.options = self.values[provider.remote]
         self.raw_local = None
@@ -164,6 +219,45 @@ class DesktopRanges:
                     return dict(size=row['Size'], encoded=False, version=row.get('ID'),
                                 algorithm=algorithm, checksum=checksum.lower())
         raise RestartRequired('This source has no supported version and byte-range combination. Download from byte zero?')
+
+    def download_stat(self, check, offset, total):
+        def describe():
+            if self.selection_check is not None:
+                self.selection_check()
+            return self.stat()
+
+        return retry_download(describe, check, self.retrying, offset, total)
+
+    @contextmanager
+    def download_reader(self, version, check):
+        with ExitStack() as connection:
+            stream = None
+            first = True
+
+            def read(_version, offset, count):
+                def receive():
+                    nonlocal stream, first
+                    try:
+                        if stream is None:
+                            if (offset or not first) and self.stat() != version:
+                                raise ValueError('The source version changed. Inspect the interrupted download.')
+                            first = False
+                            remaining = version['size'] - offset
+                            opener = (self.http.stream(version, offset, remaining, check) if self.http else
+                                      open_rclone_stream(self.provider, self.path, offset, remaining, check))
+                            stream = connection.enter_context(opener)
+                        data = stream.read(count)
+                        if offset + count == version['size']:
+                            stream.finish()
+                        return data
+                    except BaseException:
+                        connection.close()
+                        stream = None
+                        raise
+
+                return retry_download(receive, check, self.retrying, offset, version['size'])
+
+            yield read
 
     def playback_range(self, version, offset, count):
         if self.stat() != version:

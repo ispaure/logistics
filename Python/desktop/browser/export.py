@@ -50,7 +50,7 @@ class BrowserExport(qt.QObject):
             return
         provider = self.host.provider
         if sources is None:
-            sources = tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'))
+            sources = tuple(MoveSource(provider, row['path'], row.get('revision'), row.get('directory'), row.get('size'))
                             for row in self.host.file_browser.selected_rows())
         if not sources:
             return
@@ -96,7 +96,7 @@ class BrowserExport(qt.QObject):
         except (OSError, ValueError) as error:
             qt.QMessageBox.warning(self.host, 'Save copies', str(error))
             return
-        self.prepare((MoveSource(provider, relative, entry.get('revision'), entry.get('directory')),))
+        self.prepare((MoveSource(provider, relative, entry.get('revision'), entry.get('directory'), entry.get('size')),))
 
     def _finish(self, result, error):
         if self.release is not None:

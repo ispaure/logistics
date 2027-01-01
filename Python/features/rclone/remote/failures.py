@@ -9,6 +9,23 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import re
+
+
+class RemoteCommandError(OSError):
+    """A redacted rclone error with a transport retry decision."""
+
+    def __init__(self, error, *, smb=False):
+        super().__init__(remote_failure(error, smb=smb))
+        detail = error.stderr.decode('utf-8', errors='replace').casefold()
+        self.retryable = (error.returncode == 5 or bool(re.search(
+            r'(?:error |status(?: code)?[ :]+|http[ /]+)(?:408|429|500|502|503|504)\b', detail))
+            or any(token in detail for token in (
+                'connection reset', 'connection refused', 'network is unreachable',
+                'temporary failure in name resolution', 'i/o timeout', 'tls handshake timeout',
+                'unexpected eof', 'ratelimitexceeded', 'rate limit exceeded', 'too many requests',
+            )))
+
 
 def remote_failure(error, *, smb=False):
     """Translate provider diagnostics to fixed text; never echo secrets or paths."""

@@ -611,6 +611,35 @@ class RemoteBrowserTests(QtTestCase):
             self.assertFalse(result.completed)
             self.assertEqual(list(abandoned.iterdir()), [])
 
+    def test_a_large_selected_copy_uses_resumable_streaming_when_available(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from desktop.browser.moves import MoveSource, copy_selection
+        from features.rclone.transfers import desktop_download_source, download_recovery, remote_download
+
+        with self.temporary_directory() as folder:
+            root = Path(folder)
+            source, destination, state = (root / name for name in ('source', 'destination', 'state'))
+            for directory in (source, destination, state):
+                directory.mkdir()
+            (source / 'archive.7z').write_bytes(b'archive fixture')
+            config = root / 'account.conf'
+            config.write_text(f'[Files]\ntype=alias\nremote={source}\n')
+            provider = RemoteResources(config, 'Files', binary=self.binary)
+            self.addCleanup(provider.close)
+            row, = provider.list()
+            selection = (MoveSource(provider, row['path'], row['revision'], False, row['size']),)
+            with patch.object(remote_download, 'LARGE_SELECTION_DOWNLOAD', 1), \
+                 patch.object(download_recovery, 'MINIMUM', 1), \
+                 patch.object(desktop_download_source, 'application_root', return_value=state), \
+                 patch.object(desktop_download_source, 'open_rclone_stream',
+                              wraps=desktop_download_source.open_rclone_stream) as stream:
+                result = copy_selection(selection, LocalFiles(destination), '', cancelled=lambda: False,
+                                        report=lambda *_: None)
+                self.assertEqual(desktop_download_source.desktop_queue(provider).jobs(), [])
+            self.assertFalse(result.failed, result.issues)
+            self.assertEqual((destination / 'archive.7z').read_bytes(), b'archive fixture')
+            stream.assert_called_once()
+
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.remote.desktop.browser import RemoteLocation
