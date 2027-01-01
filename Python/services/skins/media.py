@@ -90,7 +90,11 @@ def follow(view, refresh):
 
 
 def unfollow(view):
-    _views.pop(view, None)
+    try:
+        _views.pop(view, None)
+    except TypeError:
+        # Generic retirement also accepts view adapters that cannot subscribe.
+        pass
 
 
 def paint(image, treatment):
