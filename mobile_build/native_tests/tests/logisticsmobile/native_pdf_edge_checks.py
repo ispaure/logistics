@@ -115,6 +115,32 @@ async def wait_pdf_idle(owner, canvas):
         await asyncio.sleep(.05)
 
 
+async def zoomed_center_link_point(canvas, native, proof, *, timeout=5):
+    """Wait for the current PDF seek and the actual link under the tap."""
+    scroll = canvas.scroll
+    revision = scroll.revision
+    deadline = asyncio.get_running_loop().time() + timeout
+    while True:
+        state = await scroll.js("""JSON.stringify((() => {
+            const state = window.pdf?.state();
+            const sheet = document.querySelector('.sheet[data-page="0"]');
+            const rect = sheet?.querySelector('img')?.getBoundingClientRect();
+            if (!state || !rect) return null;
+            const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+            const hit = document.elementFromPoint(x, y)?.closest('button');
+            return {page: state.page, zoom: state.zoom, revision: state.revision, point: [x, y],
+                    center_link: !!hit && hit.closest('.sheet') === sheet &&
+                        hit.getAttribute('aria-label') === 'Go to page 3'};
+        })())""")
+        proof['zoomed_center_target'] = state
+        if (state is not None and state['revision'] == revision and scroll.revision == revision
+                and state['page'] == 0 and abs(state['zoom']-2) < .05 and state['center_link']):
+            density = native.getResources().getDisplayMetrics().density
+            return [value * density for value in state['point']]
+        assert asyncio.get_running_loop().time() < deadline, ('Zoomed center link is not ready for a tap', state)
+        await asyncio.sleep(.05)
+
+
 async def exercise_pdf_edge_links(app):
     from commonUtils.runtime.platform import get_os, OS
     if get_os() is not OS.ANDROID:
@@ -216,8 +242,14 @@ async def exercise_pdf_edge_links(app):
             canvas.set_zoom(2)
             await idle()
             assert abs(canvas.zoom_scale-2) < .05
-            await gesture(native, await point(.5))
-            await wait(lambda: canvas.return_page is not None, 'Zoomed center link did not navigate')
+            location = await zoomed_center_link_point(canvas, native, proof)
+            await gesture(native, location)
+            try:
+                await wait(lambda: canvas.return_page is not None, 'Zoomed center link did not navigate')
+            except (AssertionError, asyncio.CancelledError):
+                proof['zoomed_center_result'] = dict(page=owner.crypt_reader.pdf_navigation.index,
+                                                    return_page=canvas.return_page)
+                raise
             assert owner.crypt_reader.pdf_navigation.index == 2
             await asyncio.sleep(3.2)
             assert canvas.return_page is None and not canvas.return_box.children

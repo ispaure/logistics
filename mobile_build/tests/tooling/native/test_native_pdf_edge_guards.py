@@ -14,6 +14,7 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock
 
 from commonUtils.testing.stages import TestStage
 
@@ -108,6 +109,18 @@ class NativePDFCleanupTests(unittest.IsolatedAsyncioTestCase):
 
 
 class NativePDFQueuedNavigationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_zoomed_link_requires_the_current_hittable_target(self):
+        state = dict(page=0, zoom=2, revision=7, point=[100, 160], center_link=True)
+        bridge = AsyncMock(side_effect=[dict(state, revision=6), dict(state, center_link=False), state])
+        canvas = SimpleNamespace(scroll=SimpleNamespace(js=bridge, revision=7))
+        metrics = SimpleNamespace(density=2)
+        native = SimpleNamespace(getResources=lambda: SimpleNamespace(getDisplayMetrics=lambda: metrics))
+        proof = {}
+        point = await driver().zoomed_center_link_point(canvas, native, proof)
+        self.assertEqual(point, [200, 320])
+        self.assertEqual(bridge.await_count, 3)
+        self.assertEqual(proof['zoomed_center_target'], state)
+
     async def test_queued_jump_outliving_old_delay_is_drained_before_rejection(self):
         owner = SimpleNamespace(cloud_busy=False,
             crypt_reader=SimpleNamespace(pdf_navigation=SimpleNamespace(
