@@ -51,7 +51,7 @@ def media_appearance(app, box):
         picker = toga.Selection(items=list(choices), value=labels[original], style=Pack(height=BUTTON_HEIGHT))
         accessible_name(picker, title)
 
-        def changed(widget, *, field=key, **kwargs):
+        def changed(widget, *args, field=key, **kwargs):
             value = choices.get(widget.value)
             saved = app.preferences.values.get(field, 'skin')
             if value is None or value == saved:
@@ -82,6 +82,7 @@ def document_text(app, box):
 def skin_appearance(app, box):
     box.add(section_heading('Skin'))
     controls = {}
+    loading = False
     descriptions = (
         (CONTRAST, 'High Contrast', 'Use strong outlines, dark text, and clear selection states.'),
         (SIMULATE, 'Simulate E Ink', 'Use gray paper and a subtle texture with muted media.'),
@@ -90,14 +91,16 @@ def skin_appearance(app, box):
     )
 
     def load():
+        nonlocal loading
         profile = media.MediaPreferences.mobile(app.preferences.values).profile
-        for key, value in ((CONTRAST, profile.high_contrast), (SIMULATE, profile.simulation_requested),
-                           (REFRESH, profile.refresh_requested), (GHOST, profile.ghost_requested)):
-            control = controls[key]
-            handler = control.on_change
-            control.on_change = None
-            control.value = value
-            control.on_change = handler
+        loading = True
+        try:
+            for key, value in ((CONTRAST, profile.high_contrast), (SIMULATE, profile.simulation_requested),
+                               (REFRESH, profile.refresh_requested), (GHOST, profile.ghost_requested)):
+                if controls[key].value != value:
+                    controls[key].value = value
+        finally:
+            loading = False
         controls[SIMULATE].enabled = profile.high_contrast
         controls[REFRESH].enabled = profile.simulate
         controls[GHOST].enabled = profile.simulate
@@ -105,7 +108,9 @@ def skin_appearance(app, box):
     for key, title, note in descriptions:
         control = controls[key] = toga.Switch(title, style=Pack(height=BUTTON_HEIGHT))
 
-        def changed(widget, *, field=key, **kwargs):
+        def changed(widget, *args, field=key, **kwargs):
+            if loading:
+                return
             value = str(widget.value).lower()
             if field == CONTRAST:
                 value = 'high-contrast' if widget.value else 'standard'
