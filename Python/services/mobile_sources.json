@@ -78,6 +78,7 @@
     "identifiers.py",
     "license_inventory.py",
     "location_data.py",
+    "location_summary.py",
     "location_cache/__init__.py",
     "location_cache/manager.py",
     "location_cache/store.py",

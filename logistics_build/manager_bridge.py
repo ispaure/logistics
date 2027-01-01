@@ -103,7 +103,9 @@ def dispatch(action, values, context):
         # its on-disk snapshot metadata unchanged, including for retained runs.
         if action in ('plan', 'journey_plan', 'retained_delivery_plan'):
             source = result['source']
-            source['commit'] = source['logistics_commit']
+            revision = source.get('logistics_commit')
+            if isinstance(revision, str) and revision:
+                source['commit'] = revision
         result['resource_locks'] = list(dict.fromkeys([*result.get('resource_locks', ()), str(lock_path(ROOT))]))
     return result
 
