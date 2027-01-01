@@ -125,8 +125,9 @@ The recovery regression tests cover changed sources and partials, disk space,
 writer contention, stage creation, explicit restart approval, repeated interruption
 and both sides of publication. The
 host acceptance probe runs workers in separate processes against generated
-loopback HTTP or TLS WebDAV data. It measures server payload bytes and compares
-the final digest with the independent generator. Run from the repository root
+loopback HTTP and WebDAV data, using TLS for the native bridge modes. It measures
+server payload bytes and compares the final digest with the independent generator.
+Run from the repository root
 with the desktop environment, `PYTHONPATH=Python:.` and the checkout's pinned
 Go, desktop rclone and mobile environment installed.
 

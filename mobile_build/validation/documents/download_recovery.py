@@ -104,10 +104,25 @@ class FixtureRequestHandler(BaseHTTPRequestHandler):
                 f'{checksum}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>')
 
     def do_HEAD(self):
-        self.serve_file(include_body=False)
+        self.serve_path(include_body=False)
 
     def do_GET(self):
-        self.serve_file(include_body=True)
+        self.serve_path(include_body=True)
+
+    def serve_path(self, include_body):
+        # The rclone HTTP backend discovers files from the root index before
+        # Logistics opens its own conditional range reader for the selected file.
+        if urlsplit(self.path).path != '/':
+            return self.serve_file(include_body)
+        body = ('<html><body>' + ''.join(
+            f'<a href="{quote(key)}">{escape(key.lstrip("/"))}</a>' for key in self.server.items if key.count('/') == 1
+        ) + '</body></html>').encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        if include_body:
+            self.wfile.write(body)
 
     def serve_file(self, include_body):
         """Answer a whole-file or single byte-range request, honouring If-Match."""
@@ -528,10 +543,18 @@ def check_transfer_volume(mode, step, *, previous, size, responses, native, webd
     elif webdav:
         # One authenticated 16-byte tag per 64 KiB block plus bounded
         # header reads during range/version validation.
-        overhead = ((end-previous+65535)//65536)*16 + 32*(responses+1)
-        assert end-previous <= fetched <= end-previous+overhead, step
+        sent_until = size if stop > 0 else end
+        overhead = ((sent_until-previous+65535)//65536)*16 + 32*(responses+1)
+        if not native:
+            expected_start = 32 + previous + previous // 65536 * 16 if previous else 0
+            assert step['first_payload_range'] == expected_start, step
+        assert end-previous <= fetched <= sent_until-previous+overhead, step
     else:
-        assert fetched == end-previous, step
+        assert step['first_payload_range'] == previous, step
+        if stop > 0:
+            assert end-previous <= fetched <= size-previous, step
+        else:
+            assert fetched == end-previous, step
 
 
 def exercise_recovery_across_exits(root, size, mode):
@@ -546,19 +569,19 @@ def exercise_recovery_across_exits(root, size, mode):
         certificate = root / 'ca.pem'
         rclone = str(get_rclone_path())
         webdav = native or mode == 'desktop-crypt'
-        if webdav:
+        if native:
             key = root/'key.pem'
             write_localhost_certificate(key, certificate)
             serve_over_tls(server, certificate, key)
         if native:
             build_native_bridge(root, mode)
-        url = f'{"https" if webdav else "http"}://127.0.0.1:{server.server_port}/'
+        url = f'{"https" if native else "http"}://127.0.0.1:{server.server_port}/'
         write_fixture_package(root, mode, url, rclone=rclone, webdav=webdav, server=server, seed=seed, size=size)
         serve_in_background(stack, server)
         receipt = dict(mode=mode, size=size, expected_sha256=expected, processes=[])
         for stop in worker_checkpoints(mode, size, native):
             server.counts = []
-            child = launch_worker(root, mode, stop, native=native, certificate=certificate if webdav else None)
+            child = launch_worker(root, mode, stop, native=native, certificate=certificate if native else None)
             if child.returncode != (KILLED_AT_CHECKPOINT if stop > 0 else 0):
                 raise RuntimeError(child.stderr[-2000:] + child.stdout[-500:])
             responses = list(server.counts)
