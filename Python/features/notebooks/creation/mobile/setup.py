@@ -14,6 +14,7 @@ from functools import lru_cache
 import logging
 
 import toga
+from services.documents.raster.mobile.presentation import media_picture
 from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, NONE, ROW
@@ -55,7 +56,7 @@ class NotebookTemplateChoices(toga.Box):
             rows.add(row)
         self.template_list = toga.ScrollContainer(content=rows, horizontal=False, style=Pack(height=260))
         self.paper_format = toga.Selection(items=list(FORMATS.values()), style=Pack(height=BUTTON_HEIGHT))
-        self.preview = toga.ImageView(style=Pack(height=138, background_color='white'))
+        self.preview = media_picture(role='thumbnail', style=Pack(height=138, background_color='white'))
         self.preview_frame = toga.Box(children=[toga.Box(style=Pack(flex=1)), self.preview, toga.Box(style=Pack(flex=1))],
             style=Pack(direction=ROW, align_items=CENTER, margin_top=8, background_color='#e5e5e5'))
         self.description = FittedLabel('', style=Pack(margin_top=8))

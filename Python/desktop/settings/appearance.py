@@ -238,7 +238,7 @@ class InterfaceSettingsPanel(ConfigurationPanel):
 
 class _SnowPreferences(qt.QGroupBox):
     def __init__(self, scope):
-        super().__init__('Seasonal snow')
+        super().__init__('Visual effects')
         self.scope = scope
         from desktop.shell.snow import CONFIG, FIELD
         self._snow_store = settings_store(CONFIG)
@@ -262,12 +262,17 @@ class _SnowPreferences(qt.QGroupBox):
         note.setWordWrap(True)
         layout.addWidget(note)
         layout.addWidget(self.snow_status)
+        from .skin import SkinPreferences
+        self.skin = SkinPreferences(scope)
+        layout.addWidget(self.skin)
         self.snow_choice.toggled.connect(self._save_snow)
 
     def _load_snow(self):
         with qt.QSignalBlocker(self.snow_choice):
             self.snow_choice.setChecked(self._snow_store.safe_values(self.scope).get(self._snow_field, 'true').lower() == 'true')
         self.snow_reset.refresh()
+        self.skin.scope = self.scope
+        self.skin.load()
 
     def _show_error(self, error):
         self.snow_status.setText(str(error))

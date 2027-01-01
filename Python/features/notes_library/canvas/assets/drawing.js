@@ -447,6 +447,13 @@ function paint(board) {
         c.clip();
         if (preview?.bitmap) {
             const img = preview.bitmap;
+            const treatment = detached ? null : window.logisticsMedia?.thumbnail;
+            c.save();
+            if (treatment) {
+                c.globalAlpha *= treatment.opacity;
+                if ('filter' in c)
+                    c.filter = `saturate(${treatment.saturation}) contrast(${treatment.contrast})`;
+            }
             if (group && n.backgroundStyle === 'repeat') {
                 c.save();
                 c.translate(n.x, n.y);
@@ -461,6 +468,7 @@ function paint(board) {
                 c.drawImage(
                     img, n.x + (n.width - iw) / 2, n.y + (group ? 0 : 32) + (contentH - ih) / 2, iw, ih);
             }
+            c.restore();
         }
         // Saved thumbnails leave waiting cards plain.
         if (!detached && (preview?.loading || preview?.queued)) {

@@ -11,6 +11,7 @@ from collections import OrderedDict
 from pathlib import PurePosixPath
 
 import toga
+from services.documents.raster.mobile.presentation import media_picture
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -545,7 +546,7 @@ class SearchThumbnails:
                     try:
                         image = toga.Image(src=data)
                         scale = min(44 / image.width, 44 / image.height)
-                        preview = toga.ImageView(image, style=Pack(
+                        preview = media_picture(image, role='thumbnail', style=Pack(
                             width=max(1, round(image.width * scale)), height=max(1, round(image.height * scale))))
                     except (OSError, ValueError, RuntimeError, ZeroDivisionError):
                         pass

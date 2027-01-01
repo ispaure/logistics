@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QScroller
 
 from services import smooth_zoom
 from ui_toolkit.qt.documents.native_pinch import NativePinch
+from ui_toolkit.qt.media_appearance import MediaEffect
 
 MIN_ZOOM, MAX_ZOOM = 0.25, 4.0
 
@@ -41,6 +42,7 @@ class ContinuousPDFView(QPdfView):
         self.zoomModeChanged.connect(self._zoom_mode_changed)
         self._dark_paper = False
         self._applying_palette = False
+        self._media_effect = MediaEffect(self.viewport(), 'image')
 
     # --- Dark paper ---------------------------------------------------------------------------------------------
     # Dark paper inverts what Qt painted, as the notebook editor inverts a PDF

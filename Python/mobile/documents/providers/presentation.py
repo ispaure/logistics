@@ -330,7 +330,7 @@ def prepare_comic_spread(controller, view, content):
     """
     publish_spread = None
     from features.reading.comics.reader.mobile.presentation import SpreadView
-    from commonUtils.ui.native.image_canvas import ImageCanvas
+    from services.documents.raster.mobile.presentation import media_canvas
     _, data = content
     # Decode/compose before retiring the displayed private pixels. Native
     # allocation or decoder failures must preserve the previous spread.
@@ -344,7 +344,7 @@ def prepare_comic_spread(controller, view, content):
             seam_gap=controller.format_services.seam_gap(view.crypt_content),
             anchor_right=controller.private_comic_seam(view) is not None)
     else:
-        prepared_spread = SpreadView(data, canvas=ImageCanvas,
+        prepared_spread = SpreadView(data, canvas=media_canvas,
             on_page=controller.swipe_crypt_page, on_toggle=controller.toggle_private_reading_mode,
             right_to_left=getattr(view.crypt_reader, 'right_to_left', False),
             viewport=controller.private_comic_viewport(view),

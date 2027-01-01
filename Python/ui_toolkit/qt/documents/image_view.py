@@ -4,9 +4,14 @@ from commonUtils.runtime import smooth_zoom
 from commonUtils.ui.pyside.image_view import ImageView as SharedImageView
 from services.documents.keymap import qt_keys
 from ui_toolkit.qt.menus.commands import Command
+from ui_toolkit.qt.media_appearance import MediaEffect
 
 
 class ImageView(SharedImageView):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._media_effect = MediaEffect(self.canvas, 'image')
+
     def commands(self):
         shown = lambda: not self.pixmap.isNull()
         return [

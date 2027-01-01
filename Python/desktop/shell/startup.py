@@ -69,6 +69,8 @@ def main() -> int:
         indexing.start()
         apply_theme(app)
         apply_styling(app)
+        from desktop.settings.skin import apply_saved
+        apply_saved()
         monitor_private_speech(app)
         from desktop.settings.window import open_settings
         app._commonutils_open_settings = open_settings

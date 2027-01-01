@@ -306,14 +306,14 @@ class ComicController:
             or not self.active_host
         ):
             return
-        from commonUtils.ui.native.image_canvas import ImageCanvas
+        from services.documents.raster.mobile.presentation import media_canvas
 
         publish = None
         seam = self.format_services.seam(self.book_content)
         if len(data) == 1 and self.comic_navigation.crop is None and seam is None:
             view = page_view(
                 data[0],
-                canvas=ImageCanvas,
+                canvas=media_canvas,
                 on_page=self.swipe_book_page,
                 on_toggle=self.toggle_reading_mode,
             )
@@ -335,7 +335,7 @@ class ComicController:
             else:
                 view = SpreadView(
                     data,
-                    canvas=ImageCanvas,
+                    canvas=media_canvas,
                     on_page=self.swipe_book_page,
                     on_toggle=self.toggle_reading_mode,
                     right_to_left=reader.right_to_left,

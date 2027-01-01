@@ -62,6 +62,8 @@ class PreferenceChanges:
 
     def reload_preferences(self, widget=None, **kwargs):
         self.preferences.reload()
+        from services.skins import media
+        media.configure(media.MediaPreferences.read(self.preferences.values.get))
         from ..privacy.clipboard import controller
         policy = controller(self)
         if policy is not None:

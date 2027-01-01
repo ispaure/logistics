@@ -12,7 +12,9 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
-from .forms import page, save_boolean_switch, section_heading, subsection, switch_row
+from commonUtils.ui.native.appearance import accessible_name
+from services.skins import media
+from .forms import SettingsLabel, page, save_boolean_switch, section_heading, subsection, switch_row
 
 
 def appearance(app):
@@ -29,6 +31,7 @@ def appearance(app):
     backend = type(app._impl).__module__
     if backend.startswith('toga_android.'):
         android_contrast(app, box)
+    media_appearance(app, box)
     if backend.startswith(('toga_iOS.', 'toga_android.')):
         box.add(section_heading('Image compatibility'))
         box.add(image_switch(app, 'platform_image_decoder', 'Use platform image decoder'))
@@ -36,6 +39,34 @@ def appearance(app):
             box.add(image_switch(app, 'uikit_image_view', 'Use UIKit image view'))
     document_text(app, box)
     return box
+
+
+def media_appearance(app, box):
+    box.add(section_heading('Media appearance'))
+    labels = media.TREATMENT_LABELS
+    choices = {label: value for value, label in labels.items()}
+    for role, title in zip(media.MEDIA_ROLES, ('Thumbnails', 'Images and pages', 'Supported video')):
+        key = f'media_{role}_str'
+        original = app.preferences.values.get(key, 'original')
+        picker = toga.Selection(items=list(choices), value=labels[original], style=Pack(height=BUTTON_HEIGHT))
+        accessible_name(picker, title)
+
+        def changed(widget, *, field=key, **kwargs):
+            value = choices.get(widget.value)
+            saved = app.preferences.values.get(field, 'original')
+            if value is None or value == saved:
+                return
+            try:
+                app.preferences.save(**{field: value})
+            except (OSError, ValueError) as error:
+                widget.value = labels[saved]
+                app.settings_status.text = str(error)
+            else:
+                media.configure(media.MediaPreferences.read(app.preferences.values.get))
+                app.settings_status.text = ''
+
+        picker.on_change = changed
+        box.add(SettingsLabel(title), picker)
 
 
 def document_text(app, box):

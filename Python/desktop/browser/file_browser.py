@@ -222,6 +222,11 @@ class _BrowserHost:
             from commonUtils.ui.file_browser.model import use_basic_file_icons
             use_basic_file_icons(self.file_browser.model)
         from ui_toolkit.qt.documents.markdown.window import activate_markdown
+        from services.skins import media
+        from ui_toolkit.qt.media_appearance import refresh_covers
+        covers = self.file_browser.views.covers
+        media.follow(covers, refresh_covers)
+        refresh_covers(covers)
         self.file_browser.install_extension('markdown-reader', activation_handlers=(activate_markdown,))
         self.file_browser.model.fileRenamed.connect(self._relocate_renamed)
         self.extensions = []

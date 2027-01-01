@@ -158,6 +158,9 @@ class ApplicationStartup:
         owner.require_startup_claim(identity)
         self.preferences = preferences
         backend = type(self._impl).__module__
+        if primary is self:
+            from services.skins import media
+            media.configure(media.MediaPreferences.read(preferences.values.get))
         if primary is self and backend.startswith(('toga_iOS.', 'toga_android.')):
             from services.documents.raster.pipeline import apply_mobile_preferences
             from services.documents.raster.mobile.presentation import install

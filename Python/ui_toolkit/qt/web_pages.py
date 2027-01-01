@@ -12,20 +12,37 @@ __status__ = "Production"
 from PySide6.QtCore import QObject, QEvent
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
+from shiboken6 import isValid
 
+from services.skins import media
+from services.skins.web import update_script
+
+
+def _apply_media(page):
+    if isValid(page):
+        page.runJavaScript(update_script())
+    else:
+        media.unfollow(page)
 
 def window_color():
     """The app's window colour, which document pages also use behind their content."""
     return QApplication.palette().color(QPalette.ColorRole.Window)
 
 
-class _FollowPalette(QObject):
-    """Repaint the page background when the app switches between light and dark."""
+class _PageAppearance(QObject):
+    """Follow the palette and reapply document presentation after navigation."""
 
     def __init__(self, page, view):
         super().__init__(page)
         self.page = page
-        view.installEventFilter(self)
+        if view is not None:
+            view.installEventFilter(self)
+        media.follow(page, _apply_media)
+        page.loadFinished.connect(self.loaded)
+
+    def loaded(self, ok):
+        if ok and media.current() != media.MediaPreferences():
+            _apply_media(self.page)
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Type.PaletteChange:
@@ -41,6 +58,6 @@ def match_theme(page, view=None):
     exists, before it loads; pass its ``view`` to follow later theme changes.
     """
     page.setBackgroundColor(window_color())
-    if view is not None:
-        _FollowPalette(page, view)
+    if not getattr(page, '_appearance_binding', None):
+        page._appearance_binding = _PageAppearance(page, view)
     return page

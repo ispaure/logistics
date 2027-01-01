@@ -15,6 +15,7 @@ from threading import Event
 from weakref import ref
 
 import toga
+from services.documents.raster.mobile.presentation import media_picture
 from mobile.ui.metrics import ROW_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -276,7 +277,7 @@ class LocalFileBrowser(FileBrowser):
                 return
             target = panel.preview if panel is not None else self.info
             if not any(isinstance(child, toga.ImageView) for child in target.children):
-                target.add(toga.ImageView(toga.Image(src=data), style=Pack(width=160, height=160)))
+                target.add(media_picture(toga.Image(src=data), role='thumbnail', style=Pack(width=160, height=160)))
                 if panel is not None and panel.overlay is not None:
                     panel.overlay_height = min(560, panel.overlay_height + 164)
                     panel.overlay.reposition()
@@ -711,7 +712,7 @@ class LocalFileBrowser(FileBrowser):
             if box.children[0] is placeholder:
                 # The window needs a fallback glyph immediately. Allocate a
                 # second native image view only for a successful decode.
-                preview = toga.ImageView(image, style=Pack(flex=1, height=_TILE_PREVIEW_HEIGHT))
+                preview = media_picture(image, role='thumbnail', style=Pack(flex=1, height=_TILE_PREVIEW_HEIGHT))
                 box.clear()
                 box.style.direction = ROW
                 box.add(preview)

@@ -13,6 +13,7 @@ __status__ = "Production"
 from commonUtils.ui import pyside as qt
 from services.documents.raster.qt import RasterDecodeError, decode_qt
 from features.reading.comics.reader.spreads import visible_pages, SPREAD_GAP
+from ui_toolkit.qt.media_appearance import MediaEffect
 
 MAX_DISPLAY_PIXELS = 40_000_000
 MAX_DISPLAY_SIDE = 6000
@@ -28,6 +29,7 @@ class PageCanvas(qt.QWidget):
         self.message = 'Loading page…'
         self.setMinimumSize(100, 100)
         self.setSizePolicy(qt.QSizePolicy.Policy.Expanding, qt.QSizePolicy.Policy.Expanding)
+        self._media_effect = MediaEffect(self, 'image')
 
     @property
     def pixmap(self):

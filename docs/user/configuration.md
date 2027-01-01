@@ -77,6 +77,10 @@ history, neural views and the file index.
 
 ## Appearance and workspace layout
 
+The visual effects controls can soften or desaturate file thumbnails, images
+and pages, and supported video separately. The setting applies while you view
+the media. Files and exports retain their source colors.
+
 In **Appearance → Theme and effects**, choose the theme, accent color and
 dark surface tint. **Choose…** opens a color picker. The swatch shows the
 pending color. **Seasonal snow → Show falling snow** saves immediately and

@@ -103,7 +103,7 @@ class ProviderDocumentView:
         bind(owner, view.crypt_text, reader.kind)
         if getattr(reader, 'read_only', False):
             view.crypt_text.readonly = True
-        from commonUtils.ui.native.image_canvas import ImageCanvas
+        from services.documents.raster.mobile.presentation import media_canvas
         if reader.kind == '.pdf':
             from features.reading.pdf.reader.mobile.canvas import PDFReaderCanvas
             view.crypt_image = PDFReaderCanvas(
@@ -111,7 +111,7 @@ class ProviderDocumentView:
                 private_label=private_label,
             )
         else:
-            view.crypt_image = ImageCanvas(on_page=owner.swipe_crypt_page,
+            view.crypt_image = media_canvas(on_page=owner.swipe_crypt_page,
                 page_swipes_at_edges=reader.kind in {'.cbz', '.zip'} or getattr(reader, 'image_document', False),
                 on_toggle=owner.toggle_private_reading_mode, style=Pack(flex=1))
         from ...reading.magnifier import bind

@@ -141,5 +141,43 @@ class DesktopPDFDarkPaperTests(unittest.TestCase):
                     app.processEvents()
 
 
+class MediaAppearanceTests(unittest.TestCase):
+    def test_role_preferences_refresh_live_displays_and_revert(self):
+        from services.skins import media, web
+        original = media.current()
+        self.addCleanup(media.configure, original)
+
+        class Observer:
+            def refresh(view):
+                view.last = media.current()
+
+        observer = Observer()
+        media.follow(observer, Observer.refresh)
+        self.addCleanup(media.unfollow, observer)
+        media.configure(media.MediaPreferences.read(dict(media_thumbnail_str='old',
+                                                         media_image_str='grayscale').get))
+        self.assertEqual(observer.last, media.MediaPreferences(image='grayscale'))
+        self.assertIn('saturate(0)', web.stylesheet())
+        self.assertNotIn('video,', web.stylesheet())
+        media.configure(media.MediaPreferences())
+        self.assertEqual(observer.last, media.MediaPreferences())
+        self.assertEqual(web.stylesheet(), '')
+
+    def test_desktop_raster_treatment_preserves_source_and_alpha(self):
+        from commonUtils.ui import pyside as qt
+        from services.skins.media import TREATMENTS
+        from ui_toolkit.qt.media_appearance import image_for_display
+        image = qt.QImage(7, 9, qt.QImage.Format.Format_RGBA8888)
+        image.fill(qt.QColor(210, 45, 10, 140))
+        image.setDevicePixelRatio(2)
+        self.assertIs(image_for_display(image, TREATMENTS['original']), image)
+        result = image_for_display(image, TREATMENTS['grayscale'])
+        red, green, blue, alpha = result.pixelColor(0, 0).getRgb()
+        self.assertEqual((red, green, blue), (red, red, red))
+        self.assertEqual(alpha, 140)
+        self.assertEqual(result.devicePixelRatio(), 2)
+        self.assertEqual(image.pixelColor(0, 0).getRgb(), (210, 45, 10, 140))
+
+
 if __name__ == '__main__':
     unittest.main()

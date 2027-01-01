@@ -34,6 +34,10 @@ outputs) and LM Chat's settings, which save with **Save settings**, have no **�
 
 ## Appearance and E Ink status
 
+Use **Media appearance** to choose Original, Softened or Grayscale for
+thumbnails, images and pages, and supported video. The choices apply to
+displayed media while source files and exports keep their colors.
+
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
 Release the slider to save, or tap **↶** beside **Accent color** to return
 both to the default blue.

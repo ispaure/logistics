@@ -14,6 +14,7 @@ from pathlib import Path
 from weakref import WeakSet, ref
 
 import toga
+from services.documents.raster.mobile.presentation import media_picture
 from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -266,7 +267,7 @@ class DocumentCardMedia:
                         and (not notebook or revision == self.notebook_appearance_revision)):
                     cover = toga.Image(src=data)
                     scale = min(width / cover.width, height / cover.height)
-                    image = toga.ImageView(cover, style=Pack(width=max(1, round(cover.width * scale)),
+                    image = media_picture(cover, role='thumbnail', style=Pack(width=max(1, round(cover.width * scale)),
                                                            height=max(1, round(cover.height * scale))))
                     artwork.remove(placeholder)
                     artwork.insert(1, image)

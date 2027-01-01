@@ -10,6 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from services.skins import media
+from ui_toolkit.qt.media_appearance import image_for_display
 
 
 class ImageFrame:
@@ -47,6 +49,7 @@ class ImageSink(qt.QObject):
 class VideoSurface(qt.QWidget):
     def __init__(self):
         super().__init__()
+        media.follow(self, VideoSurface.update)
         self.sink = ImageSink(self)
         self.image = qt.QImage()
         self.aspect = qt.Qt.AspectRatioMode.KeepAspectRatio
@@ -72,4 +75,9 @@ class VideoSurface(qt.QWidget):
                 target = qt.QRectF((self.width() - size.width()) / 2,
                     (self.height() - size.height()) / 2, size.width(), size.height())
                 painter.setRenderHint(qt.QPainter.RenderHint.SmoothPixmapTransform)
-                painter.drawImage(target, self.image)
+                treatment = media.current().for_role('video')
+                image = self.image
+                if treatment != media.TREATMENTS['original']:
+                    image = image.scaled(size, transformMode=qt.Qt.TransformationMode.SmoothTransformation)
+                    image = image_for_display(image, treatment)
+                painter.drawImage(target, image)

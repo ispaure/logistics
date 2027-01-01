@@ -1277,6 +1277,7 @@ $('zoom').onclick = () => board.zoom(1);
 $('undo').onclick = () => board.history(false);
 $('redo').onclick = () => board.history(true);
 window.addEventListener('resize', () => board.draw());
+window.addEventListener('logistics-media-appearance', () => board.draw());
 // On desktop, extra card types move into Add (+) when the toolbar row fills.
 const ADD_PRIORITY = ['addNote', 'addText', 'addUpload', 'addTodo', 'addFile', 'addLink', 'addHeading',
                       'addTable', 'addBoard', 'addColumn', 'addGroup', 'addSwatch'];

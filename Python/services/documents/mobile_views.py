@@ -11,6 +11,8 @@ __status__ = "Production"
 
 import inspect
 
+from services.skins import media
+
 _ios_keyboard_focus = None
 
 
@@ -65,13 +67,35 @@ def _keyboard_on_load(handler):
     if handler is not None and inspect.iscoroutinefunction(handler):
         async def loaded(widget, *args, **kwargs):
             _claim_on_load(widget)
+            _apply_media_on_load(widget)
             return await handler(widget, *args, **kwargs)
     else:
         def loaded(widget, *args, **kwargs):
             _claim_on_load(widget)
+            _apply_media_on_load(widget)
             return None if handler is None else handler(widget, *args, **kwargs)
     loaded.__wrapped__ = handler
     return loaded
+
+
+def _apply_media_on_load(view):
+    if media.current() != media.MediaPreferences():
+        _apply_media(view)
+
+
+def _apply_media(view):
+    if getattr(view, '_document_retired', False) or getattr(view, 'private_closed', False):
+        return
+    from commonUtils.ui.native.text_size import native_backend
+    from services.skins.web import update_script
+    native = getattr(getattr(view, '_impl', None), 'native', None)
+    if native is None:
+        return
+    backend = native_backend(view)
+    if backend.startswith('toga_iOS.'):
+        native.evaluateJavaScript(update_script(), completionHandler=None)
+    elif backend.startswith('toga_android.'):
+        native.evaluateJavascript(update_script(), None)
 
 
 def _install_tap_focus(view):
@@ -170,6 +194,7 @@ def retire_webview(view):
     if getattr(view, '_document_retired', False):
         return
     view._document_retired = True
+    media.unfollow(view)
     view._on_content_terminated = None
     impl = getattr(view, '_impl', None)
     native = getattr(impl, 'native', None)
@@ -273,6 +298,7 @@ def document_webview(resource=None, *, inline_video=False, **options):
         view_type = InlineVideoView
     options['on_webview_load'] = _keyboard_on_load(options.get('on_webview_load'))
     view = view_type(**options)
+    media.follow(view, _apply_media)
     host_object('paint_webview_background')(view)
     if inline_video and backend.startswith('toga_android.'):
         view._impl.settings.setMediaPlaybackRequiresUserGesture(False)
