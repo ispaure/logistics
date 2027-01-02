@@ -386,6 +386,32 @@ class NotebookMenuTests(unittest.TestCase):
 
 
 class NotebookAcknowledgementTests(unittest.TestCase):
+    def test_pdf_page_position_waits_for_the_decoded_display(self):
+        from commonUtils.ui import pyside as qt
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.desktop.workspace import NotebookWorkspace
+
+        book = Notebook.new()
+        book.add_page()
+        progress = NS(save=Mock())
+        page = NS(bridge=NS(sequence=1), send_update=Mock())
+        owner = NS(busy=False, editor=Editor(book), document_window=None, web=NS(page=lambda: page),
+                   progress=progress, state=lambda: {'background': 'data:image/png;base64,fixture'},
+                   _position_sequence=-1)
+        queued = []
+        with patch.object(qt.QTimer, 'singleShot', side_effect=lambda _, context, check: queued.append(check)):
+            NotebookWorkspace.perform(owner, {'op': 'page', 'index': 1})
+            sent, callback = page.send_update.call_args.args
+            callback(False)
+            progress.save.assert_not_called()
+            queued.pop()()
+            query, callback = page.send_update.call_args.args
+            self.assertEqual(query, sent.split(';')[-1])
+            callback(True)
+        progress.save.assert_called_once()
+        self.assertEqual(progress.save.call_args.args[0]['page_id'], book.pages[1].id)
+
     def test_rejected_bridge_commands_acknowledge_without_changing_recovery_or_history(self):
         from copy import deepcopy
         import json

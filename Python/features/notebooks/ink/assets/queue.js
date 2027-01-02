@@ -37,16 +37,16 @@ window.notebookUpdate = function(next, error) {
     return
   }
   const revision = ++notebookPageUpdate;
-  if (next.background !== state.background && typeof decodePageBackground === 'function') {
-    if (next.background) {
-      decodePageBackground(next.background).then(image => {
-        if (revision === notebookPageUpdate) applyNotebookUpdate(next, error, image);
-      }, () => {
-        if (revision === notebookPageUpdate) applyNotebookUpdate({...next, background: null},
-          error || 'The PDF background could not be displayed.');
-      });
-      return
-    }
+  if (next.background && typeof decodePageBackground === 'function' &&
+      (next.background !== state.background ||
+       (typeof pageBackgroundMounted === 'function' && !pageBackgroundMounted(next.background)))) {
+    decodePageBackground(next.background).then(image => {
+      if (revision === notebookPageUpdate) applyNotebookUpdate(next, error, image);
+    }, () => {
+      if (revision === notebookPageUpdate) applyNotebookUpdate({...next, background: null},
+        error || 'The PDF background could not be displayed.');
+    });
+    return
   }
   applyNotebookUpdate(next, error);
 };
@@ -54,7 +54,7 @@ window.notebookUpdate = function(next, error) {
 function applyNotebookUpdate(next, error, background) {
   const op = queue[0]?.op;
   if (next.page_id !== state.page_id) window.logisticsRefresh?.imprint?.(canvas);
-  if (typeof mountPageBackground === 'function' && next.background !== state.background)
+  if (typeof mountPageBackground === 'function' && (background || next.background !== state.background))
     mountPageBackground(background);
   if (!error && ['undo', 'redo'].includes(op) && next.page_id === state.page_id &&
       typeof rememberHistoryCamera === 'function') rememberHistoryCamera();

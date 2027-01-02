@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import json
 from pathlib import Path
+from time import monotonic
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
@@ -22,7 +23,10 @@ from ..documents.notebook import DESKTOP_MAX_ARCHIVE, Notebook
 from ..documents.desktop.storage import desktop_repository, open_draft_notebook, open_file_notebook
 from ..documents.source_binding import copy_page_to_draft
 from ..ink.commands import Editor
-from ..ink.progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
+from ..ink.progress import (
+    PAGE_DISPLAY_WAIT, notebook_progress_state, open_notebook_progress, page_display_expression,
+    page_location, restore_notebook_progress,
+)
 from ..ink.bridge import Bridge
 from ..ink.protocol import (
     brush_color_script, document_state, page_appended_script, save_status, stroke_script,
@@ -401,20 +405,30 @@ class NotebookWorkspace(NotebookSavingMixin, qt.QWidget):
         if op == 'stroke' and not error:
             self.acknowledge_stroke()
         else:
-            script = update_script(self.state(), error)
+            state = self.state()
+            script = update_script(state, error)
             location = page_location(self.editor)
             progress = self.progress
             page = self.web.page()
             position_sequence = page.bridge.sequence
             if not error and progress is not None and location != previous_page:
-                script += ';state.page_id === ' + json.dumps(location['page_id']) + ' && state.index === ' + str(location['index'])
+                confirmation = page_display_expression(location)
+                deadline = monotonic() + PAGE_DISPLAY_WAIT
                 def displayed(result):
-                    if (result is True and self.progress is progress and self.web is not None
-                            and self.web.page() is page and position_sequence >= self._position_sequence):
+                    if (self.progress is not progress or self.web is None or self.web.page() is not page
+                            or self.editor is None or page_location(self.editor) != location
+                            or position_sequence < self._position_sequence):
+                        return
+                    if result is True:
                         self._position_sequence = position_sequence
                         if progress.save(notebook_progress_state(self.editor, location)) == 'write-failed':
                             page.runJavaScript("document.getElementById('status').textContent='Could not save the notebook page position.'")
-                page.send_update(script, displayed)
+                    elif result is False and state.get('background') and monotonic() < deadline:
+                        def check():
+                            if self.web is not None and self.web.page() is page:
+                                page.send_update(confirmation, displayed)
+                        qt.QTimer.singleShot(50, self, check)
+                page.send_update(script + ';' + confirmation, displayed)
             else:
                 page.send_update(script)
 

@@ -24,18 +24,31 @@ async function decodePageBackground(source) {
   image.alt = 'PDF page background';
   let timer;
   try {
+    const loaded = new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('PDF background could not load.'));
+    });
     image.src = source;
+    // Loading can succeed on a WebView even when the optional decode rejects.
+    const decoded = typeof image.decode === 'function' ? image.decode().catch(() => {}) : undefined;
     await Promise.race([
-      image.decode(),
+      Promise.all([loaded, decoded]),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('PDF background decode timed out.')), 4500);
       })
     ]);
+    if (!image.naturalWidth) throw new Error('PDF background has no drawable pixels.');
     rememberPageBackground(source, image);
     return image;
   } finally {
     clearTimeout(timer);
+    image.onload = image.onerror = null;
   }
+}
+
+function pageBackgroundMounted(source) {
+  const image = $('pdfBackground');
+  return image.getAttribute('src') === source && image.complete && image.naturalWidth > 0;
 }
 
 function mountPageBackground(image) {

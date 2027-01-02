@@ -37,6 +37,24 @@ class RotationSettlingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(wait.call_args.kwargs['timeout'], .1)
                 capture.assert_called_once_with(app, panel='native-request', cycle=-1, orientation='landscape-left')
 
+    async def test_ios_rotation_samples_the_exact_pose_when_the_wait_expires(self):
+        app = NS(main_window=object())
+        rotation = Mock(errors=[])
+
+        async def wait(predicate, *, timeout, message):
+            self.assertFalse(predicate())
+            raise AssertionError(message)
+
+        with (
+            patch.object(rotation_checks, 'NativeRotation', return_value=rotation),
+            patch.object(rotation_checks.sys, 'platform', 'ios'),
+            patch.object(rotation_checks, 'wait_until', side_effect=wait),
+        ):
+            rotation.acknowledged.side_effect = [False, True, False, False]
+            await rotation_checks.acknowledge_rotation(app, 'landscape-left')
+            with self.assertRaisesRegex(AssertionError, 'Native rotation did not complete: landscape-left'):
+                await rotation_checks.acknowledge_rotation(app, 'landscape-left')
+
     async def test_ios_response_not_possible_still_requires_exact_orientation(self):
         scene = NS(interfaceOrientation=3)
         app = NS(main_window=NS(_impl=NS(native=NS(windowScene=scene))))

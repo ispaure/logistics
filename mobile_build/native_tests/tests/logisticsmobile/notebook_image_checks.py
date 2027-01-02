@@ -188,6 +188,9 @@ class ImageWorkflow:
                     active:typeof active==='undefined'?null:active,
                     passwordLocked:typeof state==='undefined'?null:!!state.password_required,
                     imageCount:typeof state==='undefined'?null:state.images?.length,
+                    backgroundInState:typeof state==='undefined'?null:!!state.background,
+                    backgroundMounted:!!document.getElementById('pdfBackground')?.getAttribute('src'),
+                    backgroundWidth:document.getElementById('pdfBackground')?.naturalWidth,
                     status:document.getElementById('status')?.textContent.slice(0,240)};
                 """)
             except TimeoutError as error:

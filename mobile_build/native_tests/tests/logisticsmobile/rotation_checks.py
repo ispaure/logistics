@@ -111,8 +111,14 @@ async def acknowledge_rotation(app, orientation, *, timeout=None, panel=None):
     with section(app, 'rotation-dispatch', orientation=orientation):
         rotation.request(orientation, on_rejected=rejected)
     with section(app, 'rotation-acknowledgement', orientation=orientation, panel=panel or ''):
-        await wait_until(acknowledged, timeout=timeout,
-                         message='Native rotation did not complete: ' + orientation)
+        missing = 'Native rotation did not complete: ' + orientation
+        try:
+            await wait_until(acknowledged, timeout=timeout, message=missing)
+        except AssertionError as error:
+            # A suspended poll can cross its deadline on a busy simulator.
+            # The exact native pose still has to pass before the layout checks.
+            if sys.platform != 'ios' or str(error) != missing or not acknowledged():
+                raise
     return acknowledged
 
 

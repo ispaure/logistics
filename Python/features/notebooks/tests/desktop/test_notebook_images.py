@@ -61,6 +61,7 @@ const page={page_id:'one', background:'old'};
 const scope={active:null,continuousInk:false,state:page,busy:true,queue:[{op:'page'}],
   pendingInk:null,pendingErase:null,wholeErasePreview:new Set(),canvas:{},
   decodePageBackground:()=>new Promise((resolve,reject)=>{ready=resolve;fail=reject}),
+  pageBackgroundMounted:source=>background===source,
   mountPageBackground:image=>{background=image??null;calls.push('background')},
   render:()=>calls.push([scope.state.page_id,background]),
   $:()=>status};
@@ -76,6 +77,12 @@ vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'),scope);
   await Promise.resolve();
   assert.deepEqual(calls,['background',['two','decoded']]);
   assert.equal(scope.busy,false);
+  scope.queue=[{op:'page'}];scope.busy=true;
+  scope.notebookUpdate({page_id:'two',background:'new'},'');
+  assert.equal(scope.busy,true);
+  ready('new');
+  await Promise.resolve();
+  assert.deepEqual(calls.slice(-2),['background',['two','new']]);
   scope.queue=[{op:'page'}];scope.busy=true;
   scope.notebookUpdate({page_id:'three',background:'bad'},'');
   fail(new Error('Could not decode'));

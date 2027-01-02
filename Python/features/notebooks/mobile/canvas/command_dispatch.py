@@ -10,7 +10,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 from ...ink.bridge import Bridge, RetiredCanvas
 from ...ink.mobile.brush_presets import PREFERENCE as BRUSH_PRESETS, change_preset, read_presets
-from ...ink.progress import notebook_progress_state, page_location
+from ...ink.progress import PAGE_DISPLAY_WAIT, notebook_progress_state, page_display_expression, page_location
 from ...ink.protocol import MODEL_COMMANDS, brush_color_script, stroke_script, ink_patch_script, update_script, validate_action
 from .script_waits import NotebookResponseTimeout, bounded_input_result, input_true
 
@@ -357,6 +357,20 @@ class CanvasCommandsMixin:
             self.app.adaptive.render()
         return False
 
+    async def _await_pdf_display(self, command, location, confirmation):
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + PAGE_DISPLAY_WAIT
+        while (remaining := deadline - loop.time()) > 0 and page_location(command.editor) == location:
+            await asyncio.sleep(min(.05, remaining))
+            try:
+                displayed = await self._respond(command.web, confirmation, command.canvas,
+                                                timeout=max(.05, deadline - loop.time()), release_busy=False)
+            except NotebookResponseTimeout:
+                return False
+            if input_true(displayed):
+                return True
+        return False
+
     async def _publish_command(self, command: CanvasCommand):
         """Publish only to the admitted canvas and retain distinct failure paths."""
         canvas, web, editor = command.canvas, command.web, command.editor
@@ -370,6 +384,7 @@ class CanvasCommandsMixin:
                 refresh()
         if not self.closed and self.app.active_host and web in self.view.children:
             try:
+                updated = None
                 if action['op'] == 'stroke' and not error:
                     script = stroke_script(editor, self.document)
                 elif command.previous_ink is not None and not error:
@@ -389,13 +404,17 @@ class CanvasCommandsMixin:
                         return
                     script = update_script(self.state(), '') + ';' + status_script
                 else:
-                    script = update_script(self.state(), error)
+                    updated = self.state()
+                    script = update_script(updated, error)
                 location = page_location(editor)
                 page_changed = not error and location != command.previous_page
                 changed = progress is not None and page_changed
                 if changed:
-                    script += ';state.page_id === ' + json.dumps(location['page_id']) + ' && state.index === ' + str(location['index'])
+                    confirmation = page_display_expression(location)
+                    script += ';' + confirmation
                 displayed = await command.respond(script, acknowledges=True)
+                if changed and not input_true(displayed) and updated and updated.get('background'):
+                    displayed = await self._await_pdf_display(command, location, confirmation)
                 if page_changed or (not error and action['op'] == 'unlock-pdf'):
                     self.prefetch_pdf_neighbors(canvas)
                 if (changed and progress is self.progress and input_true(displayed)

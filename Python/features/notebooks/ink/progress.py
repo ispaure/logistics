@@ -9,7 +9,13 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import json
+
 from .brushes import BRUSHES, valid_intensity, validate_brush_settings
+
+
+# Leave room for the browser's bounded PDF decode during a page turn.
+PAGE_DISPLAY_WAIT = 5.
 
 
 def open_notebook_progress(book, root, *, resource=None, draft_path=None, app=None):
@@ -60,6 +66,10 @@ def page_index(book, saved):
 
 def page_location(editor):
     return dict(page_id=editor.notebook.pages[editor.index].id, index=editor.index)
+
+
+def page_display_expression(location):
+    return 'state.page_id === ' + json.dumps(location['page_id']) + ' && state.index === ' + str(location['index'])
 
 
 def notebook_progress_state(editor, location=None):

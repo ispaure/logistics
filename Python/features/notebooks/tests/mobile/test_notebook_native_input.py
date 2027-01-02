@@ -506,6 +506,32 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(panel.web.evaluate_javascript.await_count, 2)
         self.assertFalse(panel.busy)
 
+    async def test_pdf_page_position_waits_for_the_decoded_display(self):
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
+        from unittest.mock import AsyncMock
+
+        panel = self.panel()
+        book = Notebook.new()
+        book.add_page()
+        panel.editor = Editor(book)
+        panel._position_sequence = -1
+        panel.progress = NS(observe=Mock(return_value=object()), flush=Mock(return_value='saved'))
+        panel.state = lambda: {'background': 'data:image/png;base64,fixture'}
+        panel.prefetch_pdf_neighbors = Mock()
+        async def evaluate(script):
+            panel.progress.observe.assert_not_called()
+            return script.startswith('state.page_id ===')
+        panel.web.evaluate_javascript = AsyncMock(side_effect=evaluate)
+        panel.bridge.sequence = 1
+        await panel.perform({'op': 'page', 'index': 1})
+        scripts = [call.args[0] for call in panel.web.evaluate_javascript.await_args_list]
+        self.assertTrue(scripts[0].startswith('window.notebookUpdate('))
+        self.assertEqual(scripts[1], scripts[0].split(';')[-1])
+        panel.progress.observe.assert_called_once()
+        self.assertEqual(panel.progress.observe.call_args.args[0]['page_id'], book.pages[1].id)
+        panel.progress.flush.assert_called_once()
+
     async def test_active_persistence_worker_keeps_busy_and_vetoes_discard_until_finished(self):
         import asyncio
         import threading
