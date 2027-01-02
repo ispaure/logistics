@@ -9,10 +9,8 @@ def dimensions(width, height):
 
 
 def apple_residue(root, dark):
-    from ctypes import c_void_p
     from rubicon.objc import Block, CGRect, CGSize, ObjCClass, objc_id
     from commonUtils.ui.native.keyboard import native_value
-    from services.documents.raster.mobile.portable import apple_graphics
     from services.skins.apple import _core_image
 
     size = root.bounds.size
@@ -45,9 +43,15 @@ def apple_residue(root, dark):
     matrix.setValue(vector(alpha[0], Y=alpha[1], Z=alpha[2], W=0.), forKey='inputAVector')
     matrix.setValue(vector(tint, Y=tint, Z=tint, W=bias), forKey='inputBiasVector')
     result = native_value(matrix.outputImage)
-    if result is None:
-        return None
-    cg_image = context.createCGImage(result, fromRect=native_value(image.extent))
+    return _apple_bitmap(context, result, native_value(image.extent)) if result is not None else None
+
+
+def _apple_bitmap(context, image, bounds):
+    from ctypes import c_void_p
+    from rubicon.objc import ObjCClass
+    from services.documents.raster.mobile.portable import apple_graphics
+
+    cg_image = context.createCGImage(image, fromRect=bounds)
     if not cg_image:
         return None
     _, release, _ = apple_graphics()
@@ -55,6 +59,24 @@ def apple_residue(root, dark):
         return ObjCClass('UIImage').imageWithCGImage(cg_image)
     finally:
         release(c_void_p(cg_image) if isinstance(cg_image, int) else cg_image)
+
+
+def apple_outgoing(before, after):
+    from commonUtils.ui.native.keyboard import native_value
+    from services.skins.apple import _core_image
+
+    if (before.size.width, before.size.height) != (after.size.width, after.size.height):
+        return None
+    image_class, filter_class, context = _core_image()
+    first = image_class.imageWithCGImage(native_value(before.CGImage))
+    second = image_class.imageWithCGImage(native_value(after.CGImage))
+    operation = filter_class.filterWithName('CISourceOutCompositing')
+    if operation is None:
+        return None
+    operation.setValue(first, forKey='inputImage')
+    operation.setValue(second, forKey='inputBackgroundImage')
+    result = native_value(operation.outputImage)
+    return _apple_bitmap(context, result, native_value(first.extent)) if result is not None else None
 
 
 def android_residue(root, dark):
@@ -79,3 +101,14 @@ def android_residue(root, dark):
         return residue
     finally:
         frame.recycle()
+
+
+def android_outgoing(before, after):
+    from android.graphics import Canvas, Paint, PorterDuff, PorterDuffXfermode
+
+    if (before.getWidth(), before.getHeight()) != (after.getWidth(), after.getHeight()):
+        return None
+    paint = Paint()
+    paint.setXfermode(PorterDuffXfermode(PorterDuff.Mode.DST_OUT))
+    Canvas(before).drawBitmap(after, 0., 0., paint)
+    return before

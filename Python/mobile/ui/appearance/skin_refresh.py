@@ -1,4 +1,4 @@
-"""Native paper texture and coalesced scroll refresh, without frame capture."""
+"""Native paper texture and coalesced scroll refresh with transient ink masks."""
 
 from time import monotonic
 from weakref import WeakValueDictionary
@@ -151,22 +151,21 @@ class PaperEffect:
         resolver = self.app._impl.native.getContentResolver()
         return Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1.0) != 0
 
-    def capture(self):
+    def sample(self):
         from .ink_imprint import android_residue, apple_residue
 
         privacy = getattr(self.app, 'screen_privacy', None)
         if (getattr(self.app, '_startup_in_progress', False) or not self.motion_allowed()
                 or privacy is None or privacy.sensitive() or getattr(privacy, 'captured', False)):
             return
-        self.clear_imprint()
         if self.apple:
             self.overlay.setHidden(True)
         else:
             self.overlay.setVisibility(4)
         try:
-            self.residue = (apple_residue if self.apple else android_residue)(self.root, self.dark)
+            return (apple_residue if self.apple else android_residue)(self.root, self.dark)
         except (RuntimeError, TypeError, ValueError):
-            self.residue = None
+            return None
         finally:
             if self.apple:
                 self.overlay.setHidden(False)
@@ -182,7 +181,8 @@ class PaperEffect:
         if self.pending is not None:
             self.pending.cancel()
         elif capture and profile.ghost:
-            self.capture()
+            self.clear_imprint()
+            self.residue = self.sample()
         self.pending = self.app.loop.call_later(paper.REFRESH_IDLE_MS / 1000, self.pulse)
 
     def pulse(self):
@@ -193,9 +193,27 @@ class PaperEffect:
         profile = media.current().profile
         self.last = monotonic()
         if profile.ghost and self.residue is not None:
-            self.show_imprint()
+            self.fade_outgoing_ink()
         if profile.refresh:
             self.show_sweep()
+
+    def fade_outgoing_ink(self):
+        from .ink_imprint import android_outgoing, apple_outgoing
+
+        after = self.sample()
+        if after is None:
+            self.clear_imprint()
+            return
+        erase_current = apple_outgoing if self.apple else android_outgoing
+        try:
+            self.residue = erase_current(self.residue, after)
+        except (RuntimeError, TypeError, ValueError):
+            self.residue = None
+        finally:
+            if not self.apple:
+                after.recycle()
+        if self.residue is not None:
+            self.show_imprint()
 
     def show_imprint(self):
         if self.apple:

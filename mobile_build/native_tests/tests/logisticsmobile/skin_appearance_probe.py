@@ -28,6 +28,67 @@ TEST_STAGE = TestStage.REGRESSION
 RESULT = 'skin-appearance-result.json'
 
 
+def check_native_imprint(apple):
+    """A shared stroke disappears from the residue on both native renderers."""
+    import struct
+    import zlib
+    from mobile.ui.appearance.ink_imprint import android_outgoing, apple_outgoing
+
+    def mask(old):
+        def chunk(kind, data):
+            return (struct.pack('>I', len(data)) + kind + data
+                    + struct.pack('>I', zlib.crc32(kind + data)))
+        ink, blank = bytes((23, 23, 23, 255)) * 4, bytes(16)
+        row = b'\0' + ink + (ink + blank if old else blank + ink)
+        header = struct.pack('>IIBBBBB', 12, 8, 8, 6, 0, 0, 0)
+        return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(row * 8)) + chunk(b'IEND', b'')
+
+    if apple:
+        from ctypes import byref, c_int, string_at
+        from rubicon.objc import Block, CGRect, CGSize, ObjCClass, objc_id
+        from services.documents.raster.mobile.portable import raster_bridge
+        from toga_iOS.images import nsdata_to_bytes
+
+        before, after = (toga.Image(src=mask(old))._impl.native for old in (True, False))
+        outgoing = apple_outgoing(before, after)
+        format = ObjCClass('UIGraphicsImageRendererFormat').defaultFormat()
+        format.scale = 1
+        renderer = ObjCClass('UIGraphicsImageRenderer').alloc().initWithSize(CGSize(12, 8), format=format)
+
+        def draw(_):
+            outgoing.drawInRect(CGRect((0, 0), (12, 8)))
+
+        data = nsdata_to_bytes(renderer.PNGDataWithActions(Block(draw, None, objc_id)))
+        decode, release = raster_bridge(False)
+        width, height = c_int(), c_int()
+        buffer = decode(data, len(data), 12, 8, byref(width), byref(height))
+        assert buffer and (width.value, height.value) == (12, 8)
+        try:
+            pixels = string_at(buffer, width.value * height.value * 4)
+            alphas = [pixels[(4 * width.value + x) * 4 + 3] for x in (1, 5, 9)]
+        finally:
+            release(buffer)
+    else:
+        from android.graphics import Bitmap, BitmapFactory
+
+        def native_mask(old):
+            data = mask(old)
+            decoded = BitmapFactory.decodeByteArray(data, 0, len(data))
+            try:
+                return decoded.copy(Bitmap.Config.ARGB_8888, True)
+            finally:
+                decoded.recycle()
+
+        before, after = (native_mask(old) for old in (True, False))
+        try:
+            outgoing = android_outgoing(before, after)
+            alphas = [(outgoing.getPixel(x, 4) >> 24) & 255 for x in (1, 5, 9)]
+        finally:
+            before.recycle()
+            after.recycle()
+    assert alphas == [0, 255, 0], alphas
+
+
 class SkinAppearanceProbe(LogisticsMobile):
     def on_running(self):
         start_native_check(self, type(self).probe)
@@ -77,6 +138,8 @@ class SkinAppearanceProbe(LogisticsMobile):
             result['dom_filter'] = await web.evaluate_javascript("getComputedStyle(document.getElementById('sample')).filter")
             assert 'logistics-paper' in result['dom_filter']
             assert json.loads(await web.evaluate_javascript("JSON.stringify(!!document.getElementById('logistics-paper-texture'))"))
+            check_native_imprint(self.routes.apple)
+            result['native_imprint'] = 'outgoing ink only'
             await web.evaluate_javascript("""(() => {
                 const page=document.createElement('canvas');
                 page.width=page.height=64;document.body.prepend(page);

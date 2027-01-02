@@ -124,8 +124,10 @@ class PaperEffect(QObject):
         now = monotonic()
         if overlay is None or not isValid(overlay) or not overlay.isVisible() or reduced_motion(overlay):
             return
-        if self.protection.protected():
+        if self.protection.protected() or not self.ghost_enabled:
             overlay.image = QPixmap()
+        else:
+            overlay.erase_current_ink()
         self.last = now
         overlay.refresh = self.refresh_enabled
         overlay.raise_()
@@ -178,9 +180,12 @@ class Overlay(QWidget):
             self.update()
 
     def capture(self):
+        self.stop()
+        self.image = self.sample()
+
+    def sample(self):
         from PIL import Image
 
-        self.stop()
         self.hide()
         try:
             image = self.parentWidget().grab().toImage().scaled(
@@ -190,7 +195,7 @@ class Overlay(QWidget):
             self.show()
             self.raise_()
         if image.isNull():
-            return
+            return QPixmap()
         image = image.convertToFormat(QImage.Format.Format_RGBA8888)
         frame = Image.frombytes('RGBA', (image.width(), image.height()), bytes(image.constBits()))
         tint, weights, bias = paper.imprint_matrix(self.dark)
@@ -203,7 +208,18 @@ class Overlay(QWidget):
         residue.putalpha(alpha)
         raw = residue.tobytes()
         mask = QImage(raw, image.width(), image.height(), image.width() * 4, QImage.Format.Format_RGBA8888)
-        self.image = QPixmap.fromImage(mask)
+        return QPixmap.fromImage(mask)
+
+    def erase_current_ink(self):
+        if self.image.isNull():
+            return
+        current = self.sample()
+        if current.size() != self.image.size():
+            self.image = QPixmap()
+            return
+        with QPainter(self.image) as painter:
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+            painter.drawPixmap(0, 0, current)
 
     def advance(self, value):
         self.progress = float(value)

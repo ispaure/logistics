@@ -142,6 +142,27 @@ class DesktopPDFDarkPaperTests(unittest.TestCase):
 
 
 class MediaAppearanceTests(unittest.TestCase):
+    def test_desktop_ghosting_clears_ink_shared_with_the_new_frame(self):
+        from commonUtils.ui import pyside as qt
+        from ui_toolkit.qt.skin_refresh import Overlay
+
+        app = qt.QApplication.instance() or qt.QApplication([])
+        window = qt.QWidget()
+        self.addCleanup(window.deleteLater)
+        overlay = Overlay(window)
+        previous, current = (qt.QPixmap(12, 8) for _ in range(2))
+        for mask, x in ((previous, 4), (current, 8)):
+            mask.fill(qt.Qt.GlobalColor.transparent)
+            with qt.QPainter(mask) as painter:
+                painter.fillRect(qt.QRect(0, 0, 4, 8), qt.QColor('black'))
+                painter.fillRect(qt.QRect(x, 0, 4, 8), qt.QColor('black'))
+        overlay.image = previous
+        with patch.object(overlay, 'sample', return_value=current):
+            overlay.erase_current_ink()
+        pixels = overlay.image.toImage()
+        self.assertEqual([pixels.pixelColor(x, 4).alpha() for x in (1, 5, 9)], [0, 255, 0])
+        app.processEvents()
+
     def test_role_preferences_refresh_live_displays_and_revert(self):
         from services.skins import media, web
         original = media.current()
