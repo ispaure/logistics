@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui.native.keyboard import native_value
+from services.skins.profile import Profile
 from commonUtils.ui.native.transitions import (
     page_direction as page_direction, finish_page_slide as finish_slide,
 )
@@ -46,7 +47,7 @@ def cancel_visible_slides(app):
 
 
 def begin_page_slide(content, direction, preferences):
-    if preferences.get('android_eink') == 'true':
+    if Profile.mobile(preferences).high_contrast:
         cancel_page_slide(content)
         return
     impl = content._impl
@@ -115,11 +116,11 @@ def begin_page_slide(content, direction, preferences):
 def finish_page_slide(content, direction, preferences):
     impl = content._impl
     if not type(impl).__module__.startswith('toga_iOS.'):
-        return finish_slide(content, direction, enabled=preferences.get('android_eink') != 'true')
+        return finish_slide(content, direction, enabled=not Profile.mobile(preferences).high_contrast)
     state = getattr(impl, '_ios_page_slide', None)
     if state is None:
         return
-    if preferences.get('android_eink') == 'true':
+    if Profile.mobile(preferences).high_contrast:
         cancel_page_slide(content)
         return
     if not direction:
@@ -188,7 +189,7 @@ def sync_preferences(app):
     preferences = getattr(app, 'preferences', None)
     if preferences is None:
         return
-    enabled = preferences.values.get('android_eink') != 'true'
+    enabled = not Profile.mobile(preferences.values).high_contrast
     for name in ('readers', 'private_sessions'):
         manager = getattr(app, name, None)
         for owner in getattr(manager, 'controllers', {}).values():

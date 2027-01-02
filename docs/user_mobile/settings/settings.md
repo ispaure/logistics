@@ -56,15 +56,14 @@ Comics → EPUB books** for books.
 
 ### Contrast
 
-Enable **Appearance → High Contrast** for dark text on light surfaces, defined
-control boundaries and distinct selections. iOS keeps its rounded controls,
-with flat black-and-white circle buttons. Android uses more square corners.
-**Simulate E Ink** adds gray paper and a light texture. The media treatment also
-applies to notebook pages, images, PDFs and board previews.
+Enable **Appearance → High Contrast** for stronger outlines and inverted
+selection states in system light or dark mode. iOS keeps rounded, flat controls.
+Android uses squarer corners. **Simulate E Ink** gives the page, sections and
+reader backgrounds the same paper tone with fine grain. The media treatment
+also applies to notebook pages, images, PDFs and board previews.
 
-**Simulate refresh** adds a brief pulse after scrolling or moving between
-screens. **Simulate ghosting in web views** adds a faint edge after moving
-content in the document and board views that support it. Both settings are
+**Simulate refresh** adds a quick redraw sweep. **Simulate ghosting** lets
+faint outgoing marks linger briefly where a view can capture them. Both are
 optional and respect reduced motion.
 
 ## Features

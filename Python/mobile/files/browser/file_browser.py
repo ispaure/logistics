@@ -93,7 +93,7 @@ class FileBrowser(BrowserSearch, BrowserTileLayout, BrowserRowCompletion, Recycl
         if local_search is not None:
             kwargs['resource_search'] = local_search.search
         super().__init__(presentation=LogisticsBrowserPresentation(),
-                         list_factory=partial(RecycledFileList, title_lines=2, icon_size=48),
+                         list_factory=partial(RecycledFileList, title_lines=2, icon_size=48, outline=True),
                          inline_details=False, **kwargs)
         self._app = host
         from commonUtils.ui.native.presentation import allow_label_to_shrink

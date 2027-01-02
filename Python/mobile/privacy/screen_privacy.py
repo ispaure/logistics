@@ -381,6 +381,9 @@ class ScreenPrivacy:
     def prepare_native_protection(self, *, transitioning=False):
         """Apply native concealment before callbacks can mutate presentation."""
         protected = self.sensitive()
+        if protected or self.inactive or self.interrupted or not getattr(self.app, 'scene_active', True):
+            from ..ui.appearance.skin_refresh import conceal
+            conceal(self.app)
         if self.backend.startswith('toga_iOS.'):
             window = self.app.main_window._impl.native
             captured = bool(native_value(window.screen, 'isCaptured'))

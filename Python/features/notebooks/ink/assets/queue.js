@@ -30,12 +30,32 @@ function pump() {
   seq++;
   __SEND_COMMAND__;
 }
+let notebookPageUpdate = 0;
 window.notebookUpdate = function(next, error) {
   if (continuousInk && active !== null) {
     deferredUpdate = () => window.notebookUpdate(next, error);
     return
   }
+  const revision = ++notebookPageUpdate;
+  if (next.background !== state.background && typeof decodePageBackground === 'function') {
+    if (next.background) {
+      decodePageBackground(next.background).then(image => {
+        if (revision === notebookPageUpdate) applyNotebookUpdate(next, error, image);
+      }, () => {
+        if (revision === notebookPageUpdate) applyNotebookUpdate({...next, background: null},
+          error || 'The PDF background could not be displayed.');
+      });
+      return
+    }
+  }
+  applyNotebookUpdate(next, error);
+};
+
+function applyNotebookUpdate(next, error, background) {
   const op = queue[0]?.op;
+  if (next.page_id !== state.page_id) window.logisticsRefresh?.imprint?.(canvas);
+  if (typeof mountPageBackground === 'function' && next.background !== state.background)
+    mountPageBackground(background);
   if (!error && ['undo', 'redo'].includes(op) && next.page_id === state.page_id &&
       typeof rememberHistoryCamera === 'function') rememberHistoryCamera();
   if (['paste-image', 'paste-cutout', 'insert-photo'].includes(op) && !error &&
@@ -54,7 +74,7 @@ window.notebookUpdate = function(next, error) {
   render();
   if (state.password_required) $('pdfUnlockStatus').textContent = error;
   pump()
-};
+}
 window.notebookBrushColorUpdate = function(error) {
   if (!error && queue[0]?.op === 'working-brush') state.working_brush = queue[0].brush;
   busy = false;

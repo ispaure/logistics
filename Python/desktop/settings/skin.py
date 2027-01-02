@@ -34,7 +34,7 @@ class SkinPreferences(qt.QWidget):
         controls = {CONTRAST: ('High Contrast', 'Use strong outlines and readable selection colors.'),
                     SIMULATE: ('Simulate E Ink', 'Use gray paper and simulated color media.'),
                     REFRESH: ('Simulate refresh', 'Show a subtle pulse after scrolling or turning pages.'),
-                    GHOST: ('Simulate ghosting in web views', 'Leave a faint edge after moving document content.')}
+                    GHOST: ('Simulate ghosting', 'Let faint marks linger briefly as the next view appears.')}
         for key, (label, help_text) in controls.items():
             switch = qt.QCheckBox(label)
             switch.setToolTip(help_text)

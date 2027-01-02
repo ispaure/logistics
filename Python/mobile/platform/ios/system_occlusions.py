@@ -150,6 +150,7 @@ def observe_window_occlusions(app, native, *, fallback=None):
         if secondary is not None:
             navigation.append(secondary)
         seen = set()
+        from ...ui.appearance.theme import paint_apple_navigation
         for controller in navigation:
             pointer = getattr(controller, 'ptr', None)
             key = pointer.value if pointer is not None else id(controller)
@@ -160,6 +161,7 @@ def observe_window_occlusions(app, native, *, fallback=None):
             # alone does not establish that the navigation layout was updated.
             # Retain all live items, menu providers and UIKit's own placement.
             reserve_bar_clearance(controller)
+            paint_apple_navigation(controller)
             controller.view.setNeedsLayout()
             controller.navigationBar.setNeedsLayout()
             if hasattr(controller, 'setNeedsUpdateOfVerticalBarConfiguration'):
@@ -170,6 +172,8 @@ def observe_window_occlusions(app, native, *, fallback=None):
         if tabs is not None:
             tabs.view.setNeedsLayout()
             tabs.tabBar.setNeedsLayout()
+        from .ink_controls import paint_status
+        paint_status(host)
         app.resize_workspace()
 
     app.loop.call_soon(refresh)

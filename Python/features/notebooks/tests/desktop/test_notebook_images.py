@@ -44,6 +44,50 @@ class NotebookImageTests(unittest.TestCase):
         self.assertTrue(any(name.endswith('.jpg') for name in reopened.members))
         self.assertTrue(image_payloads(reopened, 0)[0]['src'].startswith('data:image/jpeg;base64,'))
 
+    def test_pdf_page_waits_for_background_before_replacing_live_ink(self):
+        from pathlib import Path
+        import shutil
+        import subprocess
+
+        node = shutil.which('node')
+        if node is None:
+            self.skipTest('Node is required for the notebook canvas contract')
+        assets = Path(__file__).resolve().parents[4] / 'features/notebooks/ink/assets'
+        script = r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let ready, fail, background='old';
+const calls=[],status={};
+const page={page_id:'one', background:'old'};
+const scope={active:null,continuousInk:false,state:page,busy:true,queue:[{op:'page'}],
+  pendingInk:null,pendingErase:null,wholeErasePreview:new Set(),canvas:{},
+  decodePageBackground:()=>new Promise((resolve,reject)=>{ready=resolve;fail=reject}),
+  mountPageBackground:image=>{background=image??null;calls.push('background')},
+  render:()=>calls.push([scope.state.page_id,background]),
+  $:()=>status};
+scope.window=scope;
+vm.createContext(scope);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'),scope);
+(async () => {
+  scope.notebookUpdate({page_id:'two',background:'new'},'');
+  assert.equal(scope.state,page);
+  assert.equal(scope.busy,true);
+  assert.deepEqual(calls,[]);
+  ready('decoded');
+  await Promise.resolve();
+  assert.deepEqual(calls,['background',['two','decoded']]);
+  assert.equal(scope.busy,false);
+  scope.queue=[{op:'page'}];scope.busy=true;
+  scope.notebookUpdate({page_id:'three',background:'bad'},'');
+  fail(new Error('Could not decode'));
+  await Promise.resolve();
+  assert.equal(scope.state.page_id,'three');
+  assert.equal(background,null);
+  assert.match(status.textContent,/PDF background/);
+})().catch(error=>{console.error(error);process.exitCode=1});
+"""
+        result = subprocess.run([node, '-e', script, str(assets / 'queue.js')], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_real_pen_input_paints_before_incremental_stroke_acknowledgement(self):
         import json
         from pathlib import Path

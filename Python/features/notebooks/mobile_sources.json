@@ -89,6 +89,7 @@
     "ink/assets/images.js",
     "ink/assets/mobile.css",
     "ink/assets/mobile.js",
+    "ink/assets/page_background.js",
     "ink/assets/queue.js",
     "ink/assets/theme.css",
     "ink/assets/viewport.js",

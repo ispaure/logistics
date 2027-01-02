@@ -375,7 +375,10 @@ def document_group(rows, *, outlined=False):
     """One rounded surface for a document section, with quiet inset dividers."""
     group = surface(toga.Box(style=Pack(direction=COLUMN, margin_bottom=8)), radius=16,
                     outlined=outlined, eink_outlined=False)
+    from ..ui.appearance.surfaces import outline_card
+
     group._document_group = True
+    outline_card(group)
     append_document_group_rows(group, rows)
     backend = type(group._impl).__module__
     if backend.startswith('toga_iOS.'):
@@ -511,6 +514,7 @@ class HubSections(toga.Box):
         from ..ui.fold_layout import panes
         fold = division(app, self)
         width = app.adaptive.content_width(destination, margin=0)
+        self._layout_width = width
         # The navigation container owns the current safe width. This retained
         # view can still have its previous orientation's bounds during reflow.
         paired = fold is not None or width >= 580
@@ -525,6 +529,7 @@ class HubSections(toga.Box):
                 self.content.add(self.trailing)
             self.paired = paired
         allocation = panes(width, self.layout.content_height or 1, fold=fold, gutter=0)
+        self._pane_allocation = allocation if paired else None
         vertical = paired and allocation.axis == 'column'
         self.style.direction = COLUMN if vertical else ROW
         self.trailing_scroll.style.margin_left = allocation.gap if paired and not vertical else 0

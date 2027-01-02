@@ -6,7 +6,7 @@ from ..documents.notebook import DESKTOP_MAX_ARCHIVE
 
 
 PDF_BACKGROUND_BYTES = 12 * 1024 * 1024
-PDF_BACKGROUND_PAGES = 3
+PDF_BACKGROUND_PAGES = 4
 
 
 class PDFBackgroundsMixin:

@@ -200,7 +200,7 @@ class EpubController:
             index,
             int(self.preferences.values["epub_font_size"]),
             margin=int(self.preferences.values["reading_margin"]),
-            theme=self.preferences.values["reading_theme"],
+
             links=True,
             **typography_options(self.preferences.values),
         )
@@ -212,7 +212,7 @@ class EpubController:
         self.page_footer.set_book(reader, seek)
         content, chapter_text = prepared if prepared is not None else await self.read_chapter(reader, index)
         content = self.format_services.themed_chapter(
-            content, self.preferences.values["reading_theme"]
+            content, "system"
         )
         if (
             epoch != self.book_epoch

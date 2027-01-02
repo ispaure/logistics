@@ -3,12 +3,21 @@
 import sys
 from time import monotonic
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import QColor, QPainter, QPixmap
-from PySide6.QtWidgets import QStyle, QWidget
+from PySide6.QtCore import QEvent, QObject, QRect, Signal, Qt, QTimer, QVariantAnimation
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtWidgets import QStyle, QTabBar, QWidget
 from shiboken6 import isValid
 
 from services.skins import paper
+
+
+def transition(window):
+    from PySide6.QtWidgets import QApplication
+
+    effect = getattr(QApplication.instance(), '_paper_effect', None)
+    if effect is not None:
+        effect.attach(window)
+        effect.schedule()
 
 
 def configure(app, profile):
@@ -17,18 +26,28 @@ def configure(app, profile):
         if effect is None:
             effect = app._paper_effect = PaperEffect(app)
         effect.refresh_enabled = profile.refresh
+        effect.ghost_enabled = profile.ghost
         effect.attach(app.activeWindow())
     elif effect is not None:
         app.removeEventFilter(effect)
+        effect.protection.listeners.discard(effect)
         effect.clear()
         app._paper_effect = None
         effect.deleteLater()
 
 
 class PaperEffect(QObject):
+    conceal = Signal()
+
     def __init__(self, app):
         super().__init__(app)
         self.refresh_enabled = False
+        self.ghost_enabled = False
+        from ui_toolkit.qt.documents.protection.clipboard import PROTECTION
+
+        self.protection = PROTECTION
+        self.protection.listeners.add(self)
+        self.conceal.connect(self.clear_motion)
         self.overlay = None
         self.last = -1.0
         self.timer = QTimer(self)
@@ -42,7 +61,8 @@ class PaperEffect(QObject):
             return
         if self.overlay is not None and isValid(self.overlay) and self.overlay.parentWidget() is window:
             self.overlay.raise_()
-            if not self.refresh_enabled:
+            self.overlay.recolor()
+            if not self.refresh_enabled and not self.ghost_enabled:
                 self.overlay.stop()
             return
         self.clear()
@@ -58,6 +78,27 @@ class PaperEffect(QObject):
             self.overlay.deleteLater()
         self.overlay = None
 
+    def protection_changed(self, active):
+        if active:
+            self.conceal.emit()
+
+    def clear_motion(self):
+        self.timer.stop()
+        if self.overlay is not None and isValid(self.overlay):
+            self.overlay.stop()
+
+    def schedule(self):
+        overlay = self.overlay
+        if (overlay is None or not isValid(overlay) or reduced_motion(overlay)
+                or not (self.refresh_enabled or self.ghost_enabled)):
+            return
+        if not self.timer.isActive():
+            if monotonic() - self.last < paper.REFRESH_COOLDOWN_MS / 1000:
+                return
+            if self.ghost_enabled and not self.protection.protected():
+                overlay.capture()
+        self.timer.start()
+
     def eventFilter(self, watched, event):
         kind = event.type()
         if kind in (QEvent.Type.WindowActivate, QEvent.Type.Show) and isinstance(watched, QWidget) and watched.isWindow():
@@ -67,22 +108,28 @@ class PaperEffect(QObject):
             return False
         if kind == QEvent.Type.Resize and watched is overlay.parentWidget():
             overlay.setGeometry(watched.rect())
-        if self.refresh_enabled and isinstance(watched, QWidget) and watched.window() is overlay.parentWidget():
+        if kind in (QEvent.Type.WindowDeactivate, QEvent.Type.Hide) and watched is overlay.parentWidget():
+            self.clear_motion()
+        if isinstance(watched, QWidget) and watched.window() is overlay.parentWidget():
             if kind in (QEvent.Type.Wheel, QEvent.Type.Scroll):
-                self.timer.start()
-            elif kind == QEvent.Type.KeyRelease and event.key() in (Qt.Key.Key_PageDown, Qt.Key.Key_PageUp):
-                self.timer.start()
+                self.schedule()
+            elif kind == QEvent.Type.MouseButtonPress and isinstance(watched, QTabBar):
+                self.schedule()
+            elif kind == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_PageDown, Qt.Key.Key_PageUp):
+                self.schedule()
         return False
 
     def pulse(self):
         overlay = self.overlay
         now = monotonic()
-        if (self.refresh_enabled and overlay is not None and isValid(overlay) and overlay.isVisible()
-                and now - self.last >= paper.REFRESH_COOLDOWN_MS / 1000
-                and not reduced_motion(overlay)):
-            self.last = now
-            overlay.raise_()
-            overlay.animation.start()
+        if overlay is None or not isValid(overlay) or not overlay.isVisible() or reduced_motion(overlay):
+            return
+        if self.protection.protected():
+            overlay.image = QPixmap()
+        self.last = now
+        overlay.refresh = self.refresh_enabled
+        overlay.raise_()
+        overlay.animation.start()
 
 
 def reduced_motion(widget):
@@ -108,30 +155,77 @@ class Overlay(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(parent.rect())
-        self.opacity = 0.0
-        self.ink = QColor(paper.REFRESH_INK)
-        self.tile = QPixmap(3, 3)
-        self.tile.fill(Qt.GlobalColor.transparent)
-        with QPainter(self.tile) as painter:
-            painter.setPen(QColor(41, 40, 32, 17))
-            painter.drawPoint(1, 1)
+        self.progress = 1.0
+        self.refresh = False
+        self.image = QPixmap()
+        self.tile = QPixmap()
+        self.dark = None
         self.animation = QVariantAnimation(self)
-        self.animation.setStartValue(.115)
-        self.animation.setEndValue(0.0)
-        self.animation.setDuration(paper.REFRESH_DURATION_MS)
-        self.animation.valueChanged.connect(self._opacity)
+        self.animation.setStartValue(0.)
+        self.animation.setEndValue(1.)
+        self.animation.setDuration(paper.IMPRINT_CLEAR_MS)
+        self.animation.valueChanged.connect(self.advance)
+        self.animation.finished.connect(self.stop)
+        self.recolor()
 
-    def _opacity(self, value):
-        self.opacity = value
+    def recolor(self):
+        dark = self.parentWidget().palette().window().color().lightness() < 128
+        if dark != self.dark:
+            self.stop()
+            self.dark = dark
+            self.tile.loadFromData(paper.texture_png(dark))
+            self.tile.setDevicePixelRatio(2)
+            self.update()
+
+    def capture(self):
+        from PIL import Image
+
+        self.stop()
+        self.hide()
+        try:
+            image = self.parentWidget().grab().toImage().scaled(
+                paper.IMPRINT_MAX_EDGE, paper.IMPRINT_MAX_EDGE,
+                Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        finally:
+            self.show()
+            self.raise_()
+        if image.isNull():
+            return
+        image = image.convertToFormat(QImage.Format.Format_RGBA8888)
+        frame = Image.frombytes('RGBA', (image.width(), image.height()), bytes(image.constBits()))
+        tint, weights, bias = paper.imprint_matrix(self.dark)
+        # The transfer is linear in luma. Clear all pixels close to paper
+        # before holding the old ink over the freshly rendered view.
+        slope = sum(weights)
+        alpha = frame.convert('L').point([max(0, min(255, round(slope * value + 255 * bias)))
+                                         for value in range(256)])
+        residue = Image.new('RGBA', frame.size, (round(tint * 255),) * 3 + (0,))
+        residue.putalpha(alpha)
+        raw = residue.tobytes()
+        mask = QImage(raw, image.width(), image.height(), image.width() * 4, QImage.Format.Format_RGBA8888)
+        self.image = QPixmap.fromImage(mask)
+
+    def advance(self, value):
+        self.progress = float(value)
         self.update()
 
     def stop(self):
         self.animation.stop()
-        self._opacity(0.0)
+        self.image = QPixmap()
+        self.advance(1.)
 
     def paintEvent(self, event):
         with QPainter(self) as painter:
             painter.drawTiledPixmap(event.rect(), self.tile, event.rect().topLeft())
-            if self.opacity:
-                self.ink.setAlphaF(self.opacity)
-                painter.fillRect(event.rect(), self.ink)
+            if not self.image.isNull() and self.progress < 1:
+                painter.setOpacity(paper.IMPRINT_ALPHA * (1. - self.progress) ** 2)
+                painter.drawPixmap(self.rect(), self.image)
+                painter.setOpacity(1.)
+            duration = paper.REFRESH_DURATION_MS / paper.IMPRINT_CLEAR_MS
+            if self.refresh and self.progress < duration:
+                fraction = self.progress / duration
+                color = QColor(250, 249, 245) if self.dark else QColor(24, 25, 23)
+                color.setAlphaF(.07 * (1. - fraction))
+                height = max(2, self.height() // 38)
+                y = round(fraction * (self.height() + 2 * height)) - height
+                painter.fillRect(QRect(0, y, self.width(), height), color)

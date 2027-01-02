@@ -88,7 +88,7 @@ def skin_appearance(app, box):
         (CONTRAST, 'High Contrast', 'Use strong outlines, dark text, and clear selection states.'),
         (SIMULATE, 'Simulate E Ink', 'Use gray paper and a subtle texture with muted media.'),
         (REFRESH, 'Simulate refresh', 'Show a short, subtle pulse after moving content.'),
-        (GHOST, 'Simulate ghosting in web views', 'Leave a faint edge after moving document content.'),
+        (GHOST, 'Simulate ghosting', 'Let faint marks linger briefly as the next view appears.'),
     )
 
     def load():

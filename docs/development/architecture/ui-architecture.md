@@ -202,7 +202,7 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
 | Desktop side panes | commonUtils `ui/pyside/side_pane.py:fit_splitter_side`/`fit_dock_side` keep a side column at the width its own controls need until it is dragged, then keep the dragged logical pixels (double-click the divider to go back). Logistics `ui_toolkit/qt/pane_widths.py:fit_side`/`fit_dock` bind them to one store, `state/pane-widths.json` beside the preferences. Users: Workspaces sources (`workspaces.sources`, the Local Dropbox / Rclone Copies / On This Computer row), Notes Library (`notes_library.side`), Bulk Rename folders, IDE file tree (`ide.browser`; the saved `splitter` layout entry is still written but no longer restored), LM Chat conversations, Git navigation, the book reader sidebar and Blender presets. Give a new side column a natural-width callable and a key rather than fixed `setSizes` shares. |
 | Desktop questions and error boxes | `ui_toolkit/qt/prompts.py`: `ask_to_save` (Save / Discard / Cancel, or Discard / Cancel when saving failed), `confirm` (Yes / No), `confirm_replace` and `show_error`/`show_info`. Cancel or No is always the default button. Document windows, Notes, notebooks, the text editor, IDE, LM Chat and comic metadata use it; mobile uses `services/mobile_prompts.py`. |
 | Desktop icons | commonUtils `ui/appearance/icons.py:painted_icon`/`set_painted_icon` renders every painted glyph; `ui/readers/reader_chrome.py:ReaderIcon` is the base painter. Feature glyph sets subclass it: video `features/video/desktop/icons.py`, LM Chat `features/lm/desktop/icons.py`, Git `features/git/desktop/chrome.py`. |
-| Web views before their first frame | A new web view is white until its page draws, which flashed while a notebook, board, base or Neural view opened in dark mode. On desktop, `ui_toolkit/qt/web_pages.py:match_theme(page, view)` gives the page the window colour before it loads and repaints it when the app's palette changes; call it wherever a `QWebEngineView` gets a page. On mobile, `services/documents/mobile_views.py:document_webview` calls `mobile/ui/appearance/surfaces.py:paint_webview_background`: iOS makes the WKWebView non-opaque over the dynamic window colour, and Android sets the palette's window colour (white with E Ink) and repaints it in `refresh_appearance`. |
+| Web views before their first frame | A new web view is white until its page draws, which flashed while a notebook, board, base or Neural view opened in dark mode. On desktop, `ui_toolkit/qt/web_pages.py:match_theme(page, view)` gives the page the window colour before it loads and repaints it when the app's palette changes; call it wherever a `QWebEngineView` gets a page. On mobile, `services/documents/mobile_views.py:document_webview` calls `mobile/ui/appearance/surfaces.py:paint_webview_background`: iOS makes the WKWebView non-opaque over the dynamic window colour, and Android sets the palette's window colour (the active paper color with E Ink) and repaints it in `refresh_appearance`. |
 | Embedded rendering | `services/appearance_palette.py:css_variables` and `mobile/ui/palette.py` expose mobile web colors; transfer `assets/surface.css` keeps its compatibility fallbacks and scroll layout. Notebook `assets/{base,theme,desktop,mobile}.css`, Markdown authoring `markdown_style.py` and Chat `presentation.py` own their specific rendering and CSS units. |
 
 Provider PDF reads in the desktop resource dialog, mobile file opening, managed
@@ -227,9 +227,9 @@ font preferences and CSS dimensions in their respective units.
 Use `mobile.ui.appearance.surfaces.surface` for native surface colors. High contrast leaves
 passive text and layout wrappers flat by default. A standalone command retains
 its outline. Use `list_button` for navigation rows and `selection_row` for
-selectable content. Opt into `eink_outlined=True` when a pane, group, or control
-needs a visible edge. Put the edge on the outermost surface that communicates
-the boundary and use spacing or type for its read-only contents. High Contrast
+selectable content. Use `outline_card` for a group or tile with its own title.
+The outline belongs to the whole card. Keep ordinary rows and panels on the
+same paper tone. Selected navigation items use inverse fill and icon colors. High Contrast
 uses rounded native iOS controls with flat circle buttons and smaller corner
 radii on Android. Desktop palette and state rules live in
 `ui_toolkit/qt/skin_appearance.py`; semantic roles, web rules and simulation
@@ -239,8 +239,15 @@ The simulation adds viewport texture and uses filters for web media, a
 RenderEffect shader on Android API 33 and later, and cached Core Image
 rendering for native Apple images. Older Android versions use a color matrix.
 Desktop Qt and canvas presentation cache treated thumbnails. Board exports and
-notebook files retain their original pixels and colors. Refresh uses a
-coalesced, input-transparent pulse and web ghosting adds temporary edges.
+notebook files retain their original pixels and colors. A notebook with a PDF
+background decodes the destination background before presenting it with the
+new ink. The bounded cache holds up to four rendered neighboring backgrounds
+when they fit within the memory budget.
+
+Refresh and ghosting are independent. The refresh sweep leaves content in
+place. An imprint holds a bounded mask of outgoing marks for less than half
+a second. Web canvases subtract overlapping new marks. Native window
+captures are suppressed during screen protection and cleared when it starts.
 
 ### Shared locked/unlocked folder artwork
 

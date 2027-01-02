@@ -462,7 +462,7 @@ class _ProbeSession:
         request = self.cache / 'viewer-layout/screen-capture-request'
         if not request.exists():
             return
-        self._screenshot(self.output / (screen_capture_name(request.read_text()) + '.png'))
+        self._capture_screen(screen_capture_name(request.read_text()) + '.png')
         request.unlink()
         (self.cache / 'viewer-layout/screen-capture-done').touch()
 
@@ -550,7 +550,7 @@ class _ProbeSession:
                       and result.get('success') and result.get('phase') == 'checkpoint')
         if not checkpoint:
             (self.output / 'ios-result.json').write_text(json.dumps(result, indent=2))
-        self._capture_final_screen('ios-before-restart.png' if checkpoint else 'ios-final.png')
+        self._capture_screen('ios-before-restart.png' if checkpoint else 'ios-final.png')
         if not result['success']:
             raise RuntimeError(failure_message(result))
         if not self.restarts_for_progress:
@@ -567,7 +567,7 @@ class _ProbeSession:
         self.restart()
         return True
 
-    def _capture_final_screen(self, name):
+    def _capture_screen(self, name):
         display = ()
         if self.pose is not None:
             display_id = json.loads((self.output / 'pose.json').read_text())['displayId']

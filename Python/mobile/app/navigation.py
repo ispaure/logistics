@@ -306,6 +306,10 @@ def refresh_apple_tab_items(host):
             title, image=image, tag=index)
         navigation.tabBarItem.accessibilityLabel = title
     adapter.impl.refresh_tabs()
+    from services.skins import media
+    from ..platform.ios.ink_controls import paint_tabs
+    if media.current().profile.high_contrast:
+        paint_tabs(host, True)
 
 
 def apple_destination(host, controller):

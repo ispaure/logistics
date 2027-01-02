@@ -25,6 +25,29 @@ def rectangle(x, y, width, height):
     return NS(origin=NS(x=x, y=y), size=NS(width=width, height=height))
 
 
+class DuoStartupAndStatusTests(unittest.TestCase):
+    def test_cover_waits_for_the_live_home_panes_to_match_their_allocation(self):
+        from mobile.platform.ios.startup_cover import AppleStartupCover
+
+        def scroll(width, height):
+            return NS(_impl=NS(native=NS(bounds=rectangle(0, 0, width, height))))
+
+        sections = NS(_impl=scroll(680, 500)._impl, _layout_width=680, paired=True,
+                      _pane_allocation=NS(axis='row', leading=340, trailing=340),
+                      leading_scroll=scroll(160, 500), trailing_scroll=scroll(0, 500))
+        self.assertIsNone(AppleStartupCover.hub_geometry(sections))
+        sections.leading_scroll = scroll(340, 500)
+        sections.trailing_scroll = scroll(340, 500)
+        self.assertEqual(AppleStartupCover.hub_geometry(sections), ((340, 500), (340, 500)))
+
+    def test_status_outline_uses_the_upper_edge_cluster_not_the_action_rail(self):
+        from mobile.platform.ios.ink_controls import status_frame
+
+        regions = ((720, 44, 62, 104), (716, 220, 64, 140), (0, 18, 30, 42))
+        self.assertEqual(status_frame(regions, 800, 760, 2), (715, 39, 72, 114))
+        self.assertIsNone(status_frame(regions, 800, 760, 0))
+
+
 class ReaderTitleLayoutTests(unittest.TestCase):
     def test_promoted_actions_include_dynamic_toolbar_provider_results(self):
         first, second, third = object(), object(), object()

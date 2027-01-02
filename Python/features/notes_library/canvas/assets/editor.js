@@ -159,8 +159,10 @@ const board = window.board = {
             this.frame = 0;
             if (window.logisticsRefresh) {
                 const viewport = `${this.camera.x},${this.camera.y},${this.camera.z}`;
-                if (this.paperViewport && this.paperViewport !== viewport)
+                if (this.paperViewport && this.paperViewport !== viewport) {
+                    window.logisticsRefresh.imprint?.(canvas);
                     window.dispatchEvent(new Event('logistics-screen-shift'));
+                }
                 this.paperViewport = viewport;
             }
             this.previewBudget = 24;

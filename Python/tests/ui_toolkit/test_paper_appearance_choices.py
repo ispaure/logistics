@@ -199,8 +199,13 @@ class MediaAppearanceTests(unittest.TestCase):
         self.assertNotEqual(high_contrast.colors(contrast.profile)['window'],
                             high_contrast.colors(simulation.profile)['window'])
         self.assertIn('url(#logistics-paper)', web.stylesheet(simulation))
-        self.assertIn('logistics-ghost', web.stylesheet(simulation))
-        self.assertNotIn('logistics-ghost', web.stylesheet(contrast))
+        self.assertIn('logistics-paper-texture', web.stylesheet(simulation))
+        self.assertNotIn('logistics-paper-texture', web.stylesheet(contrast))
+        for dark, selection in ((False, '#000000'), (True, '#ffffff')):
+            colors = high_contrast.colors(simulation.profile, dark)
+            self.assertEqual(colors['window'], colors['surface'])
+            self.assertEqual(colors['window'], colors['settings_group'])
+            self.assertEqual(colors['selection'], selection)
 
     def test_paper_dither_keeps_colors_and_has_stable_detail(self):
         from PIL import Image

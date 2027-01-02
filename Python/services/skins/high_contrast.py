@@ -1,34 +1,62 @@
 """Semantic colors and shared web control rules for High Contrast."""
 
-from .slate import MOBILE_LIGHT
+from .slate import MOBILE_DARK, MOBILE_LIGHT
 
 
-def _colors(*, window, surface, alternate, hover):
+def _colors(base, *, paper, ink, muted, border, destructive, dark):
+    fill, inverse = ('#ffffff', '#000000') if dark else ('#000000', '#ffffff')
     return {
-        **MOBILE_LIGHT, 'window': window, 'surface': surface, 'alternate': alternate, 'hover': hover,
-        'text': '#161817', 'muted': '#4d504e', 'border': '#525551', 'control_border': '#353934',
-        'primary': '#252925', 'accent': '#174b72', 'focus': '#004f93', 'selection': '#252925',
-        'on_selection': '#ffffff', 'notes_selection': '#c6d8e4',
-        'button_ink': '#000000', 'button_paper': '#ffffff', 'progress_track': '#a0a49d',
-        'settings_background': window, 'settings_group': surface, 'settings_separator': '#525551',
-        'destructive': '#971c19', 'destructive_fill': '#971c19', 'on_destructive': '#ffffff',
-        'reading_active': '#174b72', 'reading_complete': '#16552f', 'tree_guide': '#686c66',
-        'file_icon': '#253a49', 'folder': '#253a49', 'folder_unlocked': '#16552f', 'folder_locked': '#971c19',
+        **base, 'window': paper, 'surface': paper, 'alternate': paper, 'hover': paper,
+        'text': ink, 'muted': muted, 'border': border, 'control_border': fill,
+        'primary': fill, 'accent': ink, 'focus': ink, 'selection': fill,
+        'on_selection': inverse, 'notes_selection': paper,
+        'button_ink': ink, 'button_paper': paper, 'progress_track': border,
+        'settings_background': paper, 'settings_group': paper, 'settings_separator': border,
+        'chat_background': paper, 'chat_panel': paper, 'chat_selected': paper,
+        'chat_input': paper, 'chat_bubble': paper, 'chat_primary': fill, 'chat_on_primary': inverse,
+        'destructive': destructive, 'destructive_fill': destructive, 'on_destructive': paper,
+        'reading_active': ink, 'reading_complete': ink, 'tree_guide': muted,
+        'file_icon': ink, 'folder': ink, 'folder_unlocked': ink, 'folder_locked': destructive,
     }
 
 
-CONTRAST = _colors(window='#ffffff', surface='#ffffff', alternate='#efefed', hover='#e3e6e3')
-PAPER = _colors(window='#e8e7e0', surface='#efeee7', alternate='#deded7', hover='#d4d8d1')
+def _light(paper):
+    return _colors(MOBILE_LIGHT, paper=paper, ink='#121311', muted='#494b45',
+                   border='#52544d', destructive='#941f1b', dark=False)
 
 
-def colors(profile):
+def _dark(paper):
+    return _colors(MOBILE_DARK, paper=paper, ink='#f4f3ed', muted='#b0b0a6',
+                   border='#abaca0', destructive='#ffaaa5', dark=True)
+
+
+CONTRAST = _light('#ffffff')
+PAPER = _light('#d9d8d1')
+DARK_CONTRAST = _dark('#10110f')
+DARK_PAPER = _dark('#232420')
+
+
+def colors(profile, dark=False):
+    if dark:
+        return DARK_PAPER if profile.simulate else DARK_CONTRAST
     return PAPER if profile.simulate else CONTRAST
 
 
-def web_styles(profile):
-    variables = ';'.join(f'--{role}:{value} !important' for role, value in colors(profile).items())
-    return f'''
-        :root:root {{color-scheme:light!important;{variables}}}
+def _variables(profile, dark):
+    return ';'.join(f'--{role}:{value} !important' for role, value in colors(profile, dark).items())
+
+
+def web_styles(profile, dark=None):
+    if dark is None:
+        palette = (f':root:root {{color-scheme:light!important;{_variables(profile, False)}}}'
+                   '@media (prefers-color-scheme: dark) {'
+                   f':root:root {{color-scheme:dark!important;{_variables(profile, True)}}}'
+                   '}')
+    else:
+        scheme = 'dark' if dark else 'light'
+        palette = f':root:root {{color-scheme:{scheme}!important;{_variables(profile, dark)}}}'
+    return f"""
+        {palette}
         html {{background-color:var(--window);color:var(--text);accent-color:var(--primary);
                scrollbar-color:var(--control_border) var(--alternate)}}
         html body {{color:var(--text)!important;background-color:var(--window)!important}}
@@ -47,4 +75,4 @@ def web_styles(profile):
         }}
         :is(button,select,input,textarea):disabled {{opacity:.65!important}}
         ::selection {{background:var(--selection);color:var(--on_selection)}}
-    '''
+    """

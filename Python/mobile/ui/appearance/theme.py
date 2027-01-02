@@ -8,12 +8,14 @@ from .surfaces import (
     _android_boxes,
     _android_webviews,
     _apple_webviews,
+    _apple_template_images,
     _paint_android_webview,
     _surfaces,
     _template_icons,
     _widgets,
     apple_color,
     paint_accent_control,
+    paint_apple_template_icon,
     paint_surface,
     refresh_apple_palette,
 )
@@ -54,7 +56,7 @@ def refresh_appearance(app):
         if host is not None and window is not None:
             from .skin_refresh import configure
             configure(app)
-            apply_apple_bars(host, window)
+            apply_apple_bars(host)
             color = apple_color('window')
             window._impl.native.backgroundColor = color
             window._impl.native.tintColor = apple_color('accent')
@@ -75,12 +77,25 @@ def refresh_appearance(app):
         for impl in list(_widgets):
             if type(impl).__module__.startswith('toga_iOS.'):
                 impl.set_color(impl.interface.style.color)
+        for impl in list(_apple_template_images):
+            paint_apple_template_icon(impl)
         for impl in list(_apple_webviews):
             if not getattr(impl.interface, '_document_retired', False):
                 impl.native.backgroundColor = apple_color('window')
                 impl.native.scrollView.backgroundColor = apple_color('window')
         if hasattr(app, 'chat_view'):
             app.sync_chat_appearance()
+        if host is not None and host.adapter is not None:
+            routes = getattr(app, 'routes', None)
+            if routes is not None:
+                destination = host.state.destination
+                body = routes.body(destination)
+                if body.children:
+                    from ...documents.navigation_bar_items import sync_reader_toolbar
+                    from ...platform.ios.toolbar import sync_screen
+                    view = body.children[0]
+                    sync_reader_toolbar(app, view, destination)
+                    sync_screen(app, view, destination)
         return
     if not type(app._impl).__module__.startswith('toga_android.'):
         return
@@ -98,7 +113,7 @@ def refresh_appearance(app):
     dark = native_theme_configuration(app) == 0x20
     colors = android_palette(dark)
     jclass('io.github.ispaure.logisticsmobile.SystemChrome').paint(app._impl.native,
-        argb(colors['window']), argb(colors['surface']), eink_enabled() or not dark)
+        argb(colors['window']), argb(colors['surface']), not dark)
     for impl in list(_android_boxes):
         impl.set_background_color(impl.interface.style.background_color)
     for impl in list(_android_backgrounds):
@@ -145,33 +160,69 @@ def refresh_appearance(app):
             sync(app, body.children[0], host.state.destination)
 
 
-def apply_apple_bars(host, window):
-    """Use opaque rounded iOS chrome while the High Contrast skin is active."""
+def paint_apple_navigation(controller):
+    """Keep vertical navigation backing clear of the content heading."""
     from rubicon.objc import ObjCClass
+    from ...platform.ios.toolbar import vertical_edge
+
+    bar = controller.navigationBar
+    vertical = bool(vertical_edge(controller) or vertical_edge(controller.topViewController))
+    profile = media.current().profile
+    mode = 'clear' if vertical else ('solid', profile.simulate) if profile.high_contrast else None
+    previous = getattr(controller, '_logistics_bar_surface', None)
+    if previous is not None and previous[0] == mode:
+        return
+    if mode is None:
+        if previous is not None:
+            bar.standardAppearance, bar.scrollEdgeAppearance = previous[1]
+            controller._logistics_bar_surface = None
+        return
+    original = previous[1] if previous is not None else (bar.standardAppearance, bar.scrollEdgeAppearance)
+    appearance = ObjCClass('UINavigationBarAppearance').alloc().init()
+    if vertical:
+        appearance.configureWithTransparentBackground()
+    else:
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = apple_color('surface')
+        appearance.shadowColor = apple_color('border')
+    controller._logistics_bar_surface = mode, original
+    bar.standardAppearance = appearance
+    bar.scrollEdgeAppearance = appearance
+
+
+def apply_apple_bars(host):
+    """Apply the current skin to the retained iOS navigation chrome."""
+    from rubicon.objc import ObjCClass
+    from ...platform.ios.ink_controls import paint_status, paint_tabs
+    from ...platform.ios.toolbar import refresh_inline_appearance
 
     active = media.current().profile.high_contrast
-    native_window = window._impl.native
-    native_window.overrideUserInterfaceStyle = 1 if active else 0
     adapter = host.adapter
     if adapter is None:
         return
-    bars = [(vc.navigationBar, 'UINavigationBarAppearance') for vc in adapter.navigation]
-    bars.append((adapter.controller.tabBar, 'UITabBarAppearance'))
-    if not hasattr(adapter, '_skin_bar_styles'):
-        adapter._skin_bar_styles = {}
-    for bar, appearance_type in bars:
-        key = bar.ptr.value
-        if active:
-            if key not in adapter._skin_bar_styles:
-                adapter._skin_bar_styles[key] = bar.standardAppearance, bar.scrollEdgeAppearance
-            appearance = ObjCClass(appearance_type).alloc().init()
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = apple_color('surface')
-            appearance.shadowColor = apple_color('border')
-            bar.standardAppearance = appearance
-            bar.scrollEdgeAppearance = appearance
-        elif key in adapter._skin_bar_styles:
-            bar.standardAppearance, bar.scrollEdgeAppearance = adapter._skin_bar_styles.pop(key)
+    for controller in adapter.navigation:
+        paint_apple_navigation(controller)
+    bar = adapter.controller.tabBar
+    original = getattr(adapter, '_skin_tab_style', None)
+    if active:
+        if original is None:
+            adapter._skin_tab_style = bar.standardAppearance, bar.scrollEdgeAppearance
+        appearance = ObjCClass('UITabBarAppearance').alloc().init()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = apple_color('surface')
+        appearance.shadowColor = apple_color('border')
+        appearance.selectionIndicatorTintColor = apple_color('transparent')
+        bar.standardAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+    elif original is not None:
+        bar.standardAppearance, bar.scrollEdgeAppearance = original
+        adapter._skin_tab_style = None
+    paint_tabs(host, active)
+    paint_status(host)
+    refresh_inline_appearance()
+    rail = getattr(adapter, 'destination_rail', None)
+    if rail is not None:
+        rail.layout()
 
 
 def refresh_android_navigation(host):
@@ -183,6 +234,7 @@ def refresh_android_navigation(host):
     from com.google.android.material import R as MaterialR
 
     from ...app.navigation import eink_selection_indicator
+    skin = android_palette()
     impl = host.root._impl
     foreground = impl.get_theme_color(R.attr.textColorPrimary)
     accent = impl.get_theme_color(R.attr.colorAccent)
@@ -197,10 +249,10 @@ def refresh_android_navigation(host):
                 saved[index] = (bar.getItemActiveIndicatorColor(), bar.getItemRippleColor(),
                                 bar.getElevation(), eink_selection_indicator(bar, True))
             if eink_enabled():
-                bar.setItemActiveIndicatorColor(ColorStateList.valueOf(argb('#000000')))
+                bar.setItemActiveIndicatorColor(ColorStateList.valueOf(argb(skin['selection'])))
                 bar.setItemRippleColor(ColorStateList.valueOf(0))
                 bar.setElevation(0)
-                bar.setItemIconTintList(ColorStateList([[R.attr.state_checked], []], [argb('#ffffff'), foreground]))
+                bar.setItemIconTintList(ColorStateList([[R.attr.state_checked], []], [argb(skin['on_selection']), foreground]))
                 bar.setItemTextColor(ColorStateList.valueOf(foreground))
             else:
                 if index in saved:
@@ -215,7 +267,7 @@ def refresh_android_navigation(host):
                     (accent & 0xffffff) | 0x22000000))
             bar.setBackgroundColor(background)
             if index == 1 and hasattr(bar, 'setRailDividerColor'):
-                bar.setRailDividerColor(argb('#000000') if eink_enabled() else 0)
+                bar.setRailDividerColor(argb(skin['selection']) if eink_enabled() else 0)
 
 
 def configure_android_eink(app):
@@ -236,6 +288,5 @@ def configure_android_eink(app):
         set_android_title_motion_suppressed(enabled)
         # This activity handles uiMode changes; do not recreate document owners.
         delegate = app._impl.native.getDelegate()
-        mode = 1 if enabled else -1  # MODE_NIGHT_NO / MODE_NIGHT_FOLLOW_SYSTEM
-        if delegate.getLocalNightMode() != mode:
-            delegate.setLocalNightMode(mode)
+        if delegate.getLocalNightMode() != -1:  # MODE_NIGHT_FOLLOW_SYSTEM
+            delegate.setLocalNightMode(-1)

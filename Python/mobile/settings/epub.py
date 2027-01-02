@@ -16,7 +16,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
-from features.reading.epub.reader.mobile.typography import THEMES, font_families
+from features.reading.epub.reader.mobile.typography import font_families
 from commonUtils.ui.native.appearance import accessible_name
 from ..ui.appearance.surfaces import batch_surfaces, surface
 from .forms import SettingsLabel, fit_section, resettable, save_boolean_switch, settings_presentation, switch_row
@@ -82,7 +82,6 @@ def epub(app, *, from_reader=False):
         value=width(values['reading_width']), style=Pack(height=BUTTON_HEIGHT)), width,
         lambda value: 'auto' if value == 0 else whole(value))
     select('Page margins', 'reading_margin', ('8', '16', '24', '32'))
-    select('Theme (system follows device)', 'reading_theme', THEMES)
     box.volume_pages = None
     if sys.platform == 'android':
         key = 'epub_volume_pages'

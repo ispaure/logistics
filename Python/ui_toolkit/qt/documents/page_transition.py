@@ -37,6 +37,12 @@ class PageSlide(QWidget):
     def begin(self, direction, *, vertical=False):
         self.clear()
         surface = self.parentWidget()
+        from services.skins import media
+        if media.current().profile.simulate:
+            if direction:
+                from ui_toolkit.qt.skin_refresh import transition
+                transition(surface.window())
+            return
         if not direction or not surface.isVisible() or surface.size().isEmpty():
             return
         self.direction = 1 if direction > 0 else -1

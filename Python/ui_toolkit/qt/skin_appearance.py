@@ -8,7 +8,7 @@ from services.skins import high_contrast, media
 def _high_contrast(configured, dark):
     from commonUtils.ui.appearance.theme import ThemeColors
 
-    colors = high_contrast.colors(media.current().profile)
+    colors = high_contrast.colors(media.current().profile, dark)
     palette = ThemeColors(window=colors['window'], surface=colors['surface'], alternate=colors['alternate'],
                           text=colors['text'], muted=colors['muted'], border=colors['control_border'],
                           accent=colors['accent'], selected_text=colors['on_selection'], hover=colors['hover'],
@@ -29,6 +29,12 @@ def apply():
 
 _CONTROLS = '''
     QToolTip, QMenu { border: 2px solid palette(mid); border-radius: 6px; }
+    QAbstractItemView[paperOutline="true"] {
+        background: palette(window); border: 1px solid palette(mid); border-radius: 5px;
+    }
+    QWidget#logisticsBrowser QTreeView, QWidget#logisticsBrowser QListView {
+        background: palette(window); border: 1px solid palette(mid); border-radius: 5px;
+    }
     QAbstractItemView::item:selected, QToolButton:checked, QTabBar::tab:selected,
     QTabBar[segmented="true"]::tab:selected {
         background: palette(highlight); color: palette(highlighted-text);

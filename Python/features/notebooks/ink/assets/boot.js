@@ -14,4 +14,18 @@ function scheduleViewportResize() {
 new ResizeObserver(scheduleViewportResize).observe($('viewport'));
 window.addEventListener('resize', scheduleViewportResize);
 if (state.cutout_clipboard?.incoming) window.notebookRefreshCutout(state.cutout_clipboard, true);
-render();
+if (state.background) {
+  const initialPage = state, paper = $('paperWrap');
+  paper.style.visibility = 'hidden';
+  decodePageBackground(initialPage.background).then(image => {
+    if (state.background === initialPage.background) mountPageBackground(image);
+  }, () => {
+    if (state.background === initialPage.background) {
+      state.background = null;
+      $('status').textContent = 'The PDF background could not be displayed.';
+    }
+  }).finally(() => {
+    render();
+    paper.style.visibility = '';
+  });
+} else render();

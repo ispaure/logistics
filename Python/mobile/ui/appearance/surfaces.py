@@ -29,6 +29,7 @@ from services.skins import high_contrast, media
 _widgets = weakref.WeakSet()
 _surfaces = weakref.WeakKeyDictionary()
 _template_icons = weakref.WeakSet()
+_apple_template_images = weakref.WeakKeyDictionary()
 _android_boxes = weakref.WeakSet()
 _android_webviews = weakref.WeakSet()
 _android_backgrounds = weakref.WeakSet()
@@ -50,8 +51,8 @@ def refresh_apple_palette():
     profile = media.current().profile
     accent = (LIGHT['accent'], DARK['accent'], profile)
     if accent != _apple_accent:
-        colors = high_contrast.colors(profile) if profile.high_contrast else None
-        _apple_palette = DynamicAppleColors(lambda dark: colors or (DARK if dark else LIGHT))
+        _apple_palette = DynamicAppleColors(
+            lambda dark: high_contrast.colors(profile, dark) if profile.high_contrast else DARK if dark else LIGHT)
         _apple_accent = accent
 
 
@@ -163,7 +164,7 @@ def paint_surface(impl, radius):
     eink_outlined = getattr(impl, '_surface_eink_outlined', None)
     if eink_outlined is None:
         eink_outlined = outlined or (button and not getattr(impl, '_list_row', False))
-    border = 'control_border' if button and outlined else 'border'
+    border = 'control_border' if outlined or getattr(impl, '_surface_eink_outlined', None) else 'border'
     profile = media.current().profile
     role = getattr(impl, '_action_role', None)
     selected = getattr(impl, '_surface_eink_selected', False)
@@ -176,16 +177,15 @@ def paint_surface(impl, radius):
             from ...platform.ios.reader_chrome import paint_bar_item
             paint_bar_item(item)
         if profile.high_contrast:
+            if not button and getattr(impl, '_surface_eink_outlined', None) is not None:
+                outlined = eink_outlined
             circle = glass or (bar and getattr(impl.interface, 'control_icon', None))
             glass = False
             if circle:
                 background, foreground, outlined, radius = 'button_paper', 'button_ink', True, 22
             elif button and not getattr(impl, '_list_row', False) and background != 'transparent':
                 outlined = True
-            if selected:
-                background = 'selection' if background != 'transparent' else background
-                foreground = 'on_selection' if foreground else None
-            elif role in ('primary', 'destructive'):
+            if not selected and role in ('primary', 'destructive'):
                 background, foreground = (('primary', 'on_selection') if role == 'primary' else
                                            ('destructive_fill', 'on_destructive'))
         elif bar or glass:
@@ -197,21 +197,47 @@ def paint_surface(impl, radius):
                                        ('destructive_fill', 'on_destructive'))
     inset = getattr(impl, '_content_inset',
                     8 if background != 'transparent' and not getattr(impl.interface, 'control_icon', None) else 0)
-    if eink_enabled() and selected and foreground:
+    if profile.high_contrast and getattr(impl, '_skin_card', False):
+        background, outlined, eink_outlined = 'surface', True, True
+        border = 'control_border'
+    if profile.high_contrast and getattr(impl, '_skin_card_caption', False):
+        background, outlined, eink_outlined = 'transparent', False, False
+    if selected and profile.high_contrast:
+        background = 'selection' if background != 'transparent' else background
+        foreground = 'on_selection' if foreground else None
+    elif selected and eink_enabled() and foreground:
         foreground = 'text'
     style = SurfaceStyle(radius=radius, background=background, foreground=foreground,
         outlined=outlined, border=border, glass=glass, content_inset=inset,
         trailing_inset=getattr(impl, '_content_trailing_inset', inset),
         high_contrast_outlined=eink_outlined,
-        high_contrast_selected=selected,
+        high_contrast_selected=selected and not profile.high_contrast,
         accessory=getattr(impl, '_settings_accessory', None))
     _surface_painter.paint(impl, style)
+    if impl in _apple_template_images:
+        paint_apple_template_icon(impl)
+
+
+def paint_apple_template_icon(impl):
+    image = _apple_template_images[impl]
+    _, foreground, _ = getattr(impl, '_surface_roles', ('transparent', None, False))
+    tint = apple_color(foreground or 'text')
+    native = impl.native
+    if media.current().profile.high_contrast:
+        tint = tint.resolvedColorWithTraitCollection(native.traitCollection)
+        native.image = image.imageWithTintColor(tint, renderingMode=1)
+    else:
+        native.image = image
+        native.tintColor = tint
 
 
 def template_icon(widget):
     from commonUtils.ui.native.presentation import template_icon as native_template_icon
     native_template_icon(widget)
-    if type(widget._impl).__module__.startswith('toga_android.'):
+    if type(widget._impl).__module__.startswith('toga_iOS.'):
+        _apple_template_images[widget._impl] = widget._impl.native.image
+        paint_apple_template_icon(widget._impl)
+    elif type(widget._impl).__module__.startswith('toga_android.'):
         _template_icons.add(widget._impl)
         from android import R
         from android.content.res import ColorStateList
@@ -235,6 +261,22 @@ def surface(widget, *, radius=12, background='surface', foreground=None, outline
     _surfaces[widget._impl] = radius
     paint_surface(widget._impl, radius)
     return widget
+
+
+def outline_card(card, *captions):
+    """Outline the entire card in High Contrast, including its interactive titles."""
+    card._impl._skin_card = True
+    radius = _surfaces.get(card._impl)
+    if radius is None:
+        surface(card, radius=8, background='transparent', outlined=False, eink_outlined=False)
+    else:
+        paint_surface(card._impl, radius)
+    for caption in captions:
+        impl = caption._impl
+        impl._skin_card_caption = True
+        if impl in _surfaces:
+            paint_surface(impl, _surfaces[impl])
+    return card
 
 
 def restore_eink_button(impl):
@@ -262,7 +304,7 @@ def paint_eink_button(impl, *, outlined=True):
         drawable.setStroke(max(1, impl.scale_in(1)), argb(colors['control_border']))
     _set_android_background(impl.native, drawable)
     impl.native.setBackgroundTintList(ColorStateList.valueOf(argb(background)))
-    impl.native.setTextColor(argb('#ffffff' if filled else colors['text']))
+    impl.native.setTextColor(argb(colors['on_selection' if filled else 'text']))
     impl.native.setStateListAnimator(None)
     impl.native.setElevation(0)
 
@@ -298,13 +340,13 @@ def paint_eink_progress(impl):
     """Tint the native indicator in place, preserving its geometry and state."""
     native = impl.native
     if eink_enabled():
-        if hasattr(impl, '_eink_progress_tints'):
-            return
         from android.content.res import ColorStateList
-        impl._eink_progress_tints = (native.getProgressTintList(), native.getProgressBackgroundTintList(),
-                                     native.getIndeterminateTintList())
-        fill = ColorStateList.valueOf(argb('#000000'))
-        track = ColorStateList.valueOf(argb('#767676'))
+        if not hasattr(impl, '_eink_progress_tints'):
+            impl._eink_progress_tints = (native.getProgressTintList(), native.getProgressBackgroundTintList(),
+                                         native.getIndeterminateTintList())
+        colors = android_palette()
+        fill = ColorStateList.valueOf(argb(colors['primary']))
+        track = ColorStateList.valueOf(argb(colors['progress_track']))
         native.setProgressTintList(fill)
         native.setProgressBackgroundTintList(track)
         native.setIndeterminateTintList(fill)

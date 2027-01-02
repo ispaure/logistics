@@ -14,7 +14,8 @@ import weakref
 import toga
 from commonUtils.ui.native.recycled_list import RecycledList, ListAppearance, thumbnail_image
 from ..ui.appearance.surfaces import apple_color
-from ..ui.palette import android_palette, eink_enabled
+from ..ui.palette import android_palette, argb, eink_enabled
+from services.skins import media
 from ..ui.bundled_icons import icon
 from ..ui.metrics import TOUCH_TARGET, BODY_TEXT, CAPTION_TEXT, WRAPPED_FILENAME_ROW_HEIGHT
 
@@ -33,7 +34,8 @@ class RecycledFileList(RecycledList):
     selection_indicators = None
 
     def __init__(self, *, row_kind='File', icon_kind='documents', icon_size=28, title_lines=1,
-                 row_height=None, body_text=BODY_TEXT, caption_text=CAPTION_TEXT, selection_role='hover', **kwargs):
+                 row_height=None, body_text=BODY_TEXT, caption_text=CAPTION_TEXT, selection_role='hover',
+                 outline=False, **kwargs):
         self.icon_kind = icon_kind
         if row_height is None:
             row_height = WRAPPED_FILENAME_ROW_HEIGHT if title_lines == 2 else TOUCH_TARGET
@@ -46,7 +48,8 @@ class RecycledFileList(RecycledList):
             return apple_color(selection_role if role == 'hover' else role)
 
         appearance = ListAppearance(palette=palette, apple_color=color,
-            high_contrast=eink_enabled, icon=lambda folder: icon('files' if folder else icon_kind),
+            high_contrast=lambda: media.current().profile.high_contrast or eink_enabled(),
+            contrast_selection=('selection', 'on_selection'), icon=lambda folder: icon('files' if folder else icon_kind),
             row_height=row_height,
             body_text=body_text, caption_text=caption_text, icon_size=icon_size, title_lines=title_lines)
         super().__init__(row_kind=row_kind, appearance=appearance, **kwargs)
@@ -59,6 +62,8 @@ class RecycledFileList(RecycledList):
         if not hasattr(app, '_recycled_file_lists'):
             app._recycled_file_lists = weakref.WeakSet()
         app._recycled_file_lists.add(self)
+        self._outline = outline
+        self._paint_outline()
 
     def _set_android_entry_color(self):
         from android.graphics import Color
@@ -69,6 +74,36 @@ class RecycledFileList(RecycledList):
         super().refresh_palette()
         if self.factory.DetailedList.__module__.startswith('toga_android.'):
             self._set_android_entry_color()
+        self._paint_outline()
+
+    def _paint_outline(self):
+        if not self._outline:
+            return
+        backend = self.factory.DetailedList.__module__
+        if not backend.startswith(('toga_iOS.', 'toga_android.')):
+            return
+        native = self._impl.native
+        active = media.current().profile.high_contrast
+        if backend.startswith('toga_iOS.'):
+            native.layer.borderWidth = 1 if active else 0
+            if active:
+                native.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(
+                    native.traitCollection).CGColor
+        elif backend.startswith('toga_android.'):
+            from android.graphics.drawable import GradientDrawable
+
+            if not active:
+                if hasattr(self, '_outline_foreground'):
+                    native.setForeground(self._outline_foreground)
+                    del self._outline_foreground
+                return
+            if not hasattr(self, '_outline_foreground'):
+                self._outline_foreground = native.getForeground()
+            outline = GradientDrawable()
+            outline.setColor(0)
+            outline.setCornerRadius(self._impl.scale_in(5))
+            outline.setStroke(max(1, self._impl.scale_in(1)), argb(android_palette()['control_border']))
+            native.setForeground(outline)
 
     def show_checked_rows(self, active, indices):
         indices = frozenset(indices)

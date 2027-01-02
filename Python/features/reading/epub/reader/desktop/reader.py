@@ -18,7 +18,6 @@ from features.reading.epub.metadata import save_metadata
 from features.reading.library.metadata_editor.desktop.editor import MetadataEditor
 from features.reading.config.settings import defaults
 from features.reading.epub.reader.reading_state import ReadingState
-from features.reading.epub.reader.themes import THEMES
 from features.reading.epub.reader.desktop.bookmarks import Bookmarks
 from features.reading.desktop.tasks import BookTask
 from features.reading.epub.reader.desktop.controls import build_controls
@@ -56,6 +55,8 @@ class BooksPage(Bookmarks, qt.QWidget):
         self._set_busy(False)
         from commonUtils.ui.appearance.styling import styling
         styling().changed.connect(self._shared_settings_changed)
+        from services.skins import media
+        media.follow(self, type(self)._shared_settings_changed)
         from commonUtils.ui.settings.monitor import subscribe_settings
         from feature_registry.settings import settings_store
         store = settings_store(Path(__file__).parents[3] / 'config' / 'config.ini')
@@ -149,11 +150,7 @@ class BooksPage(Bookmarks, qt.QWidget):
             return
         if not self.book:
             return
-        colors = THEMES[self.theme.currentData()]
-        if self.theme.currentData() in ('dark', 'slate'):
-            from commonUtils.ui.appearance.theme import configured_colors
-            theme = configured_colors(True)
-            colors = theme.surface, theme.text
+        colors = self._reading_colors()
         # Automatic reading fonts inherit UI typography. Slate/dark readers
         # adopt the shared tint; other shared preferences do not reimport EPUB.
         if (self.reading_font() != self.text.document().defaultFont()
@@ -162,14 +159,13 @@ class BooksPage(Bookmarks, qt.QWidget):
 
     def _settings_changed(self):
         self._settings = defaults()
-        for control in (self.font_family, self.font_size, self.theme, self.spacing, self.reading_width):
+        for control in (self.font_family, self.font_size, self.spacing, self.reading_width):
             control.blockSignals(True)
         self.font_family.setCurrentFont(self.reading_font())
         self.font_size.setValue(self._settings['font_size'])
-        self.theme.setCurrentIndex(self.theme.findData(self._settings['theme']))
         self.spacing.setValue(self._settings['line_spacing'])
         self.reading_width.setValue(self._settings['reading_width'])
-        for control in (self.font_family, self.font_size, self.theme, self.spacing, self.reading_width):
+        for control in (self.font_family, self.font_size, self.spacing, self.reading_width):
             control.blockSignals(False)
         self._appearance_changed()
 
@@ -221,7 +217,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         self.empty_open.setEnabled(not busy)
         self.text.navigation_enabled = self.book is not None and not busy
         self.speech.action.setEnabled(self.text.navigation_enabled)
-        for control in (self.font_family, self.font_size, self.theme, self.spacing, self.reading_width, self.query):
+        for control in (self.font_family, self.font_size, self.spacing, self.reading_width, self.query):
             control.setEnabled(not busy)
         enabled = self.book is not None and not busy
         for widget in (self.metadata_button, self.chapters, self.bookmark_button, self.bookmarks, self.remove_bookmark):
@@ -336,18 +332,16 @@ class BooksPage(Bookmarks, qt.QWidget):
                            and isfinite(item['position'])]
         if migrate_bookmarks:
             self._save_bookmarks()
-        for control in (self.font_family, self.font_size, self.theme, self.spacing, self.reading_width):
+        for control in (self.font_family, self.font_size, self.spacing, self.reading_width):
             control.blockSignals(True)
         self.font_family.setCurrentFont(qt.QFont(self._settings['font_family']))
         size = self._settings['font_size']
         self.font_size.setValue(size if isinstance(size, int) else self._settings['font_size'])
-        theme = self._settings['theme']
-        self.theme.setCurrentIndex(self.theme.findData(theme) if theme in THEMES else 2)
         spacing = self._settings['line_spacing']
         self.spacing.setValue(spacing if isinstance(spacing, int) else self._settings['line_spacing'])
         width = self._settings['reading_width']
         self.reading_width.setValue(width if isinstance(width, int) else self._settings['reading_width'])
-        for control in (self.font_family, self.font_size, self.theme, self.spacing, self.reading_width):
+        for control in (self.font_family, self.font_size, self.spacing, self.reading_width):
             control.blockSignals(False)
         self._populate_chapters()
         self.book_progress.set_book(book)
@@ -443,6 +437,20 @@ class BooksPage(Bookmarks, qt.QWidget):
                     selections += [entry for entry in source.extraSelections() if entry.format.property(tag)]
                 widget.setExtraSelections(selections)
 
+    def _reading_colors(self):
+        from services.skins import high_contrast, media
+
+        app = qt.QApplication.instance()
+        dark = app.palette().window().color().lightness() < 128
+        profile = media.current().profile
+        if profile.high_contrast:
+            colors = high_contrast.colors(profile, dark)
+            return colors['window'], colors['text']
+        from commonUtils.ui.appearance.theme import configured_colors
+
+        colors = configured_colors(dark)
+        return colors.window, colors.text
+
     def _chapter_html(self, index):
         return chapter_html(self.book, self.book.spine[index], foreground=self._rendered_colors[1],
                             spacing=self.spacing.value())
@@ -451,11 +459,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         if not self.book:
             return
         path = self.book.spine[self._current]
-        background, foreground = THEMES[self.theme.currentData()]
-        if self.theme.currentData() in ('dark', 'slate'):
-            from commonUtils.ui.appearance.theme import configured_colors
-            colors = configured_colors(True)
-            background, foreground = colors.surface, colors.text
+        background, foreground = self._reading_colors()
         self._rendered_colors = background, foreground
         self.reading_area.setStyleSheet(f'background-color: {background};')
         self.text.setMaximumWidth(self.reading_width.value())

@@ -14,7 +14,17 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import weakref
+from services.skins import media
 from mobile.ui.metrics import BUTTON_HEIGHT
+
+
+_inline_glass = weakref.WeakKeyDictionary()
+
+
+def refresh_inline_appearance():
+    active = media.current().profile.high_contrast
+    for glass in tuple(_inline_glass.values()):
+        glass.setHidden(active)
 
 
 def vertical_edge(controller):
@@ -42,14 +52,20 @@ def bar_item(button, *, prominent=False, symbol=None):
     from rubicon.objc import ObjCClass, SEL
     native = button._impl.native
     item = getattr(button, '_ios_action_item', None)
-    if item is None:
-        if getattr(button, 'control_icon', None) == 'close':
+    high_contrast = media.current().profile.high_contrast
+    icon = getattr(button, 'control_icon', None)
+    system_close = icon == 'close' and not high_contrast
+    first_mount = item is None
+    if first_mount or system_close != button._ios_system_close:
+        if system_close:
             item = ObjCClass('UIBarButtonItem').alloc().initWithBarButtonSystemItem(
                 24, target=native, action=SEL('onPress:'))
         else:
             item = ObjCClass('UIBarButtonItem').alloc().initWithImage(
                 None, style=0, target=native, action=SEL('onPress:'))
         button._ios_action_item = item
+        button._ios_system_close = system_close
+    if first_mount:
         # Native items aren't Toga widgets. Keep enabled state live even when a
         # busy operation updates a button without rebuilding the current route.
         original = button._impl.set_enabled
@@ -63,7 +79,6 @@ def bar_item(button, *, prominent=False, symbol=None):
         button._impl.set_enabled = set_enabled
     title = getattr(button, 'accessible_name', None) or native.accessibilityLabel or button.text or ''
     item.accessibilityLabel = str(title)
-    icon = getattr(button, 'control_icon', None)
     from ...ui.appearance.surfaces import apple_color
     accent = prominent or getattr(button, 'action_role', None) == 'primary'
     tint = 'text' if icon in {'more', 'overflow'} else 'accent' if accent else None
@@ -88,11 +103,16 @@ def bar_item(button, *, prominent=False, symbol=None):
     item.target = None if primary_menu else native
     item.action = None if primary_menu else SEL('onPress:')
     item.enabled = button.enabled
-    item.style = 2 if prominent else 0
+    item.style = 2 if prominent and not high_contrast else 0
     if item.respondsToSelector(SEL('setSharesBackground:')):
-        item.sharesBackground = not prominent and getattr(button, 'control_icon', None) != 'close'
+        item.sharesBackground = not high_contrast and not prominent and icon != 'close'
     if item.respondsToSelector(SEL('setHidesSharedBackground:')):
-        item.hidesSharedBackground = bool(getattr(button, '_toolbar_borderless', False))
+        item.hidesSharedBackground = high_contrast or bool(getattr(button, '_toolbar_borderless', False))
+    if high_contrast and icon is not None:
+        from .ink_controls import selected_symbol
+
+        image = ObjCClass('UIImage').systemImageNamed('xmark') if icon == 'close' else item.image
+        item.image = selected_symbol(image, native.traitCollection, outlined=not prominent)
     if item.respondsToSelector(SEL('setAxisBehavior:')):
         item.axisBehavior = 1 if getattr(button, '_toolbar_horizontal', False) else 0
     if item.respondsToSelector(SEL('setVisibilityPriority:')):
@@ -110,7 +130,7 @@ def action_groups(buttons):
         if key is None:
             key = ('comic-navigation' if icon in ('previous_comic', 'next_comic')
                    else 'document-tools')
-        if (icon in ('close', 'save') or getattr(button, '_toolbar_prominent', False)
+        if (media.current().profile.high_contrast or icon in ('close', 'save') or getattr(button, '_toolbar_prominent', False)
                 or getattr(button, '_toolbar_borderless', False)):
             # UIKit ignores hidesSharedBackground inside a multi-item group.
             key = id(button)
@@ -124,6 +144,7 @@ def action_groups(buttons):
 def inline_action_group(buttons):
     """Use one UIKit glass capsule for related controls in the Duo top strip."""
     from .reader_chrome import bar_control, content_control
+    from ...ui.appearance.surfaces import outline_card, surface
 
     if len(buttons) == 1:
         content_control(buttons[0], glass=True)
@@ -134,6 +155,9 @@ def inline_action_group(buttons):
     group = toga.Box(children=buttons, style=Pack(direction=ROW, align_items=CENTER, height=BUTTON_HEIGHT))
     if type(group._impl).__module__.startswith('toga_iOS.'):
         from rubicon.objc import ObjCClass
+
+        surface(group, radius=BUTTON_HEIGHT / 2, background='transparent', outlined=False, eink_outlined=False)
+        outline_card(group, *buttons)
         try:
             effect = ObjCClass('UIGlassEffect').effectWithStyle(0)
         except NameError:
@@ -147,12 +171,16 @@ def inline_action_group(buttons):
         glass.autoresizingMask = 2 | 16
         glass.userInteractionEnabled = False
         host.addSubview(glass)
+        _inline_glass[group] = glass
+        glass.setHidden(media.current().profile.high_contrast)
     return group
 
 
 def action_state(buttons):
     """Capture bar projection values without retaining widgets or private owners."""
     from ...ui.palette import LIGHT, DARK
+    contrast = media.current().profile.high_contrast
+
     def identity(value):
         pointer = getattr(value, 'ptr', None)
         return pointer.value if pointer is not None else id(value) if value is not None else None
@@ -162,7 +190,8 @@ def action_state(buttons):
                   getattr(button, '_toolbar_prominent', False), getattr(button, '_toolbar_priority', False),
                   getattr(button, '_toolbar_horizontal', False), (LIGHT['accent'], DARK['accent']),
                   getattr(button, '_toolbar_borderless', False), getattr(button, 'action_role', None),
-                  identity(button._impl.native.menu), identity(button._impl.native.imageForState(0)))
+                  identity(button._impl.native.menu), identity(button._impl.native.imageForState(0)),
+                  contrast, contrast and button._impl.native.traitCollection.userInterfaceStyle == 2)
                  for button in buttons)
 
 

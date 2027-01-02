@@ -78,10 +78,11 @@ history, neural views and the file index.
 ## Appearance and workspace layout
 
 Turn on **High Contrast** for clearer focus, stronger outlines and distinct
-selection states. **Simulate E Ink** adds gray paper and muted color with a
-subtle texture. **Simulate refresh** adds a brief pulse after moving content.
-**Simulate ghosting in web views** adds a faint, temporary edge after scrolling
-or turning pages and can be used on its own.
+selection states in light and dark appearance. **Simulate E Ink** switches the
+page, panels and reading background to one paper tone, with finer texture and
+muted color. **Simulate refresh** adds a quick redraw sweep. **Simulate ghosting**
+can leave faint marks from the outgoing view while the new content shows.
+Either effect can be enabled on its own.
 
 **Follow skin** uses original media colors in the standard skin and softens
 thumbnails, images and pages in High Contrast. Set any role to **Original**,

@@ -107,13 +107,14 @@ def page_button(text, *, destructive=False, **kwargs):
 
 
 def group_rows(rows, *, icon_inset=False):
-    from ..ui.appearance.surfaces import surface
+    from ..ui.appearance.surfaces import outline_card, surface
     def group_surface(widget, **kwargs):
         if isinstance(widget, toga.Selection):
             kwargs['eink_outlined'] = True
         return surface(widget, **kwargs)
-    return _forms.group_rows(rows, surface=group_surface, icon_inset=icon_inset,
-                             background='settings_group', separator='settings_separator')
+    group = _forms.group_rows(rows, surface=group_surface, icon_inset=icon_inset,
+                              background='settings_group', separator='settings_separator')
+    return outline_card(group)
 
 
 def resettable(app, control, *keys, title, status=None, **options):

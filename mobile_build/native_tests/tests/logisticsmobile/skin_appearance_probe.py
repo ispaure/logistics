@@ -77,9 +77,23 @@ class SkinAppearanceProbe(LogisticsMobile):
             result['dom_filter'] = await web.evaluate_javascript("getComputedStyle(document.getElementById('sample')).filter")
             assert 'logistics-paper' in result['dom_filter']
             assert json.loads(await web.evaluate_javascript("JSON.stringify(!!document.getElementById('logistics-paper-texture'))"))
-            await web.evaluate_javascript("window.dispatchEvent(new Event('logistics-screen-shift')); 0")
+            await web.evaluate_javascript("""(() => {
+                const page=document.createElement('canvas');
+                page.width=page.height=64;document.body.prepend(page);
+                const ink=page.getContext('2d');
+                ink.fillRect(4,4,28,28);ink.fillRect(40,40,12,12);
+                window.logisticsRefresh.imprint(page);
+                ink.clearRect(0,0,36,36);
+                window.dispatchEvent(new Event('logistics-screen-shift'));
+            })()""")
             await asyncio.sleep(.15)
-            assert json.loads(await web.evaluate_javascript("JSON.stringify(document.documentElement.classList.contains('logistics-ghost'))"))
+            assert json.loads(await web.evaluate_javascript("""JSON.stringify((() => {
+                const mask=document.querySelector('canvas[aria-hidden=true]');
+                if (!mask || !document.documentElement.classList.contains('logistics-ghost')) return false;
+                const ink=mask.getContext('2d');
+                return ink.getImageData(5,5,1,1).data[3] > 0 &&
+                       ink.getImageData(45,45,1,1).data[3] === 0;
+            })())"""))
             self.apply_skin(**{CONTRAST: 'standard'})
             await asyncio.sleep(.15)
             assert self._paper_effect is None and preview.image is image

@@ -622,7 +622,7 @@ renderEraserChoices();
   let appearance = state.paper_appearance ?? 'system';
   function refreshPaperAppearance() {
     const dark = appearance === 'dark' || (appearance === 'system' && systemPaper.matches);
-    if (dark === darkNotebookPaper()) return;
+    if (dark === document.body.classList.contains('dark-notebook-paper')) return;
     document.body.classList.toggle('dark-notebook-paper', dark);
     requestAnimationFrame(() => {
       warmSelectedGraphite();

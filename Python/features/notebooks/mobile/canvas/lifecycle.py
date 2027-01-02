@@ -162,7 +162,7 @@ class CanvasLifecycleMixin:
 
         async def prefetch():
             try:
-                for index in (start + 1, start - 1):
+                for index in (start + 1, start - 1, start + 2):
                     if not canvas.active or not self.app.active_host or self.editor is not editor or editor.index != start:
                         break
                     key = editor.background_key(index)

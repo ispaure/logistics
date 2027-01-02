@@ -23,7 +23,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.ui.native.presentation import allow_label_to_shrink
 
 from commonUtils.ui.native.appearance import accessible_name
-from ..ui.appearance.surfaces import batch_surfaces, surface
+from ..ui.appearance.surfaces import batch_surfaces, outline_card, surface
 from .browser.file_browser import FileBrowser
 from .browser_location import browser_command
 from ..ui.control_icons import apply_icon, icon_button
@@ -480,7 +480,7 @@ class LocalFileBrowser(FileBrowser):
             # focus to the viewport. Reuse its native key listener.
             for control in controls:
                 binding.attach(control, focusable=False)
-        return card
+        return outline_card(card, button)
 
     def highlight_selection(self):
         super().highlight_selection()

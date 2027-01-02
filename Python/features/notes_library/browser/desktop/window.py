@@ -88,6 +88,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
         self.file_listing_status.setWordWrap(True)
         self.file_listing_status.hide()
         side.addWidget(self.file_listing_status)
+        self.tree.setProperty('paperOutline', True)
         side.addWidget(self.tree)
         self.menu = qt.QToolButton()
         self.menu.setText('▤')

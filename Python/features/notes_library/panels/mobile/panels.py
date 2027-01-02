@@ -55,7 +55,8 @@ class LibraryPanels(SearchPanel, CalendarPanel, FolderExpansion, FileActions):
         self._build_search_panel()
         self.tree.clear()
         self.tree.style.margin = 0
-        self.host.presentation.surface(self.tree, radius=0, background='alternate', outlined=False)
+        self.host.presentation.surface(self.tree, radius=8, background='alternate',
+                                       outlined=False, eink_outlined=True)
         tabs = self._build_panel_tabs()
         self.calendar_content = toga.Box(style=Pack(direction=COLUMN, flex=1))
         self.calendar_scroll = toga.ScrollContainer(
@@ -187,8 +188,8 @@ class LibraryPanels(SearchPanel, CalendarPanel, FolderExpansion, FileActions):
     def style_panel_tab(self, name, selected):
         button = self.panel_tabs[name]
         self.host.tab_style(button, selected)
-        self.host.presentation.surface(button, radius=0, background='transparent',
-            foreground='accent' if selected else 'muted', outlined=False, eink_outlined=False)
+        self.host.presentation.surface(button, radius=5, background='alternate' if selected else 'transparent',
+            foreground='accent' if selected else 'muted', outlined=False, eink_outlined=False, eink_selected=selected)
         self.host.presentation.surface(self.panel_tab_indicators[name], radius=0,
             background='accent' if selected else 'transparent', outlined=False, eink_outlined=False)
 

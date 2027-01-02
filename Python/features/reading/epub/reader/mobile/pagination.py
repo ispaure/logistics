@@ -25,7 +25,7 @@ def chapter_renderer(book, values):
     settings = dict(values)
     typography = options(settings)
     return lambda index: chapter_html(book, index, int(settings['epub_font_size']),
-        margin=int(settings['reading_margin']), theme=settings['reading_theme'], links=True, **typography)
+        margin=int(settings['reading_margin']), links=True, **typography)
 
 
 class MobilePagination:

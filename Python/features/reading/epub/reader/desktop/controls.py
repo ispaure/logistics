@@ -16,7 +16,6 @@ from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import (
     ReaderLabel, ReaderFullscreen, document_tool_row, reader_button, READER_MARGINS, READER_SPACING, reading_spin,
 )
-from features.reading.epub.reader.themes import THEMES
 from features.reading.epub.reader.desktop.text_view import BookText
 from commonUtils.ui.readers.read_aloud import reader_text
 from ....speech.desktop.read_aloud import BookReadAloud
@@ -126,14 +125,6 @@ def _build_reading_appearance(page):
     page.reading_width = reading_spin(page.appearance, minimum=480, maximum=1400,
         value=page._settings['reading_width'], label='Maximum reading width', suffix=' px', changed=lambda value: page._save_appearance('reading_width', value))
     form.addRow('Reading width', page.reading_width)
-    page.theme = qt.QComboBox()
-    for name in THEMES:
-        page.theme.addItem(name.title(), name)
-    page.theme.setCurrentIndex(page.theme.findData(page._settings['theme']))
-    page.theme.currentIndexChanged.connect(lambda index: page._save_appearance('theme', page.theme.itemData(index)))
-    page.theme.setAccessibleName('Reading theme')
-    page.theme.setMinimumHeight(32)
-    form.addRow('Theme', page.theme)
 
 
 def _build_reading_sidebar(page):

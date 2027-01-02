@@ -10,6 +10,62 @@ REFRESH_DURATION_MS = 155
 REFRESH_INK = '#252925'
 
 
+TEXTURE_SIZE = 8
+TEXTURE_DOTS = ((0, 1, 4), (4, 0, 3), (6, 2, 6), (2, 3, 5), (7, 5, 4),
+                (1, 6, 3), (4, 6, 5), (5, 4, 4), (2, 7, 4))
+IMPRINT_HOLD_MS = 35
+IMPRINT_CLEAR_MS = 330
+IMPRINT_ALPHA = .29
+IMPRINT_MAX_EDGE = 640
+
+
+
+def imprint_matrix(dark):
+    """Ignore paper and keep only pixels far enough toward the ink tone."""
+    weights = (.2126, .7152, .0722)
+    if dark:
+        return .96, tuple(1.3 * value for value in weights), -.27
+    return .08, tuple(-1.3 * value for value in weights), 1.03
+
+
+@lru_cache(maxsize=2)
+def texture_png(dark=False):
+    """One small, irregular grain tile for all the window and web presenters."""
+    from struct import pack
+    from zlib import compress, crc32
+
+    def chunk(kind, data):
+        return pack('>I', len(data)) + kind + data + pack('>I', crc32(kind + data))
+
+    tint = (218, 217, 211) if dark else (38, 37, 33)
+    rows = [bytearray(1 + 4 * TEXTURE_SIZE) for _ in range(TEXTURE_SIZE)]
+    for x, y, opacity in TEXTURE_DOTS:
+        start = 1 + 4 * x
+        rows[y][start:start + 4] = bytes((*tint, opacity))
+    header = pack('>IIBBBBB', TEXTURE_SIZE, TEXTURE_SIZE, 8, 6, 0, 0, 0)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header)
+            + chunk(b'IDAT', compress(b''.join(rows))) + chunk(b'IEND', b''))
+
+
+def notebook_tone(profile):
+    """Map an opaque ink composite to the same paper luminance as its surround."""
+    from .high_contrast import colors
+
+    def filter_for(dark):
+        values = colors(profile, dark)
+        paper = bytes.fromhex(values['window'][1:])
+        ink = bytes.fromhex(values['text'][1:])
+        black, white = (paper, ink) if dark else (ink, paper)
+        channels = ''.join(f'<feFunc{channel} type="linear" slope="{(end - start) / 255:.6f}" '
+                           f'intercept="{start / 255:.6f}"/>'
+                           for channel, start, end in zip('RGB', black, white))
+        return (f'<filter id="logistics-notebook-paper-{"dark" if dark else "light"}" '
+                'x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
+                f'<feComponentTransfer>{channels}</feComponentTransfer></filter>')
+
+    return filter_for(False) + filter_for(True)
+
+
 @lru_cache(maxsize=4)
 def _thresholds(width, height):
     from PIL import Image

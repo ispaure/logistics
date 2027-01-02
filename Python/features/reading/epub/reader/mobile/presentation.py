@@ -382,6 +382,7 @@ class ChapterBridge:
         options = json.dumps(dict(root=self.root, offset=self.offset, motion=self.motion_enabled,
                                   suspended=self.input_suspended, wheelTime=self.wheel_time))
         self.view.evaluate_javascript(SCRIPT.replace('OPTIONS', options, 1))
+        refresh_chapter_skin(self.view)
         self.refresh_geometry(force=True)
 
     def refresh_geometry(self, *, force=False):
@@ -500,6 +501,16 @@ def _bind_chapter_navigation(view, handler, backend):
         view._on_navigation_starting = wrapped_handler(view, handler)
 
 
+def refresh_chapter_skin(view):
+    bridge = getattr(view, '_chapter_bridge', None)
+    if bridge is not None and bridge.ready and not bridge.closed:
+        from services.skins.web import stylesheet, update_script
+        active = bool(stylesheet())
+        if active or getattr(bridge, 'skin_applied', False):
+            view.evaluate_javascript(update_script())
+        bridge.skin_applied = active
+
+
 def chapter_view(content, view=None, *, offset=0, on_event=None, on_link=None, motion_enabled=True):
     if view is None:
         view = toga.WebView(style=Pack(flex=1))
@@ -537,6 +548,15 @@ def chapter_view(content, view=None, *, offset=0, on_event=None, on_link=None, m
     bridge.wheel_time = previous.wheel_time if previous else None
     bridge.native_pagination = backend.startswith(('toga_iOS.', 'toga_android.'))
     view._chapter_bridge = bridge
+    from services.skins import media
+    from services.skins.web import STYLE_ID, stylesheet
+
+    if backend.startswith(('toga_iOS.', 'toga_android.')):
+        media.follow(view, refresh_chapter_skin)
+    skin = stylesheet()
+    bridge.skin_applied = bool(skin)
+    if skin:
+        content = content.replace('</head>', f'<style id="{STYLE_ID}">{skin}</style></head>', 1)
     _bind_chapter_navigation(view, bridge.navigation, backend)
     view.on_webview_load = bridge.loaded
     content = content.replace('</head>', '<meta name="logistics-reader-root" content="' + root + '"></head>', 1)

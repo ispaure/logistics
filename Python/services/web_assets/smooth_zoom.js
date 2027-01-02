@@ -49,6 +49,7 @@ function createSmoothZoom(options) {
     frame = requestAnimationFrame(tick)
   }
   function to(zoom, at = null) {
+    if (globalThis.document?.documentElement?.hasAttribute?.('data-logistics-eink')) return now(zoom, at);
     target = clamp(zoom);
     anchor = at;
     // The first step lands at once, so the view answers without a frame of delay.

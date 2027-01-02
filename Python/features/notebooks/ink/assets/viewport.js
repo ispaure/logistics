@@ -307,11 +307,6 @@ function render() {
     if (dialog.open && (!editable || dialog.dataset.page !== state.page_id)) dialog.close();
     $('templateExportHint').hidden = !state.template_requires_pdf;
   }
-  const background = $('pdfBackground');
-  background.hidden = !state.background;
-  if (state.background) {
-    if (background.getAttribute('src') !== state.background) background.src = state.background;
-  } else background.removeAttribute('src');
   $('title').textContent = state.display_name ?? state.name;
   if (document.activeElement !== $('notebookName')) $('notebookName').value = state.name;
   $('pageinfo').textContent = (state.index + 1) + ' / ' + state.count;
@@ -517,12 +512,7 @@ function fitLandscapePdf() {
     !document.body.classList.contains('notebook-laptop');
 }
 
-$('pdfBackground').addEventListener('load', () => {
-  if (mobileViewport() && documentPaperView === null && defaultViewportZoom && fitLandscapePdf()) {
-    resetViewportPosition = true;
-    scheduleViewportResize();
-  } else draw();
-});
+window.addEventListener('logistics-media-appearance', () => draw());
 
 function draw(highlight = mode === 'ink' ? activeHighlight() : null, region = null) {
   if (typeof imageRender === 'function') imageRender();
@@ -531,7 +521,7 @@ function draw(highlight = mode === 'ink' ? activeHighlight() : null, region = nu
   const dark = darkNotebookPaper();
   // Blend ink with the PDF in scene order. The same image behind the canvas
   // stays visible through holes made by the temporary eraser preview.
-  if (state.background) {
+  if (state.background && !$('pdfBackground').hidden) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, state.width, state.height);
     paintBackground(ctx);

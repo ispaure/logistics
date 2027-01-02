@@ -253,6 +253,8 @@ class MainWindow(pyside.Window):
         return [entry.card for entry in self._launch_catalog().destinations]
 
     def _launch(self, mode):
+        from ui_toolkit.qt.skin_refresh import transition
+        transition(self)
         if mode == 'bulk_rename' and self.bulk_rename is None and registry.is_feature_enabled('system_tools.bulk_rename'):
             self._show_bulk_rename()
         targets = self._launch_targets()
@@ -278,6 +280,8 @@ class MainWindow(pyside.Window):
         self._sync_menus()
 
     def _show_landing(self):
+        from ui_toolkit.qt.skin_refresh import transition
+        transition(self)
         self._launch_mode = 'landing'
         self._standalone_page = None
         self.return_to_tool_action.setEnabled(False)
@@ -292,6 +296,8 @@ class MainWindow(pyside.Window):
         settings = next((page for _, _, page in self._core_pages
                          if isinstance(page, SettingsPage)), None)
         if settings is not None:
+            from ui_toolkit.qt.skin_refresh import transition
+            transition(self)
             if category is not None:
                 settings.show_category(category)
             self.tabs.setCurrentWidget(settings)

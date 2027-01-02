@@ -160,12 +160,10 @@ class ReaderTests(QtTestCase):
             controller.changed.emit()
             render.assert_not_called()
 
-    def test_shared_accent_reimports_slate_chapter_only_when_effective_colors_change(self):
+    def test_system_palette_reimports_chapter_only_when_effective_colors_change(self):
         from dataclasses import replace
         from commonUtils.ui.appearance.theme import configured_colors
-        self.page._save_appearance('theme', 'slate')
-        self.app.processEvents()
-        colors = replace(configured_colors(True), surface='#203040')
+        colors = replace(configured_colors(True), window='#203040')
         with patch('commonUtils.ui.appearance.theme.configured_colors', return_value=colors), \
                 patch.object(self.page, '_render', wraps=self.page._render) as render:
             self.page._shared_settings_changed()
@@ -427,9 +425,8 @@ class ReaderTests(QtTestCase):
         self.app.processEvents()
         self.assertEqual(self.page.text.document().defaultFont().pointSize(), 24)
         self.assertEqual(self.page.text.document().begin().next().blockFormat().lineHeight(), 140)
-        self.page.theme.setCurrentIndex(self.page.theme.findData('dark'))
         from commonUtils.ui.appearance.theme import configured_colors
-        self.assertIn(configured_colors(True).surface, self.page.text.styleSheet())
+        self.assertIn(configured_colors(True).window, self.page.text.styleSheet())
         self.page.query.setText('hello')
         self.page.find_next()
         self.assertEqual(self.page.text.textCursor().selectedText(), 'HELLO')

@@ -37,7 +37,7 @@ def android_palette(dark=False):
         dark = _android_system_dark
     profile = media.current().profile
     if profile.high_contrast:
-        return high_contrast.colors(profile)
+        return high_contrast.colors(profile, dark)
     return EINK if eink_enabled() else DARK if dark else LIGHT
 
 

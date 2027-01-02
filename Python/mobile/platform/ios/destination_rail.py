@@ -45,7 +45,8 @@ class DestinationRail:
         self.host = host
         self.adapter = host.adapter
         self.parent = self.adapter.controller.view
-        self.left_inset = self.adapter.controller.additionalSafeAreaInsets.left
+        insets = self.adapter.controller.additionalSafeAreaInsets
+        self.left_inset, self.right_inset = insets.left, insets.right
         self.active = False
         self.state = None
         self.clear_gutters = (0, 0)
@@ -77,7 +78,7 @@ class DestinationRail:
         self.active = False
         self.adapter.set_keyboard_tabs_hidden = self.native_set_hidden
         insets = controller.additionalSafeAreaInsets
-        insets.left = self.left_inset
+        insets.left, insets.right = self.left_inset, self.right_inset
         controller.additionalSafeAreaInsets = insets
         self.view.removeFromSuperview()
 
@@ -123,6 +124,7 @@ class DestinationRail:
         from rubicon.objc import CGRect, ObjCClass, SEL
         from ...ui.appearance.surfaces import apple_color
         from ...ui.fold_layout import is_iphone_duo
+        from services.skins import media
 
         controller = self.adapter.controller
         if self.host.adapter is not self.adapter:
@@ -130,22 +132,32 @@ class DestinationRail:
         bounds = self.parent.bounds.size
         if min(bounds.width, bounds.height) <= 0 or self.parent.window is None:
             return
-        active = uses_leading_rail(phone=int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 0,
-            duo=is_iphone_duo(), landscape=bounds.width > bounds.height, native_edge=vertical_edge(controller))
+        edge = vertical_edge(controller)
+        is_duo = is_iphone_duo()
+        contrast = media.current().profile.high_contrast
+        duo_rail = bool(is_duo and contrast and edge in (1, 2))
+        leading = uses_leading_rail(phone=int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 0,
+            duo=is_duo, landscape=bounds.width > bounds.height, native_edge=edge)
+        side = ('right' if edge == 2 else 'left') if duo_rail else 'left' if leading else None
+        active = side is not None
         app = self.app
         hidden = (getattr(app, '_document_tabs_hidden', False)
                   or (self.adapter.keyboard_visible and self.host.chrome.context is None))
         visible = active and not hidden
-        # This view already inherits the additional rail inset. Subtract that
-        # contribution to position the rail beside the hardware safe area.
-        own_inset = float(controller.additionalSafeAreaInsets.left - self.left_inset)
+        insets = controller.additionalSafeAreaInsets
+        own_left, own_right = float(insets.left - self.left_inset), float(insets.right - self.right_inset)
         safe = self.parent.safeAreaInsets
-        gutters = self.hardware_gutters(self.host.window._impl.native) if active else (0, 0)
-        left = max(0, float(safe.left) - own_inset - gutters[0])
+        window = self.host.window._impl.native
+        status = None
+        if duo_rail:
+            from .ink_controls import window_status_frame
+            status = window_status_frame(window, edge)
+        gutters = self.hardware_gutters(window) if leading else (0, 0)
+        left = max(0, float(safe.left) - own_left - gutters[0])
         visible_items = tuple(self.host.root.content[i].enabled for i in range(len(self.buttons)))
         selected = self.host.state.destination
-        signature = (active, visible, left, gutters, float(safe.top), float(safe.bottom), bounds.height,
-                     visible_items, selected, int(self.parent.traitCollection.userInterfaceStyle))
+        signature = (side, visible, left, gutters, float(safe.top), float(safe.bottom), bounds.height, bounds.width,
+                     visible_items, selected, contrast, status, int(self.parent.traitCollection.userInterfaceStyle))
         if signature == self.state:
             return
         self.state = signature
@@ -153,10 +165,10 @@ class DestinationRail:
         gutter_changed = gutters != self.clear_gutters
         self.clear_gutters = gutters
         self.view.setHidden(not visible)
-        inset = RAIL_WIDTH if visible else 0
-        if own_inset != inset:
-            insets = controller.additionalSafeAreaInsets
-            insets.left = self.left_inset + inset
+        extra_left = RAIL_WIDTH if visible and side == 'left' else 0
+        extra_right = RAIL_WIDTH if visible and side == 'right' else 0
+        if (own_left, own_right) != (extra_left, extra_right):
+            insets.left, insets.right = self.left_inset + extra_left, self.right_inset + extra_right
             controller.additionalSafeAreaInsets = insets
         if changed_axis:
             modern = bool(controller.respondsToSelector(SEL('setTabBarHidden:animated:')))
@@ -165,8 +177,26 @@ class DestinationRail:
             app.loop.call_soon(self.reflow_content)
         if not visible:
             return
-        self.view.frame = CGRect((left, safe.top), (RAIL_WIDTH, bounds.height - safe.top - safe.bottom))
+        if duo_rail:
+            safe = window.safeAreaInsets
+            height = max(ITEM_SIZE, sum(visible_items) * (ITEM_SIZE + ITEM_GAP) + 4)
+            left = float(safe.left) if side == 'left' else bounds.width - RAIL_WIDTH - float(safe.right)
+            if status is not None:
+                x, y, width, height_of_status = status
+                cluster = window.convertRect(CGRect((x, y), (width, height_of_status)), toView=self.parent)
+                left = min(bounds.width - RAIL_WIDTH - 4,
+                           max(4, cluster.origin.x + (cluster.size.width - RAIL_WIDTH) / 2))
+            top = max(float(safe.top), bounds.height - float(safe.bottom) - height - 12)
+        else:
+            top = safe.top
+            height = bounds.height - safe.top - safe.bottom
+        self.view.frame = CGRect((left, top), (RAIL_WIDTH, height))
         self.view.backgroundColor = apple_color('surface')
+        self.view.layer.cornerRadius = RAIL_WIDTH / 2 if duo_rail else 0
+        self.view.layer.borderWidth = 1 if contrast else 0
+        if contrast:
+            self.view.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(
+                self.parent.traitCollection).CGColor
         self.parent.bringSubviewToFront(self.view)
         y = 4
         for index, ((button, _), enabled) in enumerate(zip(self.buttons, visible_items)):
@@ -176,8 +206,11 @@ class DestinationRail:
             current = self.host.destinations[index] == selected
             item = self.host.root.content[index]
             button.setImage(item.icon._impl.native, forState=0)
-            button.tintColor = apple_color('accent' if current else 'text')
-            button.backgroundColor = apple_color('hover' if current else 'surface')
+            highlighted = current and contrast
+            button.layer.cornerRadius = ITEM_SIZE / 2 if duo_rail else 14
+            button.tintColor = apple_color('on_selection' if highlighted else 'accent' if current else 'text')
+            button.backgroundColor = apple_color(
+                'selection' if highlighted else 'transparent' if duo_rail else 'hover' if current else 'surface')
             button.accessibilityTraits = 1 | (4 if current else 0)
             if self.host.destinations[index] == 'settings':
                 y = max(y, self.view.bounds.size.height - ITEM_SIZE - 4)

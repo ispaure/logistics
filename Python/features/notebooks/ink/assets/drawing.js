@@ -166,6 +166,8 @@ function strokePoints(samples, tool, width) {
 }
 
 function darkNotebookPaper() {
+  if (globalThis.document?.documentElement?.hasAttribute?.('data-logistics-eink'))
+    return matchMedia('(prefers-color-scheme: dark)').matches;
   return document.body.classList.contains('dark-notebook-paper');
 }
 
