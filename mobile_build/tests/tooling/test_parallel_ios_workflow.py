@@ -310,3 +310,40 @@ else:
                         self.assertEqual(json.loads((root / 'invocation.json').read_text()),
                             ['run', 'ios', '--device', 'synthetic-device-' + selector, '--no-update',
                              '--logs', str(root / evidence), *flags])
+
+    @unittest.skipUnless(os.name != 'nt' and shutil.which('bash') and shutil.which('ps'),
+                         'Unix workflow process groups')
+    def test_stalled_simulator_log_producer_exits_with_the_native_step(self):
+        run = script(self.workflow['ios-ui'], 'Exercise panels, rotation and safe areas')
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            tools = root / 'validation/native_suite'
+            tools.mkdir(parents=True)
+            (tools / 'runner.py').write_text(
+                "import sys, time\nfrom pathlib import Path\n"
+                "if sys.argv[1] != 'run':\n    print('synthetic-device')\n    sys.exit(0)\n"
+                "for _ in range(200):\n"
+                "    if Path('producer.pid').exists():\n        sys.exit(7)\n"
+                "    time.sleep(.01)\n"
+                "sys.exit(8)\n")
+            (tools / 'bounded_log.py').write_text('import sys\nsys.stdin.read()\n')
+            producer = root / 'producer.py'
+            producer.write_text(
+                "import os, signal, time\nfrom pathlib import Path\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                "Path('producer.pid').write_text(str(os.getpid()))\ntime.sleep(60)\n")
+            command = (
+                f'python() {{ {shlex.quote(sys.executable)} "$@"; }}\n'
+                'defaults() { :; }\n'
+                f'xcrun() {{ exec {shlex.quote(sys.executable)} {shlex.quote(str(producer))}; }}\n'
+                + run
+            )
+            result = subprocess.run(['bash', '-e', '-c', command], cwd=root,
+                                    env=dict(os.environ, IOS_DEVICE='iphone', GITHUB_WORKSPACE=str(root),
+                                             LOGISTICS_MOBILE_EVIDENCE='evidence', BRIEFCASE_HOME=str(root / 'cache')),
+                                    capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 7, result.stderr.decode())
+            pid = (root / 'producer.pid').read_text().strip()
+            process = subprocess.run(['ps', '-o', 'state=', '-p', pid], capture_output=True, text=True)
+            self.assertTrue(process.returncode == 1 or process.stdout.strip().startswith('Z'),
+                            'Simulator log producer outlived the step')

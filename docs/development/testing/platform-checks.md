@@ -80,6 +80,9 @@ iPhone, Duo and iPad jobs restore it and run `ui_tools.py run ios --no-update`.
 iPhone/iPad use runtime 27.0 and Duo uses 27.1 with its required rotation matrix.
 iPad must pass independent-window checks. Android runs independently. The native
 attempt limits are 30 minutes per iOS device and 40 minutes on Android.
+The hosted iOS step closes both ends of its WebKit log stream on exit, including
+when the simulator stops responding. The runner preserves the bounded log and
+the original native test result for diagnosis.
 
 If hosted CoreSimulator stops answering during boot, the gate observes the same
 leased simulator for up to 150 additional seconds. It requires a successful

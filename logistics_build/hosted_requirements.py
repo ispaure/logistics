@@ -34,7 +34,7 @@ PUSH_DEFAULTS = {
     'archive-platform-checks.yml': dict(family='validate', targets=('macos', 'linux', 'windows'),
         sha256='af830d374582f452be5e9b7ff808399881b157c598e9b530492bc96a40ac0821'),
     'mobile-build.yml': dict(family='mobile-build', targets=('ios', 'android'),
-        sha256='b93e0f92a88cecd60cef569dd55a1f8a3c76fdf611235209fac52afc4606f6b9'),
+        sha256='5e398a6fcb9b853847ef7a9ab78ac23dd2829239baa5d2f5fbaa75f687c646d6'),
     'mobile-runtime.yml': dict(family='mobile-runtime', targets=('ios', 'android'),
         sha256='a8b6fe9f3bbc8e528be42044585fa2e43fe0fb42bef632c0dbd0bc51fabdf3e5'),
 }
