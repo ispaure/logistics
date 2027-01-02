@@ -21,6 +21,7 @@ from unittest.mock import patch
 
 from mobile_build.native_tests.tests.logisticsmobile.__main__ import exception_summary
 from mobile_build.validation.native_suite import report_verification
+from mobile_build.validation.native_suite.runner import _accepted_ios_report
 
 
 class NativeFailureReportTests(unittest.TestCase):
@@ -82,6 +83,18 @@ class NativeFailureReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             report_verification.verify_report(incoming, 'android', self.output)
         self.assertFalse(self.output.exists())
+
+    def test_ios_zero_exit_preserves_the_verified_failed_report_for_recovery(self):
+        incoming = dict(self.report(), target='ios', backend='toga_iOS.app')
+        self.write_chunks(incoming)
+        with self.assertRaisesRegex(RuntimeError, r'failed \(0\): AttributeError: native text conversion failed'):
+            _accepted_ios_report('device', self.path, 0, 1, self.output, logs=self.root, manifest=None)
+        self.assertEqual(json.loads((self.root / 'ios-native-ui-stdout.json').read_text()), incoming)
+        self.assertFalse(self.output.exists())
+        incoming['source']['logistics_commit'] = 'd' * 40
+        self.write_chunks(incoming)
+        with self.assertRaisesRegex(ValueError, 'different source/backend'):
+            _accepted_ios_report('device', self.path, 0, 1, self.output, logs=self.root, manifest=None)
 
     def test_foreign_source_backend_and_invalid_case_prefix_are_rejected(self):
         for kind in ('app-source', 'shared-source', 'backend', 'out-of-order', 'foreign-inventory'):

@@ -35,7 +35,7 @@ from mobile_build.validation.native_suite.prebuilt_apps import verify_prebuilt_a
 from mobile_build.validation.native_suite.progress_monitor import (
     PROCESS_MARKER, follow_native_log, record_android_emulator, record_host_memory)
 from mobile_build.validation.native_suite.report_verification import (
-    collect_android_report, contract, read_logged_report, read_simulator_report, verify_duo_rotation,
+    collect_android_report, contract, read_logged_report, read_simulator_report, validate_report_identity, verify_duo_rotation,
     verify_logged_report, verify_native_diagnostics, verify_report)
 
 # Include cold startup, installation, all native cases and the visual audit.
@@ -273,6 +273,9 @@ def _accepted_ios_report(device, log_path, exit_code, started_ns, output, *, log
     if exit_code not in ACCEPTED_IOS_EXIT_CODES:
         detail = incoming.get('error') or 'process failed after reporting'
         raise RuntimeError(f'Native app UI run failed ({exit_code}): {detail}')
+    if incoming.get('success') is False and incoming.get('error'):
+        validate_report_identity(incoming, 'ios', local_manifest=manifest, partial=True)
+        raise RuntimeError(f"Native app UI run failed ({exit_code}): {incoming['error']}")
     if incoming.get('error'):
         log(Severity.ERROR, 'Native iOS report', str(incoming['error']))
         sys.stdout.flush()

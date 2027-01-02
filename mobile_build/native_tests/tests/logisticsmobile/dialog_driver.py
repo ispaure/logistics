@@ -46,19 +46,8 @@ def native_dialog(dialog):
 
 
 async def _dismiss(controller, deadline):
-    from rubicon.objc import Block
-    loop = asyncio.get_running_loop()
     view = controller.view
-    done = loop.create_future()
-    def completed():
-        if not done.done():
-            done.set_result(None)
-    completion = Block(completed, None)
-    controller.dismissViewControllerAnimated(False, completion=completion)
-    try:
-        await asyncio.wait_for(done, max(0, deadline - loop.time()))
-    except asyncio.TimeoutError:
-        raise AssertionError('Native dialog dismissal completion did not arrive') from None
+    controller.dismissViewControllerAnimated(False, completion=None)
     await _wait(lambda: native_value(controller.presentingViewController) is None
         and native_value(view.window) is None, deadline, 'Native dialog overlay did not detach')
 

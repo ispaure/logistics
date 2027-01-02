@@ -99,8 +99,10 @@ The gate requires exact source and complete reports from all selected jobs.
 Failed, cancelled and required skipped jobs fail, as do unhandled native callback
 errors even with passing cases. A complete stdout report takes precedence. If
 stdout lacks a report, iOS needs a fresh cache result. A structured stdout failure
-fails the gate. Capture device diagnostics
-before always-run cleanup of leased simulators.
+fails the gate. An exact-source failed iOS report keeps its exception summary
+even when the process exit marker is lost. The independent-window dialog check
+requires the alert to detach from its presenter and its window before the test
+answers it. Capture device diagnostics before always-run cleanup of leased simulators.
 
 Check local workflow changes with `test_parallel_ios_workflow.py`,
 `test_native_report.py` and actionlint with the `xcode-27` runner label.
