@@ -33,7 +33,7 @@ class SkinPreferences(qt.QWidget):
         self.form.setContentsMargins(0, 0, 0, 0)
         controls = {CONTRAST: ('High Contrast', 'Use strong outlines and readable selection colors.'),
                     SIMULATE: ('Simulate E Ink', 'Use gray paper and simulated color media.'),
-                    REFRESH: ('Simulate refresh', 'Show a subtle pulse after scrolling or turning pages.'),
+                    REFRESH: ('Simulate refresh', 'Show a short redraw sweep after scrolling or turning pages.'),
                     GHOST: ('Simulate ghosting', 'Let faint marks linger briefly as the next view appears.')}
         for key, (label, help_text) in controls.items():
             switch = qt.QCheckBox(label)

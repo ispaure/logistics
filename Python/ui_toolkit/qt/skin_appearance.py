@@ -46,6 +46,20 @@ _CONTROLS = '''
     QCheckBox:focus, QRadioButton:focus, QSlider:focus, QTabBar::tab:focus,
     QAbstractItemView::item:focus { border: 2px solid palette(link); }
     QComboBox QLineEdit:focus, QAbstractSpinBox QLineEdit:focus { border: none; }
+    QCheckBox::indicator, QRadioButton::indicator {
+        width: 13px; height: 13px; border: 1px solid palette(mid); background: palette(window);
+    }
+    QCheckBox::indicator { border-radius: 2px; }
+    QRadioButton::indicator { border-radius: 7px; }
+    QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+        background: palette(highlight);
+    }
+    QCheckBox::indicator:indeterminate {
+        background: palette(mid);
+    }
+    QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+        border-color: palette(placeholder-text);
+    }
     QProgressBar { border: 1px solid palette(mid); background: palette(alternate-base); border-radius: 3px; }
     QProgressBar::chunk { background: palette(link); border-radius: 2px; }
     QSlider::groove:horizontal, QSlider::groove:vertical {
