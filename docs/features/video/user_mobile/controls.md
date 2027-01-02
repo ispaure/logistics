@@ -51,6 +51,10 @@ the file becomes unreadable; session-only protection continues to block AirPlay.
 If AirPlay stalls, Logistics can retry once from the last confirmed position
 when the phone is active. If playback stops and the TV is still selected, press
 **Play** to reconnect. Open **AirPlay** to change the output.
+
+If the TV returns to its Home screen while the video is paused, press **Play**
+on the phone. The player keeps your position while reconnecting to a still
+selected TV. If it asks you to reselect the TV, use the **AirPlay** button.
 To continue on the phone, choose **iPhone** in the picker if the TV is still
 selected, then press **Play**.
 

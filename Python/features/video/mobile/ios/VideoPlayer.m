@@ -361,6 +361,7 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 - (void)updateAirPlayRoute;
 - (BOOL)holdLocalPlayForAirPlayRequestingCast:(BOOL)requestCast;
 - (void)playOnSelectedTVWaiting:(BOOL)wait;
+- (void)waitForSelectedAirPlayRoute;
 - (void)airPlayPreparationFailed:(NSString *)message;
 - (void)cancelAirPlayPreparation:(uint64_t)token;
 - (void)showAirPlayTracks:(id)sender subtitles:(BOOL)text;
@@ -980,6 +981,10 @@ static char LGVideoCastMenuKey;
 }
 - (void)done:(id)sender { if (self.closed) self.closed(); }
 - (void)pause {
+    if (self.airPlayHandoffPending) {
+        self.airPlayHandoffPending = NO;
+        self.airPlayRouteDeadline = 0;
+    }
     BOOL wasPlaying = self.playRequested;
     int64_t confirmed = wasPlaying && !self.ended && [self canPlay:NO] ? [self progressPosition] : -1;
     self.resumeVideoWatchStarted = 0;
@@ -1180,6 +1185,7 @@ static char LGVideoCastMenuKey;
 - (void)startPlaybackRequestingAirPlay:(BOOL)requestCast {
     if (self.rendererStopping || self.pendingRenderer) return;
     if ([self hasAirPlay]) { [self startAirPlayPlayback]; return; }
+    if (self.airPlayHandoffPending) { [self updateAirPlayRoute]; return; }
     if ([self holdLocalPlayForAirPlayRequestingCast:requestCast]) return;
     self.airPlayResumeLocal = NO;
     if (self.externalVideoHost && ![self permitsExternalDisplay]) [self revokeExternalVideo];

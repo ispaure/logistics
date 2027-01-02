@@ -799,8 +799,56 @@
         [self finish:@"An explicit retry did not start a fresh player at the confirmed point"]; return;
     }
     [self.samples addObject:@{@"event": @"explicit-retry", @"newPlayer": @YES, @"position_ms": @(position)}];
+    // The receiver returned Home while paused, but its audio route still
+    // shows as selected. Play must wait for the old stream's ownership to end.
+    v.airPlayWasExternal = YES;
+    v.airPlayConfirmedPosition = position;
+    [v pause];
+    retry.fixtureExternal = NO;
+    __block BOOL draining = YES;
+    __block NSUInteger preparations = 0;
+    uint64_t (^previousCastTransition)(NSInteger, NSInteger, uint64_t) = v.castTransition;
+    void (^previousCommand)(NSString *, NSString *) = v.command;
+    v.castTransition = ^uint64_t(NSInteger output, NSInteger action, uint64_t token) {
+        if (draining && !token && (action == LGCastCheck || action == LGCastAcquire)) return 0;
+        return token ?: 2;
+    };
+    v.command = ^(NSString *name, NSString *value) {
+        if ([name isEqualToString:@"airplay"]) preparations++;
+    };
+    [v togglePlay:nil];
+    if (v.airPlayPlayer || retry.currentItem || !v.airPlayHandoffPending ||
+        preparations || v.playRequested || [v positionMilliseconds] != position) {
+        [self finish:@"Play did not keep the confirmed position and wait for the stale session"];
+        return;
+    }
+    v.fixtureRoute = NO;
+    [v togglePlay:nil]; // Repeated Play during the route gap must not start local output.
+    if (!v.airPlayHandoffPending || v.playRequested || preparations) {
+        [self finish:@"Play while the route was returning started the wrong output"];
+        return;
+    }
+    v.fixtureRoute = YES;
+    [v updateAirPlayRoute];
+    if (!v.airPlayHandoffPending || preparations) {
+        [self finish:@"A replacement started before the old stream released its claim"];
+        return;
+    }
+    draining = NO;
+    [v updateAirPlayRoute];
+    [v updateAirPlayRoute];
+    LGReceiverPlayer *reconnected = [LGReceiverPlayer new];
+    if (preparations != 1 || v.airPlayHandoffPending || ![v beginAirPlay:reconnected URL:url title:@"Generated media"] ||
+        v.airPlayPlayer != reconnected || v.airPlayStartPosition != position || reconnected.playCalls != 1) {
+        [self finish:@"One Play did not start one new session at the held position"];
+        return;
+    }
+    [self.samples addObject:@{@"event": @"idle-receiver-reconnect", @"newPlayer": @YES,
+        @"waitedForRelease": @YES, @"position_ms": @(position)}];
+    v.castTransition = previousCastTransition;
+    v.command = previousCommand;
     [v retireWithCompletion:^{
-        if (retry.allowsExternalPlayback || retry.currentItem || v.airPlayPlayer) {
+        if (reconnected.allowsExternalPlayback || reconnected.currentItem || v.airPlayPlayer) {
             [self finish:@"Closing after a fresh cast left AirPlay enabled"]; return;
         }
         [self.samples addObject:@{@"event": @"airplay-close", @"externalPlaybackDisabled": @YES, @"itemReleased": @YES}];

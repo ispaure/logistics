@@ -45,6 +45,7 @@ static NSInteger LGAirPlayAudioNumber(AVMediaSelectionOption *option, AVMediaSel
 }
 
 static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to watch on TV or choose iPhone in AirPlay.";
+static NSString * const LGAirPlayReselectPrompt = @"Couldn’t reconnect to the TV. Choose it again in AirPlay, or select iPhone.";
 
 @interface LGVideoRoutePicker : AVRoutePickerView
 @property(nonatomic, copy) BOOL (^canOpen)(void);
@@ -137,8 +138,24 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 
 - (BOOL)holdLocalPlayForAirPlayRequestingCast:(BOOL)requestCast {
     if (!self.airPlayAvailable || self.casting || [self castIsBlocked] || ![self hasAirPlayAudioRoute]) return NO;
+    if (requestCast) {
+        if ([self requestAirPlayOnSelectedRoute]) {
+            self.airPlayResumeLocal = YES;
+            return YES;
+        }
+        if (!self.airPlayCastToken && ![self castOutput:LGCastAirPlay action:LGCastCheck token:0] &&
+            [self allowsAirPlay] && [self protectedDataAvailable] &&
+            UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+            // The previous player has detached. Its source still owns the
+            // claim until the stream closes, so hold this explicit Play.
+            [self waitForSelectedAirPlayRoute];
+        } else if (!self.airPlayPreparing) {
+            [self showStatus:[self allowsAirPlay] ? LGAirPlayReselectPrompt : @"Choose iPhone in AirPlay to play here."];
+        }
+        return YES;
+    }
     self.airPlayResumeLocal = YES;
-    if (!(requestCast && [self requestAirPlayOnSelectedRoute]) && !self.airPlayPreparing)
+    if (!self.airPlayPreparing)
         [self showStatus:[self allowsAirPlay] ? LGAirPlaySelectedPrompt : @"Choose iPhone in AirPlay to play here."];
     return YES;
 }
@@ -154,11 +171,16 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     }
     // Closing the previous AVPlayer can briefly withdraw the AirPlay route.
     // Wait for it instead of starting sound on this device.
+    [self waitForSelectedAirPlayRoute];
+}
+
+- (void)waitForSelectedAirPlayRoute {
+    if (self.airPlayHandoffPending) return;
     self.airPlayHandoffPending = YES;
     self.airPlayResumeLocal = NO;
     self.airPlayPickerRoute = nil;
-    self.airPlayRouteDeadline = NSProcessInfo.processInfo.systemUptime + 3;
-    [self showStatus:@"Connecting to TV…"];
+    self.airPlayRouteDeadline = NSProcessInfo.processInfo.systemUptime + 8;
+    [self showStatus:@"Reconnecting to TV…"];
     [self startPlaybackMonitoring];
 }
 
@@ -188,6 +210,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
         self.airPlayCastToken = [self castOutput:LGCastAirPlay action:LGCastAcquire token:0];
     if (!self.airPlayCastToken) return;
     self.airPlayPickerOpen = YES;
+    self.airPlayHandoffPending = NO;
     self.airPlayPickerRoute = [self airPlayAudioRoute];
     self.airPlayRouteDeadline = 0;
     [self setControlsShown:YES];
@@ -215,13 +238,24 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     if (!self.airPlayAvailable || self.retired || self.casting || self.pipActive) return;
     NSString *route = [self airPlayAudioRoute];
     BOOL external = route != nil;
+    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (self.airPlayHandoffPending) {
+        if (now >= self.airPlayRouteDeadline) {
+            self.airPlayHandoffPending = NO;
+            self.airPlayRouteDeadline = 0;
+            [self showStatus:external ? LGAirPlayReselectPrompt :
+                @"The TV is no longer selected. Reconnect in AirPlay or press Play to continue on this device."];
+        } else if (external && ![self castIsBlocked]) {
+            [self requestAirPlayOnSelectedRoute];
+        }
+        return;
+    }
     if ([self castIsBlocked]) return; // Sibling playback is already locally muted.
     if (external) self.localAudioNeedsRefresh = YES;
     if (external && self.playRequested) {
         [self pause];
         self.airPlayResumeLocal = YES;
     }
-    if (external && self.airPlayHandoffPending && [self requestAirPlayOnSelectedRoute]) return;
     if (!external && self.airPlayResumeLocal && !self.airPlayPickerOpen && !self.airPlayPreparing &&
         [self canPlay:NO]) {
         self.airPlayResumeLocal = NO;
@@ -229,12 +263,8 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
         [self startByUser];
     }
     if (self.airPlayRouteDeadline <= 0) return;
-    if (NSProcessInfo.processInfo.systemUptime > self.airPlayRouteDeadline) {
+    if (now > self.airPlayRouteDeadline) {
         self.airPlayRouteDeadline = 0;
-        if (self.airPlayHandoffPending) {
-            self.airPlayHandoffPending = NO;
-            [self showStatus:@"The TV is no longer selected. Press Play to continue on this device."];
-        }
         if (self.airPlayCastToken && !self.airPlayPreparing && !self.airPlayPickerOpen)
             [self detachAirPlay];
         return;
@@ -400,6 +430,15 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 - (void)startAirPlayPlayback {
     if (self.controlsLocked || ![self allowsAirPlay] || ![self canPlay:NO] ||
         !self.requestPlay || !self.requestPlay() || ![self canPlay:NO]) return;
+    if (self.airPlayWasExternal && !self.airPlayPlayer.externalPlaybackActive && !self.airPlayPickerOpen &&
+        [self protectedDataAvailable] && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+        // A retained item can outlive the TV's playback screen. Resume at its
+        // last confirmed position through a new player after releasing it.
+        [self detachAirPlay];
+        [self revealSurface];
+        [self waitForSelectedAirPlayRoute];
+        return;
+    }
     self.playRequested = YES;
     if (![self protectedDataAvailable]) self.airPlayLockPlaybackIntent = YES;
     self.airPlaySystemPaused = NO;

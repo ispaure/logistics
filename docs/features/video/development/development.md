@@ -215,8 +215,11 @@ An item failure reported during lock is held until the app can retry. A later
 end notification from that failed item cannot clear the resume point or turn
 the failure into normal completion.
 A failed recovery retires the player and leaves the confirmed position for an
-explicit retry or local playback. Returning from AirPlay flushes queued VLC
-audio at the held position and preserves the user's mute setting.
+explicit retry or local playback. If a paused receiver has already ended
+external playback, an explicit Play retires the stale player and waits up to
+eight seconds for its source and route before creating a new player at the
+confirmed position. Returning from AirPlay flushes queued VLC audio at the held
+position and preserves the user's mute setting.
 
 The audio stream follows each handoff by its 1-based source audio number. HLS
 renditions start with `#N · `, which matches VLC's audio track order and survives
@@ -236,7 +239,7 @@ without revoking it, so the dedicated display resumes after AirPlay ends.
 
 `_open_video` hands an AirPlay claim in `PREPARE` or `ACTIVE` to the next video.
 It waits for full retirement and calls `IOSVideo.play_on_tv(wait=True)`.
-`playOnSelectedTVWaiting:` waits up to three seconds for the AirPlay route to
+`playOnSelectedTVWaiting:` waits up to eight seconds for the AirPlay route to
 reappear. That wait never starts local sound; a video without AirPlay support
 uses ordinary `startByUser`. While a mirrored display is
 connected, an ordinary open uses `wait=False` and starts on the TV only when
