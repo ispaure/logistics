@@ -1,7 +1,7 @@
 """Logistics action semantics over UIKit's adaptive navigation bars.
 
-Keep real bar items, not horizontal custom-view stacks: UIKit owns their axis,
-shared glass and overflow. Android/content controls retain their existing owners.
+UIKit owns placement and overflow. High Contrast projects related icon commands
+as one outlined item with separately accessible buttons.
 """
 
 # AUTHORSHIP INFORMATION
@@ -19,6 +19,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 
 
 _inline_glass = weakref.WeakKeyDictionary()
+INK_ACTION_GROUP_TAG = 7119
 
 
 def refresh_inline_appearance():
@@ -47,10 +48,19 @@ def layout_geometry(controller):
             native_geometry(getattr(controller, 'view', None)))
 
 
-def bar_item(button, *, prominent=False, symbol=None):
+def bar_traits(controller):
+    """Use the live window palette for images mounted from detached buttons."""
+    view = getattr(controller, 'view', controller)
+    window = getattr(view, 'window', None)
+    window = window() if callable(window) else window
+    return getattr(window if window is not None else view, 'traitCollection', None)
+
+
+def bar_item(button, *, prominent=False, symbol=None, traits=None, grouped_ink=False):
     """Forward to the retained button's handler/menu without a custom view."""
     from rubicon.objc import ObjCClass, SEL
     native = button._impl.native
+    button._ios_ink_control = None
     item = getattr(button, '_ios_action_item', None)
     high_contrast = media.current().profile.high_contrast
     icon = getattr(button, 'control_icon', None)
@@ -76,6 +86,8 @@ def bar_item(button, *, prominent=False, symbol=None):
             control = reference()
             if control is not None:
                 control._ios_action_item.enabled = value
+                if control._ios_ink_control is not None:
+                    control._ios_ink_control.enabled = value
         button._impl.set_enabled = set_enabled
     title = getattr(button, 'accessible_name', None) or native.accessibilityLabel or button.text or ''
     item.accessibilityLabel = str(title)
@@ -108,11 +120,13 @@ def bar_item(button, *, prominent=False, symbol=None):
         item.sharesBackground = not high_contrast and not prominent and icon != 'close'
     if item.respondsToSelector(SEL('setHidesSharedBackground:')):
         item.hidesSharedBackground = high_contrast or bool(getattr(button, '_toolbar_borderless', False))
-    if high_contrast and icon is not None:
-        from .ink_controls import selected_symbol
+    if high_contrast and icon is not None and not grouped_ink:
+        from .ink_controls import flat_symbol
 
         image = ObjCClass('UIImage').systemImageNamed('xmark') if icon == 'close' else item.image
-        item.image = selected_symbol(image, native.traitCollection, outlined=not prominent)
+        filled = icon == 'save' or getattr(button, 'action_role', None) == 'primary'
+        item.image = flat_symbol(image, traits if traits is not None else native.traitCollection,
+                                 filled=filled, size=44)
     if item.respondsToSelector(SEL('setAxisBehavior:')):
         item.axisBehavior = 1 if getattr(button, '_toolbar_horizontal', False) else 0
     if item.respondsToSelector(SEL('setVisibilityPriority:')):
@@ -130,15 +144,74 @@ def action_groups(buttons):
         if key is None:
             key = ('comic-navigation' if icon in ('previous_comic', 'next_comic')
                    else 'document-tools')
-        if (media.current().profile.high_contrast or icon in ('close', 'save') or getattr(button, '_toolbar_prominent', False)
+        if (icon in ('close', 'save') or getattr(button, '_toolbar_prominent', False)
                 or getattr(button, '_toolbar_borderless', False)):
-            # UIKit ignores hidesSharedBackground inside a multi-item group.
             key = id(button)
         if groups and groups[-1][0] == key:
             groups[-1][1].append(button)
         else:
             groups.append((key, [button]))
     return [group for _, group in groups]
+
+
+def outlined_group(buttons, edge, traits):
+    """One accessible UIKit item with independent controls and a shared outline."""
+    from rubicon.objc import Block, CGRect, ObjCClass, SEL, UIEdgeInsets, objc_id
+    from ...ui.appearance.surfaces import apple_color
+    from .ink_controls import flat_symbol
+
+    vertical = bool(edge)
+    short, long = BUTTON_HEIGHT + 4, len(buttons) * BUTTON_HEIGHT + 4
+    width, height = (short, long) if vertical else (long, short)
+    stack = ObjCClass('UIStackView').alloc().initWithFrame(CGRect((0, 0), (width, height)))
+    stack.tag = INK_ACTION_GROUP_TAG
+    stack.axis, stack.distribution, stack.alignment = int(vertical), 1, 0
+    stack.layoutMarginsRelativeArrangement = True
+    stack.layoutMargins = UIEdgeInsets(2, 2, 2, 2)
+    stack.widthAnchor.constraintEqualToConstant(width).active = True
+    stack.heightAnchor.constraintEqualToConstant(height).active = True
+    stack.backgroundColor = apple_color('button_paper')
+    stack.layer.cornerRadius = short / 2
+    stack.layer.borderWidth = 1
+    stack.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(traits).CGColor
+    entries = []
+    for button in buttons:
+        original = button._impl.native
+        item = bar_item(button, traits=traits, grouped_ink=True)
+        command = ObjCClass('UIButton').buttonWithType(0)
+        if item.image is not None:
+            command.setImage(item.image.imageWithRenderingMode(2), forState=0)
+        else:
+            command.setTitle(item.accessibilityLabel, forState=0)
+        command.tintColor = apple_color('button_ink')
+        command.accessibilityLabel = item.accessibilityLabel
+        command.enabled = button.enabled
+        command.menu = item.menu
+        command.showsMenuAsPrimaryAction = item.menu is not None and original.showsMenuAsPrimaryAction
+        if not command.showsMenuAsPrimaryAction:
+            command.addTarget(original, action=SEL('onPress:'), forControlEvents=1 << 6)
+        stack.addArrangedSubview(command)
+        button._ios_ink_control = command
+        if command.showsMenuAsPrimaryAction:
+            entries.append(command.menu)
+        else:
+            def invoke(_action, target=original):
+                target.sendActionsForControlEvents(1 << 6)
+            action = ObjCClass('UIAction').actionWithTitle(str(item.accessibilityLabel),
+                image=item.image, identifier=None, handler=Block(invoke, None, objc_id))
+            if not button.enabled:
+                action.attributes = 1
+            entries.append(action)
+    menu = ObjCClass('UIMenu').menuWithTitle('', children=entries)
+    capsule = ObjCClass('UIBarButtonItem').alloc().initWithCustomView(stack)
+    capsule.accessibilityLabel = 'Toolbar actions'
+    capsule.menuRepresentation = menu
+    capsule.hidesSharedBackground = True
+    more = ObjCClass('UIImage').systemImageNamed('ellipsis')
+    representative = ObjCClass('UIBarButtonItem').alloc().initWithImage(
+        flat_symbol(more, traits, size=44), menu=menu)
+    representative.hidesSharedBackground = True
+    return ObjCClass('UIBarButtonItemGroup').fixedGroupWithRepresentativeItem(representative, items=[capsule])
 
 
 def inline_action_group(buttons):
@@ -156,8 +229,9 @@ def inline_action_group(buttons):
     if type(group._impl).__module__.startswith('toga_iOS.'):
         from rubicon.objc import ObjCClass
 
+        group._skin_toolbar_group = True
         surface(group, radius=BUTTON_HEIGHT / 2, background='transparent', outlined=False, eink_outlined=False)
-        outline_card(group, *buttons)
+        outline_card(group)
         try:
             effect = ObjCClass('UIGlassEffect').effectWithStyle(0)
         except NameError:
@@ -176,10 +250,10 @@ def inline_action_group(buttons):
     return group
 
 
-def action_state(buttons):
+def action_state(buttons, *, traits=None):
     """Capture bar projection values without retaining widgets or private owners."""
     from ...ui.palette import LIGHT, DARK
-    contrast = media.current().profile.high_contrast
+    profile = media.current().profile
 
     def identity(value):
         pointer = getattr(value, 'ptr', None)
@@ -191,24 +265,35 @@ def action_state(buttons):
                   getattr(button, '_toolbar_horizontal', False), (LIGHT['accent'], DARK['accent']),
                   getattr(button, '_toolbar_borderless', False), getattr(button, 'action_role', None),
                   identity(button._impl.native.menu), identity(button._impl.native.imageForState(0)),
-                  contrast, contrast and button._impl.native.traitCollection.userInterfaceStyle == 2)
+                  profile, profile.high_contrast and _uses_dark_style(button, traits))
                  for button in buttons)
+
+
+def _uses_dark_style(button, traits):
+    observed = traits if traits is not None else button._impl.native.traitCollection
+    return observed.userInterfaceStyle == 2
 
 
 def mount_actions(controller, owner, buttons, *, overflow=True, supplemental=None):
     """Mount semantic groups in natural order; UIKit handles vertical ordering."""
     from rubicon.objc import ObjCClass, Block, ObjCBlock, objc_id, ns_from_py, SEL
     nav = controller.navigationItem
+    navigation = getattr(controller, 'navigationController', None)
+    navigation = navigation() if callable(navigation) else navigation
+    if navigation is not None:
+        from .ink_controls import paint_back
+        paint_back(navigation)
     buttons = list(buttons)
     supplemental = None if supplemental is None else list(supplemental)
     edge = vertical_edge(controller)
     use_overflow = overflow and bool(edge)
     grouped = bool(nav.respondsToSelector(SEL('setTrailingItemGroups:')))
     native_supplemental = bool(supplemental) and bool(edge) and grouped
+    traits = bar_traits(controller)
     pointer = getattr(controller, 'ptr', None)
     signature = (pointer.value if pointer is not None else id(controller),
-                 action_state(buttons), edge, overflow,
-                 action_state(supplemental or ()), native_supplemental)
+                 action_state(buttons, traits=traits), edge, overflow,
+                 action_state(supplemental or (), traits=traits), native_supplemental)
     mounted = getattr(owner, '_ios_toolbar_mount', None)
     if grouped and mounted is not None and mounted[0] == signature:
         _, groups, pinned, additional = mounted
@@ -220,7 +305,7 @@ def mount_actions(controller, owner, buttons, *, overflow=True, supplemental=Non
                 mount_leading(controller, [] if native_supplemental else supplemental)
             return owner._ios_toolbar_items
     menus = [button for button in buttons if getattr(button, 'control_icon', None) in ('more', 'overflow')
-             and button._impl.native.menu is not None] if use_overflow else []
+             and button._impl.native.menu is not None] if use_overflow and not media.current().profile.high_contrast else []
     # Optional drawer/search commands are regular items on the vertical axis.
     # Leading groups are reserved for navigation; regular groups participate in
     # UIKit's activity-aware compression and overflow without a slot estimate.
@@ -228,11 +313,15 @@ def mount_actions(controller, owner, buttons, *, overflow=True, supplemental=Non
                *(button for button in buttons if button not in menus)]
     groups, pinned, ordinary = [], [], []
     for group in action_groups(actions):
+        if (grouped and traits is not None and media.current().profile.high_contrast and len(group) > 1
+                and all(getattr(button, 'control_icon', None) for button in group)):
+            groups.append(outlined_group(group, edge, traits))
+            continue
         items = []
         for button in group:
             primary = (getattr(button, 'control_icon', None) == 'save'
                        or getattr(button, '_toolbar_prominent', False))
-            item = bar_item(button, prominent=primary)
+            item = bar_item(button, prominent=primary, traits=traits)
             (pinned if primary else items).append(item)
             if not primary:
                 ordinary.append(item)
@@ -272,7 +361,8 @@ def mount_leading(controller, buttons, *, replaces_back=False):
     nav = controller.navigationItem
     buttons = list(buttons)
     grouped = bool(nav.respondsToSelector(SEL('setLeadingItemGroups:')))
-    signature = (action_state(buttons), replaces_back, grouped)
+    traits = bar_traits(controller)
+    signature = (action_state(buttons, traits=traits), replaces_back, grouped)
     mounted = getattr(controller, '_ios_leading_mount', None)
     if mounted is not None and mounted[0] == signature:
         current = nav.leadingItemGroups if grouped else nav.leftBarButtonItems
@@ -284,10 +374,10 @@ def mount_leading(controller, buttons, *, replaces_back=False):
     nav.hidesBackButton = replaces_back
     if grouped:
         projection = [ObjCClass('UIBarButtonItemGroup').fixedGroupWithRepresentativeItem(
-            None, items=[bar_item(button)]) for button in buttons]
+            None, items=[bar_item(button, traits=traits)]) for button in buttons]
         nav.leadingItemGroups = projection
     else:
-        projection = [bar_item(button) for button in buttons]
+        projection = [bar_item(button, traits=traits) for button in buttons]
         nav.leftBarButtonItems = projection
     controller._ios_leading_mount = (signature, projection)
 

@@ -2,21 +2,25 @@
 
 from functools import lru_cache
 
+from .profile import PAPER_DEFAULTS, TEXTURE
 
 _BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 REFRESH_IDLE_MS = 85
 REFRESH_COOLDOWN_MS = 480
-REFRESH_DURATION_MS = 155
-REFRESH_INK = '#252925'
+REFRESH_DURATION_MS = 345
+REFRESH_FRAME_MS = 48
+REFRESH_STOPS = ((0., .32), (.14, .32), (.28, .12), (.42, .03),
+                 (.56, .17), (.70, .08), (.84, .02), (1., 0.))
+WEB_INK_CHANGE_THRESHOLD = 24
 
 
 TEXTURE_SIZE = 8
 TEXTURE_DOTS = ((0, 1, 4), (4, 0, 3), (6, 2, 6), (2, 3, 5), (7, 5, 4),
                 (1, 6, 3), (4, 6, 5), (5, 4, 4), (2, 7, 4))
-IMPRINT_HOLD_MS = 35
-IMPRINT_CLEAR_MS = 330
-IMPRINT_ALPHA = .29
+IMPRINT_CLEAR_MS = 20_000
+IMPRINT_STOPS = ((0., .21), (.004, .21), (.02, .105), (.38, .055), (1., 0.))
 IMPRINT_MAX_EDGE = 640
+INK_CHANGE_THRESHOLD = 6
 
 
 
@@ -28,8 +32,40 @@ def imprint_matrix(dark):
     return .08, tuple(-1.3 * value for value in weights), 1.03
 
 
-@lru_cache(maxsize=2)
-def texture_png(dark=False):
+def ink_change(before, after):
+    """Extract only the pixels that became stronger in the first ink mask."""
+    from PIL import ImageChops
+
+    if before.size != after.size:
+        return None
+    strength = ImageChops.subtract(before.getchannel('A'), after.getchannel('A'))
+    result = before.copy()
+    result.putalpha(strength.point([max(0, min(255, round((value - INK_CHANGE_THRESHOLD) * 1.18)))
+                                    for value in range(256)]))
+    return result
+
+def waveform_opacity(stops, fraction):
+    """Sample the same progressive ink drive at a desktop animation frame."""
+    for (start, ink), (end, next_ink) in zip(stops, stops[1:]):
+        if fraction <= end:
+            return ink + (next_ink - ink) * (fraction - start) / (end - start)
+    return 0.
+
+
+def stepped_refresh_stops():
+    """Hold each pigment drive level between refresh frames."""
+    values = []
+    previous = REFRESH_STOPS[0][1]
+    for offset, opacity in REFRESH_STOPS:
+        if offset:
+            values.append((offset - .0001, previous))
+        values.append((offset, opacity))
+        previous = opacity
+    return tuple(values)
+
+
+@lru_cache(maxsize=16)
+def texture_png(dark=False, intensity=PAPER_DEFAULTS[TEXTURE]):
     """One small, irregular grain tile for all the window and web presenters."""
     from struct import pack
     from zlib import compress, crc32
@@ -41,7 +77,7 @@ def texture_png(dark=False):
     rows = [bytearray(1 + 4 * TEXTURE_SIZE) for _ in range(TEXTURE_SIZE)]
     for x, y, opacity in TEXTURE_DOTS:
         start = 1 + 4 * x
-        rows[y][start:start + 4] = bytes((*tint, opacity))
+        rows[y][start:start + 4] = bytes((*tint, round(opacity * intensity / 24)))
     header = pack('>IIBBBBB', TEXTURE_SIZE, TEXTURE_SIZE, 8, 6, 0, 0, 0)
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header)
             + chunk(b'IDAT', compress(b''.join(rows))) + chunk(b'IEND', b''))

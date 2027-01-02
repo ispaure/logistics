@@ -164,8 +164,8 @@ def paint_surface(impl, radius):
     eink_outlined = getattr(impl, '_surface_eink_outlined', None)
     if eink_outlined is None:
         eink_outlined = outlined or (button and not getattr(impl, '_list_row', False))
-    border = 'control_border' if outlined or getattr(impl, '_surface_eink_outlined', None) else 'border'
     profile = media.current().profile
+    border = 'control_border' if outlined and (button or profile.high_contrast) else 'border'
     role = getattr(impl, '_action_role', None)
     selected = getattr(impl, '_surface_eink_selected', False)
     glass = False
@@ -197,11 +197,14 @@ def paint_surface(impl, radius):
                                        ('destructive_fill', 'on_destructive'))
     inset = getattr(impl, '_content_inset',
                     8 if background != 'transparent' and not getattr(impl.interface, 'control_icon', None) else 0)
-    if profile.high_contrast and getattr(impl, '_skin_card', False):
-        background, outlined, eink_outlined = 'surface', True, True
-        border = 'control_border'
+    if getattr(impl, '_skin_card', False):
+        outlined = eink_outlined = profile.high_contrast
+        if outlined:
+            background, border = 'surface', 'control_border'
     if profile.high_contrast and getattr(impl, '_skin_card_caption', False):
         background, outlined, eink_outlined = 'transparent', False, False
+    if profile.high_contrast and getattr(getattr(impl.interface, 'parent', None), '_skin_toolbar_group', False):
+        background, foreground, outlined, eink_outlined = 'transparent', 'button_ink', False, False
     if selected and profile.high_contrast:
         background = 'selection' if background != 'transparent' or button and radius else background
         foreground = 'on_selection' if foreground else None

@@ -10,6 +10,7 @@
     "platform/android/java/io/github/ispaure/logisticsmobile/BooxWindow.java",
     "platform/android/java/io/github/ispaure/logisticsmobile/ComicDisplay.java",
     "platform/android/java/io/github/ispaure/logisticsmobile/DestinationRailView.java",
+    "platform/android/java/io/github/ispaure/logisticsmobile/PaperInk.java",
     "platform/android/java/io/github/ispaure/logisticsmobile/OutgoingFiles.java",
     "platform/android/java/io/github/ispaure/logisticsmobile/ReaderVolumeKeys.java",
     "platform/android/java/io/github/ispaure/logisticsmobile/ReceiveActivity.java",

@@ -7,6 +7,17 @@ CONTRAST = 'skin_contrast_str'
 SIMULATE = 'simulate_eink_bool'
 REFRESH = 'simulate_refresh_bool'
 GHOST = 'simulate_ghosting_bool'
+TEXTURE = 'eink_texture_int'
+TONE = 'eink_tone_int'
+PAPER_DEFAULTS = {TEXTURE: 55, TONE: 50}
+
+
+def paper_level(raw, default):
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return value if 0 <= value <= 100 else default
 
 
 @dataclass(frozen=True)
@@ -15,6 +26,8 @@ class Profile:
     simulation_requested: bool = False
     refresh_requested: bool = False
     ghost_requested: bool = False
+    texture: int = PAPER_DEFAULTS[TEXTURE]
+    tone: int = PAPER_DEFAULTS[TONE]
 
     @property
     def simulate(self):
@@ -33,7 +46,8 @@ class Profile:
         choice = get(CONTRAST, 'system')
         return cls(choice == 'high-contrast' or (choice == 'system' and legacy_contrast),
                    get(SIMULATE, 'false') == 'true', get(REFRESH, 'false') == 'true',
-                   get(GHOST, 'false') == 'true')
+                   get(GHOST, 'false') == 'true',
+                   *(paper_level(get(key, default), default) for key, default in PAPER_DEFAULTS.items()))
 
     @classmethod
     def mobile(cls, values):

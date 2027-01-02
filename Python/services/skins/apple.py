@@ -42,6 +42,13 @@ def render(source, treatment):
     image = step('CIColorControls', inputSaturation=treatment.saturation, inputContrast=treatment.contrast,
                  inputBrightness=.018 if treatment.paper else 0)
     if treatment.paper:
+        from rubicon.objc import ObjCClass
+        vector = ObjCClass('CIVector').vectorWithX
+        image = step('CIColorMatrix',
+                     inputRVector=vector(.88, Y=0., Z=0., W=0.),
+                     inputGVector=vector(0., Y=.86, Z=0., W=0.),
+                     inputBVector=vector(0., Y=0., Z=.83, W=0.),
+                     inputBiasVector=vector(.06, Y=.065, Z=.06, W=0.))
         image = step('CIDither', inputIntensity=.24)
     if treatment.opacity < 1:
         from rubicon.objc import ObjCClass

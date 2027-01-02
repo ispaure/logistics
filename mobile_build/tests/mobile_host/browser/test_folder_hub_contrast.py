@@ -22,6 +22,26 @@ from mobile.workspaces import style as folder_hub_style
 
 
 class FolderHubContrastTests(unittest.TestCase):
+    def test_card_outline_is_removed_when_returning_to_standard(self):
+        from services.skins import media
+        from services.skins.profile import Profile
+
+        original = media.current()
+        self.addCleanup(media.configure, original)
+        card = self.widget(button=False)
+        media.configure(media.MediaPreferences(profile=Profile()))
+        with patch.object(surfaces._surface_painter, 'paint') as paint:
+            surfaces.outline_card(surfaces.surface(card, outlined=True))
+            self.assertFalse(paint.call_args.args[1].outlined)
+            media.configure(media.MediaPreferences(profile=Profile(high_contrast=True)))
+            surfaces.paint_surface(card._impl, 12)
+            style = paint.call_args.args[1]
+            self.assertTrue(style.outlined)
+            self.assertEqual(style.border, 'control_border')
+            media.configure(media.MediaPreferences(profile=Profile()))
+            surfaces.paint_surface(card._impl, 12)
+            self.assertFalse(paint.call_args.args[1].outlined)
+
     def test_tree_scroll_reserves_native_bar_width_and_gap_in_both_directions(self):
         import toga
         for rtl in (False, True):

@@ -269,9 +269,11 @@ class WorkspaceColumns:
         self._layout_targets = targets
         children = (self.sidebar.controller, self.navigation)
         from ctypes import CDLL, c_bool
+        from services.skins import media
         reduced = CDLL(None).UIAccessibilityIsReduceMotionEnabled
         reduced.restype = c_bool
-        animate = previous is not None and native.window is not None and not reduced()
+        animate = (previous is not None and native.window is not None
+                   and not media.current().profile.simulate and not reduced())
         if animate:
             for child in children:
                 layer = child.view.layer.presentationLayer()

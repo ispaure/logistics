@@ -159,6 +159,16 @@ def install():
 
     class LogisticsShellController(containers.UIViewController):
         @objc_method
+        def traitCollectionDidChange_(self, previous: objc_id) -> None:
+            send_super(__class__, self, 'traitCollectionDidChange:', previous, argtypes=[objc_id])
+            if previous and ObjCInstance(previous).userInterfaceStyle == self.traitCollection.userInterfaceStyle:
+                return
+            window = self.view.window
+            if window is not None:
+                from .system_occlusions import observe_window_occlusions
+                observe_window_occlusions(_hosts.get(window.ptr.value), window)
+
+        @objc_method
         def prefersStatusBarHidden(self) -> bool:
             return fullscreen(self.view.window)
 
@@ -302,12 +312,8 @@ def notify_viewport(container):
     app.loop.call_soon(resized)
 
 
-def occlusion_geometry(native):
-    """Read during UIKit layout so reserved-region changes invalidate it again.
-
-    A changing Dynamic Island need not change the rectangular safe area, window
-    dimensions or bar edge. Keep that system-owned geometry in the viewport key.
-    """
+def reserved_occlusions(native):
+    """Query the live UIKit occlusions during layout."""
     if native is None:
         return ()
     from rubicon.objc import ObjCClass, SEL
@@ -317,7 +323,11 @@ def occlusion_geometry(native):
     # Materialize Swift-backed NSArray results before Python iteration. The
     # pinned bridge can reenter lazy selector discovery for Swift array classes
     # during UIKit callbacks; a Foundation-owned array uses its stable adapter.
-    regions = ObjCClass('NSMutableArray').arrayWithArray(native.reservedRegionsOfKind(kind, options=0))
+    return ObjCClass('NSMutableArray').arrayWithArray(native.reservedRegionsOfKind(kind, options=0))
+
+
+def occlusion_geometry(native):
+    """Interaction rectangles, including the margins needed by layout."""
     return tuple(sorted((float(r.frame.origin.x), float(r.frame.origin.y),
                   float(r.frame.size.width), float(r.frame.size.height))
-                 for r in regions))
+                 for r in reserved_occlusions(native)))

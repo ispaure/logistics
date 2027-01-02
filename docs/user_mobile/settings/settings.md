@@ -34,6 +34,10 @@ outputs) and LM Chat's settings, which save with **Save settings**, have no **â†
 
 ## Appearance and E Ink status
 
+With **Simulate E Ink** on, use **Texture** for the strength of the paper grain
+and **Paper tone** to make the background lighter or darker. The controls work
+independently in light and dark appearance.
+
 **Follow skin** uses original media colors in the standard skin and softens
 thumbnails, images and pages in High Contrast. Use **Media appearance** to
 select Original, Softened or Grayscale for each role. Inline video supports
@@ -62,9 +66,10 @@ Android uses squarer corners. **Simulate E Ink** gives the page, sections and
 reader backgrounds the same paper tone with fine grain. The media treatment
 also applies to notebook pages, images, PDFs and board previews.
 
-**Simulate refresh** adds a quick redraw sweep. **Simulate ghosting** lets
-faint outgoing marks linger briefly where a view can capture them. Both are
-optional and respect reduced motion.
+**Simulate refresh** gives changed marks a short, stepped redraw.
+**Simulate ghosting** leaves a faint trace of outgoing marks that fades over
+about 20 seconds or clears with the next captured change. Both are optional
+and respect reduced motion. Page turns and input respond immediately.
 
 ## Features
 

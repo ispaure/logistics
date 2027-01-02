@@ -173,9 +173,11 @@ class SceneManager:
         from ...reading.font_scaling import FONT_KEYS, refresh
         if keys.intersection((*FONT_KEYS, 'markdown_justify', 'epub_justify')):
             refresh(host)
-        from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
+        from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE, TEXTURE, TONE
         if keys & {'accent_hue', 'accent_saturation', 'notebook_paper_appearance', 'pdf_paper_appearance',
-                   CONTRAST, GHOST, REFRESH, SIMULATE}:
+                   CONTRAST, GHOST, REFRESH, SIMULATE, TEXTURE, TONE}:
+            from ...ui.appearance.theme import configure_android_eink
+            configure_android_eink(host)
             host.refresh_native_theme()
         if 'seasonal_snow' in keys:
             host.seasonal_snow.refresh()

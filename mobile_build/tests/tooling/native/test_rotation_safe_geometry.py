@@ -40,12 +40,38 @@ class DuoStartupAndStatusTests(unittest.TestCase):
         sections.trailing_scroll = scroll(340, 500)
         self.assertEqual(AppleStartupCover.hub_geometry(sections), ((340, 500), (340, 500)))
 
-    def test_status_outline_uses_the_upper_edge_cluster_not_the_action_rail(self):
-        from mobile.platform.ios.ink_controls import status_frame
+    def test_status_outline_uses_the_live_region_without_interaction_margins(self):
+        from mobile.platform.ios.ink_controls import status_frames
 
-        regions = ((720, 44, 62, 104), (716, 220, 64, 140), (0, 18, 30, 42))
-        self.assertEqual(status_frame(regions, 800, 760, 2), (715, 39, 72, 114))
-        self.assertIsNone(status_frame(regions, 800, 760, 0))
+        regions = (((720, 12, 80, 132), (6, 12, 10, 12)),
+                   ((716, 169, 64, 140), (4, 4, 4, 4)),
+                   ((0, 8, 30, 42), (4, 4, 4, 4)))
+        self.assertEqual(status_frames(regions, 800, 760, 2), ((732, 18, 56, 116),))
+        self.assertEqual(status_frames(regions, 800, 760, 0), ())
+
+    def test_status_outline_tracks_expanded_and_detached_activity(self):
+        from mobile.platform.ios.ink_controls import status_frames
+
+        idle = (((720, 0, 80, 132), (8, 13, 6, 13)),)
+        active = (((530, 0, 270, 84), (8, 16, 6, 12)),
+                  ((720, 83, 80, 70), (4, 13, 8, 13)),
+                  ((718, 169, 60, 120), (0, 0, 0, 0)))
+        self.assertEqual(status_frames(active, 800, 760, 2),
+                         ((546, 8, 242, 70), (733, 87, 54, 58)))
+        self.assertEqual(status_frames(idle, 800, 760, 2), ((733, 8, 54, 118),))
+
+    def test_duo_status_uses_the_visible_capsule_in_both_orientations(self):
+        from mobile.platform.ios.ink_controls import status_frames
+
+        margins = (0, 0, 0, 0)
+        self.assertEqual(status_frames((((525, 0, 144, 82), margins),), 669, 951, 0),
+                         ((549, 13.5, 96, 55),))
+        self.assertEqual(status_frames((((867, 0, 84, 124), margins),), 951, 669, 2),
+                         ((882, 26, 54, 86),))
+        self.assertEqual(status_frames((((0, 0, 84, 124), margins),), 951, 669, 1),
+                         ((15, 26, 54, 86),))
+        self.assertEqual(status_frames((((495, 0, 174, 92), margins),), 669, 951, 0),
+                         ((495, 0, 174, 92),))
 
 
 class ReaderTitleLayoutTests(unittest.TestCase):

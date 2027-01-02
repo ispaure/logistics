@@ -22,8 +22,7 @@ def configure(app):
         app._paper_effect = PaperEffect(app)
     else:
         old.recolor()
-        if not profile.refresh and not profile.ghost:
-            old.clear_pulse()
+        old.apply_profile(profile)
 
 
 def scrolled(widget):
@@ -57,9 +56,13 @@ class PaperEffect:
     def __init__(self, app):
         self.app = app
         self.last = -1.0
-        self.pending = self.retire = None
-        self.residue = None
+        self.pending = None
+        self.retire = {}
+        self.previous = None
+        self.masks = {}
+        self.animators = {}
         self.dark = None
+        self.texture = None
         self.disposed = False
         self.apple = type(app._impl).__module__.startswith('toga_iOS.')
         if self.apple:
@@ -79,12 +82,13 @@ class PaperEffect:
         self.overlay.userInteractionEnabled = False
         self.overlay.isAccessibilityElement = False
         self.overlay.clipsToBounds = True
-        self.imprint_layer = ObjCClass('UIImageView').alloc().initWithFrame(self.overlay.bounds)
-        self.imprint_layer.autoresizingMask = 18
-        self.pulse_layer = view.alloc().init()
-        self.pulse_layer.layer.opacity = 0
-        self.overlay.addSubview(self.imprint_layer)
-        self.overlay.addSubview(self.pulse_layer)
+        self.layers = {}
+        for kind in ('ghost', 'refresh'):
+            image = ObjCClass('UIImageView').alloc().initWithFrame(self.overlay.bounds)
+            image.autoresizingMask = 18
+            image.layer.opacity = 0
+            self.overlay.addSubview(image)
+            self.layers[kind] = image
         window.addSubview(self.overlay)
 
     def install_android(self):
@@ -96,12 +100,13 @@ class PaperEffect:
         _android[id(self.app)] = self
         self.overlay = FrameLayout(activity)
         self.overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-        self.imprint_layer = ImageView(activity)
-        self.imprint_layer.setScaleType(ImageView.ScaleType.FIT_XY)
-        self.pulse_layer = View(activity)
-        self.pulse_layer.setAlpha(0)
-        self.overlay.addView(self.imprint_layer, FrameLayout.LayoutParams(-1, -1))
-        self.overlay.addView(self.pulse_layer, FrameLayout.LayoutParams(-1, 1))
+        self.layers = {}
+        for kind in ('ghost', 'refresh'):
+            image = ImageView(activity)
+            image.setAlpha(0)
+            image.setScaleType(ImageView.ScaleType.FIT_XY)
+            self.overlay.addView(image, FrameLayout.LayoutParams(-1, -1))
+            self.layers[kind] = image
         self.root.addView(self.overlay, FrameLayout.LayoutParams(-1, -1))
 
     def recolor(self):
@@ -109,11 +114,13 @@ class PaperEffect:
             dark = int(self.root.traitCollection.userInterfaceStyle) == 2
         else:
             dark = self.root.getResources().getConfiguration().uiMode & 0x30 == 0x20
-        if dark == self.dark:
+        texture_level = media.current().profile.texture
+        if (dark, texture_level) == (self.dark, self.texture):
             return
-        self.clear_pulse()
-        self.dark = dark
-        raw = paper.texture_png(dark)
+        if dark != self.dark:
+            self.clear_pulse()
+        self.dark, self.texture = dark, texture_level
+        raw = paper.texture_png(dark, texture_level)
         if self.apple:
             from rubicon.objc import ObjCClass
             from toga import Image
@@ -122,7 +129,6 @@ class PaperEffect:
             texture = ObjCClass('UIImage').imageWithCGImage(native.CGImage, scale=2., orientation=0)
             color = ObjCClass('UIColor')
             self.overlay.backgroundColor = color.colorWithPatternImage(texture)
-            self.pulse_layer.backgroundColor = color.whiteColor if dark else color.blackColor
         else:
             from android.graphics import BitmapFactory, Shader
             from android.graphics.drawable import BitmapDrawable
@@ -132,7 +138,6 @@ class PaperEffect:
             texture = BitmapDrawable(self.root.getResources(), bitmap)
             texture.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
             self.overlay.setBackground(texture)
-            self.pulse_layer.setBackgroundColor(-1 if dark else -16777216)
 
     def visible(self):
         privacy = getattr(self.app, 'screen_privacy', None)
@@ -172,6 +177,14 @@ class PaperEffect:
             else:
                 self.overlay.setVisibility(0)
 
+    def apply_profile(self, profile):
+        if not profile.refresh:
+            self.clear_layer('refresh')
+        if not profile.ghost:
+            self.clear_layer('ghost')
+        if not (profile.refresh or profile.ghost):
+            self.clear_pulse()
+
     def schedule(self, *, capture=False):
         profile = media.current().profile
         if not self.visible() or not (profile.refresh or profile.ghost):
@@ -180,108 +193,90 @@ class PaperEffect:
             return
         if self.pending is not None:
             self.pending.cancel()
-        elif capture and profile.ghost:
-            self.clear_imprint()
-            self.residue = self.sample()
-        self.pending = self.app.loop.call_later(paper.REFRESH_IDLE_MS / 1000, self.pulse)
+        elif capture:
+            self.clear_pulse()
+            self.previous = self.sample()
+        if self.previous is not None:
+            self.pending = self.app.loop.call_later(paper.REFRESH_IDLE_MS / 1000, self.pulse)
 
     def pulse(self):
         self.pending = None
-        if not self.visible() or not self.motion_allowed():
-            self.clear_pulse()
-            return
         profile = media.current().profile
-        self.last = monotonic()
-        if profile.ghost and self.residue is not None:
-            self.fade_outgoing_ink()
-        if profile.refresh:
-            self.show_sweep()
-
-    def fade_outgoing_ink(self):
-        from .ink_imprint import android_outgoing, apple_outgoing
-
-        after = self.sample()
-        if after is None:
-            self.clear_imprint()
-            return
-        erase_current = apple_outgoing if self.apple else android_outgoing
+        before, self.previous = self.previous, None
+        after = self.sample() if before is not None and self.visible() and (profile.refresh or profile.ghost) else None
         try:
-            self.residue = erase_current(self.residue, after)
+            if after is None:
+                return
+            from .ink_imprint import android_outgoing, apple_outgoing
+
+            change = apple_outgoing if self.apple else android_outgoing
+            if profile.ghost:
+                self.show_layer('ghost', change(before, after), paper.IMPRINT_STOPS, paper.IMPRINT_CLEAR_MS)
+            if profile.refresh:
+                self.show_layer('refresh', change(after, before), paper.stepped_refresh_stops(), paper.REFRESH_DURATION_MS)
+            self.last = monotonic()
         except (RuntimeError, TypeError, ValueError):
-            self.residue = None
+            self.clear_pulse()
         finally:
             if not self.apple:
-                after.recycle()
-        if self.residue is not None:
-            self.show_imprint()
+                for image in (before, after):
+                    if image is not None:
+                        image.recycle()
 
-    def show_imprint(self):
+    def show_layer(self, kind, image, stops, duration):
+        if image is None:
+            return
+        self.masks[kind] = image
+        layer = self.layers[kind]
         if self.apple:
             from rubicon.objc import ObjCClass
 
-            self.imprint_layer.image = self.residue
-            self.imprint_layer.layer.opacity = 0
+            layer.image = image
             animation = ObjCClass('CAKeyframeAnimation').animationWithKeyPath('opacity')
-            animation.values = [paper.IMPRINT_ALPHA, paper.IMPRINT_ALPHA, .10, 0.]
-            animation.keyTimes = [0., .12, .46, 1.]
-            animation.duration = paper.IMPRINT_CLEAR_MS / 1000
-            self.imprint_layer.layer.addAnimation(animation, forKey='paperImprint')
+            animation.keyTimes = [fraction for fraction, _ in stops]
+            animation.values = [alpha for _, alpha in stops]
+            animation.duration = duration / 1000
+            layer.layer.addAnimation(animation, forKey='inkChange')
         else:
-            self.imprint_layer.setImageBitmap(self.residue)
-            self.imprint_layer.setAlpha(paper.IMPRINT_ALPHA)
-            self.imprint_layer.animate().alpha(0).setStartDelay(paper.IMPRINT_HOLD_MS).setDuration(
-                paper.IMPRINT_CLEAR_MS - paper.IMPRINT_HOLD_MS).start()
-        self.retire = self.app.loop.call_later(paper.IMPRINT_CLEAR_MS / 1000, self.clear_imprint)
+            from android.animation import Keyframe, ObjectAnimator, PropertyValuesHolder
+            from android.view.animation import LinearInterpolator
 
-    def show_sweep(self):
+            layer.setImageBitmap(image)
+            keyframes = [Keyframe.ofFloat(fraction, alpha) for fraction, alpha in stops]
+            alpha = PropertyValuesHolder.ofKeyframe('alpha', keyframes)
+            animator = self.animators[kind] = ObjectAnimator.ofPropertyValuesHolder(layer, alpha)
+            animator.setDuration(duration)
+            animator.setInterpolator(LinearInterpolator())
+            animator.start()
+        self.retire[kind] = self.app.loop.call_later(duration / 1000, self.clear_layer, kind)
+
+    def clear_layer(self, kind):
+        retiring = self.retire.pop(kind, None)
+        if retiring is not None:
+            retiring.cancel()
+        layer = self.layers[kind]
+        image = self.masks.pop(kind, None)
         if self.apple:
-            from rubicon.objc import CGRect, ObjCClass
-
-            size = self.overlay.bounds.size
-            band = max(2., size.height / 38)
-            self.pulse_layer.frame = CGRect((0, size.height), (size.width, band))
-            move = ObjCClass('CABasicAnimation').animationWithKeyPath('position.y')
-            move.fromValue, move.toValue = -band, float(size.height) + band
-            fade = ObjCClass('CABasicAnimation').animationWithKeyPath('opacity')
-            fade.fromValue, fade.toValue = .10, 0.
-            animation = ObjCClass('CAAnimationGroup').animation()
-            duration = paper.REFRESH_DURATION_MS / 1000
-            move.duration = fade.duration = animation.duration = duration
-            animation.animations = [move, fade]
-            self.pulse_layer.layer.addAnimation(animation, forKey='paperRefresh')
+            layer.layer.removeAnimationForKey('inkChange')
+            layer.image = None
         else:
-            self.pulse_layer.animate().cancel()
-            params = self.pulse_layer.getLayoutParams()
-            params.height = max(2, self.root.getHeight() // 38)
-            self.pulse_layer.setLayoutParams(params)
-            self.pulse_layer.setTranslationY(-params.height)
-            self.pulse_layer.setAlpha(.10)
-            self.pulse_layer.animate().translationY(self.root.getHeight()).alpha(0).setDuration(
-                paper.REFRESH_DURATION_MS).start()
-
-    def clear_imprint(self):
-        if self.retire is not None:
-            self.retire.cancel()
-            self.retire = None
-        if self.apple:
-            self.imprint_layer.layer.removeAnimationForKey('paperImprint')
-            self.imprint_layer.image = None
-        else:
-            self.imprint_layer.animate().cancel()
-            self.imprint_layer.setImageDrawable(None)
-            self.imprint_layer.setAlpha(0)
-        self.residue = None
+            animator = self.animators.pop(kind, None)
+            if animator is not None:
+                animator.cancel()
+            layer.setImageDrawable(None)
+            layer.setAlpha(0)
+            if image is not None:
+                image.recycle()
 
     def clear_pulse(self):
         if self.pending is not None:
             self.pending.cancel()
             self.pending = None
-        self.clear_imprint()
-        if self.apple:
-            self.pulse_layer.layer.removeAnimationForKey('paperRefresh')
-        else:
-            self.pulse_layer.animate().cancel()
-            self.pulse_layer.setAlpha(0)
+        previous, self.previous = self.previous, None
+        if previous is not None and not self.apple:
+            previous.recycle()
+        for kind in self.layers:
+            self.clear_layer(kind)
 
     def dispose(self):
         if self.disposed:

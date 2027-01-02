@@ -142,7 +142,8 @@ class DesktopPDFDarkPaperTests(unittest.TestCase):
 
 
 class MediaAppearanceTests(unittest.TestCase):
-    def test_desktop_ghosting_clears_ink_shared_with_the_new_frame(self):
+    def test_desktop_refresh_and_ghost_masks_leave_unchanged_pixels_clear(self):
+        from PIL import Image, ImageDraw
         from commonUtils.ui import pyside as qt
         from ui_toolkit.qt.skin_refresh import Overlay
 
@@ -150,17 +151,21 @@ class MediaAppearanceTests(unittest.TestCase):
         window = qt.QWidget()
         self.addCleanup(window.deleteLater)
         overlay = Overlay(window)
-        previous, current = (qt.QPixmap(12, 8) for _ in range(2))
+        previous, current = (Image.new('RGBA', (16, 8)) for _ in range(2))
         for mask, x in ((previous, 4), (current, 8)):
-            mask.fill(qt.Qt.GlobalColor.transparent)
-            with qt.QPainter(mask) as painter:
-                painter.fillRect(qt.QRect(0, 0, 4, 8), qt.QColor('black'))
-                painter.fillRect(qt.QRect(x, 0, 4, 8), qt.QColor('black'))
-        overlay.image = previous
+            draw = ImageDraw.Draw(mask)
+            draw.rectangle((0, 0, 3, 7), fill=(20, 20, 20, 110))
+            draw.rectangle((x, 0, x+3, 7), fill=(20, 20, 20, 255))
+        overlay.previous = previous
         with patch.object(overlay, 'sample', return_value=current):
-            overlay.erase_current_ink()
-        pixels = overlay.image.toImage()
-        self.assertEqual([pixels.pixelColor(x, 4).alpha() for x in (1, 5, 9)], [0, 255, 0])
+            overlay.refresh(True, True)
+        for layer, expected in (('ghost', [0, 255, 0, 0]), ('refresh', [0, 0, 255, 0])):
+            pixels = overlay.layers[layer][0].toImage()
+            self.assertEqual([pixels.pixelColor(x, 4).alpha() for x in (1, 5, 9, 13)], expected)
+        overlay.apply_profile(False, True)
+        self.assertEqual(set(overlay.layers), {'ghost'})
+        overlay.apply_profile(False, False)
+        self.assertEqual(overlay.layers, {})
         app.processEvents()
 
     def test_role_preferences_refresh_live_displays_and_revert(self):
@@ -239,6 +244,26 @@ class MediaAppearanceTests(unittest.TestCase):
         self.assertGreater(len(painted.getcolors()), 1)
         self.assertTrue(all(red > blue and alpha == 161 for _, (red, _, blue, alpha) in painted.getcolors()))
         self.assertEqual(source.getpixel((0, 0)), (173, 102, 66, 161))
+
+    def test_texture_and_paper_tone_are_independent_and_default_to_the_current_shade(self):
+        from io import BytesIO
+        from PIL import Image
+        from services.skins import high_contrast, paper
+        from services.skins.profile import CONTRAST, SIMULATE, TEXTURE, TONE, Profile
+
+        settings = {CONTRAST: 'high-contrast', SIMULATE: 'true'}
+        default = Profile.mobile(settings)
+        self.assertEqual(high_contrast.colors(default)['window'], '#d9d8d1')
+        self.assertEqual(high_contrast.colors(default, True)['window'], '#232420')
+        smooth = Profile.mobile({**settings, TEXTURE: '0'})
+        self.assertEqual(high_contrast.colors(smooth), high_contrast.colors(default))
+        self.assertFalse(Image.open(BytesIO(paper.texture_png(False, smooth.texture))).getchannel('A').getbbox())
+        for dark in (False, True):
+            dim = Profile.mobile({**settings, TONE: '0'})
+            bright = Profile.mobile({**settings, TONE: '100'})
+            self.assertLess(high_contrast.colors(dim, dark)['window'], high_contrast.colors(bright, dark)['window'])
+            self.assertEqual(dim.texture, bright.texture)
+            self.assertEqual(high_contrast.colors(bright, dark)['control_border'], '#ffffff' if dark else '#000000')
 
 
 if __name__ == '__main__':

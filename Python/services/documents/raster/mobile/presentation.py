@@ -22,10 +22,18 @@ def display_image(source, role):
         previous = _display_cache.get(source)
         if previous is not None and previous[0] == treatment:
             return previous[1]
-        if not type(source._impl).__module__.startswith('toga_iOS.'):
+        backend = type(source._impl).__module__
+        if backend.startswith('toga_iOS.'):
+            from services.skins.apple import render
+            result = render(source, treatment)
+        elif role == 'thumbnail' and backend.startswith('toga_android.'):
+            from toga import Image
+            from io.github.ispaure.logisticsmobile import PaperInk
+            # Recycled rows accept bitmaps and have no independent image view.
+            result = Image(src=PaperInk.thumbnail(source._impl.native, 96, treatment.saturation,
+                                                  treatment.contrast, treatment.opacity, treatment.paper))
+        else:
             return source
-        from services.skins.apple import render
-        result = render(source, treatment)
         _display_cache[source] = treatment, result
         return result
     except (AttributeError, ImportError, OSError, TypeError, ValueError):

@@ -12,10 +12,11 @@ __status__ = "Production"
 from functools import partial
 from pathlib import PurePosixPath
 from threading import Event
-from weakref import ref
+from weakref import WeakKeyDictionary, ref
 
 import toga
-from services.documents.raster.mobile.presentation import media_picture
+from services.documents.raster.mobile.presentation import display_image, media_picture
+from services.skins import media
 from mobile.ui.metrics import ROW_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -211,6 +212,9 @@ class LocalFileBrowser(FileBrowser):
         self._restoring_tile_anchor = False
         self._defer_tile_mount = False
         super().__init__(**kwargs)
+        self._preview_sources = WeakKeyDictionary()
+        self._thumbnail_treatment = media.current().for_role('thumbnail')
+        media.follow(self, LocalFileBrowser._refresh_thumbnail_treatment)
         self.presentation.style_button = _style_tile_title
         self.presentation.middle_filename = _tile_filename
         self.view_switch = browser_command(icon_button('file_tiles', 'Show tiles', on_press=self.switch_view))
@@ -339,6 +343,7 @@ class LocalFileBrowser(FileBrowser):
         self._preview_completed.clear()
 
     def stop(self):
+        media.unfollow(self)
         if getattr(self, '_file_drag_delegate', None) is not None:
             from ..platform.ios.file_drag import uninstall
             uninstall(self)
@@ -718,3 +723,23 @@ class LocalFileBrowser(FileBrowser):
                 box.add(preview)
             else:
                 box.children[0].image = image
+
+    def _set_row_thumbnail(self, row, image, *, cache=True):
+        super()._set_row_thumbnail(row, image, cache=cache)
+        self._paint_row_thumbnail(row, row.icon)
+
+    def _paint_row_thumbnail(self, row, source):
+        painted = display_image(source, 'thumbnail')
+        if painted is not source:
+            self._preview_sources[painted] = source
+        if row.icon is not painted:
+            row.icon = painted
+
+    def _refresh_thumbnail_treatment(self):
+        treatment = media.current().for_role('thumbnail')
+        if treatment == self._thumbnail_treatment:
+            return
+        self._thumbnail_treatment = treatment
+        for row in self._list_thumbnail_rows.values():
+            if row.thumbnail:
+                self._paint_row_thumbnail(row, self._preview_sources.get(row.icon, row.icon))

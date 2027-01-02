@@ -1,5 +1,7 @@
 """Semantic colors and shared web control rules for High Contrast."""
 
+from functools import lru_cache
+
 from .slate import MOBILE_DARK, MOBILE_LIGHT
 
 
@@ -10,7 +12,7 @@ def _colors(base, *, paper, ink, muted, border, destructive, dark):
         'text': ink, 'muted': muted, 'border': border, 'control_border': fill,
         'primary': fill, 'accent': ink, 'focus': ink, 'selection': fill,
         'on_selection': inverse, 'notes_selection': paper,
-        'button_ink': ink, 'button_paper': paper, 'progress_track': border,
+        'button_ink': fill, 'button_paper': paper, 'progress_track': border,
         'settings_background': paper, 'settings_group': paper, 'settings_separator': border,
         'chat_background': paper, 'chat_panel': paper, 'chat_selected': paper,
         'chat_input': paper, 'chat_bubble': paper, 'chat_primary': fill, 'chat_on_primary': inverse,
@@ -31,15 +33,23 @@ def _dark(paper):
 
 
 CONTRAST = _light('#ffffff')
-PAPER = _light('#d9d8d1')
 DARK_CONTRAST = _dark('#10110f')
-DARK_PAPER = _dark('#232420')
+
+
+@lru_cache(maxsize=32)
+def _paper(tone, dark):
+    endpoints = ('10110f', '232420', '3c3d37') if dark else ('bdbcb4', 'd9d8d1', 'faf9f3')
+    lower, upper = endpoints[:2] if tone <= 50 else endpoints[1:]
+    amount = tone / 50 if tone <= 50 else (tone - 50) / 50
+    shade = '#' + ''.join(f'{round(a + (b - a) * amount):02x}'
+                         for a, b in zip(bytes.fromhex(lower), bytes.fromhex(upper)))
+    return _dark(shade) if dark else _light(shade)
 
 
 def colors(profile, dark=False):
-    if dark:
-        return DARK_PAPER if profile.simulate else DARK_CONTRAST
-    return PAPER if profile.simulate else CONTRAST
+    if profile.simulate:
+        return _paper(profile.tone, dark)
+    return DARK_CONTRAST if dark else CONTRAST
 
 
 def _variables(profile, dark):

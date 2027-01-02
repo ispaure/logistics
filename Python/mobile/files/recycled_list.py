@@ -63,6 +63,9 @@ class RecycledFileList(RecycledList):
             app._recycled_file_lists = weakref.WeakSet()
         app._recycled_file_lists.add(self)
         self._outline = outline
+        if outline and backend.startswith('toga_iOS.'):
+            self._impl.native.clipsToBounds = True
+            self._impl.native.layer.cornerRadius = 16
         self._paint_outline()
 
     def _set_android_entry_color(self):
@@ -87,8 +90,10 @@ class RecycledFileList(RecycledList):
         if backend.startswith('toga_iOS.'):
             native.layer.borderWidth = 1 if active else 0
             if active:
+                from commonUtils.ui.native.keyboard import native_value
+                window = native_value(native.window)
                 native.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(
-                    native.traitCollection).CGColor
+                    (window or native).traitCollection).CGColor
         elif backend.startswith('toga_android.'):
             from android.graphics.drawable import GradientDrawable
 

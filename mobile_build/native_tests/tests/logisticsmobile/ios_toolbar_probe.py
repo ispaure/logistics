@@ -51,16 +51,31 @@ class ToolbarProbe(LogisticsMobile):
         leading = [item for group in nav.leadingItemGroups for item in group.barButtonItems]
         trailing = [item for group in nav.trailingItemGroups for item in group.barButtonItems]
         pinned = list(nav.pinnedTrailingGroup.barButtonItems) if nav.pinnedTrailingGroup is not None else []
+        from mobile.platform.ios.toolbar import INK_ACTION_GROUP_TAG
+        from services.skins import media
+
+        def labels(items):
+            result = []
+            for item in items:
+                if item.customView is None:
+                    result.append(str(item.title or item.accessibilityLabel))
+                else:
+                    result.extend(str(button.accessibilityLabel) for button in item.customView.arrangedSubviews)
+            return result
+
         for item in (*leading, *trailing, *pinned):
-            assert item.customView is None, (name, 'horizontal custom view')
+            if item.customView is not None:
+                group = item.customView
+                assert media.current().profile.high_contrast and group.tag == INK_ACTION_GROUP_TAG, name
+                assert group.axis == int(bool(vertical_edge(controller))), (name, group.axis)
+                assert len(group.arrangedSubviews) > 1 and all(button.accessibilityLabel
+                                                              for button in group.arrangedSubviews), name
             assert item.accessibilityLabel, (name, 'missing accessible title')
             # UIKit's system Close item can have a nil title even when its
             # accessible name is "Hide Find" or another contextual dismissal.
         sample = dict(name=name, edge=vertical_edge(controller),
                       bar_hidden=bool(navigation.isNavigationBarHidden()),
-                      leading=[str(item.title or item.accessibilityLabel) for item in leading],
-                      trailing=[str(item.title) for item in trailing],
-                      pinned=[str(item.title) for item in pinned],
+                      leading=labels(leading), trailing=labels(trailing), pinned=labels(pinned),
                       overflow=nav.additionalOverflowItems is not None,
                       width=float(self.main_window.size.width), height=float(self.main_window.size.height))
         self.report['screens'].append(sample)

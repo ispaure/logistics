@@ -25,17 +25,18 @@ def menu_button(callback, label='Browse files'):
 
 def mount_native_menu(app, menu, destination):
     """All workspace menus occupy the Documents navigation-bar slot."""
-    from rubicon.objc import SEL, ObjCClass
+    from ..platform.ios.toolbar import action_state, bar_item, bar_traits
     adapter = app.native_host.adapter
     controller = adapter.content_controller(destination)
     detach(menu)
     menu.app, menu.window = app, app.main_window
-    if not hasattr(menu, '_native_workspace_item'):
-        menu._native_workspace_item = ObjCClass('UIBarButtonItem').alloc().initWithImage(
-            ObjCClass('UIImage').systemImageNamed('line.3.horizontal'), style=0,
-            target=menu._impl.native, action=SEL('onPress:'))
+    traits = bar_traits(controller)
+    state = action_state([menu], traits=traits)
+    if getattr(menu, '_native_workspace_state', None) != state:
+        menu._native_workspace_item = bar_item(menu, symbol='line.3.horizontal', traits=traits)
         menu._native_workspace_item.accessibilityLabel = getattr(menu, '_workspace_menu_label', 'Browse files')
         menu._native_workspace_item.title = menu._native_workspace_item.accessibilityLabel
+        menu._native_workspace_state = state
     item = controller.navigationItem
     item.leftItemsSupplementBackButton = True
     current = item.leftBarButtonItem
@@ -140,14 +141,14 @@ def _bind_reader_toolbar_buttons(app, buttons):
 
 
 def _mount_reader_trailing(app, view, controller, key, projections):
-    from ..platform.ios.toolbar import action_state, layout_geometry, mount_actions
+    from ..platform.ios.toolbar import action_state, bar_traits, layout_geometry, mount_actions
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):
         detach(control)
     from ..reading.reader_chrome import reader_buttons
     buttons = [] if getattr(view, '_reader_fullscreen', False) else reader_buttons(app, view)
     geometry = layout_geometry(controller)
-    state = (action_state(buttons), geometry)
+    state = (action_state(buttons, traits=bar_traits(controller)), geometry)
     _bind_reader_toolbar_buttons(app, buttons)
     # Replacing identical native groups during keyboard/layout notifications
     # cancels UIKit's in-progress menu presentation. Refresh only changed data.
@@ -180,13 +181,13 @@ def _mount_reader_leading(app, view, controller, key, projections, geometry):
     close = getattr(view, '_reader_close_button', None)
     if close is None:
         return
-    from ..platform.ios.toolbar import action_state, mount_leading
+    from ..platform.ios.toolbar import action_state, bar_traits, mount_leading
     frame = getattr(view, '_workspace_frame', None)
     menu = frame.menu if frame is not None else getattr(view, '_workspace_menu_button', None)
     title_controls = getattr(view, '_document_title_controls', ())
     leading = [button for button in (close, menu) if button is not None and button not in title_controls]
     _bind_reader_toolbar_buttons(app, leading)
-    state = (action_state(leading), geometry)
+    state = (action_state(leading, traits=bar_traits(controller)), geometry)
     leading_key = (key, 'leading')
     if projections.get(leading_key) != state:
         mount_leading(controller, leading, replaces_back=True)

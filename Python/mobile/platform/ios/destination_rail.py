@@ -148,16 +148,12 @@ class DestinationRail:
         own_left, own_right = float(insets.left - self.left_inset), float(insets.right - self.right_inset)
         safe = self.parent.safeAreaInsets
         window = self.host.window._impl.native
-        status = None
-        if duo_rail:
-            from .ink_controls import window_status_frame
-            status = window_status_frame(window, edge)
         gutters = self.hardware_gutters(window) if leading else (0, 0)
         left = max(0, float(safe.left) - own_left - gutters[0])
         visible_items = tuple(self.host.root.content[i].enabled for i in range(len(self.buttons)))
         selected = self.host.state.destination
         signature = (side, visible, left, gutters, float(safe.top), float(safe.bottom), bounds.height, bounds.width,
-                     visible_items, selected, contrast, status, int(self.parent.traitCollection.userInterfaceStyle))
+                     visible_items, selected, contrast, int(window.traitCollection.userInterfaceStyle))
         if signature == self.state:
             return
         self.state = signature
@@ -165,8 +161,9 @@ class DestinationRail:
         gutter_changed = gutters != self.clear_gutters
         self.clear_gutters = gutters
         self.view.setHidden(not visible)
-        extra_left = RAIL_WIDTH if visible and side == 'left' else 0
-        extra_right = RAIL_WIDTH if visible and side == 'right' else 0
+        # The Duo already reserves the system lane in both skins.
+        extra_left = RAIL_WIDTH if visible and leading else 0
+        extra_right = 0
         if (own_left, own_right) != (extra_left, extra_right):
             insets.left, insets.right = self.left_inset + extra_left, self.right_inset + extra_right
             controller.additionalSafeAreaInsets = insets
@@ -180,12 +177,10 @@ class DestinationRail:
         if duo_rail:
             safe = window.safeAreaInsets
             height = max(ITEM_SIZE, sum(visible_items) * (ITEM_SIZE + ITEM_GAP) + 4)
-            left = float(safe.left) if side == 'left' else bounds.width - RAIL_WIDTH - float(safe.right)
-            if status is not None:
-                x, y, width, height_of_status = status
-                cluster = window.convertRect(CGRect((x, y), (width, height_of_status)), toView=self.parent)
-                left = min(bounds.width - RAIL_WIDTH - 4,
-                           max(4, cluster.origin.x + (cluster.size.width - RAIL_WIDTH) / 2))
+            # Center on the edge lane so an expanding Live Activity cannot move the tabs.
+            center = float(safe.left) / 2 if side == 'left' else window.bounds.size.width - float(safe.right) / 2
+            lane = window.convertRect(CGRect((center, 0), (0, 0)), toView=self.parent)
+            left = min(bounds.width - RAIL_WIDTH - 4, max(4, lane.origin.x - RAIL_WIDTH / 2))
             top = max(float(safe.top), bounds.height - float(safe.bottom) - height - 12)
         else:
             top = safe.top
@@ -196,7 +191,7 @@ class DestinationRail:
         self.view.layer.borderWidth = 1 if contrast else 0
         if contrast:
             self.view.layer.borderColor = apple_color('control_border').resolvedColorWithTraitCollection(
-                self.parent.traitCollection).CGColor
+                window.traitCollection).CGColor
         self.parent.bringSubviewToFront(self.view)
         y = 4
         for index, ((button, _), enabled) in enumerate(zip(self.buttons, visible_items)):

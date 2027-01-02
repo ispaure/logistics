@@ -17,7 +17,7 @@ import json
 
 from services.appearance_palette import DEFAULT_ACCENT
 from services.skins.media import MEDIA_ROLES, TREATMENTS
-from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
+from services.skins.profile import CONTRAST, GHOST, PAPER_DEFAULTS, REFRESH, SIMULATE
 from ..privacy.clipboard import KEY as CLIPBOARD_KEY
 
 from ..reading.magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
@@ -36,6 +36,8 @@ _SIMPLE_PREFERENCES = {
     SIMULATE: ('false', _BOOLEAN_VALUES, 'Invalid E Ink simulation preference.'),
     REFRESH: ('false', _BOOLEAN_VALUES, 'Invalid refresh simulation preference.'),
     GHOST: ('false', _BOOLEAN_VALUES, 'Invalid ghosting simulation preference.'),
+    **{key: (str(default), {str(level) for level in range(101)}, 'Invalid E Ink paper setting.')
+       for key, default in PAPER_DEFAULTS.items()},
     CLIPBOARD_KEY: ('false', _BOOLEAN_VALUES, 'Invalid protected clipboard preference.'),
     'transfer_system_notifications': ('false', _BOOLEAN_VALUES, 'Invalid transfer notification preference.'),
     'rclone_parallel_folder_downloads': ('true', _BOOLEAN_VALUES, 'Invalid parallel folder download preference.'),

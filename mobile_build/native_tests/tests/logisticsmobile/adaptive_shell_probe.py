@@ -58,7 +58,7 @@ class ShellProbe(ToolbarProbe):
             await asyncio.sleep(1 / 60)
         self.report['handoffs'][name] = frames
 
-    async def wait_phase(self, phase):
+    async def wait_phase(self, phase, *, require_geometry=True):
         from mobile.platform.ios.reader_chrome import occlusion_geometry
         native = self.main_window._impl.native
         if phase == 'audio':
@@ -68,6 +68,9 @@ class ShellProbe(ToolbarProbe):
             command = self.output / 'continue'
             if command.exists() and command.read_text() == phase:
                 command.unlink()
+                if not require_geometry:
+                    await asyncio.sleep(2)
+                    return
                 # Playback-ready is not a guarantee that SpringBoard has
                 # published its activity yet. Require real region movement
                 # before recording an unchanged-size transition.

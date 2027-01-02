@@ -1,5 +1,7 @@
 """Capture bounded, ink-only residue for one live window transition."""
 
+from functools import lru_cache
+
 from services.skins import paper
 
 
@@ -61,22 +63,34 @@ def _apple_bitmap(context, image, bounds):
         release(c_void_p(cg_image) if isinstance(cg_image, int) else cg_image)
 
 
+@lru_cache(maxsize=1)
+def apple_change_kernel():
+    from rubicon.objc import ObjCClass
+
+    threshold = paper.INK_CHANGE_THRESHOLD / 255
+    return ObjCClass('CIColorKernel').kernelWithString_(f"""
+        kernel vec4 inkChange(__sample before, __sample after) {{
+            float strength = clamp((before.a - after.a - {threshold:.8f}) * 1.18, 0.0, 1.0);
+            return vec4(before.rgb * (strength / max(before.a, 0.001)), strength);
+        }}
+    """)
+
+
 def apple_outgoing(before, after):
     from commonUtils.ui.native.keyboard import native_value
     from services.skins.apple import _core_image
 
     if (before.size.width, before.size.height) != (after.size.width, after.size.height):
         return None
-    image_class, filter_class, context = _core_image()
+    image_class, _, context = _core_image()
     first = image_class.imageWithCGImage(native_value(before.CGImage))
     second = image_class.imageWithCGImage(native_value(after.CGImage))
-    operation = filter_class.filterWithName('CISourceOutCompositing')
+    operation = apple_change_kernel()
     if operation is None:
         return None
-    operation.setValue(first, forKey='inputImage')
-    operation.setValue(second, forKey='inputBackgroundImage')
-    result = native_value(operation.outputImage)
-    return _apple_bitmap(context, result, native_value(first.extent)) if result is not None else None
+    bounds = native_value(first.extent)
+    result = operation.applyWithExtent(bounds, arguments=[first, second])
+    return _apple_bitmap(context, result, bounds) if result is not None else None
 
 
 def android_residue(root, dark):
@@ -104,11 +118,7 @@ def android_residue(root, dark):
 
 
 def android_outgoing(before, after):
-    from android.graphics import Canvas, Paint, PorterDuff, PorterDuffXfermode
+    from java import jclass
 
-    if (before.getWidth(), before.getHeight()) != (after.getWidth(), after.getHeight()):
-        return None
-    paint = Paint()
-    paint.setXfermode(PorterDuffXfermode(PorterDuff.Mode.DST_OUT))
-    Canvas(before).drawBitmap(after, 0., 0., paint)
-    return before
+    ink = jclass('io.github.ispaure.logisticsmobile.PaperInk')
+    return ink.change(before, after, paper.INK_CHANGE_THRESHOLD)

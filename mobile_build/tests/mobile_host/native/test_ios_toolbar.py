@@ -29,6 +29,25 @@ class Button:
 
 
 class ToolbarTests(TestCase):
+    def test_high_contrast_keeps_related_actions_in_one_group(self):
+        from services.skins import media
+        from services.skins.profile import Profile
+
+        original = media.current()
+        self.addCleanup(media.configure, original)
+        media.configure(media.MediaPreferences(profile=Profile(high_contrast=True)))
+        add, unlock, close = Button('compose', 'New document'), Button('storage_unlocked', 'Unlock'), Button('close', 'Close')
+        add._toolbar_group = unlock._toolbar_group = 'home-actions'
+        self.assertEqual(action_groups([add, unlock, close]), [[add, unlock], [close]])
+        traits = self.controller.traitCollection
+        with patch('mobile.platform.ios.ink_controls.flat_symbol', return_value='flat') as draw:
+            bar_item(add, prominent=True, traits=traits)
+            draw.assert_called_once_with('compose', traits, filled=False, size=44)
+            draw.reset_mock()
+            add.action_role = 'primary'
+            bar_item(add, traits=traits)
+            draw.assert_called_once_with('compose', traits, filled=True, size=44)
+
     def setUp(self):
         color = patch('mobile.ui.appearance.surfaces.apple_color', return_value='accent')
         color.start(); self.addCleanup(color.stop)

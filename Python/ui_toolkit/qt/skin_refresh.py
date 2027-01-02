@@ -3,12 +3,12 @@
 import sys
 from time import monotonic
 
-from PySide6.QtCore import QEvent, QObject, QRect, Signal, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtCore import QEvent, QObject, Signal, Qt, QTimer
+from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QStyle, QTabBar, QWidget
 from shiboken6 import isValid
 
-from services.skins import paper
+from services.skins import media, paper
 
 
 def transition(window):
@@ -62,8 +62,9 @@ class PaperEffect(QObject):
         if self.overlay is not None and isValid(self.overlay) and self.overlay.parentWidget() is window:
             self.overlay.raise_()
             self.overlay.recolor()
-            if not self.refresh_enabled and not self.ghost_enabled:
-                self.overlay.stop()
+            self.overlay.apply_profile(self.refresh_enabled, self.ghost_enabled)
+            if not (self.refresh_enabled or self.ghost_enabled):
+                self.timer.stop()
             return
         self.clear()
         self.overlay = Overlay(window)
@@ -95,9 +96,11 @@ class PaperEffect(QObject):
         if not self.timer.isActive():
             if monotonic() - self.last < paper.REFRESH_COOLDOWN_MS / 1000:
                 return
-            if self.ghost_enabled and not self.protection.protected():
-                overlay.capture()
-        self.timer.start()
+            if self.protection.protected():
+                return
+            overlay.capture()
+        if overlay.previous is not None:
+            self.timer.start()
 
     def eventFilter(self, watched, event):
         kind = event.type()
@@ -107,6 +110,7 @@ class PaperEffect(QObject):
         if overlay is None or not isValid(overlay):
             return False
         if kind == QEvent.Type.Resize and watched is overlay.parentWidget():
+            self.clear_motion()
             overlay.setGeometry(watched.rect())
         if kind in (QEvent.Type.WindowDeactivate, QEvent.Type.Hide) and watched is overlay.parentWidget():
             self.clear_motion()
@@ -124,14 +128,12 @@ class PaperEffect(QObject):
         now = monotonic()
         if overlay is None or not isValid(overlay) or not overlay.isVisible() or reduced_motion(overlay):
             return
-        if self.protection.protected() or not self.ghost_enabled:
-            overlay.image = QPixmap()
-        else:
-            overlay.erase_current_ink()
+        if self.protection.protected():
+            self.clear_motion()
+            return
         self.last = now
-        overlay.refresh = self.refresh_enabled
-        overlay.raise_()
-        overlay.animation.start()
+        overlay.refresh(self.refresh_enabled, self.ghost_enabled)
+
 
 
 def reduced_motion(widget):
@@ -157,31 +159,31 @@ class Overlay(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(parent.rect())
-        self.progress = 1.0
-        self.refresh = False
-        self.image = QPixmap()
+        self.elapsed = 0.
+        self.previous = None
+        self.layers = {}
         self.tile = QPixmap()
         self.dark = None
-        self.animation = QVariantAnimation(self)
-        self.animation.setStartValue(0.)
-        self.animation.setEndValue(1.)
-        self.animation.setDuration(paper.IMPRINT_CLEAR_MS)
-        self.animation.valueChanged.connect(self.advance)
-        self.animation.finished.connect(self.stop)
+        self.texture = None
+        self.started = 0.
+        self.animation = QTimer(self)
+        self.animation.timeout.connect(self.advance)
         self.recolor()
 
     def recolor(self):
         dark = self.parentWidget().palette().window().color().lightness() < 128
-        if dark != self.dark:
-            self.stop()
-            self.dark = dark
-            self.tile.loadFromData(paper.texture_png(dark))
+        texture_level = media.current().profile.texture
+        if (dark, texture_level) != (self.dark, self.texture):
+            if dark != self.dark:
+                self.stop()
+            self.dark, self.texture = dark, texture_level
+            self.tile.loadFromData(paper.texture_png(dark, texture_level))
             self.tile.setDevicePixelRatio(2)
             self.update()
 
     def capture(self):
         self.stop()
-        self.image = self.sample()
+        self.previous = self.sample()
 
     def sample(self):
         from PIL import Image
@@ -195,7 +197,7 @@ class Overlay(QWidget):
             self.show()
             self.raise_()
         if image.isNull():
-            return QPixmap()
+            return None
         image = image.convertToFormat(QImage.Format.Format_RGBA8888)
         frame = Image.frombytes('RGBA', (image.width(), image.height()), bytes(image.constBits()))
         tint, weights, bias = paper.imprint_matrix(self.dark)
@@ -206,42 +208,65 @@ class Overlay(QWidget):
                                          for value in range(256)])
         residue = Image.new('RGBA', frame.size, (round(tint * 255),) * 3 + (0,))
         residue.putalpha(alpha)
-        raw = residue.tobytes()
-        mask = QImage(raw, image.width(), image.height(), image.width() * 4, QImage.Format.Format_RGBA8888)
-        return QPixmap.fromImage(mask)
+        return residue
 
-    def erase_current_ink(self):
-        if self.image.isNull():
-            return
-        current = self.sample()
-        if current.size() != self.image.size():
-            self.image = QPixmap()
-            return
-        with QPainter(self.image) as painter:
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-            painter.drawPixmap(0, 0, current)
+    def apply_profile(self, refresh, ghost):
+        if not refresh:
+            self.layers.pop('refresh', None)
+        if not ghost:
+            self.layers.pop('ghost', None)
+        if not self.layers:
+            self.animation.stop()
+        if not (refresh or ghost):
+            self.stop()
+        self.update()
 
-    def advance(self, value):
-        self.progress = float(value)
+    def refresh(self, refresh, ghost):
+        before, self.previous = self.previous, None
+        if before is None or not (refresh or ghost):
+            return
+        after = self.sample()
+        if after is None or before.size != after.size:
+            return
+        if ghost:
+            self.add_layer('ghost', paper.ink_change(before, after), paper.IMPRINT_STOPS, paper.IMPRINT_CLEAR_MS)
+        if refresh:
+            self.add_layer('refresh', paper.ink_change(after, before), paper.stepped_refresh_stops(), paper.REFRESH_DURATION_MS)
+        if self.layers:
+            self.raise_()
+            self.started = monotonic()
+            self.elapsed = 0.
+            self.update()
+            self.animation.start(paper.REFRESH_FRAME_MS)
+
+    def add_layer(self, kind, image, stops, duration):
+        if image is None or image.getchannel('A').getbbox() is None:
+            return
+        raw = image.tobytes()
+        mask = QImage(raw, image.width, image.height, image.width * 4, QImage.Format.Format_RGBA8888)
+        self.layers[kind] = QPixmap.fromImage(mask), stops, duration
+
+    def advance(self):
+        self.elapsed = (monotonic() - self.started) * 1000
+        self.layers = {kind: layer for kind, layer in self.layers.items() if self.elapsed < layer[2]}
+        if not self.layers:
+            self.animation.stop()
+        elif self.elapsed >= paper.REFRESH_DURATION_MS and self.animation.interval() != 250:
+            self.animation.setInterval(250)
         self.update()
 
     def stop(self):
         self.animation.stop()
-        self.image = QPixmap()
-        self.advance(1.)
+        self.previous = None
+        self.layers.clear()
+        self.update()
 
     def paintEvent(self, event):
         with QPainter(self) as painter:
             painter.drawTiledPixmap(event.rect(), self.tile, event.rect().topLeft())
-            if not self.image.isNull() and self.progress < 1:
-                painter.setOpacity(paper.IMPRINT_ALPHA * (1. - self.progress) ** 2)
-                painter.drawPixmap(self.rect(), self.image)
-                painter.setOpacity(1.)
-            duration = paper.REFRESH_DURATION_MS / paper.IMPRINT_CLEAR_MS
-            if self.refresh and self.progress < duration:
-                fraction = self.progress / duration
-                color = QColor(250, 249, 245) if self.dark else QColor(24, 25, 23)
-                color.setAlphaF(.07 * (1. - fraction))
-                height = max(2, self.height() // 38)
-                y = round(fraction * (self.height() + 2 * height)) - height
-                painter.fillRect(QRect(0, y, self.width(), height), color)
+            for image, stops, duration in self.layers.values():
+                fraction = self.elapsed / duration
+                opacity = paper.waveform_opacity(stops, fraction)
+                if opacity > 0:
+                    painter.setOpacity(opacity)
+                    painter.drawPixmap(self.rect(), image)

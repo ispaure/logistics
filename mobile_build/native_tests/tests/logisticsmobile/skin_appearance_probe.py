@@ -39,7 +39,8 @@ def check_native_imprint(apple):
             return (struct.pack('>I', len(data)) + kind + data
                     + struct.pack('>I', zlib.crc32(kind + data)))
         ink, blank = bytes((23, 23, 23, 255)) * 4, bytes(16)
-        row = b'\0' + ink + (ink + blank if old else blank + ink)
+        shared = bytes((23, 23, 23, 117)) * 4
+        row = b'\0' + shared + (ink + blank if old else blank + ink)
         header = struct.pack('>IIBBBBB', 12, 8, 8, 6, 0, 0, 0)
         return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(row * 8)) + chunk(b'IEND', b'')
 
@@ -84,6 +85,8 @@ def check_native_imprint(apple):
             outgoing = android_outgoing(before, after)
             alphas = [(outgoing.getPixel(x, 4) >> 24) & 255 for x in (1, 5, 9)]
         finally:
+            if 'outgoing' in locals() and outgoing is not None:
+                outgoing.recycle()
             before.recycle()
             after.recycle()
     assert alphas == [0, 255, 0], alphas
@@ -97,6 +100,56 @@ class SkinAppearanceProbe(LogisticsMobile):
         self.preferences.save(**changes)
         configure_android_eink(self)
         self.refresh_native_theme()
+
+    async def check_thumbnails(self):
+        from types import SimpleNamespace
+        from zipfile import ZipFile
+        from mobile.hubs.favourites import catalog
+        from services.documents.collection_drive import collection_path
+
+        folder = collection_path(self.private_root) / 'Skin artwork'
+        folder.mkdir(exist_ok=True)
+        path = folder / 'Warm red.cbz'
+        with ZipFile(path, 'w') as archive:
+            archive.writestr('001.png', solid_page(193, 55, 17))
+        source = dict(type='local', path=str(path))
+        hub = self.hub_controller()
+        hub.recent_documents.remember_file(SimpleNamespace(kind='comic', title=path.name), source)
+        catalog(self).remember(source, path.name, dict(kind='comic'), favourite=True)
+        self.show_home()
+
+        def covers(widget):
+            cover = getattr(widget, '_document_cover', None)
+            if cover is not None:
+                yield cover
+            for child in getattr(widget, 'children', ()):
+                yield from covers(child)
+
+        await until(lambda: list(covers(hub._home_recents)) and list(covers(hub.home_sections.trailing)))
+        recent = next(covers(hub._home_recents))
+        favourite = next(covers(hub.home_sections.trailing))
+        self.apply_skin(**{CONTRAST: 'high-contrast', SIMULATE: 'true', REFRESH: 'false', GHOST: 'false'})
+        for cover in (recent, favourite):
+            assert cover._appearance.paper and (cover._display() is not cover.image if self.routes.apple
+                                                else cover._compositor)
+        self.show_workspaces()
+        await self.show_files(location=('Local files', folder.name))
+        browser = self.file_browser
+        await until(lambda: bool(browser._list_thumbnail_rows))
+        row = next(iter(browser._list_thumbnail_rows.values()))
+        painted = row.icon
+        original = browser._preview_sources[painted]
+        assert original is not painted
+        self.apply_skin(**{CONTRAST: 'standard'})
+        await until(lambda: row.thumbnail and row.icon is original)
+        browser.show_tiles()
+        await until(lambda: any(box.children[0] is not placeholder for box, placeholder in browser._tile_previews.values()))
+        tile = next(box.children[0] for box, placeholder in browser._tile_previews.values()
+                    if box.children[0] is not placeholder)
+        assert not tile._appearance.paper
+        self.apply_skin(**{CONTRAST: 'high-contrast'})
+        assert tile._appearance.paper
+        return ['home-recent', 'home-favourite', 'file-list-restored', 'file-tile']
 
     async def probe(self):
         result = {'success': False}
@@ -147,21 +200,42 @@ class SkinAppearanceProbe(LogisticsMobile):
                 ink.fillRect(4,4,28,28);ink.fillRect(40,40,12,12);
                 window.logisticsRefresh.imprint(page);
                 ink.clearRect(0,0,36,36);
+                ink.fillRect(4,40,28,18);
                 window.dispatchEvent(new Event('logistics-screen-shift'));
             })()""")
             await asyncio.sleep(.15)
             assert json.loads(await web.evaluate_javascript("""JSON.stringify((() => {
-                const mask=document.querySelector('canvas[aria-hidden=true]');
-                if (!mask || !document.documentElement.classList.contains('logistics-ghost')) return false;
-                const ink=mask.getContext('2d');
-                return ink.getImageData(5,5,1,1).data[3] > 0 &&
-                       ink.getImageData(45,45,1,1).data[3] === 0;
+                const outgoing = document.querySelector('canvas[data-ink-effect="ghost"]');
+                const incoming = document.querySelector('canvas[data-ink-effect="refresh"]');
+                if (!outgoing || !incoming) return false;
+                const alpha = (mask,x,y) => mask.getContext('2d').getImageData(x,y,1,1).data[3];
+                return alpha(outgoing,5,5) > 0 && alpha(incoming,5,45) > 0 &&
+                       [outgoing,incoming].every(mask => alpha(mask,45,45) === 0 && alpha(mask,63,63) === 0);
             })())"""))
+            await asyncio.sleep(.55)
+            assert json.loads(await web.evaluate_javascript("""JSON.stringify(
+                !!document.querySelector('canvas[data-ink-effect="ghost"]') &&
+                !document.querySelector('canvas[data-ink-effect="refresh"]'))"""))
+            self.apply_skin(**{REFRESH: 'false'})
+            await asyncio.sleep(.15)
+            await web.evaluate_javascript("""(() => {
+                const page = document.querySelector('canvas');
+                const ink = page.getContext('2d');
+                window.logisticsRefresh.imprint(page);
+                ink.clearRect(0,38,36,24);
+                ink.fillRect(4,4,28,28);
+                window.dispatchEvent(new Event('logistics-screen-shift'));
+            })()""")
+            await asyncio.sleep(.15)
+            assert json.loads(await web.evaluate_javascript("""JSON.stringify(
+                !!document.querySelector('canvas[data-ink-effect="ghost"]') &&
+                !document.querySelector('canvas[data-ink-effect="refresh"]'))"""))
             self.apply_skin(**{CONTRAST: 'standard'})
             await asyncio.sleep(.15)
             assert self._paper_effect is None and preview.image is image
             assert await web.evaluate_javascript("getComputedStyle(document.getElementById('sample')).filter") == 'none'
             retire_webview(web)
+            result['thumbnail_surfaces'] = await self.check_thumbnails()
             result['success'] = True
         except Exception:
             result['error'] = traceback.format_exc()

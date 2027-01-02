@@ -118,7 +118,12 @@ def observe_window_occlusions(app, native, *, fallback=None):
     if adapter is None:
         app._ios_window_occlusions = None
         return
-    state = (regions, native_geometry(native))
+    from ...ui.fold_layout import is_iphone_duo
+    from .ink_controls import status_regions
+    traits = getattr(native, 'traitCollection', None)
+    style = getattr(traits, 'userInterfaceStyle', None)
+    status = status_regions(native) if is_iphone_duo() else ()
+    state = (regions, native_geometry(native), style, status)
     owner = getattr(app, '_ios_window_occlusion_owner', None)
     if owner is not None and owner() is adapter and getattr(app, '_ios_window_occlusions', None) == state:
         return
@@ -174,6 +179,11 @@ def observe_window_occlusions(app, native, *, fallback=None):
             tabs.tabBar.setNeedsLayout()
         from .ink_controls import paint_status
         paint_status(host)
+        style = app._ios_window_occlusions[2]
+        previous = getattr(app, '_ios_painted_interface_style', None)
+        app._ios_painted_interface_style = style
+        if previous is not None and style != previous:
+            app.refresh_native_theme()
         app.resize_workspace()
 
     app.loop.call_soon(refresh)

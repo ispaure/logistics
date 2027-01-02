@@ -15,7 +15,7 @@ from toga.style.pack import COLUMN, ROW, CENTER
 
 from ..ui.metrics import TOUCH_TARGET
 from commonUtils.ui.native.appearance import accessible_name
-from ..ui.appearance.surfaces import surface
+from ..ui.appearance.surfaces import outline_card, surface
 from ..ui.control_icons import button_icons, icon_button
 from .controls import (DocumentCardMedia, HubSections, document_group, empty_document_row,
                            heading, retire_document_actions)
@@ -64,7 +64,7 @@ class HomeScreen:
             creator._toolbar_symbol = 'plus'
             from ..ui.appearance.controls import action_button
             action_button(creator)
-            creator._toolbar_group = 'home-documents'
+            creator._toolbar_group = 'home-actions'
             primary = (creator,)
         self._home_recents = toga.Box(style=Pack(direction=COLUMN))
         self._populate_home_overview(self._home_recents, overview)
@@ -85,7 +85,7 @@ class HomeScreen:
                 style=Pack(height=TOUCH_TARGET + 12, flex=1, font_size=13,
                            font_weight='bold', margin_left=8 if shortcuts.children else 0))
             button_icons(button, [(glyph, '')])
-            shortcuts.add(surface(button, outlined=True, foreground='text', eink_outlined=False))
+            shortcuts.add(outline_card(surface(button, foreground='text')))
         if shortcuts.children:
             secondary.add(heading('Your libraries'), shortcuts)
         notice = getattr(getattr(self.app, 'recovery_notice', None), 'text', '')

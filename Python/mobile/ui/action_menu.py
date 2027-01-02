@@ -77,6 +77,9 @@ def set_apple_button_menu(button, menu):
     projected = getattr(button, '_ios_action_item', None)
     if projected is not None:
         projected.menu = menu
+    grouped = getattr(button, '_ios_ink_control', None)
+    if grouped is not None:
+        grouped.menu = menu
 
 
 class NativeMenu(SharedNativeMenu):

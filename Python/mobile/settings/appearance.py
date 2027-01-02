@@ -12,10 +12,12 @@ __status__ = "Production"
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
+from toga.style.pack import COLUMN
 from commonUtils.ui.native.appearance import accessible_name
 from services.skins import media
-from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE
-from .forms import SettingsLabel, page, resettable, save_boolean_switch, section_heading, subsection, switch_row
+from services.skins.profile import CONTRAST, GHOST, REFRESH, SIMULATE, TEXTURE, TONE
+from .forms import (SettingsLabel, field_with_reset, page, resettable, save_boolean_switch, section_heading,
+                    subsection, switch_row)
 
 
 def appearance(app):
@@ -87,8 +89,8 @@ def skin_appearance(app, box):
     descriptions = (
         (CONTRAST, 'High Contrast', 'Use strong outlines, dark text, and clear selection states.'),
         (SIMULATE, 'Simulate E Ink', 'Use gray paper and a subtle texture with muted media.'),
-        (REFRESH, 'Simulate refresh', 'Show a short redraw sweep after moving content.'),
-        (GHOST, 'Simulate ghosting', 'Let faint marks linger briefly as the next view appears.'),
+        (REFRESH, 'Simulate refresh', 'Briefly redraw changed marks after moving content.'),
+        (GHOST, 'Simulate ghosting', 'Let previous marks fade over about 20 seconds.'),
     )
 
     def load():
@@ -97,14 +99,15 @@ def skin_appearance(app, box):
         loading = True
         try:
             for key, value in ((CONTRAST, profile.high_contrast), (SIMULATE, profile.simulation_requested),
-                               (REFRESH, profile.refresh_requested), (GHOST, profile.ghost_requested)):
+                               (REFRESH, profile.refresh_requested), (GHOST, profile.ghost_requested),
+                               (TEXTURE, profile.texture), (TONE, profile.tone)):
                 if controls[key].value != value:
                     controls[key].value = value
         finally:
             loading = False
         controls[SIMULATE].enabled = profile.high_contrast
-        controls[REFRESH].enabled = profile.simulate
-        controls[GHOST].enabled = profile.simulate
+        for key in (REFRESH, GHOST, TEXTURE, TONE):
+            controls[key].enabled = profile.simulate
 
     def apply():
         from ..ui.appearance.theme import configure_android_eink
@@ -136,8 +139,57 @@ def skin_appearance(app, box):
 
         control.on_change = changed
         box.add(switch_row(app, title, control, note, key=key, reset=restore))
+    for key, title in ((TEXTURE, 'Texture'), (TONE, 'Paper tone')):
+        controls[key] = paper_slider(app, box, key, title, apply, load, lambda: loading)
     load()
     return controls
+
+
+def paper_slider(app, box, key, title, apply, load, loading):
+    from ..reading.reader_progress import style_slider
+
+    slider = toga.Slider(min=0, max=100, value=int(app.preferences.values[key]), style=Pack(height=BUTTON_HEIGHT))
+    label = SettingsLabel(f'{title} · {slider.value:.0f}%')
+    accessible_name(slider, title)
+    style_slider(slider)
+    pending = None
+
+    def save():
+        nonlocal pending
+        pending = None
+        value = str(round(slider.value))
+        if value == app.preferences.values[key]:
+            return
+        try:
+            app.preferences.save(**{key: value})
+        except (OSError, ValueError) as error:
+            load()
+            app.settings_status.text = str(error)
+        else:
+            apply()
+
+    def changed(widget, **kwargs):
+        nonlocal pending
+        label.text = f'{title} · {widget.value:.0f}%'
+        if not loading():
+            if pending is not None:
+                pending.cancel()
+            pending = app.loop.call_later(.2, save)
+
+    def restore():
+        nonlocal pending
+        if pending is not None:
+            pending.cancel()
+            pending = None
+        app.preferences.reset(key)
+        apply()
+
+    slider.on_change = changed
+    resettable(app, slider, key, title=title, reset=restore)
+    panel = toga.Box(children=[label, field_with_reset(slider)], style=Pack(direction=COLUMN, margin=(0, 12, 8)))
+    panel._settings_managed_content = True
+    box.add(panel)
+    return slider
 
 
 def image_switch(app, key, title):

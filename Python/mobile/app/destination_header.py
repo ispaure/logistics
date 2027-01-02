@@ -51,7 +51,7 @@ def prepare(app, view, destination):
         unlock = surface(icon_button('storage_unlocked', 'Unlock LocalCrypt',
                          on_press=app.show_home_unlock), foreground='accent')
         unlock._toolbar_symbol = 'lock.open'
-        unlock._toolbar_group = 'credentials'
+        unlock._toolbar_group = 'home-actions' if destination == 'home' else 'credentials'
         # Let Unlock overflow with the other overview actions on a short
         # Duo rail. High-priority Unlock can force UIKit to collapse the tabs.
         buttons.append(unlock)

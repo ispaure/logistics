@@ -228,26 +228,35 @@ Use `mobile.ui.appearance.surfaces.surface` for native surface colors. High cont
 passive text and layout wrappers flat by default. A standalone command retains
 its outline. Use `list_button` for navigation rows and `selection_row` for
 selectable content. Use `outline_card` for a group or tile with its own title.
-The outline belongs to the whole card. Keep ordinary rows and panels on the
-same paper tone. Selected navigation items use inverse fill and icon colors. High Contrast
-uses rounded native iOS controls with flat circle buttons and smaller corner
-radii on Android. Desktop palette and state rules live in
+The outline belongs to the whole card and appears in High Contrast. Keep ordinary
+rows and panels on the same paper tone. Selected navigation items use inverse
+fill and icon colors. High Contrast groups related iOS toolbar actions inside
+one outline and gives each command its own touch target. The iPhone Duo status
+outline follows live UIKit occlusions in the horizontal and side layouts. It
+uses the design resource's visible capsule bounds when UIKit reports the idle
+layout area without visual margins.
+Desktop palette and state rules live in
 `ui_toolkit/qt/skin_appearance.py`; semantic roles, web rules and simulation
 settings live in `services/skins/`.
 
 The simulation adds viewport texture and uses filters for web media, a
 RenderEffect shader on Android API 33 and later, and cached Core Image
 rendering for native Apple images. Older Android versions use a color matrix.
-Desktop Qt and canvas presentation cache treated thumbnails. Board exports and
+The thumbnail treatment is stronger at small sizes and is applied to Home artwork
+and to browser tiles and recycled rows. The recycled lists keep the decoded
+source available while the row is visible so a skin switch can repaint in
+place. Desktop Qt and canvas presentation cache treated thumbnails. Board exports and
 notebook files retain their original pixels and colors. A notebook with a PDF
 background decodes the destination background before presenting it with the
 new ink. The bounded cache holds up to four rendered neighboring backgrounds
 when they fit within the memory budget.
 
-Refresh and ghosting are independent. The refresh sweep leaves content in
-place. An imprint holds a bounded mask of outgoing marks for less than half
-a second. Web canvases subtract overlapping new marks. Native window
-captures are suppressed during screen protection and cleared when it starts.
+Refresh and ghosting are independent. The incoming ink mask gets a short,
+stepped pulse after the new content is visible. The outgoing mask fades over
+about 20 seconds or clears when another change is captured. The two masks
+retain only differences between before and after, so unchanged paper and
+controls stay steady. Native window captures are suppressed during screen
+protection and cleared when it starts.
 
 ### Shared locked/unlocked folder artwork
 

@@ -79,10 +79,11 @@ history, neural views and the file index.
 
 Turn on **High Contrast** for clearer focus, stronger outlines and distinct
 selection states in light and dark appearance. **Simulate E Ink** switches the
-page, panels and reading background to one paper tone, with finer texture and
-muted color. **Simulate refresh** adds a quick redraw sweep. **Simulate ghosting**
-can leave faint marks from the outgoing view while the new content shows.
-Either effect can be enabled on its own.
+page, panels and reading background to one paper tone, with fine texture and
+muted color. Use **Texture** to adjust the paper grain and **Paper tone** to make
+it lighter or darker. **Simulate refresh** briefly redraws changed marks.
+**Simulate ghosting** fades outgoing marks over about 20 seconds. Either effect
+can be enabled on its own.
 
 **Follow skin** uses original media colors in the standard skin and softens
 thumbnails, images and pages in High Contrast. Set any role to **Original**,

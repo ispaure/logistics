@@ -194,7 +194,7 @@ def paint_apple_navigation(controller):
 def apply_apple_bars(host):
     """Apply the current skin to the retained iOS navigation chrome."""
     from rubicon.objc import ObjCClass
-    from ...platform.ios.ink_controls import paint_status, paint_tabs
+    from ...platform.ios.ink_controls import paint_back, paint_status, paint_tabs
     from ...platform.ios.toolbar import refresh_inline_appearance
 
     active = media.current().profile.high_contrast
@@ -203,6 +203,7 @@ def apply_apple_bars(host):
         return
     for controller in adapter.navigation:
         paint_apple_navigation(controller)
+        paint_back(controller)
     bar = adapter.controller.tabBar
     original = getattr(adapter, '_skin_tab_style', None)
     if active:

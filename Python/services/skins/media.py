@@ -48,7 +48,8 @@ class MediaPreferences:
         if choice == 'skin' and self.profile.high_contrast and not self.profile.simulate and role != 'video':
             treatment = Treatment(saturation=.73)
         if self.profile.simulate:
-            treatment = replace(treatment, saturation=treatment.saturation * .59,
+            saturation = .39 if role == 'thumbnail' else .59
+            treatment = replace(treatment, saturation=treatment.saturation * saturation,
                                 contrast=treatment.contrast * .89, paper=True)
         return treatment
 
