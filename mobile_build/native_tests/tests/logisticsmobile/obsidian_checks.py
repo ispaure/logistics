@@ -20,6 +20,7 @@ from services.documents.collection_drive import collection_path, CollectionFiles
 from services.documents.phone_storage_paths import COPIES, enabled as mobile_locations_enabled
 from .fixtures import capture_window
 from .notes_tree_helpers import row_paths
+from .web_checks import wait_for_text
 
 
 async def wait_for_tree(owner, expected):
@@ -148,7 +149,6 @@ async def exercise_obsidian(app, encrypted):
         assert await owner.open_editor()
         editor = owner.embedded
         assert editor.library is owner
-        from .web_checks import wait_for_text
         await wait_for_text(editor.formatted.view, 'Nested Markdown note')
         await editor.flush()
         assert 'Nested Markdown note' in editor.text
@@ -165,19 +165,15 @@ async def exercise_obsidian(app, encrypted):
         assert owner.path is None and not owner.rows.children
         if label == 'localcrypt':
             assert owner.provider.closed and not provider.closed
-        if getattr(owner.web, '_document_retired', False):
-            assert get_os() is OS.ANDROID
-            assert owner.web.parent is None
-        elif hasattr(owner.web, 'private_closed'):
-            # Android deliberately destroys a private WebView; evaluating JS on
-            # a destroyed view cannot produce a callback.
+        assert owner.web._document_retired
+        assert owner.web.parent is None
+        private = hasattr(owner.web, 'private_closed')
+        if private:
             assert owner.web.private_closed
-            if owner.web.factory.WebView.__module__.startswith('toga_iOS.'):
-                from .web_checks import wait_for_text
-                await wait_for_text(owner.web, '', absent='Nested Markdown note')
-        else:
-            from .web_checks import wait_for_text
-            await wait_for_text(owner.web, 'Document closed.', absent='Nested Markdown note')
+        # Android destroys the native view, so only iOS can inspect the cleared DOM.
+        if get_os() is OS.IOS:
+            await wait_for_text(owner.web, '' if private else 'Document closed.',
+                                absent='Nested Markdown note')
     assert (ordinary.root / 'Native Obsidian Vault/Projects/Plan.md').read_bytes().startswith(b'# Native plan')
     for path in encrypted.root.rglob('*'):
         if path.is_file():
