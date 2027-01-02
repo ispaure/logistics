@@ -395,7 +395,7 @@ class ReaderSessionTests(unittest.TestCase):
                 self.assertTrue(app._document_tabs_hidden)
                 page = app.routes.body(origin).children[-1].content
                 self.assertEqual(set(page.epub_controls), {'epub_font_size', 'epub_justify', 'reading_font',
-                    'line_spacing', 'reading_width', 'reading_margin', 'reading_theme'})
+                    'line_spacing', 'reading_width', 'reading_margin'})
                 from mobile.app.routes import contains
                 self.assertTrue(all(contains(page, control) for control in page.epub_controls.values()))
                 self.assertEqual(set(page.epub_controls), set(settings.epub_controls))
@@ -406,7 +406,6 @@ class ReaderSessionTests(unittest.TestCase):
                 self.assertEqual(app.preferences.values['epub_font_size'], '16')
                 page.font_choice.value = '20'
                 page.epub_controls['reading_margin'].value = '24'
-                page.epub_controls['reading_theme'].value = 'dark'
                 with patch.object(owner.epub_view, 'set_content', wraps=owner.epub_view.set_content) as content:
                     self.assertTrue(app.routes.back())
                     app.loop.run_until_complete(asyncio.sleep(0))
@@ -417,8 +416,8 @@ class ReaderSessionTests(unittest.TestCase):
                 self.assertIsNot(owner.epub_view._chapter_bridge, original)
                 self.assertIn('padding:8px 24px 0', content.call_args.args[1])
                 self.assertEqual(owner.book_record['position'], 1)
-                self.assertEqual(app.preferences.values['reading_theme'], 'dark')
-                self.assertEqual(settings.epub_controls['reading_theme'].value, 'dark')
+                self.assertEqual(app.preferences.values['reading_theme'], 'system')
+                self.assertEqual(settings.epub_controls['reading_margin'].value, '24')
                 self.assertEqual(settings.font_choice.value, '20')
             finally:
                 app.main_window.close()

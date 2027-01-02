@@ -99,6 +99,7 @@ EINK.update(notes_selection=EINK['hover'], file_icon='#000000', folder='#000000'
 EINK.update(settings_background='#ffffff', settings_group='#ffffff', settings_separator='#000000')
 EINK.update(control_border='#000000', destructive='#000000')
 EINK.update(destructive_fill='#000000', on_destructive='#ffffff')
+EINK.update(selection='#000000', on_selection='#ffffff', progress_track='#767676')
 EINK.update(tree_guide='#000000')
 _eink_enabled = False
 

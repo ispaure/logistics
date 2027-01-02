@@ -223,6 +223,7 @@ class WorkspaceColumnsTests(TestCase):
                 patch('mobile.ui.appearance.navigation_clearance.reserve_navigation'), \
                 patch('mobile.workspaces.folder_actions.reflow_folder_notice'), \
                 patch('mobile.platform.ios.system_occlusions.reserve_bar_clearance'), \
+                patch('mobile.ui.appearance.theme.paint_apple_navigation'), \
                 patch('mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:
             window_regions = ()
             regions.side_effect = lambda view: window_regions if view is window else ()

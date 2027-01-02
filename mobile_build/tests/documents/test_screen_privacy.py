@@ -32,6 +32,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         privacy = object.__new__(ScreenPrivacy)
         privacy.app, privacy.backend = app, backend
         privacy.inactive, privacy.disposed, privacy.shield = False, False, None
+        privacy.interrupted = False
         privacy.lock_view = privacy.saved_content = None
         privacy.lock_gates = ()
         privacy.sync_lock_view = Mock()

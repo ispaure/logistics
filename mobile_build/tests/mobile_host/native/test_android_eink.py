@@ -82,7 +82,7 @@ class AndroidEInkTests(unittest.TestCase):
             self.assertEqual(Preferences(Path(folder).resolve()).values['android_eink'], 'true')
             with self.assertRaises(ValueError):
                 prefs.save(android_eink='yes')
-            delegate = SimpleNamespace(getLocalNightMode=lambda: -1, setLocalNightMode=Mock())
+            delegate = SimpleNamespace(getLocalNightMode=Mock(return_value=1), setLocalNightMode=Mock())
             android = type('Android', (), {'__module__': 'toga_android.app'})()
             android.native = SimpleNamespace(getDelegate=lambda: delegate)
             app = SimpleNamespace(_impl=android, preferences=prefs)
@@ -92,7 +92,11 @@ class AndroidEInkTests(unittest.TestCase):
             window.configure.assert_called_once_with(android.native)
             window.setSuppressed.assert_called_once_with(True)
             self.assertTrue(palette.eink_enabled())
-            delegate.setLocalNightMode.assert_called_once_with(1)
+            delegate.setLocalNightMode.assert_called_once_with(-1)
+            delegate.getLocalNightMode.return_value = -1
+            with patch.dict('sys.modules', {'java': SimpleNamespace(jclass=lambda name: window)}):
+                configure_android_eink(app)
+            delegate.setLocalNightMode.assert_called_once_with(-1)
             palette.set_eink_enabled(False)
             app._impl = SimpleNamespace()
             configure_android_eink(app)

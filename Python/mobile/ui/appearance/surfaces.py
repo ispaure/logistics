@@ -203,7 +203,7 @@ def paint_surface(impl, radius):
     if profile.high_contrast and getattr(impl, '_skin_card_caption', False):
         background, outlined, eink_outlined = 'transparent', False, False
     if selected and profile.high_contrast:
-        background = 'selection' if background != 'transparent' else background
+        background = 'selection' if background != 'transparent' or button and radius else background
         foreground = 'on_selection' if foreground else None
     elif selected and eink_enabled() and foreground:
         foreground = 'text'
@@ -345,14 +345,18 @@ def paint_eink_progress(impl):
             impl._eink_progress_tints = (native.getProgressTintList(), native.getProgressBackgroundTintList(),
                                          native.getIndeterminateTintList())
         colors = android_palette()
-        fill = ColorStateList.valueOf(argb(colors['primary']))
-        track = ColorStateList.valueOf(argb(colors['progress_track']))
+        roles = colors['primary'], colors['progress_track']
+        if getattr(impl, '_eink_progress_colors', None) == roles:
+            return
+        fill, track = (ColorStateList.valueOf(argb(value)) for value in roles)
         native.setProgressTintList(fill)
         native.setProgressBackgroundTintList(track)
         native.setIndeterminateTintList(fill)
+        impl._eink_progress_colors = roles
     elif hasattr(impl, '_eink_progress_tints'):
         fill, track, indeterminate = impl._eink_progress_tints
         native.setProgressTintList(fill)
         native.setProgressBackgroundTintList(track)
         native.setIndeterminateTintList(indeterminate)
         del impl._eink_progress_tints
+        del impl._eink_progress_colors

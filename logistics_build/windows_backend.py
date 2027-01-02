@@ -33,6 +33,24 @@ from logistics_build.windows_tool_retention import TOOL_PATHS, WindowsToolRetent
 
 
 PREPARE = WINDOWS_PREPARE
+SESSION_UNAVAILABLE = 'Unable to open new session in this virtual machine'
+
+
+def wait_for_guest_session(client, vm, cancelled, *, timeout=120):
+    """Probe a cold-booted guest before any preparation writes can start."""
+    deadline = time.monotonic() + timeout
+    while not cancelled.is_set() and (remaining := deadline - time.monotonic()) > 0:
+        try:
+            client.powershell(vm, "Write-Output 'Ready'", timeout=max(1, min(15, remaining)))
+            return
+        except RuntimeError as error:
+            remaining = deadline - time.monotonic()
+            if '(255)' not in str(error) or SESSION_UNAVAILABLE not in str(error):
+                raise
+        cancelled.wait(max(0, min(3, remaining)))
+    if cancelled.is_set():
+        raise RuntimeError('Windows guest readiness was cancelled.')
+    raise TimeoutError('Windows did not open a guest session before the readiness deadline.')
 
 
 def prepare(vm, output, *, architecture='x86_64', version=''):
@@ -91,6 +109,8 @@ def _run_guest(args, client, cancelled, result, lifecycle, retention):
         if (prepared.get('python_architecture', 'x86_64') != architecture
                 or runtime.get('version', '').split(maxsplit=1)[:1] != [version]):
             reuse_prepared = False
+    if result['original_state'] == 'stopped':
+        wait_for_guest_session(client, result['vm'], cancelled)
     retention.prune(preserve=prepared['token'] if reuse_prepared else None)
     disposable_receipt = None
     if not reuse_prepared:

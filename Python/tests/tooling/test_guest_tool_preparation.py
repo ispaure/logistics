@@ -76,6 +76,25 @@ class GuestToolPreparationTests(unittest.TestCase):
         self.assertEqual(linux_parameters(**catalog['linux']), dict(python='3.12.2', uv_version='0.13.4'))
         self.assertEqual(vm_backend.BOOTSTRAP, LINUX_BOOTSTRAP)
 
+    def test_windows_cold_boot_waits_for_a_read_only_guest_session(self):
+        client = Mock()
+        signal = Mock()
+        signal.is_set.return_value = False
+        unavailable = RuntimeError('Windows guest command failed (255): '
+                                   + windows_backend.SESSION_UNAVAILABLE)
+        client.powershell.side_effect = [unavailable, unavailable, b'Ready']
+        windows_backend.wait_for_guest_session(client, 'selected-vm', signal)
+        self.assertEqual(client.powershell.call_count, 3)
+        self.assertEqual(signal.wait.call_count, 2)
+        for invocation in client.powershell.call_args_list:
+            self.assertEqual(invocation.args, ('selected-vm', "Write-Output 'Ready'"))
+            self.assertLessEqual(invocation.kwargs['timeout'], 15)
+        client.powershell.reset_mock(side_effect=True)
+        client.powershell.side_effect = RuntimeError('Windows guest returned an unrelated error')
+        with self.assertRaisesRegex(RuntimeError, 'unrelated error'):
+            windows_backend.wait_for_guest_session(client, 'selected-vm', signal)
+        client.powershell.assert_called_once()
+
     def test_windows_preparation_delegates_with_project_pins_and_keeps_receipt(self):
         with TemporaryDirectory() as directory, patch.object(windows_backend, 'Parallels') as transport:
             client = transport.return_value
@@ -245,7 +264,7 @@ class GuestToolPreparationTests(unittest.TestCase):
             client = transport.return_value
             client.start.side_effect = [dict(uuid='windows-vm', status='stopped'),
                                         dict(uuid='windows-vm', status='running')]
-            client.powershell.side_effect = RuntimeError('Windows preparation failed')
+            client.powershell.side_effect = [b'Ready', RuntimeError('Windows preparation failed')]
             client.shutdown.side_effect = RuntimeError('shutdown command failed')
             with self.assertRaisesRegex(RuntimeError, '^Windows preparation failed$'):
                 windows_backend.run(args)

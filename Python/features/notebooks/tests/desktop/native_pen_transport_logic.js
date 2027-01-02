@@ -71,7 +71,7 @@ const queueSource=fs.readFileSync(path.replace('input.js','queue.js'),'utf8');
 context.queue=[{op:'save'},{op:'stroke',points:[[1,1,.5]]}];context.busy=true;context.continuousInk=false;context.active=null;
 context.$=()=>({textContent:''});context.render=()=>{};context.pump=()=>{};
 context.wholeErasePreview=new Set(['previewed-stroke']);
-vm.runInContext(queueSource.slice(queueSource.indexOf('window.notebookUpdate ='),queueSource.indexOf('// Mobile acknowledges')),context);
+vm.runInContext(queueSource.slice(queueSource.indexOf('let notebookPageUpdate ='),queueSource.indexOf('// Mobile acknowledges')),context);
 context.window.notebookUpdate({native_pen:true},'');
 assert.equal(context.queue.length,1);assert.equal(context.queue[0].op,'stroke','Retry ack lost queued pen input');
 assert.equal(context.wholeErasePreview.size,0,'Acknowledgement must clear the live eraser preview');
@@ -79,7 +79,7 @@ console.log(JSON.stringify({retry_nonerror_ack_preserves_queued_stroke:true}));
 
 // Execute the production command pump too. Only the generated host-transport
 // placeholder is replaced by a receiver that records the real encoded action.
-const pumpCode=queueSource.slice(queueSource.indexOf('function pump()'),queueSource.indexOf('window.notebookUpdate ='))
+const pumpCode=queueSource.slice(queueSource.indexOf('function pump()'),queueSource.indexOf('let notebookPageUpdate ='))
  .replace('__MAX_COMMAND__','8388608').replace('__SEND_COMMAND__','__recordCommand(command)');
 context.bridge='logistics-notebook://fixture/';context.seq=0;
 let dispatched=[];context.__recordCommand=command=>dispatched.push(JSON.parse(decodeURIComponent(command.split('?command=')[1])).action);

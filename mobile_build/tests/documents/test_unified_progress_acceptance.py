@@ -109,9 +109,9 @@ class UnifiedProgressAcceptanceTests(unittest.TestCase):
                 self.assertEqual(app.routes.screens['settings'], settings_stack)
                 self.assertTrue(app._document_tabs_hidden)
                 section = app.body.children[0].content
-                theme = section.epub_controls['reading_theme']
-                theme.value = 'sepia'
-                self.assertEqual(app.preferences.values['reading_theme'], 'sepia')
+                self.assertNotIn('reading_theme', section.epub_controls)
+                section.epub_controls['reading_margin'].value = '24'
+                self.assertEqual(app.preferences.values['reading_margin'], '24')
 
                 self.assertTrue(app.routes.back())
                 self.assertEqual(app.native_host.state.destination, destination)

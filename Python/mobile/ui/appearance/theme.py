@@ -162,11 +162,10 @@ def refresh_appearance(app):
 
 def paint_apple_navigation(controller):
     """Keep vertical navigation backing clear of the content heading."""
-    from rubicon.objc import ObjCClass
     from ...platform.ios.toolbar import vertical_edge
 
     bar = controller.navigationBar
-    vertical = bool(vertical_edge(controller) or vertical_edge(controller.topViewController))
+    vertical = bool(vertical_edge(controller) or vertical_edge(getattr(controller, 'topViewController', None)))
     profile = media.current().profile
     mode = 'clear' if vertical else ('solid', profile.simulate) if profile.high_contrast else None
     previous = getattr(controller, '_logistics_bar_surface', None)
@@ -177,6 +176,8 @@ def paint_apple_navigation(controller):
             bar.standardAppearance, bar.scrollEdgeAppearance = previous[1]
             controller._logistics_bar_surface = None
         return
+    from rubicon.objc import ObjCClass
+
     original = previous[1] if previous is not None else (bar.standardAppearance, bar.scrollEdgeAppearance)
     appearance = ObjCClass('UINavigationBarAppearance').alloc().init()
     if vertical:

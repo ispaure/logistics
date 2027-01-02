@@ -201,10 +201,15 @@ class StartupCoverTests(unittest.IsolatedAsyncioTestCase):
 
         early = (0, 850)
         settled = (2, 770)
-        with patch.object(cover, '_FRAME', 0), \
-             patch.object(cover, 'geometry', side_effect=[None, early, early, settled, settled, settled]) as samples:
+        now = 0.
+        async def frame(_):
+            nonlocal now
+            now += .03125
+        native_clock = SimpleNamespace(get_running_loop=lambda: SimpleNamespace(time=lambda: now), sleep=frame)
+        with patch('mobile.platform.ios.startup_cover.asyncio', native_clock), \
+             patch.object(cover, 'geometry', side_effect=[None, early, early, *([settled] * 5)]) as samples:
             await screen.reveal_workspace(app)
-        self.assertEqual(samples.call_count, 6)
+        self.assertEqual(samples.call_count, 8)
         overlay.removeFromSuperview.assert_called_once_with()
         self.assertIsNone(screen.cover)
 
