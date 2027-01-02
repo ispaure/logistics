@@ -34,6 +34,7 @@
     "mobile/canvas/script_waits.py",
     "mobile/canvas/presentation_sync.py",
     "mobile/canvas/lifecycle.py",
+    "mobile/canvas/ios_messages.py",
     "mobile/canvas/command_dispatch.py",
     "ink/mobile/android_photos.py",
     "ink/mobile/brush_presets.py",
