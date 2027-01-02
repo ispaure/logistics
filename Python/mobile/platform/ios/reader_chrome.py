@@ -11,6 +11,8 @@ __status__ = "Production"
 
 import weakref
 
+from commonUtils.ui.native.keyboard import native_value
+
 _hosts = weakref.WeakValueDictionary()
 _installed = False
 
@@ -67,7 +69,7 @@ def reader_title(text, width, actions):
 
 
 def fullscreen(window, *, images=False):
-    window = window() if callable(window) else window
+    window = native_value(window)
     app = _hosts.get(window.ptr.value) if window is not None else None
     return bool(app is not None and getattr(app,
         '_comic_chrome_hidden' if images else '_reader_chrome_hidden', False))
@@ -163,7 +165,7 @@ def install():
             send_super(__class__, self, 'traitCollectionDidChange:', previous, argtypes=[objc_id])
             if previous and ObjCInstance(previous).userInterfaceStyle == self.traitCollection.userInterfaceStyle:
                 return
-            window = self.view.window
+            window = native_value(self.view.window)
             if window is not None:
                 from .system_occlusions import observe_window_occlusions
                 observe_window_occlusions(_hosts.get(window.ptr.value), window)
