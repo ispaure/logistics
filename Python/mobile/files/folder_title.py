@@ -12,7 +12,7 @@ __status__ = "Production"
 
 def mount_actions(header, controller):
     """Native symbol items adapt independently, including on iPhone Duo."""
-    from ..platform.ios.toolbar import mount_actions as mount, mount_leading, vertical_edge
+    from ..platform.ios.toolbar import action_edge, mount_actions as mount, mount_leading
     if getattr(header, 'file_selection_mode', False):
         close = header.parent_button
         close.app, close.window = header.app, header.window
@@ -30,7 +30,7 @@ def mount_actions(header, controller):
     # The shared renderer keeps supplemental Search below Back when it fits,
     # and includes it in overflow when system UI leaves too little bar space.
     search = [button for button in header.title_actions
-              if getattr(button, 'control_icon', None) == 'find'] if vertical_edge(controller) else []
+              if getattr(button, 'control_icon', None) == 'find'] if action_edge(controller) else []
     mount(controller, header, [button for button in header.title_actions if button not in search],
           supplemental=search)
 

@@ -67,8 +67,11 @@ class WorkspaceOcclusionProbe(ShellProbe):
             assert contrast['list_geometry']['frame'] == standard['list_geometry']['frame'], (contrast, standard)
             assert contrast['list_geometry']['outline'] == 1 and contrast['list_geometry']['radius'] == 16, contrast
             assert standard['list_geometry']['outline'] == 0, standard
-            assert any({'Search this folder', 'Show tiles'} <= set(group)
+            assert any({'Search this folder', 'Show tiles'} <= set(group['labels'])
+                       and group['frame'][0] > contrast['width'] - 84
+                       and group['frame'][3] > group['frame'][2]
                        for group in contrast['visible_control_groups']), contrast
+            assert 'Back' in contrast['leading'], contrast
             self.preferences.save(**{CONTRAST: 'high-contrast'})
             configure_android_eink(self)
             for style in (2, 1):

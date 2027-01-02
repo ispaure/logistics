@@ -51,7 +51,7 @@ class ToolbarProbe(LogisticsMobile):
         leading = [item for group in nav.leadingItemGroups for item in group.barButtonItems]
         trailing = [item for group in nav.trailingItemGroups for item in group.barButtonItems]
         pinned = list(nav.pinnedTrailingGroup.barButtonItems) if nav.pinnedTrailingGroup is not None else []
-        from mobile.platform.ios.toolbar import INK_ACTION_GROUP_TAG
+        from mobile.platform.ios.toolbar import INK_ACTION_GROUP_TAG, action_edge
         from commonUtils.ui.native.keyboard import native_value
         from services.skins import media
 
@@ -68,26 +68,34 @@ class ToolbarProbe(LogisticsMobile):
             if item.customView is not None:
                 group = item.customView
                 assert media.current().profile.high_contrast and group.tag == INK_ACTION_GROUP_TAG, name
-                assert group.axis == int(bool(vertical_edge(controller))), (name, group.axis)
+                assert group.axis == int(bool(action_edge(controller))), (name, group.axis)
                 assert len(group.arrangedSubviews) > 1 and all(button.accessibilityLabel
                                                               for button in group.arrangedSubviews), name
             assert item.accessibilityLabel, (name, 'missing accessible title')
             # UIKit's system Close item can have a nil title even when its
             # accessible name is "Hide Find" or another contextual dismissal.
-        sample = dict(name=name, edge=vertical_edge(controller),
+        sample = dict(name=name, edge=action_edge(controller),
                       bar_hidden=bool(navigation.isNavigationBarHidden()),
                       leading=labels(leading), trailing=labels(trailing), pinned=labels(pinned),
                       overflow=nav.additionalOverflowItems is not None,
                       width=float(self.main_window.size.width), height=float(self.main_window.size.height))
-        sample['visible_control_groups'] = [
-            labels([item]) for item in trailing if item.customView is not None
-            and native_value(item.customView.superview) is not None and not item.customView.isHidden()]
+        window = self.main_window._impl.native
+        sample['visible_control_groups'] = []
+        for item in trailing:
+            group = item.customView
+            if group is None or native_value(group.window) is None or group.isHidden():
+                continue
+            frame = group.convertRect(group.bounds, toView=window)
+            if (frame.size.width > 0 and frame.size.height > 0
+                    and 0 <= frame.origin.x < window.bounds.size.width
+                    and 0 <= frame.origin.y < window.bounds.size.height):
+                sample['visible_control_groups'].append(dict(
+                    labels=labels([item]), frame=[frame.origin.x, frame.origin.y, frame.size.width, frame.size.height]))
         self.report['screens'].append(sample)
         (self.output / 'progress.json').write_text(json.dumps(self.report, indent=2))
         from rubicon.objc import Block, objc_id
         from toga_iOS.libs import UIGraphicsImageRenderer
         from toga_iOS.images import nsdata_to_bytes
-        window = self.main_window._impl.native
         renderer = UIGraphicsImageRenderer.alloc().initWithSize(window.bounds.size)
         def draw(context):
             window.drawViewHierarchyInRect(window.bounds, afterScreenUpdates=True)

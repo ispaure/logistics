@@ -37,6 +37,16 @@ def vertical_edge(controller):
     return int(traits.verticalBarEdge) if traits.respondsToSelector(SEL('verticalBarEdge')) else 0
 
 
+def navigation_for(controller):
+    navigation = getattr(controller, 'navigationController', None)
+    return navigation() if callable(navigation) else navigation
+
+
+def action_edge(controller):
+    """The native bar can use the side axis while its content uses a top band."""
+    return vertical_edge(controller) or vertical_edge(navigation_for(controller))
+
+
 def system_occlusions(controller):
     from .reader_chrome import occlusion_geometry
     return occlusion_geometry(getattr(controller, 'view', None))
@@ -280,14 +290,9 @@ def mount_actions(controller, owner, buttons, *, overflow=True, supplemental=Non
     """Mount semantic groups in natural order; UIKit handles vertical ordering."""
     from rubicon.objc import ObjCClass, Block, ObjCBlock, objc_id, ns_from_py, SEL
     nav = controller.navigationItem
-    navigation = getattr(controller, 'navigationController', None)
-    navigation = navigation() if callable(navigation) else navigation
-    if navigation is not None:
-        from .ink_controls import paint_back
-        paint_back(navigation)
     buttons = list(buttons)
     supplemental = None if supplemental is None else list(supplemental)
-    edge = vertical_edge(controller)
+    edge = action_edge(controller)
     use_overflow = overflow and bool(edge)
     grouped = bool(nav.respondsToSelector(SEL('setTrailingItemGroups:')))
     native_supplemental = bool(supplemental) and bool(edge) and grouped
@@ -364,24 +369,57 @@ def mount_leading(controller, buttons, *, replaces_back=False):
     buttons = list(buttons)
     grouped = bool(nav.respondsToSelector(SEL('setLeadingItemGroups:')))
     traits = bar_traits(controller)
-    signature = (action_state(buttons, traits=traits), replaces_back, grouped)
+    navigation = navigation_for(controller)
+    stack = list(navigation.viewControllers or ()) if navigation is not None else []
+    ink_back = (media.current().profile.high_contrast and not replaces_back and traits is not None
+                and controller in stack[1:])
+    signature = (action_state(buttons, traits=traits), replaces_back, grouped,
+                 (media.current().profile, traits.userInterfaceStyle) if ink_back else None)
+    supplement = not (replaces_back or ink_back)
     mounted = getattr(controller, '_ios_leading_mount', None)
     if mounted is not None and mounted[0] == signature:
         current = nav.leadingItemGroups if grouped else nav.leftBarButtonItems
         if (list(current or ()) == mounted[1]
-                and bool(nav.leftItemsSupplementBackButton) == (not replaces_back)
+                and bool(nav.leftItemsSupplementBackButton) == supplement
                 and bool(nav.hidesBackButton) == replaces_back):
             return
-    nav.leftItemsSupplementBackButton = not replaces_back
+    nav.leftItemsSupplementBackButton = supplement
     nav.hidesBackButton = replaces_back
+    items = [bar_item(button, traits=traits) for button in buttons]
+    if ink_back:
+        items.insert(0, outlined_back(controller, navigation, traits))
     if grouped:
         projection = [ObjCClass('UIBarButtonItemGroup').fixedGroupWithRepresentativeItem(
-            None, items=[bar_item(button, traits=traits)]) for button in buttons]
+            None, items=[item]) for item in items]
         nav.leadingItemGroups = projection
     else:
-        projection = [bar_item(button, traits=traits) for button in buttons]
+        projection = items
         nav.leftBarButtonItems = projection
     controller._ios_leading_mount = (signature, projection)
+
+
+def outlined_back(controller, navigation, traits):
+    from rubicon.objc import Block, ObjCClass, SEL, objc_id
+    from .ink_controls import flat_symbol
+
+    owner, destination = weakref.ref(navigation), weakref.ref(controller)
+
+    def pop(_):
+        nav = owner()
+        current = destination()
+        if nav is not None and current is not None and nav.topViewController == current:
+            nav.popViewControllerAnimated(not media.current().profile.simulate)
+
+    symbol = ObjCClass('UIImage').systemImageNamed('chevron.backward')
+    action = ObjCClass('UIAction').actionWithTitle('Back', image=flat_symbol(symbol, traits, size=44),
+                                                  identifier=None, handler=Block(pop, None, objc_id))
+    item = ObjCClass('UIBarButtonItem').alloc().initWithPrimaryAction(action)
+    item.accessibilityLabel = 'Back'
+    if item.respondsToSelector(SEL('setHidesSharedBackground:')):
+        item.hidesSharedBackground = True
+    if item.respondsToSelector(SEL('setVisibilityPriority:')):
+        item.visibilityPriority = 100
+    return item
 
 
 def clear_actions(nav):

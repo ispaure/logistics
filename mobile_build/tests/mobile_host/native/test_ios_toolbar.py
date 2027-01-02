@@ -16,7 +16,9 @@ from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from mobile.platform.ios.toolbar import action_groups, bar_item, mount_actions, mount_leading, vertical_edge, prepare_form
+from mobile.platform.ios.toolbar import (
+    action_edge, action_groups, bar_item, mount_actions, mount_leading, prepare_form, vertical_edge,
+)
 
 
 class Button:
@@ -29,6 +31,13 @@ class Button:
 
 
 class ToolbarTests(TestCase):
+    def test_content_uses_owning_bar_axis_when_the_content_traits_are_horizontal(self):
+        traits = self.controller.traitCollection
+        traits.verticalBarEdge = 0
+        self.controller.navigationController = NS(traitCollection=Mock(verticalBarEdge=2))
+        self.assertEqual(vertical_edge(self.controller), 0)
+        self.assertEqual(action_edge(self.controller), 2)
+
     def test_high_contrast_keeps_related_actions_in_one_group(self):
         from services.skins import media
         from services.skins.profile import Profile

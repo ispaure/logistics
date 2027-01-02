@@ -33,37 +33,6 @@ def flat_symbol(image, traits, *, filled=False, size=28):
     return renderer.imageWithActions(Block(draw, None, objc_id)).imageWithRenderingMode(1)
 
 
-def paint_back(navigation):
-    """Skin the system Back item without replacing its action or gestures."""
-    from rubicon.objc import ObjCClass, SEL
-    from services.skins import media
-    from .toolbar import bar_traits
-
-    active = media.current().profile.high_contrast
-    traits = bar_traits(navigation)
-    controllers = list(navigation.viewControllers or ())
-    for controller in controllers:
-        item = controller.navigationItem
-        saved = getattr(controller, '_ink_back_item', None)
-        if not active or traits is None:
-            if saved is not None:
-                item.backBarButtonItem = saved[0]
-                controller._ink_back_item = None
-            continue
-        state = (media.current().profile.simulate, media.current().profile.tone, traits.userInterfaceStyle)
-        if saved is not None and saved[1] == state:
-            continue
-        original = item.backBarButtonItem if saved is None else saved[0]
-        symbol = ObjCClass('UIImage').systemImageNamed('chevron.backward')
-        back = ObjCClass('UIBarButtonItem').alloc().initWithImage(
-            flat_symbol(symbol, traits, size=44), style=0, target=None, action=None)
-        if back.respondsToSelector(SEL('setHidesSharedBackground:')):
-            back.hidesSharedBackground = True
-        back.accessibilityLabel = 'Back'
-        item.backBarButtonItem = back
-        controller._ink_back_item = original, state
-
-
 def paint_tabs(host, active):
     saved = getattr(host.adapter, '_ink_tab_images', {})
     updated = {}
