@@ -84,14 +84,16 @@ def resolve_group(groups, requested):
 def preflight_destination():
     config = json.loads((ROOT / 'firebase-distribution.json').read_text())
     from .manager_settings import distribution
-    return distribution(ROOT, 'firebase', config)
+    config = distribution(ROOT, 'firebase', config)
+    if (re.fullmatch(r'1:\d+:android:[a-f0-9]+', config['app_id']) is None
+            or config['bundle_id'] != android.BUNDLE):
+        raise ValueError('Invalid Firebase app/package configuration.')
+    return config
 
 
 def preflight(cli, *, login=False, allow_login=True):
     config = preflight_destination()
-    match = re.fullmatch(r'1:(\d+):android:[a-f0-9]+', config['app_id'])
-    if not match or config['bundle_id'] != android.BUNDLE:
-        raise ValueError('Invalid Firebase app/package configuration.')
+    project_number = config['app_id'].split(':')[1]
     if login:
         FirebaseCLI(cli, locations.tools_directory()).login(reauth=True)
     else:
@@ -102,7 +104,7 @@ def preflight(cli, *, login=False, allow_login=True):
             print('Sign in with the Google account that owns your Firebase project.', flush=True)
             FirebaseCLI(cli, locations.tools_directory()).login()
     projects = firebase_json(cli, 'projects:list')
-    project = next((p['projectId'] for p in projects if str(p['projectNumber']) == match[1]), None)
+    project = next((p['projectId'] for p in projects if str(p['projectNumber']) == project_number), None)
     if not project:
         raise ValueError('This Google account cannot access the configured Firebase project.')
     apps = firebase_json(cli, 'apps:list', 'ANDROID', '--project', project)
@@ -262,10 +264,13 @@ def main():
     try:
         from build_manager.locking import workspace_lock
         with workspace_lock(PRIVATE / 'deploy.lock'):
-            cli = firebase_cli()
-            config, group = preflight(cli, login=args.login, allow_login=not args.gui)
-            if args.login or args.check:
-                return
+            if args.build_only and not (args.login or args.check):
+                preflight_destination()
+            else:
+                cli = firebase_cli()
+                config, group = preflight(cli, login=args.login, allow_login=not args.gui)
+                if args.login or args.check:
+                    return
             apk, notes = build(args.version_code) if args.version_code else build()
             print('\nVerified APK: ' + str(apk), flush=True)
             if args.build_only:

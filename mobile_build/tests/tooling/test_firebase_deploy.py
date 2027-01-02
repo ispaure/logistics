@@ -81,8 +81,9 @@ class FirebaseDeployTests(unittest.TestCase):
         for arguments, expected in (([], 1), (['--build-only'], 0)):
             with self.subTest(arguments=arguments), TemporaryDirectory() as directory, \
                     patch.object(beta, 'PRIVATE', Path(directory)), \
-                    patch.object(beta, 'firebase_cli', return_value='firebase'), \
-                    patch.object(beta, 'preflight', return_value=({'app_id': 'test-app'}, 'testers')), \
+                    patch.object(beta, 'firebase_cli', return_value='firebase') as cli, \
+                    patch.object(beta, 'preflight_destination') as destination, \
+                    patch.object(beta, 'preflight', return_value=({'app_id': 'test-app'}, 'testers')) as preflight, \
                     patch.object(beta, 'build', return_value=(Path('beta.apk'), Path('notes.txt'))), \
                     patch('builtins.input', return_value='yes') as ask, \
                     patch.object(beta.FirebaseCLI, 'distribute') as distribute, \
@@ -90,10 +91,15 @@ class FirebaseDeployTests(unittest.TestCase):
                 beta.main()
                 self.assertEqual(distribute.call_count, expected)
                 if expected:
+                    cli.assert_called_once()
+                    preflight.assert_called_once()
                     ask.assert_called_once()
                     distribute.assert_called_once_with(Path('beta.apk'), app_id='test-app',
                                                        group='testers', release_notes=Path('notes.txt'))
                 else:
+                    cli.assert_not_called()
+                    preflight.assert_not_called()
+                    destination.assert_called_once()
                     ask.assert_not_called()
 
     def test_preview_uses_utc_floor_without_creating_counter_files(self):
