@@ -162,12 +162,14 @@ def refresh_appearance(app):
 
 def paint_apple_navigation(controller):
     """Keep vertical navigation backing clear of the content heading."""
-    from ...platform.ios.toolbar import vertical_edge
+    from ...platform.ios.toolbar import bar_traits, vertical_edge
 
     bar = controller.navigationBar
     vertical = bool(vertical_edge(controller) or vertical_edge(getattr(controller, 'topViewController', None)))
     profile = media.current().profile
-    mode = 'clear' if vertical else ('solid', profile.simulate) if profile.high_contrast else None
+    traits = bar_traits(controller)
+    ink_style = (profile.simulate, profile.tone, traits.userInterfaceStyle) if profile.high_contrast and traits else None
+    mode = ('clear' if vertical else 'solid', ink_style) if vertical or ink_style else None
     previous = getattr(controller, '_logistics_bar_surface', None)
     if previous is not None and previous[0] == mode:
         return
@@ -186,6 +188,12 @@ def paint_apple_navigation(controller):
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = apple_color('surface')
         appearance.shadowColor = apple_color('border')
+    if ink_style is not None:
+        from ...platform.ios.ink_controls import flat_symbol
+
+        chevron = ObjCClass('UIImage').systemImageNamed('chevron.backward')
+        indicator = flat_symbol(chevron, traits, size=44)
+        appearance.setBackIndicatorImage(indicator, transitionMaskImage=indicator)
     controller._logistics_bar_surface = mode, original
     bar.standardAppearance = appearance
     bar.scrollEdgeAppearance = appearance

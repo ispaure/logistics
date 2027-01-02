@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from contextlib import ExitStack
+import asyncio
 from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
 
@@ -148,3 +149,33 @@ class AndroidEInkTests(unittest.TestCase):
                 self.assertFalse(switch.value)
                 self.assertFalse(app.preferences.is_set(CONTRAST))
                 self.assertFalse(controls[SIMULATE].enabled)
+
+    def test_paper_sliders_save_and_reset_independently(self):
+        from services.skins.profile import PAPER_DEFAULTS, TEXTURE, TONE
+
+        with TemporaryDirectory() as folder, ExitStack() as fixture_cleanup:
+            LogisticsMobile.storage_root = Path(folder)
+            fixture_cleanup.callback(setattr, LogisticsMobile, 'storage_root', None)
+            app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
+            fixture_cleanup.callback(close_loop, app.loop)
+            fixture_cleanup.callback(app.main_window.close)
+            app.show_settings()
+            controls = app.settings_navigation.sections['Appearance'].skin_controls
+            self.assertFalse(controls[TEXTURE].enabled)
+            self.assertFalse(controls[TONE].enabled)
+            with patch('mobile.ui.appearance.theme.configure_android_eink'), patch.object(app, 'refresh_native_theme'):
+                for key in (CONTRAST, SIMULATE):
+                    controls[key].value = True
+                    if app.preferences.values[key] in ('system', 'false'):
+                        controls[key].on_change()
+                for key, value in ((TEXTURE, 25), (TONE, 70)):
+                    slider = controls[key]
+                    self.assertTrue(slider.enabled)
+                    self.assertIsNotNone(slider.parent)
+                    slider.value = value
+                    slider.on_change()
+                    app.loop.run_until_complete(asyncio.sleep(.25))
+                    self.assertEqual(app.preferences.values[key], str(value))
+                controls[TEXTURE]._preference_reset.press()
+                self.assertEqual(controls[TEXTURE].value, PAPER_DEFAULTS[TEXTURE])
+                self.assertEqual(app.preferences.values[TONE], '70')

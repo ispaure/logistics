@@ -52,6 +52,7 @@ class ToolbarProbe(LogisticsMobile):
         trailing = [item for group in nav.trailingItemGroups for item in group.barButtonItems]
         pinned = list(nav.pinnedTrailingGroup.barButtonItems) if nav.pinnedTrailingGroup is not None else []
         from mobile.platform.ios.toolbar import INK_ACTION_GROUP_TAG
+        from commonUtils.ui.native.keyboard import native_value
         from services.skins import media
 
         def labels(items):
@@ -78,6 +79,9 @@ class ToolbarProbe(LogisticsMobile):
                       leading=labels(leading), trailing=labels(trailing), pinned=labels(pinned),
                       overflow=nav.additionalOverflowItems is not None,
                       width=float(self.main_window.size.width), height=float(self.main_window.size.height))
+        sample['visible_control_groups'] = [
+            labels([item]) for item in trailing if item.customView is not None
+            and native_value(item.customView.superview) is not None and not item.customView.isHidden()]
         self.report['screens'].append(sample)
         (self.output / 'progress.json').write_text(json.dumps(self.report, indent=2))
         from rubicon.objc import Block, objc_id

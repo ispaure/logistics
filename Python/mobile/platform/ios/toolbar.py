@@ -207,6 +207,8 @@ def outlined_group(buttons, edge, traits):
     capsule.accessibilityLabel = 'Toolbar actions'
     capsule.menuRepresentation = menu
     capsule.hidesSharedBackground = True
+    if vertical and capsule.respondsToSelector(SEL('setAxisBehavior:')):
+        capsule.axisBehavior = 2  # verticalPreferred for items with custom views
     more = ObjCClass('UIImage').systemImageNamed('ellipsis')
     representative = ObjCClass('UIBarButtonItem').alloc().initWithImage(
         flat_symbol(more, traits, size=44), menu=menu)

@@ -67,6 +67,8 @@ class WorkspaceOcclusionProbe(ShellProbe):
             assert contrast['list_geometry']['frame'] == standard['list_geometry']['frame'], (contrast, standard)
             assert contrast['list_geometry']['outline'] == 1 and contrast['list_geometry']['radius'] == 16, contrast
             assert standard['list_geometry']['outline'] == 0, standard
+            assert any({'Search this folder', 'Show tiles'} <= set(group)
+                       for group in contrast['visible_control_groups']), contrast
             self.preferences.save(**{CONTRAST: 'high-contrast'})
             configure_android_eink(self)
             for style in (2, 1):
@@ -84,13 +86,13 @@ class WorkspaceOcclusionProbe(ShellProbe):
             drawer = self.adaptive.browsers['documents']
             assert hub._document_collection_navigation.parent is drawer.library_sidebar
             await self.record('library-open')
-            drawer.folder_back_button._impl.native.sendActionsForControlEvents(1 << 6)
+            back, = drawer.library_toolbar_leading()
+            tools = drawer.library_toolbar_buttons()
+            back._impl.native.sendActionsForControlEvents(1 << 6)
             await asyncio.sleep(.4)
             assert hub.visible_library_drawer() is None
             actions = self.routes.roots['documents'].children[0]._ios_toolbar_buttons()
-            assert drawer.folder_search_button not in actions
-            assert drawer.folder_back_button not in actions
-            assert drawer.folder_actions_button not in actions
+            assert back not in actions and not any(tool in actions for tool in tools)
             assert {button.accessible_name for button in actions} >= {'New document', 'Search documents'}
             await self.record('library-closed')
             assert not self.report['screens'][-1]['native']['collisions']
