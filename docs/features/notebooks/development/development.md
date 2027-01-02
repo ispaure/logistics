@@ -59,6 +59,8 @@ Fence pending canvas edits before save, page changes and close. Replacement canv
 
 On iOS, the canvas owner checks a visible first load if WebKit has not reported completion after eight seconds. A ready DOM completes setup. If the canvas has admitted no commands and has no pending input, the owner can replace a stalled WebView once using the current editor and the same storage policy. Closing or replacing the canvas cancels the check.
 
+The iOS canvas sends commands through a WebKit script message handler so image payloads do not depend on WebKit navigation. Only the canvas's own main frame can submit a message. The same ordered bridge validates and acknowledges commands, and canvas retirement unregisters the handler.
+
 ## Current implementation and acceptance boundary
 
 - Use host tests for creation, ink, export and recovery. For changes to the

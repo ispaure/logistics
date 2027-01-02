@@ -63,6 +63,15 @@ def screen_time_blocked_workers(sample):
 def is_processless_webview_stall(error):
     """A failed DOM assertion or a live/unattached process is never infrastructure proof."""
     for line in error.splitlines():
+        notebook = "RuntimeError: Notebook canvas did not finish mounting; phase='LocalCrypt:reopen', native="
+        if line.startswith(notebook):
+            try:
+                state = ast.literal_eval(line.removeprefix(notebook))
+            except (ValueError, SyntaxError, RecursionError):
+                return False
+            return (_is_attached_loading_without_process(state)
+                    and state.get('allowed_url') == 'app-document://logistics.invalid/notebooks/'
+                    and state.get('load_events') == [] and 'diagnostic_error' not in state)
         if not line.startswith('RuntimeError: WebView did not render '):
             continue
         report, separator, native = line.partition(', native=')

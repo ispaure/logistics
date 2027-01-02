@@ -24,6 +24,38 @@ class NotebookPanelTests(unittest.TestCase):
     def setUp(self):
         self.app = create_template_notebook_app(self)
 
+    def test_ios_canvas_message_is_scoped_to_the_live_main_frame(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from features.notebooks.mobile.canvas import ios_messages
+
+        handler = SimpleNamespace(receive=None)
+        handler_type = Mock()
+        handler_type.alloc.return_value.init.return_value = handler
+        controller = Mock()
+        configuration = SimpleNamespace(userContentController=lambda: controller)
+        native = SimpleNamespace(ptr=42, configuration=lambda: configuration)
+        web = SimpleNamespace(_impl=SimpleNamespace(native=native))
+        navigate = Mock()
+        with patch.object(ios_messages, '_handler_type', return_value=handler_type):
+            detach = ios_messages.attach(web, navigate)
+        controller.addScriptMessageHandler.assert_called_once_with(handler, name='logisticsNotebook')
+
+        message = SimpleNamespace(webView=lambda: native, frameInfo=lambda: frame, body=lambda: payload)
+        frame = SimpleNamespace(isMainFrame=lambda: False)
+        payload = 'logistics-notebook://canvas/?command=' + 'p' * 200_000
+        handler.receive(message)
+        message.webView = lambda: SimpleNamespace(ptr=7)
+        frame.isMainFrame = lambda: True
+        handler.receive(message)
+        navigate.assert_not_called()
+        message.webView = lambda: native
+        handler.receive(message)
+        navigate.assert_called_once_with(web, payload)
+        detach()
+        self.assertIsNone(handler.receive)
+        controller.removeScriptMessageHandlerForName.assert_called_once_with('logisticsNotebook')
+
     def test_failed_canvas_retirement_keeps_private_protection_until_success(self):
         from unittest.mock import patch
         from services.session_auth import ResumePassword

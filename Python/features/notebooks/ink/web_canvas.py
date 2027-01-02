@@ -73,8 +73,10 @@ const templateArtwork=__TEMPLATE_ARTWORK__;
     engine = setup + '\n'.join((ICON_SCRIPT, smooth_zoom_script(), view_controls_script(), editor_panels_script(),
                                 web_keys('features.notebooks.ink'), '')) + '\n'.join(asset(name) for name in (
         'drawing.js', 'page_background.js', 'queue.js', 'viewport.js', 'palm.js', 'input.js', 'zoom.js', 'keys.js', 'images.js', 'selection.js', 'links.js', 'touch_navigation.js', 'boot.js'))
-    engine = engine.replace('__MAX_COMMAND__', str(MAX_COMMAND)).replace(
-        '__SEND_COMMAND__', 'console.info(command)' if console_bridge else 'location.href=command')
+    command_sink = ('console.info(command)' if console_bridge else
+                    'const host = window.webkit?.messageHandlers?.logisticsNotebook; '
+                    'if (host) host.postMessage(command); else location.href = command')
+    engine = engine.replace('__MAX_COMMAND__', str(MAX_COMMAND)).replace('__SEND_COMMAND__', command_sink)
     # Substitute code first and user-controlled values last. Marker-like titles
     # remain data, never another pass through template expansion.
     engine = engine.replace('__BRIDGE__', json.dumps(bridge))

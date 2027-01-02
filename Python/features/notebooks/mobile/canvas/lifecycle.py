@@ -46,6 +46,8 @@ class CanvasLifecycleMixin:
             # moves the canvas and breaks window-to-DOM pen coordinates.
             self.web._impl.native.scrollView.contentInsetAdjustmentBehavior = 2  # never
             self.view._notebook_canvas = self.web
+            from .ios_messages import attach
+            self._ios_canvas_messages = attach(web, self.navigate)
         self._viewport_insets_sent = None
         self._fold_subscription = self.app.presentation.register_layout(('notebook-fold', id(self)), self,
             lambda owner, frame: owner.refresh_fold())
@@ -228,6 +230,10 @@ class CanvasLifecycleMixin:
         bridge = getattr(self, 'bridge', None)
         if bridge is not None:
             bridge.retire()
+        messages = getattr(self, '_ios_canvas_messages', None)
+        if messages is not None:
+            messages()
+            self._ios_canvas_messages = None
         self.busy = False
         if self.pencil_input_trace is not None:
             self.pencil_input_trace.close()

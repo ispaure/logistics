@@ -604,6 +604,7 @@ async def exercise_notebook_images(app, *, output=None):
     from features.notebooks.documents.mobile.workspace import open_notebook,close_notebook,panels
     from .fixtures import capture_window
     from .timings import measure
+    from .web_checks import native_state, signal_ios_webview_stall
     import traceback
     report=dict(success=False,providers=[],cleanup=dict(errors=[],original_restored=False),error='',
         scope='Native WebView/PDF renderer and actual Local/Secret LocalCrypt; synthetic pointer-handler delivery',
@@ -637,6 +638,7 @@ async def exercise_notebook_images(app, *, output=None):
             run['recoveries'][(id(document.recovery),document.key)]=(document.recovery,document.key)
     run['remember']=remember
     primary=None
+    startup_sample_started=False
     try:
         output.mkdir(parents=True,exist_ok=True)
         temporary=TemporaryDirectory(prefix='notebook-images-',dir=app.private_root)
@@ -653,14 +655,26 @@ async def exercise_notebook_images(app, *, output=None):
             record=dict(label=label,provider=provider,closed=False);run['providers'].append(record)
             provider.create_file('images.rmdoc',BytesIO(original))
             async def open_canvas():
+                nonlocal startup_sample_started
                 assert await open_notebook(app,resource=DocumentResource(provider,'images.rmdoc',max_bytes=MAX_ARCHIVE))
                 opened = app.notebook_panel
                 remember(opened)
-                deadline = asyncio.get_running_loop().time() + 30
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + 30
+                sample_checked = False
                 while not opened._canvas_ready:
                     report['wait_state'] = dict(phase=report['phase'], canvas_ready=False, panel_closed=opened.closed)
-                    assert not opened.closed and asyncio.get_running_loop().time() < deadline, (
-                        'Notebook canvas did not finish mounting', report['wait_state'])
+                    assert not opened.closed, ('Notebook closed during startup', report['wait_state'])
+                    if loop.time() >= deadline:
+                        state = native_state(opened.web)
+                        raise RuntimeError(f'Notebook canvas did not finish mounting; phase={report["phase"]!r}, native={state!r}')
+                    if (report['phase'] == 'LocalCrypt:reopen' and not sample_checked
+                            and loop.time() >= deadline - 15):
+                        sample_checked = True
+                        state = native_state(opened.web)
+                        if state.get('web_process_pid') == state.get('provisional_process_pid') == 0:
+                            startup_sample_started = True
+                            signal_ios_webview_stall('Protected notebook reopen')
                     await asyncio.sleep(.05)
                 return opened
 
@@ -687,6 +701,10 @@ async def exercise_notebook_images(app, *, output=None):
                 diagnostic=lambda snapshot:write_capture_diagnostic(output,label,snapshot))
             await workflow.idle()
             backend=verify_native_image_view(panel,provider)
+            if backend.startswith('toga_iOS.'):
+                assert await workflow.js(
+                    "return typeof window.webkit?.messageHandlers?.logisticsNotebook?.postMessage === 'function'"
+                ), 'iOS notebook commands must use the direct script message handler'
             report['phase']=label+':capture-transform-arrange'
             await workflow.run()
             expected=signature(panel.editor.notebook)
@@ -743,6 +761,10 @@ async def exercise_notebook_images(app, *, output=None):
     except BaseException as error:
         primary=error
         report['error']=traceback.format_exc()
+        if startup_sample_started and str(error).startswith('Notebook canvas did not finish mounting;'):
+            # The deadline already failed. Keep the same process available for
+            # the hosted stack sampler without accepting a late page.
+            await asyncio.sleep(60)
         raise
     finally:
         try:

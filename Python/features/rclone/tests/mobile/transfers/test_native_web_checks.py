@@ -106,6 +106,21 @@ class NativeStartupRecoveryTests(unittest.TestCase):
         self.sample_path.write_text(self.sample_path.read_text().replace('Thread_13', 'Thread_12'))
         self.assertIsNone(self.qualify())
 
+    def test_protected_notebook_reopen_requires_a_processless_view_and_swift_sample(self):
+        state = dict(self.view_state, allowed_url='app-document://logistics.invalid/notebooks/', load_events=[])
+        prefix = "RuntimeError: Notebook canvas did not finish mounting; phase='LocalCrypt:reopen', native="
+        error = self.logs / 'ios-native-ui-error.txt'
+        error.write_text(prefix + repr(state))
+        self.assertEqual(self.qualify()['blocked_workers'], [11, 12, 13])
+        for change in (dict(web_process_pid=42), dict(provisional_process_pid=42),
+                       dict(allowed_url='about:blank'), dict(load_events=[{'phase': 'commit'}])):
+            with self.subTest(change=change):
+                error.write_text(prefix + repr(state | change))
+                self.assertIsNone(self.qualify())
+        error.write_text(prefix + repr(state))
+        self.sample_path.write_text(self.sample_path.read_text().replace('Thread_13', 'Thread_12'))
+        self.assertIsNone(self.qualify())
+
     def test_missing_live_url_requires_the_generated_documentation_target_before_load_events(self):
         for state in (dict(allowed_url=None),
                       dict(allowed_url='app-document://logistics.invalid/transfer/'),

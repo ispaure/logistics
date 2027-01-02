@@ -21,13 +21,18 @@ TEST_STAGE = TestStage.REGRESSION
 TRANSFER_DIAGNOSTIC_DELAY = 15
 
 
+def signal_ios_webview_stall(expected):
+    if sys.platform == 'ios':
+        print('LOGISTICS_NATIVE_WEBVIEW_STALL=' + json.dumps(dict(
+            pid=os.getpid(), expected=expected[:40], sent_ns=time.time_ns())), flush=True)
+
+
 def signal_transfer_stall(surface):
     """Keep host diagnostics when bounded app recovery rescues the screen."""
     if (sys.platform == 'ios' and not getattr(surface, 'injected_renderer_stall', False)
             and not getattr(surface, '_native_stall_capture_sent', False)):
         surface._native_stall_capture_sent = True
-        print('LOGISTICS_NATIVE_WEBVIEW_STALL=' + json.dumps(dict(
-            pid=os.getpid(), expected='Transfer details', sent_ns=time.time_ns())), flush=True)
+        signal_ios_webview_stall('Transfer details')
 
 
 async def transfer_evaluate(view, script, *, timeout=1):
@@ -319,8 +324,7 @@ async def wait_for_text(view, expected, *, absent=None, timeout=30, get_view=Non
             # the app. This does not extend the existing render deadline.
             # Briefcase truncates individual app log lines around 1 KiB. Keep
             # this host-control signal small; full state is reported on failure.
-            print('LOGISTICS_NATIVE_WEBVIEW_STALL=' + json.dumps(dict(
-                pid=os.getpid(), expected=expected[:40], sent_ns=time.time_ns())), flush=True)
+            signal_ios_webview_stall(expected)
         done, _ = await asyncio.wait([task], timeout=timeout - first_wait)
     if not done:
         failed_view = current()
